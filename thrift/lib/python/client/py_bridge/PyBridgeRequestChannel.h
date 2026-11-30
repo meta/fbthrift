@@ -53,8 +53,11 @@ class PyBridgeRequestChannel : public RequestChannel {
   static RequestChannel::Ptr newChannel(
       uint16_t protocolId, PyBridgeSender sender, folly::Executor* executor);
 
+  using RequestChannel::sendRequestBiDi;
   using RequestChannel::sendRequestNoResponse;
   using RequestChannel::sendRequestResponse;
+  using RequestChannel::sendRequestSink;
+  using RequestChannel::sendRequestStream;
 
   void sendRequestResponse(
       const RpcOptions&,
@@ -71,6 +74,30 @@ class PyBridgeRequestChannel : public RequestChannel {
       std::shared_ptr<transport::THeader>,
       RequestClientCallback::Ptr,
       std::unique_ptr<folly::IOBuf> frameworkMetadata) override;
+
+  void sendRequestStream(
+      const RpcOptions&,
+      MethodMetadata&&,
+      SerializedRequest&&,
+      std::shared_ptr<transport::THeader>,
+      StreamClientCallback*,
+      std::unique_ptr<folly::IOBuf>) override;
+
+  void sendRequestSink(
+      const RpcOptions&,
+      MethodMetadata&&,
+      SerializedRequest&&,
+      std::shared_ptr<transport::THeader>,
+      SinkClientCallback*,
+      std::unique_ptr<folly::IOBuf>) override;
+
+  void sendRequestBiDi(
+      RpcOptions&&,
+      MethodMetadata&&,
+      SerializedRequest&&,
+      std::shared_ptr<transport::THeader>,
+      BiDiClientCallback*,
+      std::unique_ptr<folly::IOBuf>) override;
 
   void setCloseCallback(CloseCallback*) override {}
 

@@ -22,7 +22,9 @@
 #include <folly/futures/Future.h>
 
 #include <thrift/lib/cpp/transport/THeader.h>
+#include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/async/RpcTypes.h>
+#include <thrift/lib/cpp2/async/StreamCallbacks.h>
 
 namespace apache::thrift::python::client {
 
@@ -103,6 +105,45 @@ void PyBridgeRequestChannel::sendRequestNoResponse(
         }
         cb.release()->onResponse(ClientReceiveState());
       });
+}
+
+void PyBridgeRequestChannel::sendRequestStream(
+    const RpcOptions&,
+    MethodMetadata&&,
+    SerializedRequest&&,
+    std::shared_ptr<transport::THeader>,
+    StreamClientCallback* cb,
+    std::unique_ptr<folly::IOBuf>) {
+  cb->onFirstResponseError(
+      folly::make_exception_wrapper<transport::TTransportException>(
+          transport::TTransportException::NOT_SUPPORTED,
+          "Python bridge channel does not support stream RPCs"));
+}
+
+void PyBridgeRequestChannel::sendRequestSink(
+    const RpcOptions&,
+    MethodMetadata&&,
+    SerializedRequest&&,
+    std::shared_ptr<transport::THeader>,
+    SinkClientCallback* cb,
+    std::unique_ptr<folly::IOBuf>) {
+  cb->onFirstResponseError(
+      folly::make_exception_wrapper<transport::TTransportException>(
+          transport::TTransportException::NOT_SUPPORTED,
+          "Python bridge channel does not support sink RPCs"));
+}
+
+void PyBridgeRequestChannel::sendRequestBiDi(
+    RpcOptions&&,
+    MethodMetadata&&,
+    SerializedRequest&&,
+    std::shared_ptr<transport::THeader>,
+    BiDiClientCallback* cb,
+    std::unique_ptr<folly::IOBuf>) {
+  cb->onFirstResponseError(
+      folly::make_exception_wrapper<transport::TTransportException>(
+          transport::TTransportException::NOT_SUPPORTED,
+          "Python bridge channel does not support bidirectional stream RPCs"));
 }
 
 } // namespace apache::thrift::python::client

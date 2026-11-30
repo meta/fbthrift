@@ -149,6 +149,71 @@ class PyBridgeChannelTest(IsolatedAsyncioTestCase):
         self.assertEqual(len(handler.requests), 1)
         self.assertEqual(_compact_method(handler.requests[0][0]), "oneway")
 
+    async def test_stream_is_unsupported_without_dispatch(self) -> None:
+        handler = _CannedHandler()
+        async with get_bridged_async_client(TestService, handler) as client:
+            with self.assertRaises(TransportError) as ctx:
+                await asyncio.wait_for(client.nums(2, 4), timeout=5)
+        self.assertEqual(ctx.exception.type, TransportErrorType.NOT_SUPPORTED)
+        self.assertEqual(
+            ctx.exception.message, "Python bridge channel does not support stream RPCs"
+        )
+        self.assertEqual(handler.requests, [])
+
+    async def test_response_and_stream_error_leaves_client_usable(self) -> None:
+        body = serialize(
+            _fbthrift_EchoService_echo_result(success="HELLO"),
+            protocol=Protocol.COMPACT,
+        )
+        handler = _CannedHandler(_compact_reply("echo", body))
+        async with get_bridged_async_client(EchoService, handler) as client:
+            for _ in range(2):
+                with self.assertRaises(TransportError) as ctx:
+                    await asyncio.wait_for(client.sumAndNums(2, 4), timeout=5)
+                self.assertEqual(ctx.exception.type, TransportErrorType.NOT_SUPPORTED)
+                self.assertEqual(
+                    ctx.exception.message,
+                    "Python bridge channel does not support stream RPCs",
+                )
+            self.assertEqual(handler.requests, [])
+            self.assertEqual(await client.echo("hi"), "HELLO")
+        self.assertEqual(len(handler.requests), 1)
+        self.assertEqual(_compact_method(handler.requests[0][0]), "echo")
+
+    async def test_sink_is_unsupported_without_dispatch(self) -> None:
+        handler = _CannedHandler()
+        async with get_bridged_async_client(TestService, handler) as client:
+            with self.assertRaises(TransportError) as ctx:
+                await asyncio.wait_for(client.countSinkPyBuf(2, 4), timeout=5)
+        self.assertEqual(ctx.exception.type, TransportErrorType.NOT_SUPPORTED)
+        self.assertEqual(
+            ctx.exception.message, "Python bridge channel does not support sink RPCs"
+        )
+        self.assertEqual(handler.requests, [])
+
+    async def test_response_and_sink_is_unsupported_without_dispatch(self) -> None:
+        handler = _CannedHandler()
+        async with get_bridged_async_client(TestService, handler) as client:
+            with self.assertRaises(TransportError) as ctx:
+                await asyncio.wait_for(client.dumbSink("hi"), timeout=5)
+        self.assertEqual(ctx.exception.type, TransportErrorType.NOT_SUPPORTED)
+        self.assertEqual(
+            ctx.exception.message, "Python bridge channel does not support sink RPCs"
+        )
+        self.assertEqual(handler.requests, [])
+
+    async def test_bidirectional_stream_is_unsupported_without_dispatch(self) -> None:
+        handler = _CannedHandler()
+        async with get_bridged_async_client(TestService, handler) as client:
+            with self.assertRaises(TransportError) as ctx:
+                await asyncio.wait_for(client.bidiBuffer(), timeout=5)
+        self.assertEqual(ctx.exception.type, TransportErrorType.NOT_SUPPORTED)
+        self.assertEqual(
+            ctx.exception.message,
+            "Python bridge channel does not support bidirectional stream RPCs",
+        )
+        self.assertEqual(handler.requests, [])
+
     async def test_transport_error_keeps_its_type_and_message_unlogged(self) -> None:
         handler = _RaisingHandler(
             TransportError(

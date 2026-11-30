@@ -177,6 +177,8 @@ def get_bridged_async_client(
 
     `handler` must expose `async def send_request(enveloped_request: bytes,
     rpc_kind: int) -> bytes`. Use the result as an async context manager.
+    Only unary and oneway RPCs are supported. Stream, sink and bidirectional
+    stream RPCs raise `TransportError(NOT_SUPPORTED)` without calling `handler`.
 
     If `send_request` raises, the caller sees:
     - for a `TransportError` (or subclass): a plain `TransportError` with the
