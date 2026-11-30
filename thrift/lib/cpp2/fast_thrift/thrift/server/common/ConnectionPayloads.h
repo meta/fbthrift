@@ -138,6 +138,8 @@ struct ThriftSetupResponsePayload {
   using RocketFrame = apache::thrift::fast_thrift::frame::ComposedFrame;
 
   std::unique_ptr<apache::thrift::SetupResponse> response;
+  // Borrowed from the connection-context handler during the setup write.
+  const ThriftConnContext* FOLLY_NULLABLE connContext{nullptr};
 
   RocketFrame toRocketFrame(rocket::server::MetadataProtocol) && noexcept;
 

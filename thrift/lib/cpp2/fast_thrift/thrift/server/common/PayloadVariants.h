@@ -160,6 +160,10 @@ using ThriftServerOutboundPayloadVariant = ThriftPayloadVariant<
     ThriftSetupResponsePayload,
     ThriftSetupRejectionPayload>;
 
+static_assert(
+    sizeof(ThriftSetupResponsePayload) <= sizeof(ThriftInitialResponsePayload),
+    "SETUP responses must not grow the per-request outbound message");
+
 // The variant is inline storage sized by its largest alternative, and the
 // inbound one sits on every request message. REQUEST_STREAM's payload sets that
 // upper bound (it adds `initialRequestN` on top of the RR payload's shape); the

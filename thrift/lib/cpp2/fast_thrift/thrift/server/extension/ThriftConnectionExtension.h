@@ -326,8 +326,14 @@ class ThriftSetupConnectionMutator final : public ThriftSetupConnectionView {
 class ThriftSetupResponseMutator final {
  public:
   explicit ThriftSetupResponseMutator(
-      apache::thrift::SetupResponse& response) noexcept
-      : response_(response) {}
+      apache::thrift::SetupResponse& response,
+      const ThriftConnContext* FOLLY_NULLABLE connContext = nullptr) noexcept
+      : response_(response), connContext_(connContext) {}
+
+  // Empty when the server runs without a per-connection context.
+  ThriftConnectionView connection() const noexcept {
+    return ThriftConnectionView(connContext_);
+  }
 
   // The thrift protocol version the server settled on for this connection.
   std::int32_t negotiatedVersion() const noexcept {
@@ -343,6 +349,7 @@ class ThriftSetupResponseMutator final {
 
  private:
   apache::thrift::SetupResponse& response_;
+  const ThriftConnContext* FOLLY_NULLABLE connContext_;
 };
 
 // === Concepts ===

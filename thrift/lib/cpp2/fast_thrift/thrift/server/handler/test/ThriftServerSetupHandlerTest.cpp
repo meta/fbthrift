@@ -141,6 +141,10 @@ TEST(ThriftServerSetupHandlerTest, ClientMetadataIsLatchedOntoTheConnection) {
   ASSERT_NE(latched, nullptr);
   EXPECT_EQ(latched->hostname().value_or(""), "client.host");
   EXPECT_EQ(latched->agent().value_or(""), "test-agent");
+  ASSERT_EQ(ctx.written.size(), 1);
+  const auto& response = ctx.written.front().get<ThriftServerResponseMessage>();
+  EXPECT_EQ(
+      response.payload.get<ThriftSetupResponsePayload>().connContext, &conn);
 }
 
 // A refused connection still described itself, and whoever reports the refusal

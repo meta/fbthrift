@@ -48,9 +48,11 @@ inline ThriftServerResponseMessage makeSetupRejectionMessage(
 // structured: handlers on the write path stamp the fields they own before it is
 // serialized at the edge.
 inline ThriftServerResponseMessage makeSetupResponseMessage(
-    std::unique_ptr<apache::thrift::SetupResponse> response) {
+    std::unique_ptr<apache::thrift::SetupResponse> response,
+    const ThriftConnContext* FOLLY_NULLABLE connContext = nullptr) {
   return ThriftServerResponseMessage{
-      .payload = ThriftSetupResponsePayload{.response = std::move(response)}};
+      .payload = ThriftSetupResponsePayload{
+          .response = std::move(response), .connContext = connContext}};
 }
 
 } // namespace apache::thrift::fast_thrift::thrift

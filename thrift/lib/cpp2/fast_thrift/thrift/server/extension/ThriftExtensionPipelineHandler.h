@@ -521,11 +521,11 @@ class ThriftExtensionPipelineHandler {
         // The answer is assembled but not yet serialized: this is the one
         // window in which an extension can put something in front of the
         // client.
-        auto& setupResponse =
-            outbound.payload.template get<ThriftSetupResponsePayload>()
-                .response;
-        if (setupResponse != nullptr) [[likely]] {
-          ThriftSetupResponseMutator mutator(*setupResponse);
+        auto& setup =
+            outbound.payload.template get<ThriftSetupResponsePayload>();
+        if (setup.response != nullptr) [[likely]] {
+          ThriftSetupResponseMutator mutator(
+              *setup.response, setup.connContext);
           handler_.onConnectionSetupResponse(mutator);
         }
         return ctx.fireWrite(std::move(msg));

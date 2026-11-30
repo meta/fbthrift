@@ -125,7 +125,7 @@ class ThriftServerSetupHandler {
 
     const auto writeResult = ctx.fireWrite(
         channel_pipeline::erase_and_box(
-            makeSetupResponseMessage(std::move(response))));
+            makeSetupResponseMessage(std::move(response), setup.connContext)));
     // Only a hard failure matters here: it leaves the client waiting on an
     // answer that can never arrive. Backpressure is not a refusal and not a
     // throttle request either — the transport reports it for any write still
