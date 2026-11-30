@@ -660,6 +660,9 @@ HandlerCallbackBase::processServiceInterceptorsOnResponse(
 
   folly::stop_watch<std::chrono::microseconds> totalTimer;
   for (auto i = std::ptrdiff_t(serviceInterceptors.size()) - 1; i >= 0; --i) {
+    if (!serviceInterceptors[i]->supportsResponseInterception()) {
+      continue;
+    }
     auto* connectionCtx = reqCtx_->getConnectionContext();
     auto connectionInfo = ServiceInterceptorBase::ConnectionInfo{
         connectionCtx,

@@ -652,6 +652,71 @@ CO_TEST_P(ServiceInterceptorTestP, BasicEB) {
   EXPECT_EQ(interceptor->onResponseCount, 2);
 }
 
+CO_TEST_P(ServiceInterceptorTestP, OnResponseSkippedWhenNotSupported) {
+  struct RequestOnlyInterceptor : public NamedServiceInterceptor<folly::Unit> {
+    using NamedServiceInterceptor::NamedServiceInterceptor;
+
+    bool supportsResponseInterception() const override { return false; }
+
+    folly::coro::Task<std::optional<folly::Unit>> onRequest(
+        folly::Unit*, RequestInfo) override {
+      onRequestCount.fetch_add(1, std::memory_order_relaxed);
+      co_return std::nullopt;
+    }
+
+    // Overridden despite the declaration above, so the test can observe that
+    // the server never calls it.
+    folly::coro::Task<void> onResponse(
+        folly::Unit*, folly::Unit*, ResponseInfo) override {
+      onResponseCount.fetch_add(1, std::memory_order_relaxed);
+      co_return;
+    }
+
+    std::atomic<int> onRequestCount{0};
+    std::atomic<int> onResponseCount{0};
+  };
+
+  auto requestOnly = std::make_shared<RequestOnlyInterceptor>("RequestOnly");
+  auto counting =
+      std::make_shared<ServiceInterceptorCountWithRequestState>("Counting");
+  auto interceptorMetricCallback =
+      std::make_shared<NiceMock<MockInterceptorMetricCallback>>();
+  auto runner =
+      makeServer(std::make_shared<TestHandler>(), [&](ThriftServer& server) {
+        server.addModule(
+            std::make_unique<TestModule>(
+                InterceptorList{requestOnly, counting}));
+        detail::ThriftServerInternals(server).setInterceptorMetricCallback(
+            interceptorMetricCallback);
+      });
+  EXPECT_CALL(
+      *interceptorMetricCallback,
+      onResponseComplete(
+          Property(
+              &ServiceInterceptorQualifiedName::get,
+              std::string_view("TestModule.Counting")),
+          _))
+      .Times(2);
+  EXPECT_CALL(
+      *interceptorMetricCallback,
+      onResponseComplete(
+          Property(
+              &ServiceInterceptorQualifiedName::get,
+              std::string_view("TestModule.RequestOnly")),
+          _))
+      .Times(0);
+
+  auto client =
+      makeClient<apache::thrift::Client<test::ServiceInterceptorTest>>(*runner);
+  co_await client->co_echo("");
+  co_await client->co_echo_eb("");
+
+  EXPECT_EQ(requestOnly->onRequestCount.load(std::memory_order_relaxed), 2);
+  EXPECT_EQ(requestOnly->onResponseCount.load(std::memory_order_relaxed), 0);
+  EXPECT_EQ(counting->onRequestCount.load(std::memory_order_relaxed), 2);
+  EXPECT_EQ(counting->onResponseCount.load(std::memory_order_relaxed), 2);
+}
+
 CO_TEST_P(ServiceInterceptorTestP, InterceptorControl) {
   struct BrokenInterceptor : public NamedServiceInterceptor<folly::Unit> {
     using NamedServiceInterceptor::NamedServiceInterceptor;
