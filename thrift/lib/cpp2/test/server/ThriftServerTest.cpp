@@ -2617,6 +2617,21 @@ TEST(ThriftServer, ServerConfigTest) {
       serverConfig->sslHandshakeTimeout, std::chrono::milliseconds::zero());
 }
 
+TEST(ThriftServer, MaxConcurrentSSLHandshakesServerConfig) {
+  ThriftServer server;
+  EXPECT_EQ(
+      server.getServerSocketConfig()->maxConcurrentSSLHandshakes,
+      wangle::ServerSocketConfig{}.maxConcurrentSSLHandshakes);
+
+  server.setMaxConcurrentSSLHandshakes(42);
+  EXPECT_EQ(server.getServerSocketConfig()->maxConcurrentSSLHandshakes, 42);
+
+  server.setMaxConcurrentSSLHandshakes(std::nullopt);
+  EXPECT_EQ(
+      server.getServerSocketConfig()->maxConcurrentSSLHandshakes,
+      wangle::ServerSocketConfig{}.maxConcurrentSSLHandshakes);
+}
+
 TEST(ThriftServer, MultiPort) {
   class MultiPortThriftServer : public ThriftServer {
    public:

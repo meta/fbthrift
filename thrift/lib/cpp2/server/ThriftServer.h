@@ -1995,6 +1995,7 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
   std::optional<IdleServerAction> idleServer_;
   std::chrono::milliseconds idleServerTimeout_ = std::chrono::milliseconds(0);
   std::optional<std::chrono::milliseconds> sslHandshakeTimeout_;
+  std::optional<uint32_t> maxConcurrentSSLHandshakes_;
   std::atomic<std::chrono::steady_clock::duration::rep> lastRequestTime_;
   // Token bucket used to load shed requests when we've exceeded `getMaxQps()`.
   folly::DynamicTokenBucket qpsTokenBucket_;
@@ -2611,6 +2612,20 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
   }
 
   /**
+   * Limit on TLS handshakes in progress at once on each IO worker. Once a
+   * worker reaches it, new TLS connections on that worker are dropped. Unset
+   * keeps the wangle::ServerSocketConfig default. Read when the IO workers are
+   * created, so set it before the server starts.
+   */
+  void setMaxConcurrentSSLHandshakes(std::optional<uint32_t> maxHandshakes) {
+    maxConcurrentSSLHandshakes_ = maxHandshakes;
+  }
+
+  const std::optional<uint32_t>& getMaxConcurrentSSLHandshakes() const {
+    return maxConcurrentSSLHandshakes_;
+  }
+
+  /**
    * Stops the Thrift server if it's idle for the given time.
    */
   void setIdleServerTimeout(std::chrono::milliseconds timeout) {
@@ -2712,6 +2727,9 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
     } else if (getIdleTimeout() == std::chrono::milliseconds::zero()) {
       // make sure a handshake that takes too long doesn't kill the connection
       config->sslHandshakeTimeout = std::chrono::milliseconds::zero();
+    }
+    if (maxConcurrentSSLHandshakes_) {
+      config->maxConcurrentSSLHandshakes = *maxConcurrentSSLHandshakes_;
     }
     // By default, we set strictSSL to false. This means the server will start
     // even if cert/key is missing as it may become available later
