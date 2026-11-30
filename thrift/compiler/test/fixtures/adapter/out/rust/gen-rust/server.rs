@@ -127,8 +127,11 @@ impl<P: ::fbthrift::ProtocolReader> ::fbthrift::Deserialize<P> for self::Args_Se
         ::std::result::Result::Ok(Self {
             arg1: match field_arg1 {
                 ::std::option::Option::Some(value) => value,
-                ::std::option::Option::None => <crate::types::adapters::StringWithAdapter as ::fbthrift::adapter::ThriftAdapter>::from_thrift_field::<::fbthrift::metadata::NoThriftAnnotations>(::std::default::Default::default(), 1)
-                    .map_err(|e| ::std::convert::Into::<::anyhow::Error>::into(e).context(::std::format!("`{}` missing arg `{}`", "Service.func", "arg1")))?,
+                ::std::option::Option::None => ::anyhow::Context::with_context(
+                    <crate::types::adapters::StringWithAdapter as ::fbthrift::adapter::ThriftAdapter>::from_thrift_field::<::fbthrift::metadata::NoThriftAnnotations>(::std::default::Default::default(), 1)
+                        .map_err(::std::convert::Into::<::anyhow::Error>::into),
+                    || ::std::format!("`{}` missing arg `{}`", "Service.func", "arg1"),
+                )?,
             },
             arg2: field_arg2.unwrap_or_default(),
             arg3: field_arg3.unwrap_or_default(),

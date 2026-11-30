@@ -71,8 +71,11 @@ impl<P: ::fbthrift::ProtocolReader> ::fbthrift::Deserialize<P> for self::Args_{{
         {{#else if param.has_adapter?}}
             {{param.rust_name}}: match field_{{param.name}} {
                 ::std::option::Option::Some(value) => value,
-                ::std::option::Option::None => {{param.adapter_qualified}}::from_thrift_field::<::fbthrift::metadata::NoThriftAnnotations>(::std::default::Default::default(), {{param.id}})
-                    .map_err(|e| ::std::convert::Into::<::anyhow::Error>::into(e).context(::std::format!("`{}` missing arg `{}`", "{{interface.name}}.{{function.name}}", "{{param.name}}")))?,
+                ::std::option::Option::None => ::anyhow::Context::with_context(
+                    {{param.adapter_qualified}}::from_thrift_field::<::fbthrift::metadata::NoThriftAnnotations>(::std::default::Default::default(), {{param.id}})
+                        .map_err(::std::convert::Into::<::anyhow::Error>::into),
+                    || ::std::format!("`{}` missing arg `{}`", "{{interface.name}}.{{function.name}}", "{{param.name}}"),
+                )?,
             },
         {{#else}}
             {{param.rust_name}}: field_{{param.name}}.unwrap_or_default(),
