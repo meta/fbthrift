@@ -245,6 +245,15 @@ class ServiceInterceptorBase {
   virtual folly::coro::Task<void> internal_onResponse(
       ConnectionInfo, ResponseInfo, InterceptorMetricCallback&) = 0;
 
+  /**
+   * Returns false if this interceptor's onResponse does nothing. The server
+   * then skips it on every response, and skips the response phase entirely
+   * when no installed interceptor needs it. An interceptor that returns false
+   * should also mark its onResponse `final`, so that a subclass cannot add
+   * logic that would never run.
+   */
+  virtual bool supportsResponseInterception() const { return true; }
+
   // ============ Streaming Interceptor Types ============
 
   enum class StreamDirection {
