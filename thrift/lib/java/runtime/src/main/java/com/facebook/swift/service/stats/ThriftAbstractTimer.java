@@ -27,7 +27,6 @@ import io.micrometer.core.instrument.distribution.ValueAtPercentile;
 import io.micrometer.core.instrument.distribution.pause.ClockDriftPauseDetector;
 import io.micrometer.core.instrument.distribution.pause.PauseDetector;
 import io.micrometer.core.instrument.util.MeterEquivalence;
-import io.micrometer.core.lang.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +38,7 @@ import java.util.function.Supplier;
 import org.LatencyUtils.IntervalEstimator;
 import org.LatencyUtils.SimplePauseDetector;
 import org.LatencyUtils.TimeCappedMovingAverageIntervalEstimator;
+import org.jspecify.annotations.Nullable;
 
 public abstract class ThriftAbstractTimer extends AbstractMeter implements Timer {
   private static Map<PauseDetector, org.LatencyUtils.PauseDetector> pauseDetectorCache =
@@ -52,7 +52,7 @@ public abstract class ThriftAbstractTimer extends AbstractMeter implements Timer
   // Only used when pause detection is enabled
   @Nullable private IntervalEstimator intervalEstimator = null;
 
-  @Nullable private org.LatencyUtils.PauseDetector pauseDetector;
+  private org.LatencyUtils.@Nullable PauseDetector pauseDetector;
 
   /**
    * Creates a new timer.
