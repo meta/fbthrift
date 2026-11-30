@@ -1048,8 +1048,6 @@ class union1 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
@@ -1438,8 +1436,6 @@ class union2 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
@@ -1828,8 +1824,6 @@ class union3 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
@@ -2218,8 +2212,6 @@ class structA final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -2419,8 +2411,6 @@ class unionA final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
@@ -2895,8 +2885,6 @@ class structB final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -3083,8 +3071,6 @@ class structC final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -4820,8 +4806,6 @@ class struct1 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -5229,8 +5213,6 @@ class struct2 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -5694,8 +5676,6 @@ class struct3 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -6767,8 +6747,6 @@ class struct4 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -7057,8 +7035,6 @@ class struct5 final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -7416,8 +7392,6 @@ class struct_binary final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -7569,8 +7543,6 @@ class dep_A_struct final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -7820,8 +7792,6 @@ class dep_B_struct final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -8071,8 +8041,6 @@ class annotated final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -8210,8 +8178,6 @@ class union_with_special_names final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
@@ -10210,8 +10176,6 @@ class struct_with_special_names final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -11672,8 +11636,6 @@ class StructWithFieldAdapter final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -11816,8 +11778,6 @@ class UnionWithTypedefFieldAdapter final  {
   //  used by a static_assert in the corresponding source
   static constexpr bool __fbthrift_cpp2_gen_json = false;
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
-  [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";

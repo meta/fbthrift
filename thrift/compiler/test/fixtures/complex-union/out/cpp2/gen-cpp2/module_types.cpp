@@ -49,14 +49,6 @@ bool TEnumTraits<::cpp2::ComplexUnion::Type>::findValue(std::string_view name, t
 }} // apache::thrift
 namespace cpp2 {
 
-std::string_view ComplexUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComplexUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComplexUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComplexUnion>::name;
-}
-
 void ComplexUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -224,14 +216,6 @@ bool TEnumTraits<::cpp2::ListUnion::Type>::findValue(std::string_view name, type
 }} // apache::thrift
 namespace cpp2 {
 
-std::string_view ListUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ListUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ListUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ListUnion>::name;
-}
-
 void ListUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -346,14 +330,6 @@ bool TEnumTraits<::cpp2::DataUnion::Type>::findValue(std::string_view name, type
 }} // apache::thrift
 namespace cpp2 {
 
-std::string_view DataUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<DataUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view DataUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<DataUnion>::name;
-}
-
 void DataUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -455,14 +431,6 @@ void swap(DataUnion& a, DataUnion& b) {
 
 namespace cpp2 {
 
-std::string_view Val::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Val>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Val::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Val>::name;
-}
-
 Val::Val(const Val&) = default;
 Val& Val::operator=(const Val&) = default;
 Val::Val() :
@@ -561,14 +529,6 @@ bool TEnumTraits<::cpp2::ValUnion::Type>::findValue(std::string_view name, type*
 }
 }} // apache::thrift
 namespace cpp2 {
-
-std::string_view ValUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ValUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ValUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ValUnion>::name;
-}
 
 void ValUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -696,14 +656,6 @@ bool TEnumTraits<::cpp2::VirtualComplexUnion::Type>::findValue(std::string_view 
 }} // apache::thrift
 namespace cpp2 {
 
-std::string_view VirtualComplexUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<VirtualComplexUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view VirtualComplexUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<VirtualComplexUnion>::name;
-}
-
 void VirtualComplexUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -805,14 +757,6 @@ void swap(VirtualComplexUnion& a, VirtualComplexUnion& b) {
 
 namespace cpp2 {
 
-std::string_view NonCopyableStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<NonCopyableStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view NonCopyableStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<NonCopyableStruct>::name;
-}
-
 
 NonCopyableStruct::NonCopyableStruct(apache::thrift::FragileConstructor, ::std::int64_t num__arg) :
     __fbthrift_field_num(std::move(num__arg)) { 
@@ -871,14 +815,6 @@ bool TEnumTraits<::cpp2::NonCopyableUnion::Type>::findValue(std::string_view nam
 }
 }} // apache::thrift
 namespace cpp2 {
-
-std::string_view NonCopyableUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<NonCopyableUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view NonCopyableUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<NonCopyableUnion>::name;
-}
 
 void NonCopyableUnion::__fbthrift_destruct() {
   switch(getType()) {

@@ -22,14 +22,6 @@ template void TccStructTraits<::facebook::thrift::test::iobuf_chain::Data>::tran
 
 namespace facebook::thrift::test::iobuf_chain {
 
-std::string_view Data::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Data>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Data::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Data>::name;
-}
-
 Data::Data(const Data&) = default;
 Data& Data::operator=(const Data&) = default;
 Data::Data() {

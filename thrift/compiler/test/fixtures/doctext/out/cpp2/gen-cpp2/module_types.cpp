@@ -55,14 +55,6 @@ const std::vector<std::any>& TEnumTraits<::cpp2::B>::enumValueAnnotations(::cpp2
 
 namespace cpp2 {
 
-std::string_view A::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<A>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view A::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<A>::name;
-}
-
 
 A::A(apache::thrift::FragileConstructor, ::std::int32_t useless_field__arg) :
     __fbthrift_field_useless_field(std::move(useless_field__arg)) { 
@@ -121,14 +113,6 @@ bool TEnumTraits<::cpp2::U::Type>::findValue(std::string_view name, type* out) n
 }
 }} // apache::thrift
 namespace cpp2 {
-
-std::string_view U::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<U>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view U::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<U>::name;
-}
 
 void U::__fbthrift_destruct() {
   switch(getType()) {
@@ -230,14 +214,6 @@ void swap(U& a, U& b) {
 
 
 namespace cpp2 {
-
-std::string_view Bang::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Bang>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Bang::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Bang>::name;
-}
 
 Bang::Bang(const Bang&) = default;
 Bang& Bang::operator=(const Bang&) = default;

@@ -26,14 +26,6 @@ template void TccStructTraits<::cpp2::FooEx2>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view FooStreamEx::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FooStreamEx>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FooStreamEx::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FooStreamEx>::name;
-}
-
 FooStreamEx::FooStreamEx(const FooStreamEx&) = default;
 FooStreamEx& FooStreamEx::operator=(const FooStreamEx&) = default;
 FooStreamEx::FooStreamEx() {
@@ -77,14 +69,6 @@ void swap([[maybe_unused]] FooStreamEx& a, [[maybe_unused]] FooStreamEx& b) {
 
 namespace cpp2 {
 
-std::string_view FooEx::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FooEx>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FooEx::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FooEx>::name;
-}
-
 FooEx::FooEx(const FooEx&) = default;
 FooEx& FooEx::operator=(const FooEx&) = default;
 FooEx::FooEx() {
@@ -127,14 +111,6 @@ void swap([[maybe_unused]] FooEx& a, [[maybe_unused]] FooEx& b) {
 
 
 namespace cpp2 {
-
-std::string_view FooEx2::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FooEx2>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FooEx2::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FooEx2>::name;
-}
 
 FooEx2::FooEx2(const FooEx2&) = default;
 FooEx2& FooEx2::operator=(const FooEx2&) = default;

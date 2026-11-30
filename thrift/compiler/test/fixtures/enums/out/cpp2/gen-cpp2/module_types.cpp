@@ -227,14 +227,6 @@ const std::vector<std::any>& TEnumTraits<::test::fixtures::enums::MyBitmaskEnum2
 
 namespace test::fixtures::enums {
 
-std::string_view SomeStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SomeStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SomeStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SomeStruct>::name;
-}
-
 SomeStruct::SomeStruct(const SomeStruct&) = default;
 SomeStruct& SomeStruct::operator=(const SomeStruct&) = default;
 SomeStruct::SomeStruct() :
@@ -346,14 +338,6 @@ void swap([[maybe_unused]] SomeStruct& a, [[maybe_unused]] SomeStruct& b) {
 
 
 namespace test::fixtures::enums {
-
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
 
 
 MyStruct::MyStruct(apache::thrift::FragileConstructor, ::test::fixtures::enums::MyEnum2 me2_3__arg, ::test::fixtures::enums::MyEnum3 me3_n3__arg, ::test::fixtures::enums::MyEnum1 me1_t1__arg, ::test::fixtures::enums::MyEnum1 me1_t2__arg) :

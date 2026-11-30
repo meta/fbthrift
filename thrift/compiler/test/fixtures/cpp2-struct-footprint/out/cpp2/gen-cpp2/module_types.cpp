@@ -38,14 +38,6 @@ template void TccStructTraits<::cpp2_struct_footprint::TestUnion>::translateFiel
 
 namespace cpp2_struct_footprint {
 
-std::string_view SimpleStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SimpleStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SimpleStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SimpleStruct>::name;
-}
-
 
 SimpleStruct::SimpleStruct(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
@@ -91,14 +83,6 @@ void swap([[maybe_unused]] SimpleStruct& a, [[maybe_unused]] SimpleStruct& b) {
 
 
 namespace cpp2_struct_footprint {
-
-std::string_view ComplexStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComplexStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComplexStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComplexStruct>::name;
-}
 
 
 ComplexStruct::ComplexStruct(apache::thrift::FragileConstructor, ::cpp2_struct_footprint::SimpleStruct nested__arg) :
@@ -151,14 +135,6 @@ static_assert(
 
 namespace cpp2_struct_footprint {
 
-std::string_view Struct1::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Struct1>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Struct1::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Struct1>::name;
-}
-
 
 Struct1::Struct1(apache::thrift::FragileConstructor) {}
 
@@ -188,14 +164,6 @@ void swap([[maybe_unused]] Struct1& a, [[maybe_unused]] Struct1& b) {
 
 
 namespace cpp2_struct_footprint {
-
-std::string_view Struct2::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Struct2>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Struct2::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Struct2>::name;
-}
 
 
 Struct2::Struct2(apache::thrift::FragileConstructor) {}
@@ -227,14 +195,6 @@ void swap([[maybe_unused]] Struct2& a, [[maybe_unused]] Struct2& b) {
 
 namespace cpp2_struct_footprint {
 
-std::string_view Struct3::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Struct3>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Struct3::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Struct3>::name;
-}
-
 
 Struct3::Struct3(apache::thrift::FragileConstructor) {}
 
@@ -264,14 +224,6 @@ void swap([[maybe_unused]] Struct3& a, [[maybe_unused]] Struct3& b) {
 
 
 namespace cpp2_struct_footprint {
-
-std::string_view Struct4::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Struct4>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Struct4::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Struct4>::name;
-}
 
 
 Struct4::Struct4(apache::thrift::FragileConstructor) {}
@@ -303,14 +255,6 @@ void swap([[maybe_unused]] Struct4& a, [[maybe_unused]] Struct4& b) {
 
 namespace cpp2_struct_footprint {
 
-std::string_view Struct5::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Struct5>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Struct5::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Struct5>::name;
-}
-
 
 Struct5::Struct5(apache::thrift::FragileConstructor) {}
 
@@ -340,14 +284,6 @@ void swap([[maybe_unused]] Struct5& a, [[maybe_unused]] Struct5& b) {
 
 
 namespace cpp2_struct_footprint {
-
-std::string_view ExStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ExStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ExStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ExStruct>::name;
-}
 
 ExStruct::ExStruct(const ExStruct&) = default;
 ExStruct& ExStruct::operator=(const ExStruct&) = default;
@@ -417,14 +353,6 @@ bool TEnumTraits<::cpp2_struct_footprint::TestUnion::Type>::findValue(std::strin
 }
 }} // apache::thrift
 namespace cpp2_struct_footprint {
-
-std::string_view TestUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TestUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TestUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TestUnion>::name;
-}
 
 void TestUnion::__fbthrift_destruct() {
   switch(getType()) {

@@ -24,14 +24,6 @@ template void TccStructTraits<::facebook::thrift::test::fixtures::schema_byte_an
 
 namespace facebook::thrift::test::fixtures::schema_byte_annotation {
 
-std::string_view ByteAnnotation::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ByteAnnotation>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ByteAnnotation::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ByteAnnotation>::name;
-}
-
 ByteAnnotation::ByteAnnotation(const ByteAnnotation&) = default;
 ByteAnnotation& ByteAnnotation::operator=(const ByteAnnotation&) = default;
 ByteAnnotation::ByteAnnotation([[maybe_unused]] ByteAnnotation&& other) noexcept :
@@ -90,14 +82,6 @@ void swap([[maybe_unused]] ByteAnnotation& a, [[maybe_unused]] ByteAnnotation& b
 
 
 namespace facebook::thrift::test::fixtures::schema_byte_annotation {
-
-std::string_view Annotated::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Annotated>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Annotated::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Annotated>::name;
-}
 
 Annotated::Annotated(const Annotated&) = default;
 Annotated& Annotated::operator=(const Annotated&) = default;

@@ -55,14 +55,6 @@ const std::vector<std::any>& TEnumTraits<::cpp2::Animal>::enumValueAnnotations(:
 
 namespace cpp2 {
 
-std::string_view Color::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Color>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Color::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Color>::name;
-}
-
 
 Color::Color(apache::thrift::FragileConstructor, double red__arg, double green__arg, double blue__arg, double alpha__arg) :
     __fbthrift_field_red(std::move(red__arg)),
@@ -147,14 +139,6 @@ void swap([[maybe_unused]] Color& a, [[maybe_unused]] Color& b) {
 
 
 namespace cpp2 {
-
-std::string_view Vehicle::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Vehicle>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Vehicle::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Vehicle>::name;
-}
 
 Vehicle::Vehicle(const Vehicle&) = default;
 Vehicle& Vehicle::operator=(const Vehicle&) = default;
@@ -287,14 +271,6 @@ static_assert(
 
 
 namespace cpp2 {
-
-std::string_view Person::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Person>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Person::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Person>::name;
-}
 
 Person::Person(const Person&) = default;
 Person& Person::operator=(const Person&) = default;

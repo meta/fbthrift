@@ -53,14 +53,6 @@ const std::vector<std::any>& TEnumTraits<::a::different::ns::AnEnum>::enumValueA
 
 namespace a::different::ns {
 
-std::string_view AStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AStruct>::name;
-}
-
 
 AStruct::AStruct(apache::thrift::FragileConstructor, ::std::int32_t FieldA__arg) :
     __fbthrift_field_FieldA(std::move(FieldA__arg)) { 
@@ -106,14 +98,6 @@ void swap([[maybe_unused]] AStruct& a, [[maybe_unused]] AStruct& b) {
 
 
 namespace a::different::ns {
-
-std::string_view AStructB::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AStructB>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AStructB::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AStructB>::name;
-}
 
 AStructB::AStructB(const AStructB&) = default;
 AStructB& AStructB::operator=(const AStructB&) = default;

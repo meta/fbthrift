@@ -1671,7 +1671,7 @@ struct union_field_ref_owner_vtable_impl {
   }
   template <typename T>
   static constexpr std::string_view class_name() {
-    return st::private_access::__fbthrift_get_class_name<T>();
+    return st::private_access::class_name_v<T>;
   }
 };
 

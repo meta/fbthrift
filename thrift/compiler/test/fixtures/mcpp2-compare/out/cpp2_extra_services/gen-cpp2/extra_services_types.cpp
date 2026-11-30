@@ -22,14 +22,6 @@ template void TccStructTraits<::extra::svc::containerStruct2>::translateFieldNam
 
 namespace extra::svc {
 
-std::string_view containerStruct2::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<containerStruct2>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view containerStruct2::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<containerStruct2>::name;
-}
-
 containerStruct2::containerStruct2(const containerStruct2&) = default;
 containerStruct2& containerStruct2::operator=(const containerStruct2&) = default;
 containerStruct2::containerStruct2() :

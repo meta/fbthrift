@@ -28,14 +28,6 @@ template void TccStructTraits<::cpp2::AtomicFoo>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view Default::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Default>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Default::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Default>::name;
-}
-
 Default::Default(const Default&) = default;
 Default& Default::operator=(const Default&) = default;
 Default::Default() :
@@ -164,14 +156,6 @@ void swap([[maybe_unused]] Default& a, [[maybe_unused]] Default& b) {
 
 
 namespace cpp2 {
-
-std::string_view NonAtomic::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<NonAtomic>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view NonAtomic::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<NonAtomic>::name;
-}
 
 NonAtomic::NonAtomic(const NonAtomic&) = default;
 NonAtomic& NonAtomic::operator=(const NonAtomic&) = default;
@@ -302,14 +286,6 @@ void swap([[maybe_unused]] NonAtomic& a, [[maybe_unused]] NonAtomic& b) {
 
 namespace cpp2 {
 
-std::string_view Atomic::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Atomic>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Atomic::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Atomic>::name;
-}
-
 Atomic::Atomic(const Atomic&) = default;
 Atomic& Atomic::operator=(const Atomic&) = default;
 Atomic::Atomic() :
@@ -438,14 +414,6 @@ void swap([[maybe_unused]] Atomic& a, [[maybe_unused]] Atomic& b) {
 
 
 namespace cpp2 {
-
-std::string_view AtomicFoo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AtomicFoo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AtomicFoo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AtomicFoo>::name;
-}
 
 AtomicFoo::AtomicFoo(const AtomicFoo&) = default;
 AtomicFoo& AtomicFoo::operator=(const AtomicFoo&) = default;

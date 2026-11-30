@@ -26,14 +26,6 @@ template void TccStructTraits<::cpp2::BiDiMethodException>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view BiDiSinkException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<BiDiSinkException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view BiDiSinkException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<BiDiSinkException>::name;
-}
-
 BiDiSinkException::BiDiSinkException(const BiDiSinkException&) = default;
 BiDiSinkException& BiDiSinkException::operator=(const BiDiSinkException&) = default;
 BiDiSinkException::BiDiSinkException() {
@@ -90,14 +82,6 @@ void swap([[maybe_unused]] BiDiSinkException& a, [[maybe_unused]] BiDiSinkExcept
 
 namespace cpp2 {
 
-std::string_view BiDiStreamException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<BiDiStreamException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view BiDiStreamException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<BiDiStreamException>::name;
-}
-
 BiDiStreamException::BiDiStreamException(const BiDiStreamException&) = default;
 BiDiStreamException& BiDiStreamException::operator=(const BiDiStreamException&) = default;
 BiDiStreamException::BiDiStreamException() {
@@ -153,14 +137,6 @@ void swap([[maybe_unused]] BiDiStreamException& a, [[maybe_unused]] BiDiStreamEx
 
 
 namespace cpp2 {
-
-std::string_view BiDiMethodException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<BiDiMethodException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view BiDiMethodException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<BiDiMethodException>::name;
-}
 
 BiDiMethodException::BiDiMethodException(const BiDiMethodException&) = default;
 BiDiMethodException& BiDiMethodException::operator=(const BiDiMethodException&) = default;

@@ -35,14 +35,6 @@ bool TEnumTraits<::test::fixtures::cpp_allocator_union::AllocUnion::Type>::findV
 }} // apache::thrift
 namespace test::fixtures::cpp_allocator_union {
 
-std::string_view AllocUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AllocUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AllocUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AllocUnion>::name;
-}
-
 void AllocUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:

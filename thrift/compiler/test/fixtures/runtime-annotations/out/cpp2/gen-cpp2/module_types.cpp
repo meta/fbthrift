@@ -70,14 +70,6 @@ const std::vector<std::any>& TEnumTraits<::facebook::thrift::test::fixtures::run
 
 namespace facebook::thrift::test::fixtures::runtime_annotations {
 
-std::string_view MyAnnotation::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyAnnotation>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyAnnotation::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyAnnotation>::name;
-}
-
 
 MyAnnotation::MyAnnotation(apache::thrift::FragileConstructor) {}
 
@@ -107,14 +99,6 @@ void swap([[maybe_unused]] MyAnnotation& a, [[maybe_unused]] MyAnnotation& b) {
 
 
 namespace facebook::thrift::test::fixtures::runtime_annotations {
-
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
 
 
 MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
@@ -162,14 +146,6 @@ void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
 
 namespace facebook::thrift::test::fixtures::runtime_annotations {
 
-std::string_view MyUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyUnion>::name;
-}
-
 
 MyUnion::MyUnion(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
@@ -215,14 +191,6 @@ void swap([[maybe_unused]] MyUnion& a, [[maybe_unused]] MyUnion& b) {
 
 
 namespace facebook::thrift::test::fixtures::runtime_annotations {
-
-std::string_view MyException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyException>::name;
-}
 
 MyException::MyException(const MyException&) = default;
 MyException& MyException::operator=(const MyException&) = default;

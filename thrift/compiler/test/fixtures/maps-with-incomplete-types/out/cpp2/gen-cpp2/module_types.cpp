@@ -24,14 +24,6 @@ template void TccStructTraits<::apache::thrift::test::B>::translateFieldName(
 
 namespace apache::thrift::test {
 
-std::string_view A::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<A>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view A::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<A>::name;
-}
-
 A::A(const A&) = default;
 A& A::operator=(const A&) = default;
 A::A() {
@@ -102,14 +94,6 @@ static_assert(
 
 
 namespace apache::thrift::test {
-
-std::string_view B::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<B>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view B::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<B>::name;
-}
 
 
 B::B(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :

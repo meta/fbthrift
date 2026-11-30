@@ -40,14 +40,6 @@ template void TccStructTraits<::apache::thrift::test::Empty>::translateFieldName
 
 namespace apache::thrift::test {
 
-std::string_view Foo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Foo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Foo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Foo>::name;
-}
-
 Foo::Foo(const Foo&) = default;
 Foo& Foo::operator=(const Foo&) = default;
 Foo::Foo() {
@@ -153,14 +145,6 @@ void swap([[maybe_unused]] Foo& a, [[maybe_unused]] Foo& b) {
 
 
 namespace apache::thrift::test {
-
-std::string_view LazyFoo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<LazyFoo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view LazyFoo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<LazyFoo>::name;
-}
 
 LazyFoo::LazyFoo(const LazyFoo& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
@@ -314,14 +298,6 @@ void swap([[maybe_unused]] LazyFoo& a, [[maybe_unused]] LazyFoo& b) {
 
 namespace apache::thrift::test {
 
-std::string_view OptionalFoo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<OptionalFoo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view OptionalFoo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<OptionalFoo>::name;
-}
-
 OptionalFoo::OptionalFoo(const OptionalFoo&) = default;
 OptionalFoo& OptionalFoo::operator=(const OptionalFoo&) = default;
 OptionalFoo::OptionalFoo() {
@@ -432,14 +408,6 @@ void swap([[maybe_unused]] OptionalFoo& a, [[maybe_unused]] OptionalFoo& b) {
 
 
 namespace apache::thrift::test {
-
-std::string_view OptionalLazyFoo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<OptionalLazyFoo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view OptionalLazyFoo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<OptionalLazyFoo>::name;
-}
 
 OptionalLazyFoo::OptionalLazyFoo(const OptionalLazyFoo& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
@@ -596,14 +564,6 @@ void swap([[maybe_unused]] OptionalLazyFoo& a, [[maybe_unused]] OptionalLazyFoo&
 
 namespace apache::thrift::test {
 
-std::string_view TerseLazyFooNoChecksum::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TerseLazyFooNoChecksum>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TerseLazyFooNoChecksum::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TerseLazyFooNoChecksum>::name;
-}
-
 TerseLazyFooNoChecksum::TerseLazyFooNoChecksum(const TerseLazyFooNoChecksum& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
     __fbthrift_field_field2(srcObj.__fbthrift_field_field2),
@@ -731,14 +691,6 @@ void swap([[maybe_unused]] TerseLazyFooNoChecksum& a, [[maybe_unused]] TerseLazy
 
 
 namespace apache::thrift::test {
-
-std::string_view OptionalBoxedLazyFoo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<OptionalBoxedLazyFoo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view OptionalBoxedLazyFoo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<OptionalBoxedLazyFoo>::name;
-}
 
 OptionalBoxedLazyFoo::OptionalBoxedLazyFoo(const OptionalBoxedLazyFoo& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
@@ -878,14 +830,6 @@ void swap([[maybe_unused]] OptionalBoxedLazyFoo& a, [[maybe_unused]] OptionalBox
 
 
 namespace apache::thrift::test {
-
-std::string_view LazyCppRef::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<LazyCppRef>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view LazyCppRef::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<LazyCppRef>::name;
-}
 
 LazyCppRef::LazyCppRef(const LazyCppRef& srcObj) :
     __fbthrift_field_field1(::apache::thrift::detail::st::copy_field<
@@ -1047,14 +991,6 @@ void swap([[maybe_unused]] LazyCppRef& a, [[maybe_unused]] LazyCppRef& b) {
 
 namespace apache::thrift::test {
 
-std::string_view IndexedFoo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<IndexedFoo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view IndexedFoo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<IndexedFoo>::name;
-}
-
 IndexedFoo::IndexedFoo(const IndexedFoo&) = default;
 IndexedFoo& IndexedFoo::operator=(const IndexedFoo&) = default;
 IndexedFoo::IndexedFoo() :
@@ -1191,14 +1127,6 @@ void swap([[maybe_unused]] IndexedFoo& a, [[maybe_unused]] IndexedFoo& b) {
 
 namespace apache::thrift::test {
 
-std::string_view OptionalIndexedFoo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<OptionalIndexedFoo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view OptionalIndexedFoo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<OptionalIndexedFoo>::name;
-}
-
 OptionalIndexedFoo::OptionalIndexedFoo(const OptionalIndexedFoo&) = default;
 OptionalIndexedFoo& OptionalIndexedFoo::operator=(const OptionalIndexedFoo&) = default;
 OptionalIndexedFoo::OptionalIndexedFoo() :
@@ -1334,14 +1262,6 @@ void swap([[maybe_unused]] OptionalIndexedFoo& a, [[maybe_unused]] OptionalIndex
 
 
 namespace apache::thrift::test {
-
-std::string_view Empty::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Empty>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Empty::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Empty>::name;
-}
 
 
 Empty::Empty(apache::thrift::FragileConstructor) {}

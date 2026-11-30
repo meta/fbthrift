@@ -81,14 +81,6 @@ const std::vector<std::any>& TEnumTraits<::cpp2::MyEnum>::enumValueAnnotations(:
 
 namespace cpp2 {
 
-std::string_view MyStructFloatFieldThrowExp::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStructFloatFieldThrowExp>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStructFloatFieldThrowExp::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStructFloatFieldThrowExp>::name;
-}
-
 MyStructFloatFieldThrowExp::MyStructFloatFieldThrowExp(const MyStructFloatFieldThrowExp&) = default;
 MyStructFloatFieldThrowExp& MyStructFloatFieldThrowExp::operator=(const MyStructFloatFieldThrowExp&) = default;
 MyStructFloatFieldThrowExp::MyStructFloatFieldThrowExp() :
@@ -193,14 +185,6 @@ void swap([[maybe_unused]] MyStructFloatFieldThrowExp& a, [[maybe_unused]] MyStr
 
 namespace cpp2 {
 
-std::string_view MyStructMapFloatThrowExp::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStructMapFloatThrowExp>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStructMapFloatThrowExp::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStructMapFloatThrowExp>::name;
-}
-
 MyStructMapFloatThrowExp::MyStructMapFloatThrowExp(const MyStructMapFloatThrowExp&) = default;
 MyStructMapFloatThrowExp& MyStructMapFloatThrowExp::operator=(const MyStructMapFloatThrowExp&) = default;
 MyStructMapFloatThrowExp::MyStructMapFloatThrowExp() :
@@ -280,14 +264,6 @@ void swap([[maybe_unused]] MyStructMapFloatThrowExp& a, [[maybe_unused]] MyStruc
 
 
 namespace cpp2 {
-
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
 
 MyStruct::MyStruct(const MyStruct&) = default;
 MyStruct& MyStruct::operator=(const MyStruct&) = default;
@@ -754,14 +730,6 @@ static_assert(
 
 namespace cpp2 {
 
-std::string_view SimpleStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SimpleStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SimpleStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SimpleStruct>::name;
-}
-
 SimpleStruct::SimpleStruct(const SimpleStruct&) = default;
 SimpleStruct& SimpleStruct::operator=(const SimpleStruct&) = default;
 SimpleStruct::SimpleStruct() :
@@ -834,14 +802,6 @@ void swap([[maybe_unused]] SimpleStruct& a, [[maybe_unused]] SimpleStruct& b) {
 
 
 namespace cpp2 {
-
-std::string_view defaultStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<defaultStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view defaultStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<defaultStruct>::name;
-}
 
 defaultStruct::defaultStruct(const defaultStruct&) = default;
 defaultStruct& defaultStruct::operator=(const defaultStruct&) = default;
@@ -1263,14 +1223,6 @@ static_assert(
 
 namespace cpp2 {
 
-std::string_view MyStructTypeDef::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStructTypeDef>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStructTypeDef::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStructTypeDef>::name;
-}
-
 MyStructTypeDef::MyStructTypeDef(const MyStructTypeDef&) = default;
 MyStructTypeDef& MyStructTypeDef::operator=(const MyStructTypeDef&) = default;
 MyStructTypeDef::MyStructTypeDef() :
@@ -1435,14 +1387,6 @@ void swap([[maybe_unused]] MyStructTypeDef& a, [[maybe_unused]] MyStructTypeDef&
 
 namespace cpp2 {
 
-std::string_view MyDataItem::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyDataItem>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyDataItem::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyDataItem>::name;
-}
-
 
 MyDataItem::MyDataItem(apache::thrift::FragileConstructor) {}
 
@@ -1485,14 +1429,6 @@ bool TEnumTraits<::cpp2::MyUnion::Type>::findValue(std::string_view name, type* 
 }
 }} // apache::thrift
 namespace cpp2 {
-
-std::string_view MyUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyUnion>::name;
-}
 
 void MyUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -1678,14 +1614,6 @@ bool TEnumTraits<::cpp2::MyUnionFloatFieldThrowExp::Type>::findValue(std::string
 }} // apache::thrift
 namespace cpp2 {
 
-std::string_view MyUnionFloatFieldThrowExp::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyUnionFloatFieldThrowExp>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyUnionFloatFieldThrowExp::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyUnionFloatFieldThrowExp>::name;
-}
-
 void MyUnionFloatFieldThrowExp::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -1824,14 +1752,6 @@ static_assert(
 
 
 namespace cpp2 {
-
-std::string_view ComplexNestedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComplexNestedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComplexNestedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComplexNestedStruct>::name;
-}
 
 ComplexNestedStruct::ComplexNestedStruct(const ComplexNestedStruct&) = default;
 ComplexNestedStruct& ComplexNestedStruct::operator=(const ComplexNestedStruct&) = default;
@@ -2165,14 +2085,6 @@ static_assert(
 
 namespace cpp2 {
 
-std::string_view TypeRemapped::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TypeRemapped>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TypeRemapped::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TypeRemapped>::name;
-}
-
 TypeRemapped::TypeRemapped(const TypeRemapped&) = default;
 TypeRemapped& TypeRemapped::operator=(const TypeRemapped&) = default;
 TypeRemapped::TypeRemapped() :
@@ -2273,14 +2185,6 @@ void swap([[maybe_unused]] TypeRemapped& a, [[maybe_unused]] TypeRemapped& b) {
 
 namespace cpp2 {
 
-std::string_view emptyXcep::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<emptyXcep>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view emptyXcep::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<emptyXcep>::name;
-}
-
 emptyXcep::emptyXcep(const emptyXcep&) = default;
 emptyXcep& emptyXcep::operator=(const emptyXcep&) = default;
 emptyXcep::emptyXcep() {
@@ -2323,14 +2227,6 @@ void swap([[maybe_unused]] emptyXcep& a, [[maybe_unused]] emptyXcep& b) {
 
 
 namespace cpp2 {
-
-std::string_view reqXcep::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<reqXcep>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view reqXcep::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<reqXcep>::name;
-}
 
 reqXcep::reqXcep(const reqXcep&) = default;
 reqXcep& reqXcep::operator=(const reqXcep&) = default;
@@ -2397,14 +2293,6 @@ void swap([[maybe_unused]] reqXcep& a, [[maybe_unused]] reqXcep& b) {
 
 
 namespace cpp2 {
-
-std::string_view optXcep::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<optXcep>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view optXcep::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<optXcep>::name;
-}
 
 optXcep::optXcep(const optXcep&) = default;
 optXcep& optXcep::operator=(const optXcep&) = default;
@@ -2494,14 +2382,6 @@ void swap([[maybe_unused]] optXcep& a, [[maybe_unused]] optXcep& b) {
 
 
 namespace cpp2 {
-
-std::string_view complexException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<complexException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view complexException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<complexException>::name;
-}
 
 complexException::complexException(const complexException&) = default;
 complexException& complexException::operator=(const complexException&) = default;
@@ -2642,14 +2522,6 @@ static_assert(
 
 
 namespace cpp2 {
-
-std::string_view Containers::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Containers>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Containers::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Containers>::name;
-}
 
 Containers::Containers(const Containers&) = default;
 Containers& Containers::operator=(const Containers&) = default;

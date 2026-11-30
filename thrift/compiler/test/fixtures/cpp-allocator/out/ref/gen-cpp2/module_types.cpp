@@ -24,14 +24,6 @@ template void TccStructTraits<::test::fixtures::cpp_allocator_ref::FieldUseAlloc
 
 namespace test::fixtures::cpp_allocator_ref {
 
-std::string_view Child::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Child>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Child::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Child>::name;
-}
-
 Child::Child(const Child& srcObj) :
     __fbthrift_alloc(::std::allocator_traits<allocator_type>::select_on_container_copy_construction(srcObj.__fbthrift_alloc)),
     __fbthrift_field_value(srcObj.__fbthrift_field_value),
@@ -122,14 +114,6 @@ void swap([[maybe_unused]] Child& a, [[maybe_unused]] Child& b) {
 
 
 namespace test::fixtures::cpp_allocator_ref {
-
-std::string_view FieldUseAllocatorRef::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FieldUseAllocatorRef>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FieldUseAllocatorRef::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FieldUseAllocatorRef>::name;
-}
 
 FieldUseAllocatorRef::FieldUseAllocatorRef(const FieldUseAllocatorRef& srcObj) :
     __fbthrift_alloc(::std::allocator_traits<allocator_type>::select_on_container_copy_construction(srcObj.__fbthrift_alloc)),

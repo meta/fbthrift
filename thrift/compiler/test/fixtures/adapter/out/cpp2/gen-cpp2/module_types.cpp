@@ -140,14 +140,6 @@ const std::vector<std::any>& TEnumTraits<::facebook::thrift::test::fixtures::ada
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view MyAnnotation::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyAnnotation>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyAnnotation::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyAnnotation>::name;
-}
-
 MyAnnotation::MyAnnotation(const MyAnnotation&) = default;
 MyAnnotation& MyAnnotation::operator=(const MyAnnotation&) = default;
 MyAnnotation::MyAnnotation() :
@@ -219,14 +211,6 @@ void swap([[maybe_unused]] MyAnnotation& a, [[maybe_unused]] MyAnnotation& b) {
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view Foo::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Foo>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Foo::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Foo>::name;
-}
 
 Foo::Foo(const Foo& srcObj) :
     __fbthrift_field_intField(srcObj.__fbthrift_field_intField),
@@ -487,14 +471,6 @@ bool TEnumTraits<::facebook::thrift::test::fixtures::adapter::Baz::Type>::findVa
 }} // apache::thrift
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view Baz::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Baz>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Baz::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Baz>::name;
-}
-
 void Baz::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -634,14 +610,6 @@ void swap(Baz& a, Baz& b) {
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view Bar::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Bar>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Bar::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Bar>::name;
-}
 
 Bar::Bar(const Bar& srcObj) :
     __fbthrift_field_structField(srcObj.__fbthrift_field_structField),
@@ -839,14 +807,6 @@ static_assert(
 namespace facebook::thrift::test::fixtures::adapter {
 namespace detail {
 
-std::string_view DirectlyAdapted::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<DirectlyAdapted>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view DirectlyAdapted::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<DirectlyAdapted>::name;
-}
-
 
 DirectlyAdapted::DirectlyAdapted(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
@@ -895,14 +855,6 @@ void swap([[maybe_unused]] DirectlyAdapted& a, [[maybe_unused]] DirectlyAdapted&
 namespace facebook::thrift::test::fixtures::adapter {
 namespace detail {
 
-std::string_view IndependentDirectlyAdapted::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<IndependentDirectlyAdapted>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view IndependentDirectlyAdapted::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<IndependentDirectlyAdapted>::name;
-}
-
 
 IndependentDirectlyAdapted::IndependentDirectlyAdapted(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
@@ -949,14 +901,6 @@ void swap([[maybe_unused]] IndependentDirectlyAdapted& a, [[maybe_unused]] Indep
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view StructWithFieldAdapter::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StructWithFieldAdapter>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StructWithFieldAdapter::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StructWithFieldAdapter>::name;
-}
 
 StructWithFieldAdapter::StructWithFieldAdapter(const StructWithFieldAdapter& srcObj) :
     __fbthrift_field_field(srcObj.__fbthrift_field_field),
@@ -1058,14 +1002,6 @@ void swap([[maybe_unused]] StructWithFieldAdapter& a, [[maybe_unused]] StructWit
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view TerseAdaptedFields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TerseAdaptedFields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TerseAdaptedFields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TerseAdaptedFields>::name;
-}
-
 TerseAdaptedFields::TerseAdaptedFields(const TerseAdaptedFields& srcObj) :
     __fbthrift_field_int_field(srcObj.__fbthrift_field_int_field),
     __fbthrift_field_string_field(srcObj.__fbthrift_field_string_field),
@@ -1160,14 +1096,6 @@ void swap([[maybe_unused]] TerseAdaptedFields& a, [[maybe_unused]] TerseAdaptedF
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view B::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<B>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view B::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<B>::name;
-}
-
 B::B(const B& srcObj) :
     __fbthrift_field_a(srcObj.__fbthrift_field_a),
     __isset(srcObj.__isset) {
@@ -1236,14 +1164,6 @@ static_assert(
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view A::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<A>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view A::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<A>::name;
-}
-
 
 A::A(apache::thrift::FragileConstructor) {}
 
@@ -1273,14 +1193,6 @@ void swap([[maybe_unused]] A& a, [[maybe_unused]] A& b) {
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view Config::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Config>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Config::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Config>::name;
-}
 
 Config::Config(const Config&) = default;
 Config& Config::operator=(const Config&) = default;
@@ -1337,14 +1249,6 @@ void swap([[maybe_unused]] Config& a, [[maybe_unused]] Config& b) {
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
 
 MyStruct::MyStruct(const MyStruct& srcObj) :
     __fbthrift_field_field(srcObj.__fbthrift_field_field),
@@ -1432,14 +1336,6 @@ void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view AdaptTestStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptTestStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptTestStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptTestStruct>::name;
-}
 
 AdaptTestStruct::AdaptTestStruct(const AdaptTestStruct& srcObj) :
     __fbthrift_field_delay(srcObj.__fbthrift_field_delay),
@@ -1610,14 +1506,6 @@ void swap([[maybe_unused]] AdaptTestStruct& a, [[maybe_unused]] AdaptTestStruct&
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view AdaptTemplatedTestStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptTemplatedTestStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptTemplatedTestStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptTemplatedTestStruct>::name;
-}
 
 AdaptTemplatedTestStruct::AdaptTemplatedTestStruct(const AdaptTemplatedTestStruct& srcObj) :
     __fbthrift_field_adaptedBool(srcObj.__fbthrift_field_adaptedBool),
@@ -1938,14 +1826,6 @@ void swap([[maybe_unused]] AdaptTemplatedTestStruct& a, [[maybe_unused]] AdaptTe
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view AdaptTemplatedNestedTestStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptTemplatedNestedTestStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptTemplatedNestedTestStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptTemplatedNestedTestStruct>::name;
-}
-
 AdaptTemplatedNestedTestStruct::AdaptTemplatedNestedTestStruct(const AdaptTemplatedNestedTestStruct&) = default;
 AdaptTemplatedNestedTestStruct& AdaptTemplatedNestedTestStruct::operator=(const AdaptTemplatedNestedTestStruct&) = default;
 AdaptTemplatedNestedTestStruct::AdaptTemplatedNestedTestStruct([[maybe_unused]] AdaptTemplatedNestedTestStruct&& other) noexcept :
@@ -2022,14 +1902,6 @@ bool TEnumTraits<::facebook::thrift::test::fixtures::adapter::ThriftAdaptTestUni
 }
 }} // apache::thrift
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view ThriftAdaptTestUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ThriftAdaptTestUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ThriftAdaptTestUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ThriftAdaptTestUnion>::name;
-}
 
 void ThriftAdaptTestUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -2132,14 +2004,6 @@ void swap(ThriftAdaptTestUnion& a, ThriftAdaptTestUnion& b) {
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view ThriftAdaptedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ThriftAdaptedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ThriftAdaptedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ThriftAdaptedStruct>::name;
-}
-
 
 ThriftAdaptedStruct::ThriftAdaptedStruct(apache::thrift::FragileConstructor, ::std::int64_t data__arg) :
     __fbthrift_field_data(std::move(data__arg)) { 
@@ -2187,14 +2051,6 @@ void swap([[maybe_unused]] ThriftAdaptedStruct& a, [[maybe_unused]] ThriftAdapte
 namespace facebook::thrift::test::fixtures::adapter {
 namespace detail {
 
-std::string_view DirectlyAdaptedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<DirectlyAdaptedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view DirectlyAdaptedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<DirectlyAdaptedStruct>::name;
-}
-
 
 DirectlyAdaptedStruct::DirectlyAdaptedStruct(apache::thrift::FragileConstructor, ::std::int64_t data__arg) :
     __fbthrift_field_data(std::move(data__arg)) { 
@@ -2241,14 +2097,6 @@ void swap([[maybe_unused]] DirectlyAdaptedStruct& a, [[maybe_unused]] DirectlyAd
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view StructFieldAdaptedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StructFieldAdaptedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StructFieldAdaptedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StructFieldAdaptedStruct>::name;
-}
 
 StructFieldAdaptedStruct::StructFieldAdaptedStruct(const StructFieldAdaptedStruct& srcObj) :
     __fbthrift_field_adaptedStruct(srcObj.__fbthrift_field_adaptedStruct),
@@ -2367,14 +2215,6 @@ static_assert(
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view CircularAdaptee::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CircularAdaptee>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CircularAdaptee::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CircularAdaptee>::name;
-}
-
 CircularAdaptee::CircularAdaptee(const CircularAdaptee&) = default;
 CircularAdaptee& CircularAdaptee::operator=(const CircularAdaptee&) = default;
 CircularAdaptee::CircularAdaptee([[maybe_unused]] CircularAdaptee&& other) noexcept :
@@ -2438,14 +2278,6 @@ static_assert(
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view CircularStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CircularStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CircularStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CircularStruct>::name;
-}
 
 CircularStruct::CircularStruct(const CircularStruct& srcObj) :
     __fbthrift_field_field(::apache::thrift::detail::st::copy_field<
@@ -2520,14 +2352,6 @@ static_assert(
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view ReorderedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ReorderedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ReorderedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ReorderedStruct>::name;
-}
-
 ReorderedStruct::ReorderedStruct(const ReorderedStruct& srcObj) :
     __fbthrift_field_reordered_dependent_adapted(::apache::thrift::detail::st::copy_field<
           ::apache::thrift::type_class::structure>(srcObj.__fbthrift_field_reordered_dependent_adapted)) {
@@ -2600,14 +2424,6 @@ static_assert(
 namespace facebook::thrift::test::fixtures::adapter {
 namespace detail {
 
-std::string_view DeclaredAfterStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<DeclaredAfterStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view DeclaredAfterStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<DeclaredAfterStruct>::name;
-}
-
 
 DeclaredAfterStruct::DeclaredAfterStruct(apache::thrift::FragileConstructor) {}
 
@@ -2638,14 +2454,6 @@ void swap([[maybe_unused]] DeclaredAfterStruct& a, [[maybe_unused]] DeclaredAfte
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view UnderlyingRenamedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<UnderlyingRenamedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view UnderlyingRenamedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<UnderlyingRenamedStruct>::name;
-}
 
 
 UnderlyingRenamedStruct::UnderlyingRenamedStruct(apache::thrift::FragileConstructor, ::std::int64_t data__arg) :
@@ -2693,14 +2501,6 @@ void swap([[maybe_unused]] UnderlyingRenamedStruct& a, [[maybe_unused]] Underlyi
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view UnderlyingSameNamespaceStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<UnderlyingSameNamespaceStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view UnderlyingSameNamespaceStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<UnderlyingSameNamespaceStruct>::name;
-}
-
 
 UnderlyingSameNamespaceStruct::UnderlyingSameNamespaceStruct(apache::thrift::FragileConstructor, ::std::int64_t data__arg) :
     __fbthrift_field_data(std::move(data__arg)) { 
@@ -2747,14 +2547,6 @@ void swap([[maybe_unused]] UnderlyingSameNamespaceStruct& a, [[maybe_unused]] Un
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view ApplyAdapter::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ApplyAdapter>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ApplyAdapter::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ApplyAdapter>::name;
-}
-
 
 ApplyAdapter::ApplyAdapter(apache::thrift::FragileConstructor) {}
 
@@ -2786,14 +2578,6 @@ void swap([[maybe_unused]] ApplyAdapter& a, [[maybe_unused]] ApplyAdapter& b) {
 namespace facebook::thrift::test::fixtures::adapter {
 namespace detail {
 
-std::string_view TransitiveAdapted::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TransitiveAdapted>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TransitiveAdapted::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TransitiveAdapted>::name;
-}
-
 
 TransitiveAdapted::TransitiveAdapted(apache::thrift::FragileConstructor) {}
 
@@ -2824,14 +2608,6 @@ void swap([[maybe_unused]] TransitiveAdapted& a, [[maybe_unused]] TransitiveAdap
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view CountingStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CountingStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CountingStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CountingStruct>::name;
-}
 
 CountingStruct::CountingStruct(const CountingStruct& srcObj) :
     __fbthrift_field_regularInt(srcObj.__fbthrift_field_regularInt),
@@ -2932,14 +2708,6 @@ void swap([[maybe_unused]] CountingStruct& a, [[maybe_unused]] CountingStruct& b
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view Person::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Person>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Person::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Person>::name;
-}
-
 Person::Person(const Person&) = default;
 Person& Person::operator=(const Person&) = default;
 Person::Person() {
@@ -2996,14 +2764,6 @@ void swap([[maybe_unused]] Person& a, [[maybe_unused]] Person& b) {
 
 namespace facebook::thrift::test::fixtures::adapter {
 
-std::string_view Person2::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Person2>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Person2::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Person2>::name;
-}
-
 Person2::Person2(const Person2&) = default;
 Person2& Person2::operator=(const Person2&) = default;
 Person2::Person2() {
@@ -3059,14 +2819,6 @@ void swap([[maybe_unused]] Person2& a, [[maybe_unused]] Person2& b) {
 
 
 namespace facebook::thrift::test::fixtures::adapter {
-
-std::string_view Renamed::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Renamed>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Renamed::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Renamed>::name;
-}
 
 Renamed::Renamed(const Renamed& srcObj) :
     __fbthrift_field_field(srcObj.__fbthrift_field_field),

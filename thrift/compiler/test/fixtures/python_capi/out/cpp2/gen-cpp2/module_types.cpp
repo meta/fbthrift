@@ -106,14 +106,6 @@ const std::vector<std::any>& TEnumTraits<::test::fixtures::python_capi::NormalDe
 
 namespace test::fixtures::python_capi {
 
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
-
 MyStruct::MyStruct(const MyStruct&) = default;
 MyStruct& MyStruct::operator=(const MyStruct&) = default;
 MyStruct::MyStruct() :
@@ -280,14 +272,6 @@ static_assert(
 
 namespace test::fixtures::python_capi {
 
-std::string_view MyDataItem::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyDataItem>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyDataItem::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyDataItem>::name;
-}
-
 MyDataItem::MyDataItem(const MyDataItem&) = default;
 MyDataItem& MyDataItem::operator=(const MyDataItem&) = default;
 MyDataItem::MyDataItem() {
@@ -344,14 +328,6 @@ void swap([[maybe_unused]] MyDataItem& a, [[maybe_unused]] MyDataItem& b) {
 
 namespace test::fixtures::python_capi {
 
-std::string_view TransitiveDoubler::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TransitiveDoubler>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TransitiveDoubler::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TransitiveDoubler>::name;
-}
-
 
 TransitiveDoubler::TransitiveDoubler(apache::thrift::FragileConstructor) {}
 
@@ -382,14 +358,6 @@ void swap([[maybe_unused]] TransitiveDoubler& a, [[maybe_unused]] TransitiveDoub
 
 namespace test::fixtures::python_capi {
 namespace detail {
-
-std::string_view DoubledPair::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<DoubledPair>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view DoubledPair::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<DoubledPair>::name;
-}
 
 DoubledPair::DoubledPair(const DoubledPair&) = default;
 DoubledPair& DoubledPair::operator=(const DoubledPair&) = default;
@@ -463,14 +431,6 @@ void swap([[maybe_unused]] DoubledPair& a, [[maybe_unused]] DoubledPair& b) {
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view StringPair::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StringPair>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StringPair::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StringPair>::name;
-}
 
 StringPair::StringPair(const StringPair& srcObj) :
     __fbthrift_field_normal(srcObj.__fbthrift_field_normal),
@@ -549,14 +509,6 @@ void swap([[maybe_unused]] StringPair& a, [[maybe_unused]] StringPair& b) {
 
 namespace test::fixtures::python_capi {
 
-std::string_view VapidStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<VapidStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view VapidStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<VapidStruct>::name;
-}
-
 
 VapidStruct::VapidStruct(apache::thrift::FragileConstructor) {}
 
@@ -586,14 +538,6 @@ void swap([[maybe_unused]] VapidStruct& a, [[maybe_unused]] VapidStruct& b) {
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view PrimitiveStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<PrimitiveStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view PrimitiveStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<PrimitiveStruct>::name;
-}
 
 PrimitiveStruct::PrimitiveStruct(const PrimitiveStruct& srcObj) :
     __fbthrift_field_booly(srcObj.__fbthrift_field_booly),
@@ -864,14 +808,6 @@ static_assert(
 
 namespace test::fixtures::python_capi {
 
-std::string_view AdaptedFields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptedFields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptedFields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptedFields>::name;
-}
-
 AdaptedFields::AdaptedFields(const AdaptedFields& srcObj) :
     __fbthrift_field_adapted_int(srcObj.__fbthrift_field_adapted_int),
     __fbthrift_field_list_adapted_int(srcObj.__fbthrift_field_list_adapted_int),
@@ -984,14 +920,6 @@ void swap([[maybe_unused]] AdaptedFields& a, [[maybe_unused]] AdaptedFields& b) 
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view ListStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ListStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ListStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ListStruct>::name;
-}
 
 ListStruct::ListStruct() {
 }
@@ -1158,14 +1086,6 @@ void swap([[maybe_unused]] ListStruct& a, [[maybe_unused]] ListStruct& b) {
 
 namespace test::fixtures::python_capi {
 
-std::string_view SetStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SetStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SetStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SetStruct>::name;
-}
-
 SetStruct::SetStruct(const SetStruct&) = default;
 SetStruct& SetStruct::operator=(const SetStruct&) = default;
 SetStruct::SetStruct() {
@@ -1304,14 +1224,6 @@ void swap([[maybe_unused]] SetStruct& a, [[maybe_unused]] SetStruct& b) {
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view MapStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MapStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MapStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MapStruct>::name;
-}
 
 MapStruct::MapStruct(const MapStruct& srcObj) :
     __fbthrift_field_enumz(srcObj.__fbthrift_field_enumz),
@@ -1519,14 +1431,6 @@ static_assert(
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view ComposeStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComposeStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComposeStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComposeStruct>::name;
-}
 
 ComposeStruct::ComposeStruct() :
     __fbthrift_field_enum_(),
@@ -1763,14 +1667,6 @@ bool TEnumTraits<::test::fixtures::python_capi::Shallot::Type>::findValue(std::s
 }} // apache::thrift
 namespace test::fixtures::python_capi {
 
-std::string_view Shallot::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Shallot>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Shallot::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Shallot>::name;
-}
-
 void Shallot::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -2001,14 +1897,6 @@ bool TEnumTraits<::test::fixtures::python_capi::SomeBinary::Type>::findValue(std
 }
 }} // apache::thrift
 namespace test::fixtures::python_capi {
-
-std::string_view SomeBinary::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SomeBinary>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SomeBinary::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SomeBinary>::name;
-}
 
 void SomeBinary::__fbthrift_destruct() {
   switch(getType()) {

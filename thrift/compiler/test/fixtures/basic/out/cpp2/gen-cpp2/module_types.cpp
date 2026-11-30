@@ -94,14 +94,6 @@ const std::vector<std::any>& TEnumTraits<::test::fixtures::basic::HackEnum>::enu
 
 namespace test::fixtures::basic {
 
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
-
 MyStruct::MyStruct(const MyStruct&) = default;
 MyStruct& MyStruct::operator=(const MyStruct&) = default;
 MyStruct::MyStruct() :
@@ -277,14 +269,6 @@ static_assert(
 
 namespace test::fixtures::basic {
 
-std::string_view Containers::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Containers>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Containers::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Containers>::name;
-}
-
 Containers::Containers(const Containers&) = default;
 Containers& Containers::operator=(const Containers&) = default;
 Containers::Containers() {
@@ -377,14 +361,6 @@ void swap([[maybe_unused]] Containers& a, [[maybe_unused]] Containers& b) {
 
 namespace test::fixtures::basic {
 
-std::string_view MyDataItem::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyDataItem>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyDataItem::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyDataItem>::name;
-}
-
 
 MyDataItem::MyDataItem(apache::thrift::FragileConstructor) {}
 
@@ -427,14 +403,6 @@ bool TEnumTraits<::test::fixtures::basic::MyUnion::Type>::findValue(std::string_
 }
 }} // apache::thrift
 namespace test::fixtures::basic {
-
-std::string_view MyUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyUnion>::name;
-}
 
 void MyUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -575,14 +543,6 @@ static_assert(
 
 namespace test::fixtures::basic {
 
-std::string_view MyException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyException>::name;
-}
-
 MyException::MyException(const MyException&) = default;
 MyException& MyException::operator=(const MyException&) = default;
 MyException::MyException() :
@@ -694,14 +654,6 @@ static_assert(
 
 
 namespace test::fixtures::basic {
-
-std::string_view MyExceptionWithMessage::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyExceptionWithMessage>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyExceptionWithMessage::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyExceptionWithMessage>::name;
-}
 
 MyExceptionWithMessage::MyExceptionWithMessage(const MyExceptionWithMessage&) = default;
 MyExceptionWithMessage& MyExceptionWithMessage::operator=(const MyExceptionWithMessage&) = default;
@@ -819,14 +771,6 @@ static_assert(
 
 namespace test::fixtures::basic {
 
-std::string_view ReservedKeyword::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ReservedKeyword>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ReservedKeyword::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ReservedKeyword>::name;
-}
-
 
 ReservedKeyword::ReservedKeyword(apache::thrift::FragileConstructor, ::std::int32_t reserved_field__arg) :
     __fbthrift_field_reserved_field(std::move(reserved_field__arg)) { 
@@ -885,14 +829,6 @@ bool TEnumTraits<::test::fixtures::basic::UnionToBeRenamed::Type>::findValue(std
 }
 }} // apache::thrift
 namespace test::fixtures::basic {
-
-std::string_view UnionToBeRenamed::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<UnionToBeRenamed>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view UnionToBeRenamed::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<UnionToBeRenamed>::name;
-}
 
 void UnionToBeRenamed::__fbthrift_destruct() {
   switch(getType()) {

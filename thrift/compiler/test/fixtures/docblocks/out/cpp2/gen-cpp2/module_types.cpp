@@ -28,14 +28,6 @@ template void TccStructTraits<::facebook::thrift::test::fixtures::docblocks::Und
 
 namespace facebook::thrift::test::fixtures::docblocks {
 
-std::string_view Escapes::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Escapes>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Escapes::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Escapes>::name;
-}
-
 Escapes::Escapes(const Escapes&) = default;
 Escapes& Escapes::operator=(const Escapes&) = default;
 Escapes::Escapes() {
@@ -98,14 +90,6 @@ void swap([[maybe_unused]] Escapes& a, [[maybe_unused]] Escapes& b) {
 
 namespace facebook::thrift::test::fixtures::docblocks {
 
-std::string_view CppRenamed::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CppRenamed>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CppRenamed::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CppRenamed>::name;
-}
-
 
 CppRenamed::CppRenamed(apache::thrift::FragileConstructor, ::std::int32_t cpp_field__arg) :
     __fbthrift_field_cpp_field(std::move(cpp_field__arg)) { 
@@ -151,14 +135,6 @@ void swap([[maybe_unused]] CppRenamed& a, [[maybe_unused]] CppRenamed& b) {
 
 
 namespace facebook::thrift::test::fixtures::docblocks {
-
-std::string_view Retyped::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Retyped>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Retyped::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Retyped>::name;
-}
 
 Retyped::Retyped(const Retyped&) = default;
 Retyped& Retyped::operator=(const Retyped&) = default;
@@ -215,14 +191,6 @@ void swap([[maybe_unused]] Retyped& a, [[maybe_unused]] Retyped& b) {
 
 
 namespace facebook::thrift::test::fixtures::docblocks {
-
-std::string_view Undocumented::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Undocumented>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Undocumented::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Undocumented>::name;
-}
 
 
 Undocumented::Undocumented(apache::thrift::FragileConstructor, ::std::int32_t plain__arg) :

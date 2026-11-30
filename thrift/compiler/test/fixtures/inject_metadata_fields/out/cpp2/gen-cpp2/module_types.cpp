@@ -30,14 +30,6 @@ template void TccStructTraits<::cpp2::FieldsInjectedWithFieldsWithIncludedStruct
 
 namespace cpp2 {
 
-std::string_view Fields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Fields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Fields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Fields>::name;
-}
-
 Fields::Fields(const Fields&) = default;
 Fields& Fields::operator=(const Fields&) = default;
 Fields::Fields() {
@@ -94,14 +86,6 @@ void swap([[maybe_unused]] Fields& a, [[maybe_unused]] Fields& b) {
 
 namespace cpp2 {
 
-std::string_view FieldsInjectedToEmptyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FieldsInjectedToEmptyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FieldsInjectedToEmptyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FieldsInjectedToEmptyStruct>::name;
-}
-
 FieldsInjectedToEmptyStruct::FieldsInjectedToEmptyStruct(const FieldsInjectedToEmptyStruct&) = default;
 FieldsInjectedToEmptyStruct& FieldsInjectedToEmptyStruct::operator=(const FieldsInjectedToEmptyStruct&) = default;
 FieldsInjectedToEmptyStruct::FieldsInjectedToEmptyStruct() {
@@ -157,14 +141,6 @@ void swap([[maybe_unused]] FieldsInjectedToEmptyStruct& a, [[maybe_unused]] Fiel
 
 
 namespace cpp2 {
-
-std::string_view FieldsInjectedToStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FieldsInjectedToStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FieldsInjectedToStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FieldsInjectedToStruct>::name;
-}
 
 FieldsInjectedToStruct::FieldsInjectedToStruct(const FieldsInjectedToStruct&) = default;
 FieldsInjectedToStruct& FieldsInjectedToStruct::operator=(const FieldsInjectedToStruct&) = default;
@@ -227,14 +203,6 @@ void swap([[maybe_unused]] FieldsInjectedToStruct& a, [[maybe_unused]] FieldsInj
 
 
 namespace cpp2 {
-
-std::string_view FieldsInjectedWithIncludedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FieldsInjectedWithIncludedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FieldsInjectedWithIncludedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FieldsInjectedWithIncludedStruct>::name;
-}
 
 FieldsInjectedWithIncludedStruct::FieldsInjectedWithIncludedStruct(const FieldsInjectedWithIncludedStruct&) = default;
 FieldsInjectedWithIncludedStruct& FieldsInjectedWithIncludedStruct::operator=(const FieldsInjectedWithIncludedStruct&) = default;
@@ -307,14 +275,6 @@ void swap([[maybe_unused]] FieldsInjectedWithIncludedStruct& a, [[maybe_unused]]
 
 
 namespace cpp2 {
-
-std::string_view FieldsInjectedWithFieldsWithIncludedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FieldsInjectedWithFieldsWithIncludedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FieldsInjectedWithFieldsWithIncludedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FieldsInjectedWithFieldsWithIncludedStruct>::name;
-}
 
 FieldsInjectedWithFieldsWithIncludedStruct::FieldsInjectedWithFieldsWithIncludedStruct(const FieldsInjectedWithFieldsWithIncludedStruct&) = default;
 FieldsInjectedWithFieldsWithIncludedStruct& FieldsInjectedWithFieldsWithIncludedStruct::operator=(const FieldsInjectedWithFieldsWithIncludedStruct&) = default;

@@ -32,14 +32,6 @@ template void TccStructTraits<::test::fixtures::cpp_arena::WholeUnion>::translat
 
 namespace test::fixtures::cpp_arena {
 
-std::string_view Inner::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Inner>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Inner::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Inner>::name;
-}
-
 Inner::Inner(const Inner&) = default;
 Inner& Inner::operator=(const Inner&) = default;
 Inner::Inner() {
@@ -95,14 +87,6 @@ void swap([[maybe_unused]] Inner& a, [[maybe_unused]] Inner& b) {
 
 
 namespace test::fixtures::cpp_arena {
-
-std::string_view Fields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Fields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Fields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Fields>::name;
-}
 
 Fields::Fields(const Fields& srcObj) :
     __fbthrift_alloc(::std::allocator_traits<allocator_type>::select_on_container_copy_construction(srcObj.__fbthrift_alloc)),
@@ -289,14 +273,6 @@ static_assert(
 
 namespace test::fixtures::cpp_arena {
 
-std::string_view WholeStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<WholeStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view WholeStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<WholeStruct>::name;
-}
-
 WholeStruct::WholeStruct(const WholeStruct& srcObj) :
     __fbthrift_alloc(::std::allocator_traits<allocator_type>::select_on_container_copy_construction(srcObj.__fbthrift_alloc)),
     __fbthrift_field_names(srcObj.__fbthrift_field_names),
@@ -425,14 +401,6 @@ void swap([[maybe_unused]] WholeStruct& a, [[maybe_unused]] WholeStruct& b) {
 
 namespace test::fixtures::cpp_arena {
 
-std::string_view HoldsWholeStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<HoldsWholeStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view HoldsWholeStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<HoldsWholeStruct>::name;
-}
-
 HoldsWholeStruct::HoldsWholeStruct(const HoldsWholeStruct&) = default;
 HoldsWholeStruct& HoldsWholeStruct::operator=(const HoldsWholeStruct&) = default;
 HoldsWholeStruct::HoldsWholeStruct([[maybe_unused]] HoldsWholeStruct&& other) noexcept :
@@ -496,14 +464,6 @@ static_assert(
 
 
 namespace test::fixtures::cpp_arena {
-
-std::string_view ArenaMember::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ArenaMember>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ArenaMember::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ArenaMember>::name;
-}
 
 ArenaMember::ArenaMember(const ArenaMember& srcObj) :
     __fbthrift_alloc(::std::allocator_traits<allocator_type>::select_on_container_copy_construction(srcObj.__fbthrift_alloc)),
@@ -649,14 +609,6 @@ bool TEnumTraits<::test::fixtures::cpp_arena::WholeUnion::Type>::findValue(std::
 }
 }} // apache::thrift
 namespace test::fixtures::cpp_arena {
-
-std::string_view WholeUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<WholeUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view WholeUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<WholeUnion>::name;
-}
 
 void WholeUnion::__fbthrift_destruct() {
   switch(getType()) {

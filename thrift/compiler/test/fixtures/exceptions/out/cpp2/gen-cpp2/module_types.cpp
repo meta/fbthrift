@@ -34,14 +34,6 @@ template void TccStructTraits<::cpp2::Banal>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view Fiery::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Fiery>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Fiery::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Fiery>::name;
-}
-
 Fiery::Fiery(const Fiery&) = default;
 Fiery& Fiery::operator=(const Fiery&) = default;
 Fiery::Fiery() {
@@ -96,14 +88,6 @@ void swap([[maybe_unused]] Fiery& a, [[maybe_unused]] Fiery& b) {
 
 
 namespace cpp2 {
-
-std::string_view Serious::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Serious>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Serious::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Serious>::name;
-}
 
 Serious::Serious(const Serious&) = default;
 Serious& Serious::operator=(const Serious&) = default;
@@ -178,14 +162,6 @@ void swap([[maybe_unused]] Serious& a, [[maybe_unused]] Serious& b) {
 
 namespace cpp2 {
 
-std::string_view ComplexFieldNames::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComplexFieldNames>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComplexFieldNames::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComplexFieldNames>::name;
-}
-
 ComplexFieldNames::ComplexFieldNames(const ComplexFieldNames&) = default;
 ComplexFieldNames& ComplexFieldNames::operator=(const ComplexFieldNames&) = default;
 ComplexFieldNames::ComplexFieldNames() {
@@ -252,14 +228,6 @@ void swap([[maybe_unused]] ComplexFieldNames& a, [[maybe_unused]] ComplexFieldNa
 
 namespace cpp2 {
 
-std::string_view CustomFieldNames::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CustomFieldNames>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CustomFieldNames::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CustomFieldNames>::name;
-}
-
 CustomFieldNames::CustomFieldNames(const CustomFieldNames&) = default;
 CustomFieldNames& CustomFieldNames::operator=(const CustomFieldNames&) = default;
 CustomFieldNames::CustomFieldNames() {
@@ -325,14 +293,6 @@ void swap([[maybe_unused]] CustomFieldNames& a, [[maybe_unused]] CustomFieldName
 
 
 namespace cpp2 {
-
-std::string_view ExceptionWithPrimitiveField::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ExceptionWithPrimitiveField>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ExceptionWithPrimitiveField::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ExceptionWithPrimitiveField>::name;
-}
 
 ExceptionWithPrimitiveField::ExceptionWithPrimitiveField(const ExceptionWithPrimitiveField&) = default;
 ExceptionWithPrimitiveField& ExceptionWithPrimitiveField::operator=(const ExceptionWithPrimitiveField&) = default;
@@ -410,14 +370,6 @@ void swap([[maybe_unused]] ExceptionWithPrimitiveField& a, [[maybe_unused]] Exce
 
 namespace cpp2 {
 
-std::string_view ExceptionWithStructuredAnnotation::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ExceptionWithStructuredAnnotation>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ExceptionWithStructuredAnnotation::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ExceptionWithStructuredAnnotation>::name;
-}
-
 ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation(const ExceptionWithStructuredAnnotation&) = default;
 ExceptionWithStructuredAnnotation& ExceptionWithStructuredAnnotation::operator=(const ExceptionWithStructuredAnnotation&) = default;
 ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation() :
@@ -493,14 +445,6 @@ void swap([[maybe_unused]] ExceptionWithStructuredAnnotation& a, [[maybe_unused]
 
 
 namespace cpp2 {
-
-std::string_view Banal::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Banal>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Banal::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Banal>::name;
-}
 
 Banal::Banal(const Banal&) = default;
 Banal& Banal::operator=(const Banal&) = default;

@@ -442,7 +442,8 @@ using get_native_type = type::native_type<get_field_tag<T, Id>>;
 ///   // Returns the thrift field name associated with field 7 in MyStruct.
 template <typename T, typename Id>
 constexpr std::string_view get_field_name() {
-  return detail::pa::__fbthrift_get_field_name<T, get_ordinal<T, Id>>();
+  static_assert(get_ordinal_v<T, Id> != type::Ordinal{}, "Field not found");
+  return detail::pa::field_name_v<T, get_ordinal_v<T, Id>>;
 }
 
 /// Gets the thrift class name, for example:
@@ -450,7 +451,7 @@ constexpr std::string_view get_field_name() {
 /// * op::get_class_name<MyStruct>() == "MyStruct"
 template <typename T>
 constexpr std::string_view get_class_name() {
-  return detail::pa::__fbthrift_get_class_name<T>();
+  return detail::pa::class_name_v<T>;
 }
 
 /// Gets the thrift field name, for example:
@@ -458,15 +459,16 @@ constexpr std::string_view get_class_name() {
 /// * op::get_name_v<MyStruct, field_id<7>>
 ///   // Returns the thrift field name associated with field 7 in MyStruct.
 template <typename T, typename Id>
+  requires(get_ordinal_v<T, Id> != type::Ordinal{})
 inline constexpr folly::StringPiece get_name_v =
-    detail::pa::__fbthrift_get_field_name<T, get_ordinal<T, Id>>();
+    detail::pa::field_name_v<T, get_ordinal_v<T, Id>>;
 
 /// Gets the thrift class name, for example:
 ///
 /// * op::get_class_name_v<MyStruct> == "MyStruct"
 template <typename T>
 inline constexpr folly::StringPiece get_class_name_v =
-    detail::pa::__fbthrift_get_class_name<T>();
+    detail::pa::class_name_v<T>;
 
 /// Gets the Thrift field, for example:
 ///

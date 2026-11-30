@@ -51,14 +51,6 @@ const std::vector<std::any>& TEnumTraits<::facebook::thrift::test::fixtures::ser
 
 namespace facebook::thrift::test::fixtures::service_schema {
 
-std::string_view CustomException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CustomException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CustomException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CustomException>::name;
-}
-
 CustomException::CustomException(const CustomException&) = default;
 CustomException& CustomException::operator=(const CustomException&) = default;
 CustomException::CustomException() :

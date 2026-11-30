@@ -42,9 +42,7 @@ struct GetNameStructured {
       // TODO(afuller): Return thrift.uri if available.
       using pa = ::apache::thrift::detail::st::private_access;
       return fmt::format(
-          "{}.{}",
-          pa::__fbthrift_get_module_name<T>(),
-          pa::__fbthrift_get_class_name<T>());
+          "{}.{}", pa::__fbthrift_get_module_name<T>(), pa::class_name_v<T>);
     }());
     return *kName;
   }

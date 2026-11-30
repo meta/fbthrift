@@ -138,19 +138,6 @@ struct struct_private_access {
   static constexpr std::string_view field_name_v =
       T::__fbthrift_constexpr_field_names[folly::to_underlying(Ord)];
 
-  template <typename T, typename Ord>
-  static constexpr folly::StringPiece __fbthrift_get_field_name() {
-    static_assert(
-        1 <= size_t(Ord::value) && size_t(Ord::value) <= num_fields<T>,
-        "Field not found");
-    return field_name_v<T, Ord::value>;
-  }
-
-  template <typename T>
-  static constexpr folly::StringPiece __fbthrift_get_class_name() {
-    return class_name_v<T>;
-  }
-
   // The storage and isset bit of a struct field, without its field_ref.
   template <int16_t Id, typename T>
   [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE static const auto& field_storage(

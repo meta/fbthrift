@@ -30,14 +30,6 @@ template void TccStructTraits<::facebook::thrift::compiler::test::fixtures::defa
 
 namespace facebook::thrift::compiler::test::fixtures::default_values {
 
-std::string_view TrivialStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TrivialStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TrivialStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TrivialStruct>::name;
-}
-
 
 TrivialStruct::TrivialStruct(apache::thrift::FragileConstructor, ::std::int32_t int_value__arg) :
     __fbthrift_field_int_value(std::move(int_value__arg)) { 
@@ -83,14 +75,6 @@ void swap([[maybe_unused]] TrivialStruct& a, [[maybe_unused]] TrivialStruct& b) 
 
 
 namespace facebook::thrift::compiler::test::fixtures::default_values {
-
-std::string_view TrivialStructWithDefault::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TrivialStructWithDefault>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TrivialStructWithDefault::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TrivialStructWithDefault>::name;
-}
 
 
 TrivialStructWithDefault::TrivialStructWithDefault(apache::thrift::FragileConstructor, ::std::int32_t int_value_1__arg, ::std::int32_t int_value_2__arg) :
@@ -150,14 +134,6 @@ void swap([[maybe_unused]] TrivialStructWithDefault& a, [[maybe_unused]] Trivial
 
 
 namespace facebook::thrift::compiler::test::fixtures::default_values {
-
-std::string_view StructWithNoCustomDefaultValues::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StructWithNoCustomDefaultValues>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StructWithNoCustomDefaultValues::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StructWithNoCustomDefaultValues>::name;
-}
 
 
 StructWithNoCustomDefaultValues::StructWithNoCustomDefaultValues(apache::thrift::FragileConstructor, ::std::int32_t unqualified_integer__arg, ::std::int32_t optional_integer__arg, ::std::int32_t required_integer__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct unqualified_struct__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct optional_struct__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct required_struct__arg) :
@@ -286,14 +262,6 @@ static_assert(
 
 
 namespace facebook::thrift::compiler::test::fixtures::default_values {
-
-std::string_view StructWithCustomDefaultValues::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StructWithCustomDefaultValues>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StructWithCustomDefaultValues::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StructWithCustomDefaultValues>::name;
-}
 
 
 StructWithCustomDefaultValues::StructWithCustomDefaultValues(apache::thrift::FragileConstructor, ::std::int32_t unqualified_integer__arg, ::std::int32_t optional_integer__arg, ::std::int32_t required_integer__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct unqualified_struct__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct optional_struct__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct required_struct__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault struct_with_default_unspecified__arg, ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault struct_with_default_specified__arg) :
@@ -458,14 +426,6 @@ static_assert(
 
 
 namespace facebook::thrift::compiler::test::fixtures::default_values {
-
-std::string_view StructWithCollectionDefaultValues::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StructWithCollectionDefaultValues>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StructWithCollectionDefaultValues::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StructWithCollectionDefaultValues>::name;
-}
 
 StructWithCollectionDefaultValues::StructWithCollectionDefaultValues(const StructWithCollectionDefaultValues&) = default;
 StructWithCollectionDefaultValues& StructWithCollectionDefaultValues::operator=(const StructWithCollectionDefaultValues&) = default;

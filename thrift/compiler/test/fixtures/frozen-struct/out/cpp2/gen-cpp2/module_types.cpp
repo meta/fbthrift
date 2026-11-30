@@ -57,14 +57,6 @@ const std::vector<std::any>& TEnumTraits<::some::ns::EnumB>::enumValueAnnotation
 
 namespace some::ns {
 
-std::string_view ModuleA::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ModuleA>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ModuleA::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ModuleA>::name;
-}
-
 ModuleA::ModuleA(const ModuleA&) = default;
 ModuleA& ModuleA::operator=(const ModuleA&) = default;
 ModuleA::ModuleA() :
@@ -205,14 +197,6 @@ static_assert(
 
 namespace some::ns {
 
-std::string_view ModuleB::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ModuleB>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ModuleB::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ModuleB>::name;
-}
-
 
 ModuleB::ModuleB(apache::thrift::FragileConstructor, ::std::int32_t i32Field__arg, ::some::ns::EnumB inclEnumB__arg) :
     __fbthrift_field_i32Field(std::move(i32Field__arg)),
@@ -273,14 +257,6 @@ void swap([[maybe_unused]] ModuleB& a, [[maybe_unused]] ModuleB& b) {
 namespace some::ns {
 namespace detail {
 
-std::string_view DirectlyAdapted::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<DirectlyAdapted>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view DirectlyAdapted::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<DirectlyAdapted>::name;
-}
-
 
 DirectlyAdapted::DirectlyAdapted(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
@@ -327,14 +303,6 @@ void swap([[maybe_unused]] DirectlyAdapted& a, [[maybe_unused]] DirectlyAdapted&
 
 
 namespace some::ns {
-
-std::string_view CppRef::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CppRef>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CppRef::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CppRef>::name;
-}
 
 CppRef::CppRef(const CppRef&) = default;
 CppRef& CppRef::operator=(const CppRef&) = default;

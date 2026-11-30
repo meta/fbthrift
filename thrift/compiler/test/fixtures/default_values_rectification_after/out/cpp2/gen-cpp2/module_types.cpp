@@ -24,14 +24,6 @@ template void TccStructTraits<::facebook::thrift::compiler::test::fixtures::defa
 
 namespace facebook::thrift::compiler::test::fixtures::default_values_rectification_after {
 
-std::string_view EmptyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<EmptyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view EmptyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<EmptyStruct>::name;
-}
-
 
 EmptyStruct::EmptyStruct(apache::thrift::FragileConstructor) {}
 
@@ -61,14 +53,6 @@ void swap([[maybe_unused]] EmptyStruct& a, [[maybe_unused]] EmptyStruct& b) {
 
 
 namespace facebook::thrift::compiler::test::fixtures::default_values_rectification_after {
-
-std::string_view TestStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TestStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TestStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TestStruct>::name;
-}
 
 TestStruct::TestStruct(const TestStruct&) = default;
 TestStruct& TestStruct::operator=(const TestStruct&) = default;

@@ -22,14 +22,6 @@ template void TccStructTraits<::some::ns::IncludedA>::translateFieldName(
 
 namespace some::ns {
 
-std::string_view IncludedA::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<IncludedA>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view IncludedA::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<IncludedA>::name;
-}
-
 IncludedA::IncludedA(const IncludedA&) = default;
 IncludedA& IncludedA::operator=(const IncludedA&) = default;
 IncludedA::IncludedA() :

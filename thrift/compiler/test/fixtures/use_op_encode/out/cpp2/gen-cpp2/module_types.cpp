@@ -22,14 +22,6 @@ template void TccStructTraits<::facebook::thrift::compiler::test::MyStruct>::tra
 
 namespace facebook::thrift::compiler::test {
 
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
-
 
 MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int32_t def_field__arg, ::std::int32_t opt_field__arg, ::std::int32_t req_field__arg, ::std::int32_t terse_field__arg) :
     __fbthrift_field_def_field(std::move(def_field__arg)),

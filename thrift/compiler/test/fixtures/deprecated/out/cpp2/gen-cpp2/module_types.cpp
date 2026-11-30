@@ -24,14 +24,6 @@ template void TccStructTraits<::apache::thrift::test::ExampleUnion>::translateFi
 
 namespace apache::thrift::test {
 
-std::string_view User::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<User>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view User::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<User>::name;
-}
-
 User::User(const User&) = default;
 User& User::operator=(const User&) = default;
 User::User() :
@@ -150,14 +142,6 @@ bool TEnumTraits<::apache::thrift::test::ExampleUnion::Type>::findValue(std::str
 }
 }} // apache::thrift
 namespace apache::thrift::test {
-
-std::string_view ExampleUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ExampleUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ExampleUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ExampleUnion>::name;
-}
 
 void ExampleUnion::__fbthrift_destruct() {
   switch(getType()) {

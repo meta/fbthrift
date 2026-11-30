@@ -26,14 +26,6 @@ template void TccStructTraits<::cpp2::Response>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view Request::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Request>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Request::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Request>::name;
-}
-
 Request::Request(const Request&) = default;
 Request& Request::operator=(const Request&) = default;
 Request::Request() {
@@ -91,14 +83,6 @@ void swap([[maybe_unused]] Request& a, [[maybe_unused]] Request& b) {
 namespace cpp2 {
 namespace detail {
 
-std::string_view AdaptedRequest::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptedRequest>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptedRequest::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptedRequest>::name;
-}
-
 AdaptedRequest::AdaptedRequest(const AdaptedRequest&) = default;
 AdaptedRequest& AdaptedRequest::operator=(const AdaptedRequest&) = default;
 AdaptedRequest::AdaptedRequest() {
@@ -155,14 +139,6 @@ void swap([[maybe_unused]] AdaptedRequest& a, [[maybe_unused]] AdaptedRequest& b
 
 
 namespace cpp2 {
-
-std::string_view Response::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Response>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Response::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Response>::name;
-}
 
 Response::Response(const Response&) = default;
 Response& Response::operator=(const Response&) = default;

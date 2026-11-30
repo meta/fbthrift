@@ -166,14 +166,6 @@ const std::vector<std::any>& TEnumTraits<::some::valid::ns::MyEnumB>::enumValueA
 
 namespace some::valid::ns {
 
-std::string_view Empty::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Empty>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Empty::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Empty>::name;
-}
-
 
 Empty::Empty(apache::thrift::FragileConstructor) {}
 
@@ -203,14 +195,6 @@ void swap([[maybe_unused]] Empty& a, [[maybe_unused]] Empty& b) {
 
 
 namespace some::valid::ns {
-
-std::string_view ASimpleStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ASimpleStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ASimpleStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ASimpleStruct>::name;
-}
 
 
 ASimpleStruct::ASimpleStruct(apache::thrift::FragileConstructor, ::std::int64_t boolField__arg) :
@@ -253,14 +237,6 @@ void swap([[maybe_unused]] ASimpleStruct& a, [[maybe_unused]] ASimpleStruct& b) 
 
 
 namespace some::valid::ns {
-
-std::string_view ASimpleStructNoexcept::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ASimpleStructNoexcept>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ASimpleStructNoexcept::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ASimpleStructNoexcept>::name;
-}
 
 
 ASimpleStructNoexcept::ASimpleStructNoexcept(apache::thrift::FragileConstructor, ::std::int64_t boolField__arg) :
@@ -307,14 +283,6 @@ void swap([[maybe_unused]] ASimpleStructNoexcept& a, [[maybe_unused]] ASimpleStr
 
 
 namespace some::valid::ns {
-
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
 
 MyStruct::MyStruct(const MyStruct& srcObj) :
     __fbthrift_field_MyBoolField(srcObj.__fbthrift_field_MyBoolField),
@@ -520,14 +488,6 @@ bool TEnumTraits<::some::valid::ns::SimpleUnion::Type>::findValue(std::string_vi
 }} // apache::thrift
 namespace some::valid::ns {
 
-std::string_view SimpleUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SimpleUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SimpleUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SimpleUnion>::name;
-}
-
 void SimpleUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -641,14 +601,6 @@ bool TEnumTraits<::some::valid::ns::ComplexUnion::Type>::findValue(std::string_v
 }
 }} // apache::thrift
 namespace some::valid::ns {
-
-std::string_view ComplexUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComplexUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComplexUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComplexUnion>::name;
-}
 
 void ComplexUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -1168,14 +1120,6 @@ static_assert(
 
 namespace some::valid::ns {
 
-std::string_view AnException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AnException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AnException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AnException>::name;
-}
-
 AnException::AnException(const AnException& srcObj) :
     __fbthrift_field_code(srcObj.__fbthrift_field_code),
     __fbthrift_field_req_code(srcObj.__fbthrift_field_req_code),
@@ -1500,14 +1444,6 @@ static_assert(
 
 namespace some::valid::ns {
 
-std::string_view AnotherException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AnotherException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AnotherException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AnotherException>::name;
-}
-
 AnotherException::AnotherException(const AnotherException&) = default;
 AnotherException& AnotherException::operator=(const AnotherException&) = default;
 AnotherException::AnotherException() :
@@ -1594,14 +1530,6 @@ void swap([[maybe_unused]] AnotherException& a, [[maybe_unused]] AnotherExceptio
 
 
 namespace some::valid::ns {
-
-std::string_view ContainerStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ContainerStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ContainerStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ContainerStruct>::name;
-}
 
 ContainerStruct::ContainerStruct() :
     __fbthrift_field_fieldA(),
@@ -2355,14 +2283,6 @@ static_assert(
 
 namespace some::valid::ns {
 
-std::string_view MyIncludedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyIncludedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyIncludedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyIncludedStruct>::name;
-}
-
 MyIncludedStruct::MyIncludedStruct(const MyIncludedStruct& srcObj) :
     __fbthrift_field_MyIncludedInt(srcObj.__fbthrift_field_MyIncludedInt),
     __fbthrift_field_MyIncludedStruct(srcObj.__fbthrift_field_MyIncludedStruct),
@@ -2493,14 +2413,6 @@ static_assert(
 
 
 namespace some::valid::ns {
-
-std::string_view AnnotatedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AnnotatedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AnnotatedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AnnotatedStruct>::name;
-}
 
 AnnotatedStruct::AnnotatedStruct() :
     __fbthrift_field_cpp_unique_ref(std::make_unique<::some::valid::ns::ContainerStruct>()),
@@ -2977,14 +2889,6 @@ static_assert(
 
 namespace some::valid::ns {
 
-std::string_view ComplexContainerStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComplexContainerStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComplexContainerStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComplexContainerStruct>::name;
-}
-
 ComplexContainerStruct::ComplexContainerStruct(const ComplexContainerStruct& srcObj) :
     __fbthrift_field_map_of_iobufs(srcObj.__fbthrift_field_map_of_iobufs),
     __fbthrift_field_map_of_iobuf_ptrs(::apache::thrift::detail::st::copy_field<
@@ -3075,14 +2979,6 @@ void swap([[maybe_unused]] ComplexContainerStruct& a, [[maybe_unused]] ComplexCo
 
 namespace some::valid::ns {
 
-std::string_view FloatStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FloatStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FloatStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FloatStruct>::name;
-}
-
 
 FloatStruct::FloatStruct(apache::thrift::FragileConstructor, float floatField__arg, double doubleField__arg) :
     __fbthrift_field_floatField(std::move(floatField__arg)),
@@ -3154,14 +3050,6 @@ bool TEnumTraits<::some::valid::ns::FloatUnion::Type>::findValue(std::string_vie
 }
 }} // apache::thrift
 namespace some::valid::ns {
-
-std::string_view FloatUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FloatUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FloatUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FloatUnion>::name;
-}
 
 void FloatUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -3260,14 +3148,6 @@ void swap(FloatUnion& a, FloatUnion& b) {
 
 
 namespace some::valid::ns {
-
-std::string_view AllRequiredNoExceptMoveCtrStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AllRequiredNoExceptMoveCtrStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AllRequiredNoExceptMoveCtrStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AllRequiredNoExceptMoveCtrStruct>::name;
-}
 
 
 AllRequiredNoExceptMoveCtrStruct::AllRequiredNoExceptMoveCtrStruct(apache::thrift::FragileConstructor, ::std::int64_t intField__arg) :

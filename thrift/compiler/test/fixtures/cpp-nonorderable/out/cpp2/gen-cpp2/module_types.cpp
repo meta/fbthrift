@@ -28,14 +28,6 @@ template void TccStructTraits<::cpp2::OrderableUnion>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view NonOrderableStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<NonOrderableStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view NonOrderableStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<NonOrderableStruct>::name;
-}
-
 NonOrderableStruct::NonOrderableStruct(const NonOrderableStruct&) = default;
 NonOrderableStruct& NonOrderableStruct::operator=(const NonOrderableStruct&) = default;
 NonOrderableStruct::NonOrderableStruct() :
@@ -118,14 +110,6 @@ bool TEnumTraits<::cpp2::NonOrderableUnion::Type>::findValue(std::string_view na
 }
 }} // apache::thrift
 namespace cpp2 {
-
-std::string_view NonOrderableUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<NonOrderableUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view NonOrderableUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<NonOrderableUnion>::name;
-}
 
 void NonOrderableUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -226,14 +210,6 @@ void swap(NonOrderableUnion& a, NonOrderableUnion& b) {
 
 namespace cpp2 {
 
-std::string_view OrderableStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<OrderableStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view OrderableStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<OrderableStruct>::name;
-}
-
 OrderableStruct::OrderableStruct(const OrderableStruct&) = default;
 OrderableStruct& OrderableStruct::operator=(const OrderableStruct&) = default;
 OrderableStruct::OrderableStruct() :
@@ -318,14 +294,6 @@ bool TEnumTraits<::cpp2::OrderableUnion::Type>::findValue(std::string_view name,
 }
 }} // apache::thrift
 namespace cpp2 {
-
-std::string_view OrderableUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<OrderableUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view OrderableUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<OrderableUnion>::name;
-}
 
 void OrderableUnion::__fbthrift_destruct() {
   switch(getType()) {

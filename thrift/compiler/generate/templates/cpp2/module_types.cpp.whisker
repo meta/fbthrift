@@ -94,14 +94,6 @@ namespace {{program.cpp_qualified_namespace}} {
 namespace {{struct.extra_namespace}} {
     {{/if (object.notnull? struct.extra_namespace)}}
 
-std::string_view {{struct.cpp_underlying_name}}::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<{{struct.cpp_underlying_name}}>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view {{struct.cpp_underlying_name}}::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<{{struct.cpp_underlying_name}}>::name;
-}
-
     {{#if struct.union?}}
 {{> module_types_cpp/union_declare_members}}
 

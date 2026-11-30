@@ -137,14 +137,6 @@ const std::vector<std::any>& TEnumTraits<::py3::simple::Flags>::enumValueAnnotat
 
 namespace py3::simple {
 
-std::string_view SimpleException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SimpleException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SimpleException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SimpleException>::name;
-}
-
 SimpleException::SimpleException(const SimpleException&) = default;
 SimpleException& SimpleException::operator=(const SimpleException&) = default;
 SimpleException::SimpleException() :
@@ -210,14 +202,6 @@ void swap([[maybe_unused]] SimpleException& a, [[maybe_unused]] SimpleException&
 
 
 namespace py3::simple {
-
-std::string_view OptionalRefStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<OptionalRefStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view OptionalRefStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<OptionalRefStruct>::name;
-}
 
 OptionalRefStruct::OptionalRefStruct(const OptionalRefStruct& srcObj) :
     __fbthrift_field_optional_blob(::apache::thrift::detail::st::copy_field<
@@ -296,14 +280,6 @@ void swap([[maybe_unused]] OptionalRefStruct& a, [[maybe_unused]] OptionalRefStr
 
 
 namespace py3::simple {
-
-std::string_view SimpleStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SimpleStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SimpleStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SimpleStruct>::name;
-}
 
 SimpleStruct::SimpleStruct(const SimpleStruct&) = default;
 SimpleStruct& SimpleStruct::operator=(const SimpleStruct&) = default;
@@ -548,14 +524,6 @@ void swap([[maybe_unused]] SimpleStruct& a, [[maybe_unused]] SimpleStruct& b) {
 
 namespace py3::simple {
 
-std::string_view Float32Struct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Float32Struct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Float32Struct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Float32Struct>::name;
-}
-
 Float32Struct::Float32Struct(const Float32Struct&) = default;
 Float32Struct& Float32Struct::operator=(const Float32Struct&) = default;
 Float32Struct::Float32Struct() :
@@ -666,14 +634,6 @@ void swap([[maybe_unused]] Float32Struct& a, [[maybe_unused]] Float32Struct& b) 
 
 namespace py3::simple {
 
-std::string_view IssetInspectionStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<IssetInspectionStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view IssetInspectionStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<IssetInspectionStruct>::name;
-}
-
 IssetInspectionStruct::IssetInspectionStruct(const IssetInspectionStruct&) = default;
 IssetInspectionStruct& IssetInspectionStruct::operator=(const IssetInspectionStruct&) = default;
 IssetInspectionStruct::IssetInspectionStruct() :
@@ -769,14 +729,6 @@ void swap([[maybe_unused]] IssetInspectionStruct& a, [[maybe_unused]] IssetInspe
 
 
 namespace py3::simple {
-
-std::string_view HiddenTypeFieldsStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<HiddenTypeFieldsStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view HiddenTypeFieldsStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<HiddenTypeFieldsStruct>::name;
-}
 
 HiddenTypeFieldsStruct::HiddenTypeFieldsStruct(const HiddenTypeFieldsStruct& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
@@ -894,14 +846,6 @@ bool TEnumTraits<::py3::simple::detail::AdaptedUnion::Type>::findValue(std::stri
 namespace py3::simple {
 namespace detail {
 
-std::string_view AdaptedUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptedUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptedUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptedUnion>::name;
-}
-
 void AdaptedUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -988,14 +932,6 @@ void swap(AdaptedUnion& a, AdaptedUnion& b) {
 
 namespace py3::simple {
 
-std::string_view HiddenException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<HiddenException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view HiddenException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<HiddenException>::name;
-}
-
 HiddenException::HiddenException(const HiddenException&) = default;
 HiddenException& HiddenException::operator=(const HiddenException&) = default;
 HiddenException::HiddenException() :
@@ -1061,14 +997,6 @@ void swap([[maybe_unused]] HiddenException& a, [[maybe_unused]] HiddenException&
 
 
 namespace py3::simple {
-
-std::string_view ComplexStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ComplexStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ComplexStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ComplexStruct>::name;
-}
 
 ComplexStruct::ComplexStruct(const ComplexStruct&) = default;
 ComplexStruct& ComplexStruct::operator=(const ComplexStruct&) = default;
@@ -1231,14 +1159,6 @@ bool TEnumTraits<::py3::simple::BinaryUnion::Type>::findValue(std::string_view n
 }} // apache::thrift
 namespace py3::simple {
 
-std::string_view BinaryUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<BinaryUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view BinaryUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<BinaryUnion>::name;
-}
-
 void BinaryUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -1320,14 +1240,6 @@ void swap(BinaryUnion& a, BinaryUnion& b) {
 
 namespace py3::simple {
 
-std::string_view BinaryUnionStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<BinaryUnionStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view BinaryUnionStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<BinaryUnionStruct>::name;
-}
-
 BinaryUnionStruct::BinaryUnionStruct(const BinaryUnionStruct&) = default;
 BinaryUnionStruct& BinaryUnionStruct::operator=(const BinaryUnionStruct&) = default;
 BinaryUnionStruct::BinaryUnionStruct([[maybe_unused]] BinaryUnionStruct&& other) noexcept :
@@ -1385,14 +1297,6 @@ static_assert(
 
 
 namespace py3::simple {
-
-std::string_view CustomFields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CustomFields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CustomFields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CustomFields>::name;
-}
 
 CustomFields::CustomFields(const CustomFields&) = default;
 CustomFields& CustomFields::operator=(const CustomFields&) = default;
@@ -1561,14 +1465,6 @@ static_assert(
 
 
 namespace py3::simple {
-
-std::string_view CustomTypedefFields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CustomTypedefFields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CustomTypedefFields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CustomTypedefFields>::name;
-}
 
 CustomTypedefFields::CustomTypedefFields(const CustomTypedefFields& srcObj) :
     __fbthrift_field_bool_field(srcObj.__fbthrift_field_bool_field),
@@ -1757,14 +1653,6 @@ static_assert(
 
 namespace py3::simple {
 
-std::string_view AdaptedTypedefFields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptedTypedefFields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptedTypedefFields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptedTypedefFields>::name;
-}
-
 AdaptedTypedefFields::AdaptedTypedefFields(const AdaptedTypedefFields& srcObj) :
     __fbthrift_field_bool_field(srcObj.__fbthrift_field_bool_field),
     __fbthrift_field_integer_field(srcObj.__fbthrift_field_integer_field),
@@ -1940,14 +1828,6 @@ bool TEnumTraits<::py3::simple::StringAdaptedUnion::Type>::findValue(std::string
 }
 }} // apache::thrift
 namespace py3::simple {
-
-std::string_view StringAdaptedUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StringAdaptedUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StringAdaptedUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StringAdaptedUnion>::name;
-}
 
 void StringAdaptedUnion::__fbthrift_destruct() {
   switch(getType()) {

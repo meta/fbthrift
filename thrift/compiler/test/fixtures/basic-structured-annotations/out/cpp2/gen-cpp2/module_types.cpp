@@ -67,14 +67,6 @@ const std::vector<std::any>& TEnumTraits<::test::fixtures::basic_structured_anno
 
 namespace test::fixtures::basic_structured_annotations {
 
-std::string_view runtime_annotation::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<runtime_annotation>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view runtime_annotation::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<runtime_annotation>::name;
-}
-
 
 runtime_annotation::runtime_annotation(apache::thrift::FragileConstructor) {}
 
@@ -104,14 +96,6 @@ void swap([[maybe_unused]] runtime_annotation& a, [[maybe_unused]] runtime_annot
 
 
 namespace test::fixtures::basic_structured_annotations {
-
-std::string_view structured_annotation_inline::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<structured_annotation_inline>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view structured_annotation_inline::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<structured_annotation_inline>::name;
-}
 
 structured_annotation_inline::structured_annotation_inline(const structured_annotation_inline&) = default;
 structured_annotation_inline& structured_annotation_inline::operator=(const structured_annotation_inline&) = default;
@@ -186,14 +170,6 @@ void swap([[maybe_unused]] structured_annotation_inline& a, [[maybe_unused]] str
 
 namespace test::fixtures::basic_structured_annotations {
 
-std::string_view structured_annotation_with_default::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<structured_annotation_with_default>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view structured_annotation_with_default::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<structured_annotation_with_default>::name;
-}
-
 structured_annotation_with_default::structured_annotation_with_default(const structured_annotation_with_default&) = default;
 structured_annotation_with_default& structured_annotation_with_default::operator=(const structured_annotation_with_default&) = default;
 structured_annotation_with_default::structured_annotation_with_default() :
@@ -250,14 +226,6 @@ void swap([[maybe_unused]] structured_annotation_with_default& a, [[maybe_unused
 
 
 namespace test::fixtures::basic_structured_annotations {
-
-std::string_view structured_annotation_recursive::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<structured_annotation_recursive>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view structured_annotation_recursive::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<structured_annotation_recursive>::name;
-}
 
 structured_annotation_recursive::structured_annotation_recursive(const structured_annotation_recursive& srcObj) :
     __fbthrift_field_name(srcObj.__fbthrift_field_name),
@@ -359,14 +327,6 @@ static_assert(
 
 namespace test::fixtures::basic_structured_annotations {
 
-std::string_view structured_annotation_forward::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<structured_annotation_forward>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view structured_annotation_forward::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<structured_annotation_forward>::name;
-}
-
 
 structured_annotation_forward::structured_annotation_forward(apache::thrift::FragileConstructor, ::std::int64_t count__arg) :
     __fbthrift_field_count(std::move(count__arg)) { 
@@ -412,14 +372,6 @@ void swap([[maybe_unused]] structured_annotation_forward& a, [[maybe_unused]] st
 
 
 namespace test::fixtures::basic_structured_annotations {
-
-std::string_view structured_annotation_nested::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<structured_annotation_nested>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view structured_annotation_nested::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<structured_annotation_nested>::name;
-}
 
 structured_annotation_nested::structured_annotation_nested(const structured_annotation_nested&) = default;
 structured_annotation_nested& structured_annotation_nested::operator=(const structured_annotation_nested&) = default;
@@ -496,14 +448,6 @@ static_assert(
 
 
 namespace test::fixtures::basic_structured_annotations {
-
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
 
 MyStruct::MyStruct(const MyStruct&) = default;
 MyStruct& MyStruct::operator=(const MyStruct&) = default;
@@ -599,14 +543,6 @@ void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
 
 namespace test::fixtures::basic_structured_annotations {
 
-std::string_view MyException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyException>::name;
-}
-
 MyException::MyException(const MyException&) = default;
 MyException& MyException::operator=(const MyException&) = default;
 MyException::MyException() {
@@ -675,14 +611,6 @@ bool TEnumTraits<::test::fixtures::basic_structured_annotations::MyUnion::Type>:
 }
 }} // apache::thrift
 namespace test::fixtures::basic_structured_annotations {
-
-std::string_view MyUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyUnion>::name;
-}
 
 void MyUnion::__fbthrift_destruct() {
   switch(getType()) {

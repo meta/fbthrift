@@ -27,14 +27,6 @@ template void TccStructTraits<::facebook::thrift::compiler::test::fixtures::any:
 namespace facebook::thrift::compiler::test::fixtures::any {
 namespace detail {
 
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
-
 MyStruct::MyStruct(const MyStruct&) = default;
 MyStruct& MyStruct::operator=(const MyStruct&) = default;
 MyStruct::MyStruct() {
@@ -104,14 +96,6 @@ bool TEnumTraits<::facebook::thrift::compiler::test::fixtures::any::MyUnion::Typ
 }
 }} // apache::thrift
 namespace facebook::thrift::compiler::test::fixtures::any {
-
-std::string_view MyUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyUnion>::name;
-}
 
 void MyUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -200,14 +184,6 @@ void swap(MyUnion& a, MyUnion& b) {
 
 
 namespace facebook::thrift::compiler::test::fixtures::any {
-
-std::string_view MyException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyException>::name;
-}
 
 MyException::MyException(const MyException&) = default;
 MyException& MyException::operator=(const MyException&) = default;

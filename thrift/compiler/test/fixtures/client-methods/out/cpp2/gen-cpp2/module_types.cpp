@@ -24,14 +24,6 @@ template void TccStructTraits<::cpp2::EchoResponse>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view EchoRequest::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<EchoRequest>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view EchoRequest::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<EchoRequest>::name;
-}
-
 EchoRequest::EchoRequest(const EchoRequest&) = default;
 EchoRequest& EchoRequest::operator=(const EchoRequest&) = default;
 EchoRequest::EchoRequest() {
@@ -87,14 +79,6 @@ void swap([[maybe_unused]] EchoRequest& a, [[maybe_unused]] EchoRequest& b) {
 
 
 namespace cpp2 {
-
-std::string_view EchoResponse::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<EchoResponse>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view EchoResponse::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<EchoResponse>::name;
-}
 
 EchoResponse::EchoResponse(const EchoResponse&) = default;
 EchoResponse& EchoResponse::operator=(const EchoResponse&) = default;

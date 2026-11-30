@@ -22,14 +22,6 @@ template void TccStructTraits<::cpp2::Limits>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view Limits::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<Limits>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view Limits::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<Limits>::name;
-}
-
 Limits::Limits(const Limits&) = default;
 Limits& Limits::operator=(const Limits&) = default;
 Limits::Limits([[maybe_unused]] Limits&& other) noexcept :

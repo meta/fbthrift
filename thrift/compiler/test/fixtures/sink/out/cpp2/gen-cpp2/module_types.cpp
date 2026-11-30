@@ -34,14 +34,6 @@ template void TccStructTraits<::cpp2::SinkException2>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view InitialResponse::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<InitialResponse>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view InitialResponse::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<InitialResponse>::name;
-}
-
 InitialResponse::InitialResponse(const InitialResponse&) = default;
 InitialResponse& InitialResponse::operator=(const InitialResponse&) = default;
 InitialResponse::InitialResponse() {
@@ -97,14 +89,6 @@ void swap([[maybe_unused]] InitialResponse& a, [[maybe_unused]] InitialResponse&
 
 
 namespace cpp2 {
-
-std::string_view FinalResponse::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FinalResponse>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FinalResponse::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FinalResponse>::name;
-}
 
 FinalResponse::FinalResponse(const FinalResponse&) = default;
 FinalResponse& FinalResponse::operator=(const FinalResponse&) = default;
@@ -162,14 +146,6 @@ void swap([[maybe_unused]] FinalResponse& a, [[maybe_unused]] FinalResponse& b) 
 
 namespace cpp2 {
 
-std::string_view SinkPayload::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SinkPayload>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SinkPayload::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SinkPayload>::name;
-}
-
 SinkPayload::SinkPayload(const SinkPayload&) = default;
 SinkPayload& SinkPayload::operator=(const SinkPayload&) = default;
 SinkPayload::SinkPayload() {
@@ -225,14 +201,6 @@ void swap([[maybe_unused]] SinkPayload& a, [[maybe_unused]] SinkPayload& b) {
 
 
 namespace cpp2 {
-
-std::string_view CompatibleWithKeywordSink::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CompatibleWithKeywordSink>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CompatibleWithKeywordSink::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CompatibleWithKeywordSink>::name;
-}
 
 CompatibleWithKeywordSink::CompatibleWithKeywordSink(const CompatibleWithKeywordSink&) = default;
 CompatibleWithKeywordSink& CompatibleWithKeywordSink::operator=(const CompatibleWithKeywordSink&) = default;
@@ -290,14 +258,6 @@ void swap([[maybe_unused]] CompatibleWithKeywordSink& a, [[maybe_unused]] Compat
 
 namespace cpp2 {
 
-std::string_view InitialException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<InitialException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view InitialException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<InitialException>::name;
-}
-
 InitialException::InitialException(const InitialException&) = default;
 InitialException& InitialException::operator=(const InitialException&) = default;
 InitialException::InitialException() {
@@ -354,14 +314,6 @@ void swap([[maybe_unused]] InitialException& a, [[maybe_unused]] InitialExceptio
 
 namespace cpp2 {
 
-std::string_view SinkException1::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SinkException1>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SinkException1::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SinkException1>::name;
-}
-
 SinkException1::SinkException1(const SinkException1&) = default;
 SinkException1& SinkException1::operator=(const SinkException1&) = default;
 SinkException1::SinkException1() {
@@ -417,14 +369,6 @@ void swap([[maybe_unused]] SinkException1& a, [[maybe_unused]] SinkException1& b
 
 
 namespace cpp2 {
-
-std::string_view SinkException2::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SinkException2>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SinkException2::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SinkException2>::name;
-}
 
 SinkException2::SinkException2(const SinkException2&) = default;
 SinkException2& SinkException2::operator=(const SinkException2&) = default;

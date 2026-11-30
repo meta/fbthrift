@@ -32,14 +32,6 @@ template void TccStructTraits<::test::fixtures::python_capi::MarshalError>::tran
 
 namespace test::fixtures::python_capi {
 
-std::string_view SerializedStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SerializedStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SerializedStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SerializedStruct>::name;
-}
-
 SerializedStruct::SerializedStruct(const SerializedStruct&) = default;
 SerializedStruct& SerializedStruct::operator=(const SerializedStruct&) = default;
 SerializedStruct::SerializedStruct() :
@@ -144,14 +136,6 @@ bool TEnumTraits<::test::fixtures::python_capi::SerializedUnion::Type>::findValu
 }} // apache::thrift
 namespace test::fixtures::python_capi {
 
-std::string_view SerializedUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SerializedUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SerializedUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SerializedUnion>::name;
-}
-
 void SerializedUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -253,14 +237,6 @@ void swap(SerializedUnion& a, SerializedUnion& b) {
 
 namespace test::fixtures::python_capi {
 
-std::string_view SerializedError::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SerializedError>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SerializedError::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SerializedError>::name;
-}
-
 SerializedError::SerializedError(const SerializedError&) = default;
 SerializedError& SerializedError::operator=(const SerializedError&) = default;
 SerializedError::SerializedError() {
@@ -335,14 +311,6 @@ void swap([[maybe_unused]] SerializedError& a, [[maybe_unused]] SerializedError&
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view MarshalStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MarshalStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MarshalStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MarshalStruct>::name;
-}
 
 MarshalStruct::MarshalStruct(const MarshalStruct&) = default;
 MarshalStruct& MarshalStruct::operator=(const MarshalStruct&) = default;
@@ -448,14 +416,6 @@ bool TEnumTraits<::test::fixtures::python_capi::MarshalUnion::Type>::findValue(s
 }} // apache::thrift
 namespace test::fixtures::python_capi {
 
-std::string_view MarshalUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MarshalUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MarshalUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MarshalUnion>::name;
-}
-
 void MarshalUnion::__fbthrift_destruct() {
   switch(getType()) {
     case Type::__EMPTY__:
@@ -556,14 +516,6 @@ void swap(MarshalUnion& a, MarshalUnion& b) {
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view MarshalError::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MarshalError>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MarshalError::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MarshalError>::name;
-}
 
 MarshalError::MarshalError(const MarshalError&) = default;
 MarshalError& MarshalError::operator=(const MarshalError&) = default;

@@ -51,14 +51,6 @@ const std::vector<std::any>& TEnumTraits<::cpp2::MyEnum>::enumValueAnnotations(:
 
 namespace cpp2 {
 
-std::string_view MyDataItem::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyDataItem>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyDataItem::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyDataItem>::name;
-}
-
 
 MyDataItem::MyDataItem(apache::thrift::FragileConstructor) {}
 

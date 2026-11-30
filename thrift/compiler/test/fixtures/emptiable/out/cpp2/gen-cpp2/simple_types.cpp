@@ -57,14 +57,6 @@ const std::vector<std::any>& TEnumTraits<::apache::thrift::test::MyEnum>::enumVa
 
 namespace apache::thrift::test {
 
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
-
 
 MyStruct::MyStruct(apache::thrift::FragileConstructor) {}
 
@@ -94,14 +86,6 @@ void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
 
 
 namespace apache::thrift::test {
-
-std::string_view EmptiableStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<EmptiableStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view EmptiableStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<EmptiableStruct>::name;
-}
 
 EmptiableStruct::EmptiableStruct(const EmptiableStruct&) = default;
 EmptiableStruct& EmptiableStruct::operator=(const EmptiableStruct&) = default;
@@ -407,14 +391,6 @@ static_assert(
 
 namespace apache::thrift::test {
 
-std::string_view EmptiableTerseStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<EmptiableTerseStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view EmptiableTerseStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<EmptiableTerseStruct>::name;
-}
-
 EmptiableTerseStruct::EmptiableTerseStruct(const EmptiableTerseStruct&) = default;
 EmptiableTerseStruct& EmptiableTerseStruct::operator=(const EmptiableTerseStruct&) = default;
 EmptiableTerseStruct::EmptiableTerseStruct() :
@@ -585,14 +561,6 @@ static_assert(
 
 
 namespace apache::thrift::test {
-
-std::string_view NotEmptiableStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<NotEmptiableStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view NotEmptiableStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<NotEmptiableStruct>::name;
-}
 
 NotEmptiableStruct::NotEmptiableStruct(const NotEmptiableStruct&) = default;
 NotEmptiableStruct& NotEmptiableStruct::operator=(const NotEmptiableStruct&) = default;

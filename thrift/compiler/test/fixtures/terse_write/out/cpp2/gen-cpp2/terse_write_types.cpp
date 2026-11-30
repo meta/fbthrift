@@ -63,14 +63,6 @@ const std::vector<std::any>& TEnumTraits<::facebook::thrift::test::fixtures::ter
 
 namespace facebook::thrift::test::fixtures::terse_write {
 
-std::string_view MyStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStruct>::name;
-}
-
 
 MyStruct::MyStruct(apache::thrift::FragileConstructor) {}
 
@@ -113,14 +105,6 @@ bool TEnumTraits<::facebook::thrift::test::fixtures::terse_write::MyUnion::Type>
 }
 }} // apache::thrift
 namespace facebook::thrift::test::fixtures::terse_write {
-
-std::string_view MyUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyUnion>::name;
-}
 
 void MyUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -385,14 +369,6 @@ static_assert(
 
 namespace facebook::thrift::test::fixtures::terse_write {
 
-std::string_view MyStructWithCustomDefault::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStructWithCustomDefault>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStructWithCustomDefault::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStructWithCustomDefault>::name;
-}
-
 
 MyStructWithCustomDefault::MyStructWithCustomDefault(apache::thrift::FragileConstructor, ::std::int64_t field1__arg) :
     __fbthrift_field_field1(std::move(field1__arg)) { 
@@ -438,14 +414,6 @@ void swap([[maybe_unused]] MyStructWithCustomDefault& a, [[maybe_unused]] MyStru
 
 
 namespace facebook::thrift::test::fixtures::terse_write {
-
-std::string_view StructLevelTerseStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<StructLevelTerseStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view StructLevelTerseStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<StructLevelTerseStruct>::name;
-}
 
 StructLevelTerseStruct::StructLevelTerseStruct(const StructLevelTerseStruct&) = default;
 StructLevelTerseStruct& StructLevelTerseStruct::operator=(const StructLevelTerseStruct&) = default;
@@ -631,14 +599,6 @@ static_assert(
 
 
 namespace facebook::thrift::test::fixtures::terse_write {
-
-std::string_view FieldLevelTerseStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<FieldLevelTerseStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view FieldLevelTerseStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<FieldLevelTerseStruct>::name;
-}
 
 FieldLevelTerseStruct::FieldLevelTerseStruct(const FieldLevelTerseStruct&) = default;
 FieldLevelTerseStruct& FieldLevelTerseStruct::operator=(const FieldLevelTerseStruct&) = default;
@@ -1005,14 +965,6 @@ static_assert(
 
 namespace facebook::thrift::test::fixtures::terse_write {
 
-std::string_view AdaptedFields::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<AdaptedFields>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view AdaptedFields::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<AdaptedFields>::name;
-}
-
 AdaptedFields::AdaptedFields(const AdaptedFields& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
     __fbthrift_field_field2(srcObj.__fbthrift_field_field2),
@@ -1096,14 +1048,6 @@ void swap([[maybe_unused]] AdaptedFields& a, [[maybe_unused]] AdaptedFields& b) 
 
 
 namespace facebook::thrift::test::fixtures::terse_write {
-
-std::string_view TerseException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TerseException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TerseException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TerseException>::name;
-}
 
 TerseException::TerseException(const TerseException&) = default;
 TerseException& TerseException::operator=(const TerseException&) = default;

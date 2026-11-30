@@ -59,14 +59,6 @@ const std::vector<std::any>& TEnumTraits<::cpp2::YourEnum>::enumValueAnnotations
 
 namespace cpp2 {
 
-std::string_view MyStructNestedAnnotation::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<MyStructNestedAnnotation>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view MyStructNestedAnnotation::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<MyStructNestedAnnotation>::name;
-}
-
 MyStructNestedAnnotation::MyStructNestedAnnotation(const MyStructNestedAnnotation&) = default;
 MyStructNestedAnnotation& MyStructNestedAnnotation::operator=(const MyStructNestedAnnotation&) = default;
 MyStructNestedAnnotation::MyStructNestedAnnotation() {
@@ -136,14 +128,6 @@ bool TEnumTraits<::cpp2::detail::YourUnion::Type>::findValue(std::string_view na
 }} // apache::thrift
 namespace cpp2 {
 namespace detail {
-
-std::string_view YourUnion::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<YourUnion>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view YourUnion::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<YourUnion>::name;
-}
 
 void YourUnion::__fbthrift_destruct() {
   switch(getType()) {
@@ -219,14 +203,6 @@ void swap(YourUnion& a, YourUnion& b) {
 namespace cpp2 {
 namespace detail {
 
-std::string_view YourException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<YourException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view YourException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<YourException>::name;
-}
-
 YourException::YourException(const YourException&) = default;
 YourException& YourException::operator=(const YourException&) = default;
 YourException::YourException() {
@@ -271,14 +247,6 @@ void swap([[maybe_unused]] YourException& a, [[maybe_unused]] YourException& b) 
 
 namespace cpp2 {
 namespace detail {
-
-std::string_view YourStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<YourStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view YourStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<YourStruct>::name;
-}
 
 YourStruct::YourStruct(const YourStruct& srcObj) :
     __fbthrift_field_majorVer(srcObj.__fbthrift_field_majorVer),
@@ -439,14 +407,6 @@ static_assert(
 
 
 namespace cpp2 {
-
-std::string_view SecretStruct::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<SecretStruct>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view SecretStruct::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<SecretStruct>::name;
-}
 
 SecretStruct::SecretStruct(const SecretStruct&) = default;
 SecretStruct& SecretStruct::operator=(const SecretStruct&) = default;

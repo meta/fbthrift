@@ -34,14 +34,6 @@ template void TccStructTraits<::test::fixtures::python_capi::IndirectionC>::tran
 
 namespace test::fixtures::python_capi {
 
-std::string_view TemplateLists::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TemplateLists>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TemplateLists::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TemplateLists>::name;
-}
-
 TemplateLists::TemplateLists(const TemplateLists&) = default;
 TemplateLists& TemplateLists::operator=(const TemplateLists&) = default;
 TemplateLists::TemplateLists() {
@@ -155,14 +147,6 @@ void swap([[maybe_unused]] TemplateLists& a, [[maybe_unused]] TemplateLists& b) 
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view TemplateSets::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TemplateSets>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TemplateSets::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TemplateSets>::name;
-}
 
 TemplateSets::TemplateSets(const TemplateSets&) = default;
 TemplateSets& TemplateSets::operator=(const TemplateSets&) = default;
@@ -312,14 +296,6 @@ void swap([[maybe_unused]] TemplateSets& a, [[maybe_unused]] TemplateSets& b) {
 
 namespace test::fixtures::python_capi {
 
-std::string_view TemplateMaps::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TemplateMaps>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TemplateMaps::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TemplateMaps>::name;
-}
-
 TemplateMaps::TemplateMaps(const TemplateMaps&) = default;
 TemplateMaps& TemplateMaps::operator=(const TemplateMaps&) = default;
 TemplateMaps::TemplateMaps() {
@@ -468,14 +444,6 @@ void swap([[maybe_unused]] TemplateMaps& a, [[maybe_unused]] TemplateMaps& b) {
 
 namespace test::fixtures::python_capi {
 
-std::string_view TWrapped::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<TWrapped>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view TWrapped::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<TWrapped>::name;
-}
-
 TWrapped::TWrapped(const TWrapped&) = default;
 TWrapped& TWrapped::operator=(const TWrapped&) = default;
 TWrapped::TWrapped() {
@@ -537,14 +505,6 @@ void swap([[maybe_unused]] TWrapped& a, [[maybe_unused]] TWrapped& b) {
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view IndirectionA::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<IndirectionA>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view IndirectionA::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<IndirectionA>::name;
-}
 
 IndirectionA::IndirectionA(const IndirectionA&) = default;
 IndirectionA& IndirectionA::operator=(const IndirectionA&) = default;
@@ -616,14 +576,6 @@ static_assert(
 
 namespace test::fixtures::python_capi {
 
-std::string_view IndirectionB::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<IndirectionB>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view IndirectionB::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<IndirectionB>::name;
-}
-
 IndirectionB::IndirectionB(const IndirectionB&) = default;
 IndirectionB& IndirectionB::operator=(const IndirectionB&) = default;
 IndirectionB::IndirectionB() {
@@ -693,14 +645,6 @@ static_assert(
 
 
 namespace test::fixtures::python_capi {
-
-std::string_view IndirectionC::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<IndirectionC>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view IndirectionC::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<IndirectionC>::name;
-}
 
 IndirectionC::IndirectionC(const IndirectionC&) = default;
 IndirectionC& IndirectionC::operator=(const IndirectionC&) = default;

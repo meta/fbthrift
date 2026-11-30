@@ -24,14 +24,6 @@ template void TccStructTraits<::cpp2::ShouldBeBoxed>::translateFieldName(
 
 namespace cpp2 {
 
-std::string_view CustomException::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<CustomException>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view CustomException::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<CustomException>::name;
-}
-
 CustomException::CustomException(const CustomException&) = default;
 CustomException& CustomException::operator=(const CustomException&) = default;
 CustomException::CustomException() {
@@ -87,14 +79,6 @@ void swap([[maybe_unused]] CustomException& a, [[maybe_unused]] CustomException&
 
 
 namespace cpp2 {
-
-std::string_view ShouldBeBoxed::__fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord) {
-  if (ord == ::apache::thrift::FieldOrdinal{0}) { return {}; }
-  return apache::thrift::TStructDataStorage<ShouldBeBoxed>::fields_names[folly::to_underlying(ord) - 1];
-}
-std::string_view ShouldBeBoxed::__fbthrift_get_class_name() {
-  return apache::thrift::TStructDataStorage<ShouldBeBoxed>::name;
-}
 
 ShouldBeBoxed::ShouldBeBoxed(const ShouldBeBoxed&) = default;
 ShouldBeBoxed& ShouldBeBoxed::operator=(const ShouldBeBoxed&) = default;
