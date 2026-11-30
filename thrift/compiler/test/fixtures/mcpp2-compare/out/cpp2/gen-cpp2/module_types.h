@@ -1158,11 +1158,6 @@ class Empty final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Empty";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -1173,6 +1168,12 @@ class Empty final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "Empty";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    ""
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
 
@@ -1245,11 +1246,6 @@ class ASimpleStruct final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ASimpleStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "boolField"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -1260,6 +1256,12 @@ class ASimpleStruct final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "ASimpleStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "boolField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
 
@@ -1392,11 +1394,6 @@ class ASimpleStructNoexcept final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ASimpleStructNoexcept";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "boolField"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -1407,6 +1404,12 @@ class ASimpleStructNoexcept final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "ASimpleStructNoexcept";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "boolField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
 
@@ -1530,11 +1533,6 @@ class MyStruct final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "MyBoolField", "MyIntField", "MyStringField", "MyStringField2", "MyBinaryField", "MyBinaryField2", "MyBinaryField3", "MyBinaryListField4", "MyMapEnumAndInt", "MyCustomField", "MyOptCustomField"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -1545,6 +1543,12 @@ class MyStruct final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 11;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "MyBoolField", "MyIntField", "MyStringField", "MyStringField2", "MyBinaryField", "MyBinaryField2", "MyBinaryField3", "MyBinaryListField4", "MyMapEnumAndInt", "MyCustomField", "MyOptCustomField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11};
 
@@ -2232,16 +2236,17 @@ class SimpleUnion  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SimpleUnion";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intValue", "stringValue"
-  };
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "SimpleUnion";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "intValue", "stringValue"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,7,2};
 
@@ -2485,11 +2490,6 @@ class FOLLY_EXPORT AnException : public virtual apache::thrift::TException {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnException";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "code", "req_code", "message2", "req_message", "exception_list", "exception_set", "exception_map", "req_exception_map", "enum_field", "enum_container", "a_struct", "a_set_struct", "a_union_list", "union_typedef", "a_union_typedef_list", "MyCustomField", "MyOptCustomField"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -2500,6 +2500,12 @@ class FOLLY_EXPORT AnException : public virtual apache::thrift::TException {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 17;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnException";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "code", "req_code", "message2", "req_message", "exception_list", "exception_set", "exception_map", "req_exception_map", "enum_field", "enum_container", "a_struct", "a_set_struct", "a_union_list", "union_typedef", "a_union_typedef_list", "MyCustomField", "MyOptCustomField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,101,2,102,3,4,5,105,6,7,8,9,10,11,19,20,21};
 
@@ -3516,16 +3522,17 @@ class ComplexUnion final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexUnion";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intValue", "opt_intValue", "stringValue", "opt_stringValue", "intValue2", "intValue3", "doubelValue", "boolValue", "union_list", "union_set", "union_map", "opt_union_map", "enum_field", "enum_container", "a_struct", "a_set_struct", "a_union", "opt_a_union", "a_union_list", "a_union_typedef", "a_union_typedef_list", "MyBinaryField", "MyBinaryField2", "MyBinaryListField4", "ref_field", "ref_field2", "excp_field", "MyCustomField"
-  };
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 28;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexUnion";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "intValue", "opt_intValue", "stringValue", "opt_stringValue", "intValue2", "intValue3", "doubelValue", "boolValue", "union_list", "union_set", "union_map", "opt_union_map", "enum_field", "enum_container", "a_struct", "a_set_struct", "a_union", "opt_a_union", "a_union_list", "a_union_typedef", "a_union_typedef_list", "MyBinaryField", "MyBinaryField2", "MyBinaryListField4", "ref_field", "ref_field2", "excp_field", "MyCustomField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,201,3,203,4,6,7,8,9,10,11,211,12,13,14,15,16,216,17,18,19,20,21,23,24,25,26,27};
 
@@ -5885,11 +5892,6 @@ class FOLLY_EXPORT AnotherException : public virtual apache::thrift::TException 
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnotherException";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "code", "req_code", "message"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -5900,6 +5902,12 @@ class FOLLY_EXPORT AnotherException : public virtual apache::thrift::TException 
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnotherException";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "code", "req_code", "message"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,101,2};
 
@@ -6143,11 +6151,6 @@ class ContainerStruct final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ContainerStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "req_fieldA", "opt_fieldA", "fieldB", "req_fieldB", "opt_fieldB", "fieldC", "req_fieldC", "opt_fieldC", "fieldD", "fieldE", "req_fieldE", "opt_fieldE", "fieldF", "fieldG", "fieldH", "fieldI", "fieldJ", "fieldK", "fieldL", "fieldM", "fieldN", "fieldO", "fieldP", "fieldQ", "fieldR", "req_fieldR", "opt_fieldR", "fieldS", "fieldT", "fieldU", "fieldV", "req_fieldV", "opt_fieldV", "fieldW", "fieldX", "req_fieldX", "opt_fieldX", "fieldY", "fieldZ", "fieldAA", "fieldAC", "fieldAD", "fieldAE"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -6158,6 +6161,12 @@ class ContainerStruct final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 44;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "ContainerStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "fieldA", "req_fieldA", "opt_fieldA", "fieldB", "req_fieldB", "opt_fieldB", "fieldC", "req_fieldC", "opt_fieldC", "fieldD", "fieldE", "req_fieldE", "opt_fieldE", "fieldF", "fieldG", "fieldH", "fieldI", "fieldJ", "fieldK", "fieldL", "fieldM", "fieldN", "fieldO", "fieldP", "fieldQ", "fieldR", "req_fieldR", "opt_fieldR", "fieldS", "fieldT", "fieldU", "fieldV", "req_fieldV", "opt_fieldV", "fieldW", "fieldX", "req_fieldX", "opt_fieldX", "fieldY", "fieldZ", "fieldAA", "fieldAC", "fieldAD", "fieldAE"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,101,201,2,102,202,3,103,203,4,5,105,205,6,7,8,9,10,11,12,13,14,15,16,17,18,118,218,19,21,22,23,123,223,24,25,125,225,26,27,28,30,31,32};
 
@@ -8635,11 +8644,6 @@ class MyIncludedStruct final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyIncludedStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "MyIncludedInt", "MyIncludedStruct", "ARefField", "ARequiredField"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -8650,6 +8654,12 @@ class MyIncludedStruct final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyIncludedStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "MyIncludedInt", "MyIncludedStruct", "ARefField", "ARequiredField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
 
@@ -8930,11 +8940,6 @@ class AnnotatedStruct  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnnotatedStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "no_annotation", "cpp_unique_ref", "cpp2_unique_ref", "container_with_ref", "req_cpp_unique_ref", "req_cpp2_unique_ref", "req_container_with_ref", "opt_cpp_unique_ref", "opt_cpp2_unique_ref", "opt_container_with_ref", "ref_type_unique", "ref_type_shared", "ref_type_const", "req_ref_type_shared", "req_ref_type_const", "req_ref_type_unique", "opt_ref_type_const", "opt_ref_type_unique", "opt_ref_type_shared", "base_type", "list_type", "set_type", "map_type", "map_struct_type", "iobuf_type", "iobuf_ptr", "list_i32_template", "list_string_template", "set_template", "map_template", "typedef_list_template", "typedef_deque_template", "typedef_set_template", "typedef_map_template", "iobuf_type_val", "iobuf_ptr_val", "struct_struct"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -8945,6 +8950,12 @@ class AnnotatedStruct  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 37;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnnotatedStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "no_annotation", "cpp_unique_ref", "cpp2_unique_ref", "container_with_ref", "req_cpp_unique_ref", "req_cpp2_unique_ref", "req_container_with_ref", "opt_cpp_unique_ref", "opt_cpp2_unique_ref", "opt_container_with_ref", "ref_type_unique", "ref_type_shared", "ref_type_const", "req_ref_type_shared", "req_ref_type_const", "req_ref_type_unique", "opt_ref_type_const", "opt_ref_type_unique", "opt_ref_type_shared", "base_type", "list_type", "set_type", "map_type", "map_struct_type", "iobuf_type", "iobuf_ptr", "list_i32_template", "list_string_template", "set_template", "map_template", "typedef_list_template", "typedef_deque_template", "typedef_set_template", "typedef_map_template", "iobuf_type_val", "iobuf_ptr_val", "struct_struct"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,38,39,40};
 
@@ -11070,11 +11081,6 @@ class ComplexContainerStruct final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexContainerStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "map_of_iobufs", "map_of_iobuf_ptrs"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -11085,6 +11091,12 @@ class ComplexContainerStruct final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexContainerStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "map_of_iobufs", "map_of_iobuf_ptrs"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
 
@@ -11274,11 +11286,6 @@ class FloatStruct final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FloatStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "floatField", "doubleField"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -11289,6 +11296,12 @@ class FloatStruct final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "FloatStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "floatField", "doubleField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
 
@@ -11461,16 +11474,17 @@ class FloatUnion final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FloatUnion";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "floatSide", "doubleSide"
-  };
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "FloatUnion";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "floatSide", "doubleSide"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
 
@@ -11692,11 +11706,6 @@ class AllRequiredNoExceptMoveCtrStruct final  {
   static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AllRequiredNoExceptMoveCtrStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intField"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -11707,6 +11716,12 @@ class AllRequiredNoExceptMoveCtrStruct final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "AllRequiredNoExceptMoveCtrStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "intField"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
 

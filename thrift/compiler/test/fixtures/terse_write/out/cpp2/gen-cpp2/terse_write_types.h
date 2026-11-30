@@ -425,11 +425,6 @@ class MyStruct final  {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/terse_write/MyStruct";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -440,6 +435,12 @@ class MyStruct final  {
     return "terse_write";
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    ""
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
 
@@ -513,16 +514,17 @@ class MyUnion final  {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/terse_write/MyUnion";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyUnion";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field"
-  };
   template <class ...>
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "terse_write";
   }
   static constexpr std::size_t __fbthrift_num_fields = 14;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyUnion";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
 
@@ -1674,11 +1676,6 @@ class MyStructWithCustomDefault final  {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/terse_write/MyStructWithCustomDefault";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStructWithCustomDefault";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -1689,6 +1686,12 @@ class MyStructWithCustomDefault final  {
     return "terse_write";
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStructWithCustomDefault";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "field1"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
 
@@ -1813,11 +1816,6 @@ class StructLevelTerseStruct final  {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/terse_write/StructLevelTerseStruct";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructLevelTerseStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field", "union_field"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -1828,6 +1826,12 @@ class StructLevelTerseStruct final  {
     return "terse_write";
   }
   static constexpr std::size_t __fbthrift_num_fields = 15;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructLevelTerseStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field", "union_field"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15};
 
@@ -2504,11 +2508,6 @@ class FieldLevelTerseStruct final  {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/terse_write/FieldLevelTerseStruct";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldLevelTerseStruct";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "terse_bool_field", "terse_byte_field", "terse_short_field", "terse_int_field", "terse_long_field", "terse_float_field", "terse_double_field", "terse_string_field", "terse_binary_field", "terse_enum_field", "terse_list_field", "terse_set_field", "terse_map_field", "terse_struct_field", "terse_union_field", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field", "union_field"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -2519,6 +2518,12 @@ class FieldLevelTerseStruct final  {
     return "terse_write";
   }
   static constexpr std::size_t __fbthrift_num_fields = 30;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldLevelTerseStruct";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "terse_bool_field", "terse_byte_field", "terse_short_field", "terse_int_field", "terse_long_field", "terse_float_field", "terse_double_field", "terse_string_field", "terse_binary_field", "terse_enum_field", "terse_list_field", "terse_set_field", "terse_map_field", "terse_struct_field", "terse_union_field", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field", "union_field"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,29,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30};
 
@@ -3981,11 +3986,6 @@ class AdaptedFields final  {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/terse_write/AdaptedFields";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AdaptedFields";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -3996,6 +3996,12 @@ class AdaptedFields final  {
     return "terse_write";
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "AdaptedFields";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "field1", "field2", "field3"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};
 
@@ -4231,11 +4237,6 @@ class FOLLY_EXPORT TerseException : public virtual apache::thrift::TException {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/terse_write/TerseException";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TerseException";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "msg"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -4246,6 +4247,12 @@ class FOLLY_EXPORT TerseException : public virtual apache::thrift::TException {
     return "terse_write";
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "TerseException";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "msg"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
 

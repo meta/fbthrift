@@ -82,11 +82,6 @@ class InterceptedFields final  {
   static constexpr folly::cstring_view __fbthrift_thrift_uri = "facebook.com/thrift/test/fixtures/field_interceptor/InterceptedFields";
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_field_name(::apache::thrift::FieldOrdinal ord);
   [[FOLLY_ATTR_GNU_PURE]] static std::string_view __fbthrift_get_class_name();
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "InterceptedFields";
-  // Indexed by ordinal.
-  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "access_field", "access_shared_field", "access_optional_shared_field", "access_shared_const_field", "access_optional_shared_const_field", "access_optional_boxed_field"
-  };
   // Defined in the corresponding .tcc for each field id.
   template <std::int16_t Id>
   const auto& __fbthrift_get_field_storage() const;
@@ -97,6 +92,12 @@ class InterceptedFields final  {
     return "module";
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "InterceptedFields";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "access_field", "access_shared_field", "access_optional_shared_field", "access_shared_const_field", "access_optional_shared_const_field", "access_optional_boxed_field"
+  };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6};
 

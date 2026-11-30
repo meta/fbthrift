@@ -17,6 +17,12 @@
 }}
   static constexpr std::size_t __fbthrift_num_fields = {{(array.len struct.fields)}};
 
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "{{struct.name}}";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    ""{{#each struct.fields as |field|}}, "{{field.name}}"{{/each}}
+  };
+
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0{{#each struct.fields as |field|}},{{field.id}}{{/each}}};
   {{#if struct.has_serialize_in_field_id_order_annotation?}}
   using __fbthrift_serialize_in_field_id_order = void;
