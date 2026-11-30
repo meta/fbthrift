@@ -19,31 +19,28 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 
 #include <concepts>
+#include <memory>
 #include <utility>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
 
-// An adapter owns continuation past one end of a pipeline. Backpressure means
-// the message was accepted. An adapter that queues delivery returns acceptance,
-// rather than the eventual result from the destination.
+// An adapter supplies continuation past one end of a pipeline. Backpressure
+// means the message was accepted. An adapter that queues delivery returns
+// acceptance, rather than the eventual result from the destination.
 template <typename A>
-concept ReadAdapter = std::move_constructible<A> &&
-    requires(A& adapter, TypeErasedBox&& message) {
-      {
-        adapter.adaptRead(std::move(message))
-      } noexcept -> std::same_as<Result>;
-    };
+concept ReadAdapter = requires(A& adapter, TypeErasedBox&& message) {
+  { adapter.adaptRead(std::move(message)) } noexcept -> std::same_as<Result>;
+};
 
 template <typename A>
-concept WriteAdapter = std::move_constructible<A> &&
-    requires(A& adapter, TypeErasedBox&& message) {
-      {
-        adapter.adaptWrite(std::move(message))
-      } noexcept -> std::same_as<Result>;
-    };
+concept WriteAdapter = requires(A& adapter, TypeErasedBox&& message) {
+  { adapter.adaptWrite(std::move(message)) } noexcept -> std::same_as<Result>;
+};
 
 namespace detail {
 
+// Owned adapters are destroyed by the erased callback; borrowed objects are
+// left untouched. Moving storage preserves the adapter's address.
 class AdapterStorage {
  public:
   AdapterStorage() noexcept = default;
@@ -52,66 +49,84 @@ class AdapterStorage {
 
   AdapterStorage(AdapterStorage&& other) noexcept
       : object_(std::exchange(other.object_, nullptr)),
-        ops_(std::exchange(other.ops_, nullptr)) {}
+        invoke_(std::exchange(other.invoke_, nullptr)) {}
 
   AdapterStorage& operator=(AdapterStorage&& other) noexcept {
     AdapterStorage replacement(std::move(other));
     std::swap(object_, replacement.object_);
-    std::swap(ops_, replacement.ops_);
+    std::swap(invoke_, replacement.invoke_);
     return *this;
   }
 
   ~AdapterStorage() {
-    if (object_ != nullptr) {
-      ops_->destroy(object_);
+    if (invoke_ != nullptr) {
+      static_cast<void>(invoke_(object_, nullptr));
     }
   }
 
+  explicit operator bool() const noexcept { return object_ != nullptr; }
+
   template <ReadAdapter A>
-  static AdapterStorage forRead(A adapter) {
-    return AdapterStorage(new A(std::move(adapter)), &opsFor<A, true>());
+  static AdapterStorage forRead(A& adapter) noexcept {
+    return AdapterStorage(std::addressof(adapter), invokeFor<A, true, false>());
+  }
+
+  template <ReadAdapter A>
+  static AdapterStorage forRead(std::unique_ptr<A> adapter) noexcept {
+    if (!adapter) {
+      return {};
+    }
+    return AdapterStorage(adapter.release(), invokeFor<A, true, true>());
   }
 
   template <WriteAdapter A>
-  static AdapterStorage forWrite(A adapter) {
-    return AdapterStorage(new A(std::move(adapter)), &opsFor<A, false>());
+  static AdapterStorage forWrite(A& adapter) noexcept {
+    return AdapterStorage(
+        std::addressof(adapter), invokeFor<A, false, false>());
   }
 
-  Result invoke(TypeErasedBox&& message) noexcept {
-    return object_ != nullptr ? ops_->invoke(object_, std::move(message))
-                              : Result::Error;
+  template <WriteAdapter A>
+  static AdapterStorage forWrite(std::unique_ptr<A> adapter) noexcept {
+    if (!adapter) {
+      return {};
+    }
+    return AdapterStorage(adapter.release(), invokeFor<A, false, true>());
+  }
+
+  Result invoke(TypeErasedBox&& message) const noexcept {
+    return invoke_ != nullptr ? invoke_(object_, &message) : Result::Error;
   }
 
  private:
-  struct Ops {
-    Result (*invoke)(void*, TypeErasedBox&&) noexcept;
-    void (*destroy)(void*) noexcept;
-  };
+  // A null message requests destruction; otherwise the callback continues it.
+  using Invoke = Result (*)(const void*, TypeErasedBox*) noexcept;
 
-  AdapterStorage(void* object, const Ops* ops) noexcept
-      : object_(object), ops_(ops) {}
-
-  template <typename A, bool Read>
-  static const Ops& opsFor() noexcept {
-    static const Ops ops{
-        .invoke =
-            +[](void* object, TypeErasedBox&& message) noexcept {
-              auto& adapter = *static_cast<A*>(object);
-              if constexpr (Read) {
-                return adapter.adaptRead(std::move(message));
-              } else {
-                return adapter.adaptWrite(std::move(message));
-              }
-            },
-        .destroy =
-            +[](void* object) noexcept { delete static_cast<A*>(object); },
+  template <typename A, bool Read, bool Owned>
+  static Invoke invokeFor() noexcept {
+    return +[](const void* object, TypeErasedBox* message) noexcept {
+      if (message == nullptr) {
+        if constexpr (Owned) {
+          delete static_cast<const A*>(object);
+        }
+        return Result::Error;
+      }
+      auto& adapter = *const_cast<A*>(static_cast<const A*>(object));
+      if constexpr (Read) {
+        return adapter.adaptRead(std::move(*message));
+      } else {
+        return adapter.adaptWrite(std::move(*message));
+      }
     };
-    return ops;
   }
 
-  void* object_{nullptr};
-  const Ops* ops_{nullptr};
+  AdapterStorage(const void* object, Invoke invoke) noexcept
+      : object_(object), invoke_(invoke) {}
+
+  const void* object_{nullptr};
+  Invoke invoke_{nullptr};
 };
+
+static_assert(sizeof(AdapterStorage) == 2 * sizeof(void*));
 
 } // namespace detail
 } // namespace apache::thrift::fast_thrift::channel_pipeline

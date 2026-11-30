@@ -97,16 +97,31 @@ class PipelineRef {
   }
 
   // Registration requires an inactive, unguarded pipeline with adapter
-  // support. Rejection destroys the candidate and leaves the binding intact.
-  // Borrowed resources must outlive their use by the pipeline.
+  // support. Rejection leaves the binding intact. The adapter must outlive
+  // every invocation, including dispatch while a guard retains the pipeline
+  // after owner release. Guards do not retain external adapters.
   template <ReadAdapter A>
-  bool adaptRead(A adapter) const {
+  bool adaptRead(A& adapter) const noexcept {
+    return ops_->adaptRead(instance_, detail::AdapterStorage::forRead(adapter));
+  }
+
+  // Owning overloads keep adapters alive through guarded destruction and
+  // handler teardown. Rejection (including a null pointer) preserves the
+  // binding and destroys the candidate.
+  template <ReadAdapter A>
+  bool adaptRead(std::unique_ptr<A> adapter) const noexcept {
     return ops_->adaptRead(
         instance_, detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
   template <WriteAdapter A>
-  bool adaptWrite(A adapter) const {
+  bool adaptWrite(A& adapter) const noexcept {
+    return ops_->adaptWrite(
+        instance_, detail::AdapterStorage::forWrite(adapter));
+  }
+
+  template <WriteAdapter A>
+  bool adaptWrite(std::unique_ptr<A> adapter) const noexcept {
     return ops_->adaptWrite(
         instance_, detail::AdapterStorage::forWrite(std::move(adapter)));
   }
@@ -176,10 +191,10 @@ class PipelineRef {
             +[](void* p, detail::AdapterStorage adapter) noexcept {
               if constexpr (requires(P& pipeline) {
                               {
-                                pipeline.adaptRead(std::move(adapter))
+                                pipeline.bindReadAdapter(std::move(adapter))
                               } noexcept -> std::same_as<bool>;
                             }) {
-                return static_cast<P*>(p)->adaptRead(std::move(adapter));
+                return static_cast<P*>(p)->bindReadAdapter(std::move(adapter));
               }
               return false;
             },
@@ -187,10 +202,10 @@ class PipelineRef {
             +[](void* p, detail::AdapterStorage adapter) noexcept {
               if constexpr (requires(P& pipeline) {
                               {
-                                pipeline.adaptWrite(std::move(adapter))
+                                pipeline.bindWriteAdapter(std::move(adapter))
                               } noexcept -> std::same_as<bool>;
                             }) {
-                return static_cast<P*>(p)->adaptWrite(std::move(adapter));
+                return static_cast<P*>(p)->bindWriteAdapter(std::move(adapter));
               }
               return false;
             },
@@ -427,44 +442,5 @@ PipelineEventPublisherRef<EventSet> PipelineRef::bindEvents() const noexcept {
 
 static_assert(sizeof(PipelineGuard) == 2 * sizeof(void*));
 static_assert(sizeof(PipelineRef) == 2 * sizeof(void*));
-
-/**
- * The seam-adapter concepts, one per bind direction: a tail bind's adapter
- * satisfies SeamReadAdapter (it provides a static adaptRead), a head bind's
- * satisfies SeamWriteAdapter (it provides a static adaptWrite). See
- * ForwardingAdapter below for what a seam adapter does and the default model.
- */
-template <typename A>
-concept SeamReadAdapter = requires(TypeErasedBox&& msg) {
-  { A::adaptRead(std::move(msg)) } noexcept -> std::same_as<TypeErasedBox>;
-};
-
-template <typename A>
-concept SeamWriteAdapter = requires(TypeErasedBox&& msg) {
-  { A::adaptWrite(std::move(msg)) } noexcept -> std::same_as<TypeErasedBox>;
-};
-
-/**
- * A seam adapter is a stateless conversion applied to a message as it crosses
- * the boundary between two bound pipelines, so neither pipeline's type knows
- * anything about the other. Its adaptRead/adaptWrite are static (message in,
- * converted message out); the binding pipeline performs the injection into the
- * peer and owns backpressure. Being stateless, an adapter needs no storage —
- * bind records only a function pointer to the static conversion.
- *
- * A tail bind forwards reads, so its adapter provides adaptRead; a head bind
- * forwards writes, so its adapter provides adaptWrite.
- *
- * ForwardingAdapter is the default: return the message unchanged, so a bind
- * with no adapter forwards as-is.
- */
-struct ForwardingAdapter {
-  static TypeErasedBox adaptRead(TypeErasedBox&& msg) noexcept {
-    return std::move(msg);
-  }
-  static TypeErasedBox adaptWrite(TypeErasedBox&& msg) noexcept {
-    return std::move(msg);
-  }
-};
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline

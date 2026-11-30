@@ -3297,6 +3297,76 @@ struct alignas(Alignment) PaddedEndpoint : Endpoint {
   std::array<std::byte, Padding> padding{};
 };
 
+struct alignas(64) PipelineLayoutState {
+  std::byte value{};
+};
+
+template <
+    typename StateTuple,
+    typename Policy,
+    typename Head = StaticHeadHandler,
+    typename Tail = StaticTailHandler,
+    typename Allocator = TestAllocator>
+consteval bool hasPipelineLayout(
+    std::size_t resourcesSize,
+    std::size_t pipelineSize,
+    std::size_t alignment) {
+  using Pipeline = detail::StaticPipelineImpl<
+      Head,
+      Tail,
+      Allocator,
+      StateTuple,
+      detail::NoErasedStaticHandlers,
+      Policy,
+      detail::StaticHandlerSpec<
+          StaticTeardownHandler,
+          first_static_tag.id,
+          detail::StaticHandlerDirection::Inbound>>;
+  return sizeof(void*) != 8 ||
+      (sizeof(typename Pipeline::Resources) == resourcesSize &&
+       sizeof(Pipeline) == pipelineSize && alignof(Pipeline) == alignment);
+}
+
+// Layouts are pinned for the 64-bit ABI, including resource tail padding that
+// the enclosing pipeline can reuse through [[no_unique_address]].
+using BorrowedLayoutPolicy = detail::StaticPipelinePolicy<>;
+using OwnedLayoutPolicy = detail::StaticPipelinePolicy<true, true, true>;
+static_assert(hasPipelineLayout<std::tuple<>, BorrowedLayoutPolicy>(32, 80, 8));
+static_assert(
+    hasPipelineLayout<std::tuple<std::byte>, BorrowedLayoutPolicy>(40, 88, 8));
+static_assert(hasPipelineLayout<std::tuple<std::size_t>, BorrowedLayoutPolicy>(
+    40, 88, 8));
+static_assert(
+    hasPipelineLayout<std::tuple<PipelineLayoutState>, BorrowedLayoutPolicy>(
+        128, 192, 64));
+static_assert(hasPipelineLayout<std::tuple<>, OwnedLayoutPolicy>(112, 160, 8));
+static_assert(
+    hasPipelineLayout<std::tuple<std::byte>, OwnedLayoutPolicy>(120, 168, 8));
+static_assert(
+    hasPipelineLayout<std::tuple<std::size_t>, OwnedLayoutPolicy>(120, 168, 8));
+static_assert(
+    hasPipelineLayout<std::tuple<PipelineLayoutState>, OwnedLayoutPolicy>(
+        192, 256, 64));
+static_assert(hasPipelineLayout<
+              std::tuple<std::byte>,
+              detail::StaticPipelinePolicy<true>,
+              PaddedEndpoint<StaticHeadHandler, 1, 64>>(192, 192, 64));
+static_assert(hasPipelineLayout<
+              std::tuple<std::byte>,
+              detail::StaticPipelinePolicy<false, true>,
+              StaticHeadHandler,
+              PaddedEndpoint<StaticTailHandler, 1, 64>>(192, 192, 64));
+static_assert(hasPipelineLayout<
+              std::tuple<std::byte>,
+              detail::StaticPipelinePolicy<false, false, true>,
+              StaticHeadHandler,
+              StaticTailHandler,
+              PaddedEndpoint<TestAllocator, 1, 64>>(128, 192, 64));
+static_assert(
+    hasPipelineLayout<
+        std::tuple<>,
+        detail::StaticPipelinePolicy<false, false, false, true>>(64, 112, 8));
+
 template <typename Head, typename Tail, typename Allocator>
 auto makeBorrowedStoragePipeline(
     folly::EventBase& eventBase, Head& head, Tail& tail, Allocator& allocator) {
@@ -3921,6 +3991,12 @@ TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
           .addHandler<SegmentTraceHandler>(
               first_erased_static_tag.id, &trace, "segment")
           .build());
+  struct PolicyReadAdapter {
+    PipelineRef peer;
+    Result adaptRead(TypeErasedBox&& message) noexcept {
+      return peer.fireRead(std::move(message));
+    }
+  } adapter{PipelineRef(*peer)};
   {
     auto pipeline =
         StaticPipelineBuilder<
@@ -3938,7 +4014,7 @@ TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
             .addStaticSegments(std::move(segments))
             .addNextDuplex<TraceHandler>(second_static_tag, &trace, "after")
             .build();
-    pipeline->adaptTail(PipelineRef(*peer));
+    ASSERT_TRUE(pipeline->adaptRead(adapter));
     trace.clear();
 
     EXPECT_EQ(pipeline->fireRead(TypeErasedBox{17}), Result::Success);

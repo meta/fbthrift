@@ -40,6 +40,10 @@
 #include <utility>
 #include <vector>
 
+namespace apache::thrift::fast_thrift::channel_pipeline {
+class PipelineRef;
+}
+
 namespace apache::thrift::fast_thrift::channel_pipeline::detail {
 
 enum class StaticHandlerDirection { Inbound, Outbound, Duplex, Automatic };
@@ -402,6 +406,15 @@ struct OptionalOwnedEndpointSlot {};
 template <typename T, StaticEndpointRole Role>
 struct OptionalOwnedEndpointSlot<T, true, Role> : OwnedEndpointSlot<T> {};
 
+template <bool Enabled>
+struct StaticPipelineBindingStorage {};
+
+template <>
+struct StaticPipelineBindingStorage<true> {
+  AdapterStorage readAdapter_;
+  AdapterStorage writeAdapter_;
+};
+
 template <
     typename HeadHandler,
     typename TailHandler,
@@ -428,6 +441,15 @@ struct StaticPipelineEndpointResources {
       Allocator,
       Policy::ownAllocator,
       StaticEndpointRole::Allocator> ownedAllocator_;
+  folly::EventBase* eventBase_;
+  HeadHandler* headHandler_;
+  TailHandler* tailHandler_;
+  Allocator* allocator_;
+  [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] StateTuple stateStorage_;
+  // Endpoints outlive handler slots; adapters and their dependencies outlive
+  // both. The allocator is destroyed last.
+  [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]]
+  StaticPipelineBindingStorage<Policy::enableBinding> bindings_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] OptionalOwnedEndpointSlot<
       TailHandler,
       Policy::ownTail,
@@ -436,11 +458,6 @@ struct StaticPipelineEndpointResources {
       HeadHandler,
       Policy::ownHead,
       StaticEndpointRole::Head> ownedHead_;
-  folly::EventBase* eventBase_;
-  HeadHandler* headHandler_;
-  TailHandler* tailHandler_;
-  Allocator* allocator_;
-  StateTuple stateStorage_;
 };
 
 struct NoSpecAllocator {};
@@ -460,15 +477,14 @@ struct SpecPipelineResources {
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Allocator allocator_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Domain executionDomain_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] TaskState taskState_;
-  AdapterStorage readAdapter_;
-  AdapterStorage writeAdapter_;
+  StaticPipelineBindingStorage<true> bindings_;
 };
 
 template <
     typename TaskState,
     ExecutionDomain Domain,
     typename Allocator = NoSpecAllocator>
-struct SpecPipelinePolicy : StaticPipelinePolicy<> {
+struct SpecPipelinePolicy : StaticPipelinePolicy<false, false, false, true> {
   static constexpr bool uniformHandlers = true;
   using Resources = SpecPipelineResources<TaskState, Domain, Allocator>;
 };
@@ -478,19 +494,6 @@ struct NoStaticPipelineEndpoint {};
 struct NoStaticPipelineEndpointContext {
   template <typename Pipeline>
   explicit NoStaticPipelineEndpointContext(Pipeline*) noexcept {}
-};
-
-template <bool Enabled>
-struct StaticPipelineBindingStorage {};
-
-template <>
-struct StaticPipelineBindingStorage<true> {
-  PipelineRef boundTailPeer_;
-  PipelineRef boundHeadPeer_;
-  PipelineOwner ownedTailPeer_;
-  PipelineOwner ownedHeadPeer_;
-  TypeErasedBox (*tailConvert_)(TypeErasedBox&&) noexcept {nullptr};
-  TypeErasedBox (*headConvert_)(TypeErasedBox&&) noexcept {nullptr};
 };
 
 template <
@@ -927,27 +930,6 @@ class StaticPipelineImpl final {
     return (resources_.executionDomain_);
   }
 
-  bool adaptRead(AdapterStorage adapter) noexcept
-    requires(kUniformHandlers)
-  {
-    if (state_ != State::Inactive || guardCount_ != 0) {
-      return false;
-    }
-    Guard guard(this);
-    resources_.readAdapter_ = std::move(adapter);
-    return true;
-  }
-  bool adaptWrite(AdapterStorage adapter) noexcept
-    requires(kUniformHandlers)
-  {
-    if (state_ != State::Inactive || guardCount_ != 0) {
-      return false;
-    }
-    Guard guard(this);
-    resources_.writeAdapter_ = std::move(adapter);
-    return true;
-  }
-
   template <HandlerId Id>
   auto* context(HandlerTag<Id>) noexcept {
     constexpr auto index = handlerIndex<Id, 0>();
@@ -1205,83 +1187,96 @@ class StaticPipelineImpl final {
 
   // === Pipeline composition (binding) ===
 
-  /**
-   * Chain `peer` onto this pipeline's tail (`adaptTail`) or head (`adaptHead`),
-   * the compile-time mirror of PipelineImpl::adaptTail/adaptHead. Binding
-   * changes nothing about how this pipeline's handlers or endpoints run — only
-   * where the tail endpoint's `ctx.fireRead` (past the tail) and the head
-   * endpoint's `ctx.fireWrite` (past the head) go. Bound, the message is run
-   * through `TAdapter`'s static conversion (the default ForwardingAdapter
-   * returns it unchanged), fired into `peer`, and `peer`'s Result propagates
-   * back; unbound, it returns Result::Error.
-   *
-   * The PipelineRef overload is non-owning; the PipelineOwner overload
-   * transfers ownership so `peer` is torn down together with this pipeline.
-   * `peer` must share this pipeline's EventBase — crossings are direct,
-   * same-thread calls.
-   * Select this capability with StaticPipelineBuilder::withBinding().
-   */
-  template <SeamReadAdapter TAdapter = ForwardingAdapter>
+  // Registration requires an inactive, unguarded pipeline built from
+  // PipelineSpec or withBinding(). The adapter must outlive every invocation,
+  // including dispatch after owner release while a guard retains the pipeline.
+  // Guards do not retain external adapters.
+  template <ReadAdapter A>
     requires(Policy::enableBinding)
-  void adaptTail(PipelineRef peer) noexcept {
-    checkBindPeer(peer);
-    bindings_.boundTailPeer_ = peer;
-    bindings_.tailConvert_ = &TAdapter::adaptRead;
+  bool adaptRead(A& adapter) noexcept {
+    return bindReadAdapter(detail::AdapterStorage::forRead(adapter));
   }
 
-  template <SeamReadAdapter TAdapter = ForwardingAdapter>
+  // Owning overloads retain adapters until destruction, after handler teardown.
+  // Rejection destroys the candidate and preserves the existing binding.
+  template <ReadAdapter A>
     requires(Policy::enableBinding)
-  void adaptTail(PipelineOwner peer) noexcept {
-    bindings_.ownedTailPeer_ = std::move(peer);
-    adaptTail<TAdapter>(bindings_.ownedTailPeer_.ref());
+  bool adaptRead(std::unique_ptr<A> adapter) noexcept {
+    return bindReadAdapter(detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
-  template <SeamWriteAdapter TAdapter = ForwardingAdapter>
+  template <WriteAdapter A>
     requires(Policy::enableBinding)
-  void adaptHead(PipelineRef peer) noexcept {
-    checkBindPeer(peer);
-    bindings_.boundHeadPeer_ = peer;
-    bindings_.headConvert_ = &TAdapter::adaptWrite;
+  bool adaptWrite(A& adapter) noexcept {
+    return bindWriteAdapter(detail::AdapterStorage::forWrite(adapter));
   }
 
-  template <SeamWriteAdapter TAdapter = ForwardingAdapter>
+  template <WriteAdapter A>
     requires(Policy::enableBinding)
-  void adaptHead(PipelineOwner peer) noexcept {
-    bindings_.ownedHeadPeer_ = std::move(peer);
-    adaptHead<TAdapter>(bindings_.ownedHeadPeer_.ref());
+  bool adaptWrite(std::unique_ptr<A> adapter) noexcept {
+    return bindWriteAdapter(
+        detail::AdapterStorage::forWrite(std::move(adapter)));
   }
 
+ private:
+  friend class channel_pipeline::PipelineRef;
+
+  bool bindReadAdapter(detail::AdapterStorage adapter) noexcept {
+    if constexpr (Policy::enableBinding) {
+      if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
+        return false;
+      }
+      // An owned adapter's destructor may reenter or release this pipeline.
+      Guard guard(this);
+      resources_.bindings_.readAdapter_ = std::move(adapter);
+      return true;
+    } else {
+      return false;
+    }
+  }
+
+  bool bindWriteAdapter(detail::AdapterStorage adapter) noexcept {
+    if constexpr (Policy::enableBinding) {
+      if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
+        return false;
+      }
+      Guard guard(this);
+      resources_.bindings_.writeAdapter_ = std::move(adapter);
+      return true;
+    } else {
+      return false;
+    }
+  }
+
+ public:
   // Terminal dispatch for propagation past the tail/head endpoint — where the
-  // endpoint context's fireRead/fireWrite land. Routes to the bound peer, or
-  // returns Error when nothing is bound.
+  // endpoint context's fireRead/fireWrite land. Unadapted directions return
+  // Error.
   Result forwardReadPastTail(TypeErasedBox&& msg) noexcept {
     if constexpr (Policy::enableBinding) {
-      if (bindings_.boundTailPeer_) {
-        return bindings_.boundTailPeer_.fireRead(
-            bindings_.tailConvert_(std::move(msg)));
+      if (isClosed()) {
+        return Result::Error;
       }
+      Guard guard(this);
+      return resources_.bindings_.readAdapter_.invoke(std::move(msg));
+    } else {
+      return Result::Error;
     }
-    return Result::Error;
   }
   Result forwardWritePastHead(TypeErasedBox&& msg) noexcept {
     if constexpr (Policy::enableBinding) {
-      if (bindings_.boundHeadPeer_) {
-        return bindings_.boundHeadPeer_.fireWrite(
-            bindings_.headConvert_(std::move(msg)));
+      if (isClosed()) {
+        return Result::Error;
       }
+      Guard guard(this);
+      return resources_.bindings_.writeAdapter_.invoke(std::move(msg));
+    } else {
+      return Result::Error;
     }
-    return Result::Error;
   }
 
  private:
   enum class State : std::uint8_t { Inactive, Active, Closing, Closed };
-
-  // Validate a bind peer: non-empty and sharing this pipeline's EventBase.
-  void checkBindPeer(PipelineRef peer) const noexcept {
-    CHECK(peer) << "bind: peer pipeline is empty";
-    CHECK_EQ(peer.eventBase(), resources_.eventBase_)
-        << "bind requires the peer to share this pipeline's EventBase";
-  }
 
   ~StaticPipelineImpl() {
     if (state_ != State::Closed) {
@@ -1316,9 +1311,9 @@ class StaticPipelineImpl final {
     }
     Guard guard(this);
     if constexpr (Read) {
-      return resources_.readAdapter_.invoke(std::move(msg));
+      return resources_.bindings_.readAdapter_.invoke(std::move(msg));
     } else {
-      return resources_.writeAdapter_.invoke(std::move(msg));
+      return resources_.bindings_.writeAdapter_.invoke(std::move(msg));
     }
   }
 
@@ -1329,7 +1324,7 @@ class StaticPipelineImpl final {
     }
     destroyNow();
   }
-  void destroyNow() noexcept { delete this; }
+  FOLLY_NOINLINE void destroyNow() noexcept { delete this; }
 
   template <std::size_t Index>
   decltype(auto) handlerAt() noexcept {
@@ -2136,10 +2131,6 @@ class StaticPipelineImpl final {
   // The write set has one more index, handlerCount(), for the head endpoint.
   Readiness writeReadyWaiters_;
   Readiness readReadyWaiters_;
-
-  // Declared last so owned peers are destroyed before the local storage.
-  [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]]
-  StaticPipelineBindingStorage<Policy::enableBinding> bindings_;
 };
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::detail

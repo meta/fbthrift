@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 
@@ -158,15 +159,34 @@ class CountingDuplex {
 // Seam adapters that convert the message as it crosses, standing in for a real
 // boundary transform. The composer supplies these; neither pipeline knows about
 // the conversion.
+struct PeerForwardingAdapter {
+  PipelineRef peer;
+  Result adaptRead(TypeErasedBox&& msg) noexcept {
+    return peer.fireRead(std::move(msg));
+  }
+  Result adaptWrite(TypeErasedBox&& msg) noexcept {
+    return peer.fireWrite(std::move(msg));
+  }
+};
+
+struct OwnedPeerAdapter {
+  PipelineOwner peer;
+  Result adaptRead(TypeErasedBox&& msg) noexcept {
+    return peer->fireRead(std::move(msg));
+  }
+};
+
 struct DoublingReadAdapter {
-  static TypeErasedBox adaptRead(TypeErasedBox&& msg) noexcept {
-    return erase_and_box(Ping{msg.get<Ping>().value * 2});
+  PipelineRef peer;
+  Result adaptRead(TypeErasedBox&& msg) noexcept {
+    return peer.fireRead(erase_and_box(Ping{msg.get<Ping>().value * 2}));
   }
 };
 
 struct DoublingWriteAdapter {
-  static TypeErasedBox adaptWrite(TypeErasedBox&& msg) noexcept {
-    return erase_and_box(Ping{msg.get<Ping>().value * 2});
+  PipelineRef peer;
+  Result adaptWrite(TypeErasedBox&& msg) noexcept {
+    return peer.fireWrite(erase_and_box(Ping{msg.get<Ping>().value * 2}));
   }
 };
 
@@ -228,7 +248,8 @@ TEST(StaticPipelineBindTest, BindTailForwardsPastTailToPeer) {
                     .setTail(&tail)
                     .setAllocator(&allocator)
                     .build();
-  source->adaptTail(PipelineRef(*peer));
+  PeerForwardingAdapter adapter{PipelineRef(*peer)};
+  ASSERT_TRUE(source->adaptRead(adapter));
 
   EXPECT_EQ(source->fireRead(erase_and_box(Ping{1})), Result::Success);
   EXPECT_EQ(received, 1);
@@ -271,7 +292,8 @@ TEST(StaticPipelineBindTest, HandlersRunRegardlessOfBind) {
 
   // Bound: handler and tail run identically; only the past-tail read now
   // crosses into the peer.
-  source->adaptTail(PipelineRef(*peer));
+  PeerForwardingAdapter adapter{PipelineRef(*peer)};
+  ASSERT_TRUE(source->adaptRead(adapter));
   EXPECT_EQ(source->fireRead(erase_and_box(Ping{2})), Result::Success);
   EXPECT_EQ(handler->readCount(), 2);
   EXPECT_EQ(tail.onReadCount(), 2);
@@ -297,8 +319,7 @@ TEST(StaticPipelineBindTest, UnboundHeadForwardReturnsError) {
   EXPECT_EQ(head.onWriteCount(), 1); // the head still ran
 }
 
-// The outbound mirror: adaptHead routes the head endpoint's past-head write
-// into the peer.
+// The outbound continuation forwards the head endpoint's write into the peer.
 TEST(StaticPipelineBindTest, BindHeadForwardsPastHeadToPeer) {
   folly::EventBase evb;
   SimpleBufferAllocator allocator;
@@ -321,15 +342,14 @@ TEST(StaticPipelineBindTest, BindHeadForwardsPastHeadToPeer) {
                     .setTail(&tail)
                     .setAllocator(&allocator)
                     .build();
-  source->adaptHead(PipelineRef(*peer));
+  PeerForwardingAdapter adapter{PipelineRef(*peer)};
+  ASSERT_TRUE(source->adaptWrite(adapter));
 
   EXPECT_EQ(source->fireWrite(erase_and_box(Ping{2})), Result::Success);
   EXPECT_EQ(received, 1);
 }
 
-// The owning overload takes ownership of the peer: it is torn down together
-// with the owner, not before.
-TEST(StaticPipelineBindTest, OwningBindDestroysPeerWithOwner) {
+TEST(StaticPipelineBindTest, ExternalAdapterRetainsPeerAfterSourceDestruction) {
   folly::EventBase evb;
   SimpleBufferAllocator allocator;
 
@@ -346,38 +366,17 @@ TEST(StaticPipelineBindTest, OwningBindDestroysPeerWithOwner) {
                     .setTail(&tail)
                     .setAllocator(&allocator)
                     .build();
-  source->adaptTail(PipelineOwner(std::move(peer)));
+  OwnedPeerAdapter adapter{PipelineOwner(std::move(peer))};
+  ASSERT_TRUE(source->adaptRead(adapter));
 
   EXPECT_EQ(peerTail.handlerRemovedCount(), 0);
   source.reset();
+  EXPECT_EQ(peerTail.handlerRemovedCount(), 0);
+  adapter.peer.reset();
   EXPECT_EQ(peerTail.handlerRemovedCount(), 1);
 }
 
-// Linked pipelines must share an EventBase so a crossing is a direct call.
-TEST(StaticPipelineBindDeathTest, BindTailRejectsCrossEventBase) {
-  folly::EventBase evbSource;
-  folly::EventBase evbPeer;
-  SimpleBufferAllocator allocator;
-
-  MockHeadHandler peerHead;
-  MockTailHandler peerTail;
-  auto peer = makePeer(evbPeer, allocator, peerHead, peerTail);
-
-  PlainStaticHead head;
-  ForwardingStaticTail tail;
-  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
-                    .withBinding()
-                    .setEventBase(&evbSource)
-                    .setHead(&head)
-                    .setTail(&tail)
-                    .setAllocator(&allocator)
-                    .build();
-
-  EXPECT_DEATH(source->adaptTail(PipelineRef(*peer)), "EventBase");
-}
-
-// adaptTail can carry a composer-supplied adapter that converts the past-tail
-// message as it crosses; the peer's tail receives the converted value.
+// The read adapter converts and forwards the message into its peer.
 TEST(StaticPipelineBindTest, BindTailAppliesAdapterConversion) {
   folly::EventBase evb;
   SimpleBufferAllocator allocator;
@@ -400,7 +399,8 @@ TEST(StaticPipelineBindTest, BindTailAppliesAdapterConversion) {
                     .setTail(&tail)
                     .setAllocator(&allocator)
                     .build();
-  source->adaptTail<DoublingReadAdapter>(PipelineRef(*peer));
+  DoublingReadAdapter adapter{PipelineRef(*peer)};
+  ASSERT_TRUE(source->adaptRead(adapter));
 
   EXPECT_EQ(source->fireRead(erase_and_box(Ping{21})), Result::Success);
   EXPECT_EQ(received, 42);
@@ -429,7 +429,8 @@ TEST(StaticPipelineBindTest, BindHeadAppliesAdapterConversion) {
                     .setTail(&tail)
                     .setAllocator(&allocator)
                     .build();
-  source->adaptHead<DoublingWriteAdapter>(PipelineRef(*peer));
+  DoublingWriteAdapter adapter{PipelineRef(*peer)};
+  ASSERT_TRUE(source->adaptWrite(adapter));
 
   EXPECT_EQ(source->fireWrite(erase_and_box(Ping{21})), Result::Success);
   EXPECT_EQ(received, 42);
@@ -463,19 +464,619 @@ TEST(StaticPipelineBindTest, BindingStorageIsOptInWithDefaultStaticPeer) {
                    .setTail(&boundTail)
                    .setAllocator(&allocator)
                    .build();
-  constexpr auto bindingSize = 2 * sizeof(PipelineRef) +
-      2 * sizeof(PipelineOwner) +
-      2 * sizeof(decltype(&ForwardingAdapter::adaptRead));
+  constexpr auto bindingSize = 2 * sizeof(detail::AdapterStorage);
   EXPECT_EQ(sizeof(*bound), sizeof(*unbound) + bindingSize);
 
   EXPECT_EQ(unbound->fireRead(erase_and_box(Ping{7})), Result::Error);
   EXPECT_EQ(unboundTail.onReadCount(), 1);
   EXPECT_EQ(peerTail.value(), 0);
 
-  bound->adaptTail(PipelineRef(*peer));
+  PeerForwardingAdapter adapter{PipelineRef(*peer)};
+  ASSERT_TRUE(bound->adaptRead(adapter));
   EXPECT_EQ(bound->fireRead(erase_and_box(Ping{42})), Result::Success);
   EXPECT_EQ(boundTail.onReadCount(), 1);
   EXPECT_EQ(peerTail.value(), 42);
 }
+namespace {
+
+struct EmptyAdapterTaskState {};
+
+struct StaticAdapterSource {
+  static auto build(
+      folly::EventBase& evb,
+      ForwardingStaticHead& head,
+      ForwardingStaticTail& tail,
+      SimpleBufferAllocator& allocator) {
+    return StaticPipelineBuilder<ForwardingStaticHead, ForwardingStaticTail>()
+        .withBinding()
+        .setEventBase(&evb)
+        .setHead(&head)
+        .setTail(&tail)
+        .setAllocator(&allocator)
+        .build();
+  }
+
+  template <typename Owner>
+  static auto ref(Owner& owner) {
+    return PipelineRef(*owner);
+  }
+};
+
+struct InstanceAdapterSource {
+  static auto build(
+      folly::EventBase&,
+      ForwardingStaticHead&,
+      ForwardingStaticTail&,
+      SimpleBufferAllocator&) {
+    return PipelineSpec()
+        .state(EmptyAdapterTaskState{})
+        .add<CountingDuplex>(counter_tag)
+        .build();
+  }
+
+  template <typename Owner>
+  static auto ref(Owner& owner) {
+    return owner.ref();
+  }
+};
+
+struct ExternalAdapterState {
+  int constructed{0};
+  int destroyed{0};
+  int calls{0};
+  Result result{Result::Success};
+  std::unique_ptr<int> received;
+};
+
+struct ExternalAdapter {
+  ExternalAdapter(ExternalAdapterState& state, std::unique_ptr<int> resource)
+      : state(state), resource(std::move(resource)) {
+    ++state.constructed;
+  }
+  ExternalAdapter(const ExternalAdapter&) = delete;
+  ExternalAdapter& operator=(const ExternalAdapter&) = delete;
+  ExternalAdapter(ExternalAdapter&&) = delete;
+  ExternalAdapter& operator=(ExternalAdapter&&) = delete;
+  ~ExternalAdapter() { ++state.destroyed; }
+
+  Result adaptRead(TypeErasedBox&& msg) noexcept {
+    ++state.calls;
+    state.received = msg.take<std::unique_ptr<int>>();
+    return state.result;
+  }
+  Result adaptWrite(TypeErasedBox&& msg) noexcept {
+    return adaptRead(std::move(msg));
+  }
+
+  ExternalAdapterState& state;
+  std::unique_ptr<int> resource;
+};
+
+static_assert(ReadAdapter<ExternalAdapter>);
+static_assert(WriteAdapter<ExternalAdapter>);
+static_assert(!std::move_constructible<ExternalAdapter>);
+
+struct InstanceForwardingAdapter {
+  PipelineRef destination;
+  Result adaptRead(TypeErasedBox&& msg) noexcept {
+    return destination.fireRead(std::move(msg));
+  }
+  Result adaptWrite(TypeErasedBox&& msg) noexcept {
+    return destination.fireWrite(std::move(msg));
+  }
+};
+
+template <typename Source>
+class PipelineAdapterReferenceTest : public testing::Test {
+ protected:
+  auto build() { return Source::build(evb_, head_, tail_, allocator_); }
+
+  folly::EventBase evb_;
+  SimpleBufferAllocator allocator_;
+  ForwardingStaticHead head_;
+  ForwardingStaticTail tail_;
+};
+
+using AdapterSources =
+    testing::Types<StaticAdapterSource, InstanceAdapterSource>;
+TYPED_TEST_SUITE(PipelineAdapterReferenceTest, AdapterSources);
+
+template <typename P, typename A>
+concept AcceptsTemporaryReadAdapter = requires(P& pipeline) {
+  pipeline.template adaptRead<A>(std::declval<A>());
+};
+
+template <typename P, typename A>
+concept AcceptsTemporaryWriteAdapter = requires(P& pipeline) {
+  pipeline.template adaptWrite<A>(std::declval<A>());
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, BorrowsImmovableAdaptersInBothDirections) {
+  ExternalAdapterState reads;
+  ExternalAdapterState writes;
+  {
+    ExternalAdapter readAdapter(reads, std::make_unique<int>(1));
+    ExternalAdapter writeAdapter(writes, std::make_unique<int>(2));
+    auto source = this->build();
+    using Pipeline = std::remove_reference_t<decltype(*source.operator->())>;
+    static_assert(!AcceptsTemporaryReadAdapter<Pipeline, ExternalAdapter>);
+    static_assert(!AcceptsTemporaryWriteAdapter<Pipeline, ExternalAdapter>);
+    static_assert(!AcceptsTemporaryReadAdapter<PipelineRef, ExternalAdapter>);
+    static_assert(!AcceptsTemporaryWriteAdapter<PipelineRef, ExternalAdapter>);
+    EXPECT_EQ(source->fireRead(TypeErasedBox{}), Result::Error);
+    EXPECT_EQ(source->fireWrite(TypeErasedBox{}), Result::Error);
+    ASSERT_TRUE(source->template adaptRead<ExternalAdapter>(readAdapter));
+    ASSERT_TRUE(source->template adaptWrite<ExternalAdapter>(writeAdapter));
+    source->activate();
+    for (auto result : {Result::Success, Result::Backpressure, Result::Error}) {
+      reads.result = result;
+      writes.result = result;
+      auto read = std::make_unique<int>(42);
+      auto write = std::make_unique<int>(7);
+      auto* readPtr = read.get();
+      auto* writePtr = write.get();
+      EXPECT_EQ(source->fireRead(erase_and_box(std::move(read))), result);
+      EXPECT_EQ(source->fireWrite(erase_and_box(std::move(write))), result);
+      EXPECT_EQ(reads.received.get(), readPtr);
+      EXPECT_EQ(writes.received.get(), writePtr);
+    }
+    EXPECT_EQ(reads.constructed, 1);
+    EXPECT_EQ(writes.constructed, 1);
+    EXPECT_EQ(reads.calls, 3);
+    EXPECT_EQ(writes.calls, 3);
+    source->close();
+    source.reset();
+    EXPECT_EQ(reads.destroyed, 0);
+    EXPECT_EQ(writes.destroyed, 0);
+  }
+  EXPECT_EQ(reads.destroyed, 1);
+  EXPECT_EQ(writes.destroyed, 1);
+}
+
+TYPED_TEST(PipelineAdapterReferenceTest, AdaptsToSpecPipeline) {
+  ExternalAdapterState reads;
+  ExternalAdapterState writes;
+  ExternalAdapter readAdapter(reads, std::make_unique<int>(1));
+  ExternalAdapter writeAdapter(writes, std::make_unique<int>(2));
+  auto destination = PipelineSpec()
+                         .state(EmptyAdapterTaskState{})
+                         .add<CountingDuplex>(counter_tag)
+                         .build();
+  ASSERT_TRUE(destination->adaptRead(readAdapter));
+  ASSERT_TRUE(destination->adaptWrite(writeAdapter));
+  InstanceForwardingAdapter forwarding{destination.ref()};
+  auto source = this->build();
+  ASSERT_TRUE(source->adaptRead(forwarding));
+  ASSERT_TRUE(source->adaptWrite(forwarding));
+  reads.result = Result::Backpressure;
+  EXPECT_EQ(
+      source->fireRead(erase_and_box(std::make_unique<int>(42))),
+      Result::Backpressure);
+  EXPECT_EQ(
+      source->fireWrite(erase_and_box(std::make_unique<int>(7))),
+      Result::Success);
+  ASSERT_TRUE(reads.received);
+  ASSERT_TRUE(writes.received);
+  EXPECT_EQ(*reads.received, 42);
+  EXPECT_EQ(*writes.received, 7);
+}
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest,
+    DispatchUsesExternalAdapterAfterOwnerRelease) {
+  ExternalAdapterState reads;
+  ExternalAdapterState writes;
+  {
+    ExternalAdapter readAdapter(reads, std::make_unique<int>(1));
+    ExternalAdapter writeAdapter(writes, std::make_unique<int>(2));
+    auto source = this->build();
+    auto ref = TypeParam::ref(source);
+    ASSERT_TRUE(ref.adaptRead(readAdapter));
+    ASSERT_TRUE(ref.adaptWrite(writeAdapter));
+    auto guard = ref.guard();
+    source.reset();
+    EXPECT_EQ(
+        ref.fireRead(erase_and_box(std::make_unique<int>(42))),
+        Result::Success);
+    EXPECT_EQ(
+        ref.fireWrite(erase_and_box(std::make_unique<int>(7))),
+        Result::Success);
+    EXPECT_EQ(reads.calls, 1);
+    EXPECT_EQ(writes.calls, 1);
+    guard.reset();
+    EXPECT_EQ(reads.destroyed, 0);
+    EXPECT_EQ(writes.destroyed, 0);
+  }
+  EXPECT_EQ(reads.destroyed, 1);
+  EXPECT_EQ(writes.destroyed, 1);
+}
+
+TYPED_TEST(PipelineAdapterReferenceTest, RejectsAndReplacesReferencesSafely) {
+  ExternalAdapterState original;
+  ExternalAdapterState candidate;
+  ExternalAdapter originalAdapter(original, std::make_unique<int>(1));
+  ExternalAdapter candidateAdapter(candidate, std::make_unique<int>(2));
+  auto source = this->build();
+  auto ref = TypeParam::ref(source);
+  ASSERT_TRUE(ref.adaptRead(originalAdapter));
+  ASSERT_TRUE(ref.adaptWrite(originalAdapter));
+  auto guard = ref.guard();
+  EXPECT_FALSE(ref.adaptRead(candidateAdapter));
+  EXPECT_FALSE(ref.adaptWrite(candidateAdapter));
+  EXPECT_EQ(
+      ref.fireRead(erase_and_box(std::make_unique<int>(3))), Result::Success);
+  EXPECT_EQ(
+      ref.fireWrite(erase_and_box(std::make_unique<int>(4))), Result::Success);
+  EXPECT_EQ(original.calls, 2);
+  EXPECT_EQ(candidate.calls, 0);
+  guard.reset();
+  ASSERT_TRUE(ref.adaptRead(candidateAdapter));
+  ASSERT_TRUE(ref.adaptWrite(candidateAdapter));
+  source->activate();
+  EXPECT_FALSE(ref.adaptRead(originalAdapter));
+  EXPECT_FALSE(ref.adaptWrite(originalAdapter));
+  EXPECT_EQ(
+      ref.fireRead(erase_and_box(std::make_unique<int>(5))), Result::Success);
+  EXPECT_EQ(
+      ref.fireWrite(erase_and_box(std::make_unique<int>(6))), Result::Success);
+  EXPECT_EQ(candidate.calls, 2);
+  EXPECT_EQ(original.calls, 2);
+  source->close();
+  EXPECT_FALSE(ref.adaptRead(originalAdapter));
+  EXPECT_FALSE(ref.adaptWrite(originalAdapter));
+  EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Error);
+  EXPECT_EQ(ref.fireWrite(TypeErasedBox{}), Result::Error);
+  source.reset();
+  EXPECT_EQ(original.destroyed, 0);
+  EXPECT_EQ(candidate.destroyed, 0);
+}
+
+template <typename Owner>
+struct ReleasingExternalAdapter {
+  Owner& owner;
+  ExternalAdapterState& state;
+  ~ReleasingExternalAdapter() { ++state.destroyed; }
+  Result adaptRead(TypeErasedBox&&) noexcept {
+    owner.reset();
+    EXPECT_EQ(state.destroyed, 0);
+    ++state.calls;
+    return Result::Backpressure;
+  }
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, AdapterSurvivesOwnerReleaseInDispatch) {
+  ExternalAdapterState state;
+  auto source = this->build();
+  {
+    ReleasingExternalAdapter<decltype(source)> adapter{source, state};
+    ASSERT_TRUE(source->adaptRead(adapter));
+    auto ref = TypeParam::ref(source);
+    EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Backpressure);
+    EXPECT_FALSE(source);
+    EXPECT_EQ(state.calls, 1);
+    EXPECT_EQ(state.destroyed, 0);
+  }
+  EXPECT_EQ(state.destroyed, 1);
+}
+
+struct BidirectionalAdapter {
+  PipelineRef source;
+  PipelineRef destination;
+  int reads{0};
+  int writes{0};
+
+  Result adaptRead(TypeErasedBox&& message) noexcept {
+    ++reads;
+    return destination.fireRead(std::move(message));
+  }
+  Result adaptWrite(TypeErasedBox&& message) noexcept {
+    ++writes;
+    return source.fireWrite(std::move(message));
+  }
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, OneExternalAdapterConnectsBothDirections) {
+  ExternalAdapterState requests;
+  ExternalAdapterState replies;
+  ExternalAdapter requestSink(requests, std::make_unique<int>(1));
+  ExternalAdapter replySink(replies, std::make_unique<int>(2));
+  auto destination = PipelineSpec()
+                         .state(EmptyAdapterTaskState{})
+                         .add<CountingDuplex>(counter_tag)
+                         .build();
+  auto source = this->build();
+  auto sourceRef = TypeParam::ref(source);
+  BidirectionalAdapter adapter{sourceRef, destination.ref()};
+  ASSERT_TRUE(sourceRef.adaptRead(adapter));
+  ASSERT_TRUE(destination->adaptWrite(adapter));
+  ASSERT_TRUE(destination->adaptRead(requestSink));
+  ASSERT_TRUE(sourceRef.adaptWrite(replySink));
+  source->activate();
+  destination->activate();
+  requests.result = Result::Backpressure;
+  replies.result = Result::Backpressure;
+  auto request = std::make_unique<int>(42);
+  auto reply = std::make_unique<int>(7);
+  auto* requestPtr = request.get();
+  auto* replyPtr = reply.get();
+  EXPECT_EQ(
+      sourceRef.fireRead(erase_and_box(std::move(request))),
+      Result::Backpressure);
+  EXPECT_EQ(
+      destination->fireWrite(erase_and_box(std::move(reply))),
+      Result::Backpressure);
+  EXPECT_EQ(adapter.reads, 1);
+  EXPECT_EQ(adapter.writes, 1);
+  EXPECT_EQ(requests.received.get(), requestPtr);
+  EXPECT_EQ(replies.received.get(), replyPtr);
+  source.reset();
+  destination.reset();
+}
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, OwnsAdaptersThroughGuardedDestruction) {
+  ExternalAdapterState reads;
+  ExternalAdapterState writes;
+  auto source = this->build();
+  auto ref = TypeParam::ref(source);
+  ASSERT_TRUE(source->template adaptRead<ExternalAdapter>(
+      std::make_unique<ExternalAdapter>(reads, std::make_unique<int>(1))));
+  ASSERT_TRUE(ref.adaptWrite(
+      std::make_unique<ExternalAdapter>(writes, std::make_unique<int>(2))));
+  auto guard = ref.guard();
+  source.reset();
+  for (auto result : {Result::Success, Result::Backpressure, Result::Error}) {
+    reads.result = result;
+    writes.result = result;
+    auto read = std::make_unique<int>(42);
+    auto write = std::make_unique<int>(7);
+    auto* readPtr = read.get();
+    auto* writePtr = write.get();
+    EXPECT_EQ(ref.fireRead(erase_and_box(std::move(read))), result);
+    EXPECT_EQ(ref.fireWrite(erase_and_box(std::move(write))), result);
+    EXPECT_EQ(reads.received.get(), readPtr);
+    EXPECT_EQ(writes.received.get(), writePtr);
+  }
+  ref.close();
+  EXPECT_EQ(reads.destroyed, 0);
+  EXPECT_EQ(writes.destroyed, 0);
+  guard.reset();
+  EXPECT_EQ(reads.constructed, 1);
+  EXPECT_EQ(writes.constructed, 1);
+  EXPECT_EQ(reads.destroyed, 1);
+  EXPECT_EQ(writes.destroyed, 1);
+}
+
+TYPED_TEST(PipelineAdapterReferenceTest, RejectsOwnedCandidatesSafely) {
+  ExternalAdapterState original;
+  ExternalAdapterState candidate;
+  auto source = this->build();
+  auto ref = TypeParam::ref(source);
+  ASSERT_TRUE(ref.adaptRead(
+      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(1))));
+  ASSERT_TRUE(source->adaptWrite(
+      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(2))));
+  EXPECT_FALSE(ref.template adaptRead<ExternalAdapter>(nullptr));
+  EXPECT_FALSE(source->template adaptWrite<ExternalAdapter>(nullptr));
+  auto rejectCandidates = [&] {
+    EXPECT_FALSE(source->adaptRead(
+        std::make_unique<ExternalAdapter>(
+            candidate, std::make_unique<int>(3))));
+    EXPECT_FALSE(ref.adaptWrite(
+        std::make_unique<ExternalAdapter>(
+            candidate, std::make_unique<int>(4))));
+  };
+  auto guard = ref.guard();
+  rejectCandidates();
+  EXPECT_EQ(candidate.destroyed, 2);
+  guard.reset();
+  ref.activate();
+  rejectCandidates();
+  EXPECT_EQ(candidate.destroyed, 4);
+  EXPECT_EQ(
+      ref.fireRead(erase_and_box(std::make_unique<int>(5))), Result::Success);
+  EXPECT_EQ(
+      ref.fireWrite(erase_and_box(std::make_unique<int>(6))), Result::Success);
+  EXPECT_EQ(original.calls, 2);
+  EXPECT_EQ(candidate.calls, 0);
+  ref.close();
+  rejectCandidates();
+  EXPECT_EQ(candidate.destroyed, 6);
+  EXPECT_EQ(original.destroyed, 0);
+  source.reset();
+  EXPECT_EQ(original.destroyed, 2);
+}
+
+TYPED_TEST(PipelineAdapterReferenceTest, ReplacesOwnedAndBorrowedAdapters) {
+  ExternalAdapterState original;
+  ExternalAdapterState replacement;
+  ExternalAdapterState borrowed;
+  ExternalAdapter adapter(borrowed, std::make_unique<int>(1));
+  auto source = this->build();
+  auto ref = TypeParam::ref(source);
+  ASSERT_TRUE(source->adaptRead(
+      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(2))));
+  ASSERT_TRUE(ref.adaptWrite(
+      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(3))));
+  ASSERT_TRUE(ref.adaptRead(adapter));
+  EXPECT_EQ(original.destroyed, 1);
+  EXPECT_EQ(
+      ref.fireRead(erase_and_box(std::make_unique<int>(4))), Result::Success);
+  EXPECT_EQ(borrowed.calls, 1);
+  ASSERT_TRUE(ref.adaptRead(
+      std::make_unique<ExternalAdapter>(
+          replacement, std::make_unique<int>(5))));
+  ASSERT_TRUE(source->adaptWrite(
+      std::make_unique<ExternalAdapter>(
+          replacement, std::make_unique<int>(6))));
+  EXPECT_EQ(original.destroyed, 2);
+  EXPECT_EQ(borrowed.destroyed, 0);
+  EXPECT_EQ(
+      ref.fireRead(erase_and_box(std::make_unique<int>(7))), Result::Success);
+  EXPECT_EQ(
+      ref.fireWrite(erase_and_box(std::make_unique<int>(8))), Result::Success);
+  EXPECT_EQ(replacement.calls, 2);
+  source.reset();
+  EXPECT_EQ(replacement.destroyed, 2);
+  EXPECT_EQ(borrowed.destroyed, 0);
+}
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, OwnedAdapterSurvivesOwnerReleaseInDispatch) {
+  ExternalAdapterState state;
+  auto source = this->build();
+  using Adapter = ReleasingExternalAdapter<decltype(source)>;
+  ASSERT_TRUE(
+      source->adaptRead(std::unique_ptr<Adapter>(new Adapter{source, state})));
+  auto ref = TypeParam::ref(source);
+  EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Backpressure);
+  EXPECT_FALSE(source);
+  EXPECT_EQ(state.calls, 1);
+  EXPECT_EQ(state.destroyed, 1);
+}
+
+template <typename Owner>
+struct ReleasingAdapterDestructor {
+  Owner& owner;
+  ExternalAdapterState& state;
+  ~ReleasingAdapterDestructor() {
+    owner.reset();
+    ++state.destroyed;
+  }
+  Result adaptRead(TypeErasedBox&&) noexcept { return Result::Error; }
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, ReplacementGuardsAgainstDestructorReentry) {
+  ExternalAdapterState original;
+  ExternalAdapterState replacement;
+  auto source = this->build();
+  using Adapter = ReleasingAdapterDestructor<decltype(source)>;
+  ASSERT_TRUE(source->adaptRead(
+      std::unique_ptr<Adapter>(new Adapter{source, original})));
+  auto ref = TypeParam::ref(source);
+  EXPECT_TRUE(ref.adaptRead(
+      std::make_unique<ExternalAdapter>(
+          replacement, std::make_unique<int>(1))));
+  EXPECT_FALSE(source);
+  EXPECT_EQ(original.destroyed, 1);
+  EXPECT_EQ(replacement.destroyed, 1);
+}
+
+struct OwnedBidirectionalAdapter : BidirectionalAdapter {
+  explicit OwnedBidirectionalAdapter(
+      PipelineRef source, PipelineRef destination, int& destroyed)
+      : BidirectionalAdapter{source, destination}, destroyed(&destroyed) {}
+  ~OwnedBidirectionalAdapter() { ++*destroyed; }
+  int* destroyed;
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, OnePipelineOwnsAdapterAndAnotherBorrowsIt) {
+  ExternalAdapterState requests;
+  ExternalAdapterState replies;
+  ExternalAdapter requestSink(requests, std::make_unique<int>(1));
+  ExternalAdapter replySink(replies, std::make_unique<int>(2));
+  auto destination = PipelineSpec()
+                         .state(EmptyAdapterTaskState{})
+                         .add<CountingDuplex>(counter_tag)
+                         .build();
+  auto source = this->build();
+  auto sourceRef = TypeParam::ref(source);
+  int destroyed{0};
+  auto adapter = std::make_unique<OwnedBidirectionalAdapter>(
+      sourceRef, destination.ref(), destroyed);
+  auto* borrowed = adapter.get();
+  ASSERT_TRUE(destination->adaptWrite(std::move(adapter)));
+  ASSERT_TRUE(sourceRef.adaptRead(*borrowed));
+  ASSERT_TRUE(destination->adaptRead(requestSink));
+  ASSERT_TRUE(sourceRef.adaptWrite(replySink));
+  EXPECT_EQ(
+      sourceRef.fireRead(erase_and_box(std::make_unique<int>(42))),
+      Result::Success);
+  EXPECT_EQ(
+      destination->fireWrite(erase_and_box(std::make_unique<int>(7))),
+      Result::Success);
+  EXPECT_EQ(borrowed->reads, 1);
+  EXPECT_EQ(borrowed->writes, 1);
+  ASSERT_TRUE(requests.received);
+  ASSERT_TRUE(replies.received);
+  EXPECT_EQ(*requests.received, 42);
+  EXPECT_EQ(*replies.received, 7);
+  auto guard = destination->guard();
+  source.reset();
+  destination.reset();
+  EXPECT_EQ(destroyed, 0);
+  guard.reset();
+  EXPECT_EQ(destroyed, 1);
+}
+
+TEST(StaticPipelineBindTest, UnboundPipelineRejectsAndDestroysOwnedAdapter) {
+  folly::EventBase evb;
+  SimpleBufferAllocator allocator;
+  ForwardingStaticHead head;
+  ForwardingStaticTail tail;
+  auto pipeline =
+      StaticPipelineBuilder<ForwardingStaticHead, ForwardingStaticTail>()
+          .setEventBase(&evb)
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .build();
+  ExternalAdapterState state;
+  PipelineRef ref(*pipeline);
+  EXPECT_FALSE(ref.adaptRead(
+      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(1))));
+  EXPECT_FALSE(ref.adaptWrite(
+      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(2))));
+  EXPECT_EQ(state.destroyed, 2);
+}
+
+struct AdapterLifetimeHead : ForwardingStaticHead {
+  explicit AdapterLifetimeHead(ExternalAdapterState* state) : state(state) {}
+  ~AdapterLifetimeHead() { EXPECT_EQ(state->destroyed, 0); }
+  ExternalAdapterState* state;
+};
+
+struct AdapterLifetimeTail : ForwardingStaticTail {
+  explicit AdapterLifetimeTail(ExternalAdapterState* state) : state(state) {}
+  ~AdapterLifetimeTail() { EXPECT_EQ(state->destroyed, 0); }
+  ExternalAdapterState* state;
+};
+
+struct AdapterLifetimeAllocator : SimpleBufferAllocator {
+  explicit AdapterLifetimeAllocator(ExternalAdapterState* state)
+      : state(state) {}
+  ~AdapterLifetimeAllocator() { EXPECT_EQ(state->destroyed, 2); }
+  ExternalAdapterState* state;
+};
+
+TEST(
+    StaticPipelineBindTest,
+    OwnedEndpointsOutliveDispatchAndAdaptersOutliveEndpoints) {
+  folly::EventBase evb;
+  ExternalAdapterState state;
+  auto pipeline = StaticPipelineBuilder<
+                      AdapterLifetimeHead,
+                      AdapterLifetimeTail,
+                      AdapterLifetimeAllocator>()
+                      .withBinding()
+                      .setEventBase(&evb)
+                      .emplaceHead(&state)
+                      .emplaceTail(&state)
+                      .emplaceAllocator(&state)
+                      .build();
+  ASSERT_TRUE(pipeline->adaptRead(
+      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(1))));
+  ASSERT_TRUE(pipeline->adaptWrite(
+      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(2))));
+  pipeline.reset();
+  EXPECT_EQ(state.destroyed, 2);
+}
+
+} // namespace
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::test
