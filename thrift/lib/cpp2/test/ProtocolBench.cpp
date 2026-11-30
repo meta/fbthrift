@@ -15,6 +15,7 @@
  */
 
 #include <thrift/lib/cpp2/frozen/FrozenUtil.h>
+#include <thrift/lib/cpp2/op/Encode.h>
 #include <thrift/lib/cpp2/protocol/Json5Protocol.h>
 #include <thrift/lib/cpp2/protocol/Object.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
@@ -74,6 +75,33 @@ struct Json5OpSerializer {
     return 0;
   }
 };
+
+// Serializes the top-level struct with the generic `StructEncode` /
+// `StructDecode` instead of its generated `write` / `read`.
+template <class Writer, class Reader>
+struct StructOpSerializer {
+  template <class T>
+  static void serialize(const T& obj, folly::IOBufQueue* out) {
+    Writer writer;
+    writer.setOutput(out);
+    op::detail::StructEncode<T>{}(writer, obj);
+  }
+  template <class T>
+  static size_t deserialize(folly::IOBuf* iobuf, T& t) {
+    Reader reader;
+    reader.setInput(iobuf);
+    if constexpr (is_thrift_union_v<T>) {
+      op::detail::UnionDecode<T>{}(reader, t);
+    } else {
+      op::detail::StructDecode<T>{}(reader, t);
+    }
+    return reader.getCursorPosition();
+  }
+};
+using StructOpBinarySerializer =
+    StructOpSerializer<BinaryProtocolWriter, BinaryProtocolReader>;
+using StructOpCompactSerializer =
+    StructOpSerializer<CompactProtocolWriter, CompactProtocolReader>;
 
 struct Json5DefaultOptions {
   static constexpr json5::detail::Json5ProtocolWriter::Options kOptions{};
@@ -341,6 +369,8 @@ X(, RpcBinary)
 X(, RpcCompact)
 OpEncodeX(OpEncode, RpcBinary)
 OpEncodeX(OpEncode, RpcCompact)
+X(, StructOpBinary)
+X(, StructOpCompact)
 
 int main(int argc, char** argv) {
   folly::Init init(&argc, &argv);
