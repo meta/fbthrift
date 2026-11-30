@@ -40,6 +40,30 @@ func (r *responsePayload) Data() []byte {
 	return r.data
 }
 
+// ResolveDecodeError preserves errors from decoding the generated result. If
+// the result did not recognize a declared exception, use the Rocket metadata
+// so that the caller still receives an error.
+func (r *responsePayload) ResolveDecodeError(decodeErr error) error {
+	if decodeErr != nil {
+		return decodeErr
+	}
+	if r.metadata == nil || r.metadata.PayloadMetadata == nil {
+		return nil
+	}
+	exception := r.metadata.PayloadMetadata.ExceptionMetadata
+	if exception == nil || exception.Metadata == nil || exception.Metadata.DeclaredException == nil {
+		return nil
+	}
+	message := "thrift: unknown declared exception"
+	if name := exception.GetNameUTF8(); name != "" {
+		message += fmt.Sprintf(" %q", name)
+	}
+	if what := exception.GetWhatUTF8(); what != "" {
+		message += fmt.Sprintf(": %q", what)
+	}
+	return types.NewApplicationException(types.MISSING_RESULT, message)
+}
+
 // DecodeResponsePayload decodes a response payload.
 func DecodeResponsePayload(msg payload.Payload) (*responsePayload, error) {
 	msg = payload.Clone(msg)

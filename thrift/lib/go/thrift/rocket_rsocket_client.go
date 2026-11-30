@@ -177,7 +177,7 @@ func (r *rsocketClient) processResponsePayload(
 		return err
 	}
 	setReadHeaders(ctx, firstRespPayload.Headers())
-	return decodeResultOrException(r.protoID, firstRespPayload.Data(), response)
+	return firstRespPayload.ResolveDecodeError(decodeResultOrException(r.protoID, firstRespPayload.Data(), response))
 }
 
 func (r *rsocketClient) RequestResponse(

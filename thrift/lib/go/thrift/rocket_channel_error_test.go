@@ -120,6 +120,58 @@ func TestRocketMissingMethodClientCleanup(t *testing.T) {
 	}
 }
 
+func TestRocketUnrecognizedDeclaredExceptionInReply(t *testing.T) {
+	const timeout = 5 * time.Second
+	harness := setupTestServer(t, testServerConfig{timeoutDuration: timeout})
+	t.Cleanup(func() { harness.teardown(t) })
+	addr := harness.server.(*server).listener.Addr()
+	channel, err := NewClient(WithRocket(), WithIoTimeout(timeout), WithDialer(func() (net.Conn, error) {
+		return net.DialTimeout(addr.Network(), addr.String(), timeout)
+	}))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, channel.Close()) })
+	processor := dummyif.NewDummyProcessor(&dummy.DummyHandler{})
+	result := resultWithoutDeclaredExceptions{}
+	checkError := func(t *testing.T, err error) {
+		t.Helper()
+		appErr, ok := errors.AsType[*types.ApplicationException](err)
+		require.True(t, ok, "expected an ApplicationException, got %v", err)
+		assert.EqualValues(t, types.MISSING_RESULT, appErr.TypeID())
+		assert.ErrorContains(t, appErr, "DummyException")
+		assert.ErrorContains(t, appErr, "hello")
+	}
+
+	t.Run("unary void reply", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), timeout)
+		defer cancel()
+		const method = "GetDeclaredException"
+		request := processor.ProcessorFunctionMap()[method].NewReqArgs().(WritableStruct)
+		checkError(t, channel.SendRequestResponse(ctx, method, request, result))
+	})
+	t.Run("initial stream reply", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), timeout)
+		defer cancel()
+		const method = "ResponseAndStreamWithDeclaredException"
+		request := processor.ProcessorFunctionMap()[method].NewReqArgs().(WritableStruct)
+		handle, err := channel.SendRequestStream(ctx, method, request, result, func() ReadableResult { return result })
+		if handle != nil {
+			handle.Cancel()
+		}
+		require.Nil(t, handle)
+		checkError(t, err)
+	})
+}
+
+type resultWithoutDeclaredExceptions struct{}
+
+func (resultWithoutDeclaredExceptions) Read(decoder Decoder) error {
+	return decoder.Skip(STRUCT)
+}
+
+func (resultWithoutDeclaredExceptions) Exception() types.WritableException {
+	return nil
+}
+
 type cancelBeforeSubscribeRequest struct {
 	WritableStruct
 	cancel context.CancelFunc
