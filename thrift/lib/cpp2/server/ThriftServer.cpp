@@ -2748,6 +2748,10 @@ ThriftServer::processModulesSpecification(ModulesSpecification&& specs) {
       result.coalescedServiceInterceptors.begin(),
       result.coalescedServiceInterceptors.end(),
       [](const auto& i) { return i->supportsStreamInterception(); });
+  result.hasResponseInterceptors = std::any_of(
+      result.coalescedServiceInterceptors.begin(),
+      result.coalescedServiceInterceptors.end(),
+      [](const auto& i) { return i->supportsResponseInterception(); });
 
   return result;
 }

@@ -265,6 +265,29 @@ struct ServiceInterceptorCountWithRequestState
   std::atomic<int> onResponseCount{0};
 };
 
+struct RequestOnlyInterceptor : public NamedServiceInterceptor<folly::Unit> {
+  using NamedServiceInterceptor::NamedServiceInterceptor;
+
+  bool supportsResponseInterception() const override { return false; }
+
+  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+      folly::Unit*, RequestInfo) override {
+    onRequestCount.fetch_add(1, std::memory_order_relaxed);
+    co_return std::nullopt;
+  }
+
+  // Overridden despite the declaration above, so tests can observe that the
+  // server never calls it.
+  folly::coro::Task<void> onResponse(
+      folly::Unit*, folly::Unit*, ResponseInfo) override {
+    onResponseCount.fetch_add(1, std::memory_order_relaxed);
+    co_return;
+  }
+
+  std::atomic<int> onRequestCount{0};
+  std::atomic<int> onResponseCount{0};
+};
+
 struct ServiceInterceptorThrowOnRequest
     : public NamedServiceInterceptor<folly::Unit> {
  public:
@@ -653,29 +676,6 @@ CO_TEST_P(ServiceInterceptorTestP, BasicEB) {
 }
 
 CO_TEST_P(ServiceInterceptorTestP, OnResponseSkippedWhenNotSupported) {
-  struct RequestOnlyInterceptor : public NamedServiceInterceptor<folly::Unit> {
-    using NamedServiceInterceptor::NamedServiceInterceptor;
-
-    bool supportsResponseInterception() const override { return false; }
-
-    folly::coro::Task<std::optional<folly::Unit>> onRequest(
-        folly::Unit*, RequestInfo) override {
-      onRequestCount.fetch_add(1, std::memory_order_relaxed);
-      co_return std::nullopt;
-    }
-
-    // Overridden despite the declaration above, so the test can observe that
-    // the server never calls it.
-    folly::coro::Task<void> onResponse(
-        folly::Unit*, folly::Unit*, ResponseInfo) override {
-      onResponseCount.fetch_add(1, std::memory_order_relaxed);
-      co_return;
-    }
-
-    std::atomic<int> onRequestCount{0};
-    std::atomic<int> onResponseCount{0};
-  };
-
   auto requestOnly = std::make_shared<RequestOnlyInterceptor>("RequestOnly");
   auto counting =
       std::make_shared<ServiceInterceptorCountWithRequestState>("Counting");
@@ -715,6 +715,26 @@ CO_TEST_P(ServiceInterceptorTestP, OnResponseSkippedWhenNotSupported) {
   EXPECT_EQ(requestOnly->onResponseCount.load(std::memory_order_relaxed), 0);
   EXPECT_EQ(counting->onRequestCount.load(std::memory_order_relaxed), 2);
   EXPECT_EQ(counting->onResponseCount.load(std::memory_order_relaxed), 2);
+}
+
+TEST_P(ServiceInterceptorTestP, HasResponseInterceptors) {
+  auto requestOnlyRunner =
+      makeServer(std::make_shared<TestHandler>(), [&](ThriftServer& server) {
+        server.addModule(
+            std::make_unique<TestModule>(
+                std::make_shared<RequestOnlyInterceptor>("RequestOnly")));
+      });
+  EXPECT_FALSE(requestOnlyRunner->getThriftServer().hasResponseInterceptors());
+
+  auto mixedRunner =
+      makeServer(std::make_shared<TestHandler>(), [&](ThriftServer& server) {
+        server.addModule(
+            std::make_unique<TestModule>(InterceptorList{
+                std::make_shared<RequestOnlyInterceptor>("RequestOnly"),
+                std::make_shared<ServiceInterceptorCountWithRequestState>(
+                    "Counting")}));
+      });
+  EXPECT_TRUE(mixedRunner->getThriftServer().hasResponseInterceptors());
 }
 
 CO_TEST_P(ServiceInterceptorTestP, InterceptorControl) {

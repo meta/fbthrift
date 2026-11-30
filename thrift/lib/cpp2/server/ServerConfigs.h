@@ -269,6 +269,14 @@ class ServerConfigs {
    */
   virtual bool hasStreamInterceptors() const { return false; }
 
+  /**
+   * Returns true if any registered service interceptor supports response
+   * interception, i.e. needs its onResponse called.
+   */
+  virtual bool hasResponseInterceptors() const {
+    return !getServiceInterceptors().empty();
+  }
+
   virtual InterceptorMetricCallback& getInterceptorMetricCallback() const = 0;
 
   /**

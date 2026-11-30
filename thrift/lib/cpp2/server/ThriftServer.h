@@ -2260,6 +2260,7 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
     std::vector<std::shared_ptr<ServiceInterceptorBase>>
         coalescedServiceInterceptors;
     bool hasStreamInterceptors = false;
+    bool hasResponseInterceptors = false;
   };
   static ProcessedModuleSet processModulesSpecification(ModulesSpecification&&);
 
@@ -3115,6 +3116,13 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
   bool hasStreamInterceptors() const override {
     if (auto* description = processedServiceDescription_.get()) {
       return description->modules.hasStreamInterceptors;
+    }
+    return false;
+  }
+
+  bool hasResponseInterceptors() const override {
+    if (auto* description = processedServiceDescription_.get()) {
+      return description->modules.hasResponseInterceptors;
     }
     return false;
   }
