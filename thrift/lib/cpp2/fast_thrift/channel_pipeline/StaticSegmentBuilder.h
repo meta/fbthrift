@@ -187,8 +187,8 @@ class TypedStaticSegmentImpl<std::index_sequence<Index...>, IdStorage, Entry...>
       const StaticHandlerContextOps& ops,
       std::size_t baseIndex,
       std::size_t segmentIndex) noexcept {
-    if (baseIndex > std::numeric_limits<std::uint32_t>::max() ||
-        segmentIndex > std::numeric_limits<std::uint32_t>::max()) {
+    if (!std::in_range<std::uint32_t>(baseIndex) ||
+        !std::in_range<std::uint32_t>(segmentIndex)) {
       std::terminate();
     }
     pipeline_ = pipeline;

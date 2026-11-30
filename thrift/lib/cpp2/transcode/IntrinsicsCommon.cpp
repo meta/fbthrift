@@ -22,6 +22,7 @@
 #include <cassert>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 using apache::thrift::transcode::cursorCanRead;
 using apache::thrift::transcode::setCursorError;
@@ -56,14 +57,10 @@ bool wireLengthToSize(
     TranscodeCursor* FOLLY_NONNULL cursor,
     uint64_t wireLen,
     size_t* FOLLY_NONNULL len) {
-  if constexpr (
-      std::numeric_limits<size_t>::digits <
-      std::numeric_limits<uint64_t>::digits) {
-    if (wireLen > static_cast<uint64_t>(std::numeric_limits<size_t>::max())) {
-      setCursorError(cursor, kLengthOverflow);
-      *len = 0;
-      return false;
-    }
+  if (!std::in_range<size_t>(wireLen)) {
+    setCursorError(cursor, kLengthOverflow);
+    *len = 0;
+    return false;
   }
   *len = static_cast<size_t>(wireLen);
   return true;
@@ -73,14 +70,10 @@ bool sizeToWireLength(
     TranscodeCursor* FOLLY_NONNULL cursor,
     size_t len,
     uint64_t* FOLLY_NONNULL wireLen) {
-  if constexpr (
-      std::numeric_limits<size_t>::digits >
-      std::numeric_limits<uint64_t>::digits) {
-    if (len > static_cast<size_t>(std::numeric_limits<uint64_t>::max())) {
-      setCursorError(cursor, kLengthOverflow);
-      *wireLen = 0;
-      return false;
-    }
+  if (!std::in_range<uint64_t>(len)) {
+    setCursorError(cursor, kLengthOverflow);
+    *wireLen = 0;
+    return false;
   }
   *wireLen = static_cast<uint64_t>(len);
   return true;
