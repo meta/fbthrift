@@ -21,6 +21,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 
 #include <memory>
+#include <vector>
 
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GTest.h>
@@ -1075,6 +1076,386 @@ TEST(
       std::make_unique<ExternalAdapter>(state, std::make_unique<int>(2))));
   pipeline.reset();
   EXPECT_EQ(state.destroyed, 2);
+}
+
+struct AdapterSignal : EventTag<> {};
+struct AdapterPayload : EventTag<int> {};
+struct UnsubscribedAdapterSignal : EventTag<> {};
+
+struct AdapterNotifications {
+  int added{0};
+  int removed{0};
+  int active{0};
+  int inactive{0};
+  int signals{0};
+  int readReady{0};
+  int writeReady{0};
+  int exceptions{0};
+  const int* payload{nullptr};
+};
+
+struct EventAdapter {
+  using SubscribedEvents = Events<AdapterSignal, AdapterPayload>;
+  AdapterNotifications& state;
+
+  Result adaptRead(TypeErasedBox&&) noexcept { return Result::Backpressure; }
+  Result adaptWrite(TypeErasedBox&&) noexcept { return Result::Success; }
+  void handlerAdded() noexcept { ++state.added; }
+  void handlerRemoved() noexcept { ++state.removed; }
+  void onPipelineActive() noexcept { ++state.active; }
+  void onPipelineInactive() noexcept { ++state.inactive; }
+  void onReadReady() noexcept { ++state.readReady; }
+  void onWriteReady() noexcept { ++state.writeReady; }
+  void onException(folly::exception_wrapper&&) noexcept { ++state.exceptions; }
+
+  template <typename E>
+    requires std::same_as<E, AdapterSignal>
+  void on() noexcept {
+    ++state.signals;
+  }
+
+  template <typename E>
+    requires std::same_as<E, AdapterPayload>
+  void on(const int& payload) noexcept {
+    state.payload = &payload;
+  }
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, SharesContextFreeEventsAcrossPipelines) {
+  AdapterNotifications state;
+  EventAdapter adapter{state};
+  auto first = this->build();
+  auto second = this->build();
+  auto firstRef = TypeParam::ref(first);
+  auto secondRef = TypeParam::ref(second);
+  ASSERT_TRUE(firstRef.adaptRead(adapter));
+  ASSERT_TRUE(secondRef.adaptWrite(adapter));
+  auto publisher =
+      secondRef.template bindEvents<EventAdapter::SubscribedEvents>();
+  if constexpr (std::same_as<TypeParam, StaticAdapterSource>) {
+    first->template fireEvent<AdapterSignal>();
+  } else {
+    auto events = TypeParam::ref(first)
+                      .template bindEvents<EventAdapter::SubscribedEvents>();
+    events.template fire<AdapterSignal>();
+  }
+  publisher.template fire<AdapterSignal>();
+  EXPECT_EQ(state.signals, 2);
+  int payload = 42;
+  publisher.template fire<AdapterPayload>(payload);
+  EXPECT_EQ(state.payload, &payload);
+  auto otherEvents =
+      firstRef.template bindEvents<Events<UnsubscribedAdapterSignal>>();
+  otherEvents.template fire<UnsubscribedAdapterSignal>();
+  EXPECT_EQ(state.signals, 2);
+  first->activate();
+  second->activate();
+  EXPECT_EQ(state.added, 2);
+  EXPECT_EQ(state.active, 2);
+  first->close();
+  second->close();
+  publisher.template fire<AdapterSignal>();
+  EXPECT_EQ(state.signals, 2);
+  EXPECT_EQ(state.inactive, 2);
+  EXPECT_EQ(state.removed, 2);
+}
+
+TYPED_TEST(PipelineAdapterReferenceTest, DuplexBindingNotifiesOncePerPipeline) {
+  AdapterNotifications state;
+  EventAdapter adapter{state};
+  auto pipeline = this->build();
+  auto ref = TypeParam::ref(pipeline);
+  ASSERT_TRUE(ref.adaptRead(adapter));
+  ASSERT_TRUE(ref.adaptWrite(adapter));
+  ASSERT_TRUE(ref.adaptRead(adapter));
+  EXPECT_EQ(state.added, 1);
+  pipeline->activate();
+  if constexpr (std::same_as<TypeParam, StaticAdapterSource>) {
+    pipeline->template fireEvent<AdapterSignal>();
+  } else {
+    auto events = TypeParam::ref(pipeline)
+                      .template bindEvents<EventAdapter::SubscribedEvents>();
+    events.template fire<AdapterSignal>();
+  }
+  pipeline->onReadReady();
+  pipeline->onWriteReady();
+  EXPECT_EQ(state.active, 1);
+  EXPECT_EQ(state.signals, 1);
+  EXPECT_EQ(state.readReady, 1);
+  EXPECT_EQ(state.writeReady, 1);
+  pipeline->close();
+  pipeline.reset();
+  EXPECT_EQ(state.inactive, 1);
+  EXPECT_EQ(state.removed, 1);
+}
+
+struct PartialHookAdapter {
+  AdapterNotifications& state;
+  Result adaptRead(TypeErasedBox&&) noexcept { return Result::Backpressure; }
+  Result adaptWrite(TypeErasedBox&&) noexcept { return Result::Success; }
+  void handlerAdded() noexcept { ++state.added; }
+  void onReadReady() noexcept { ++state.readReady; }
+};
+
+void exercisePartialHooks(PipelineRef pipeline, AdapterNotifications& state) {
+  pipeline.activate();
+  EXPECT_EQ(pipeline.fireRead(TypeErasedBox{}), Result::Backpressure);
+  EXPECT_EQ(pipeline.fireWrite(TypeErasedBox{}), Result::Success);
+  pipeline.onReadReady();
+  pipeline.onWriteReady();
+  pipeline.deactivate();
+  pipeline.close();
+  EXPECT_EQ(state.added, 1);
+  EXPECT_EQ(state.readReady, 1);
+  EXPECT_EQ(state.writeReady, 0);
+  EXPECT_EQ(state.active, 0);
+  EXPECT_EQ(state.inactive, 0);
+  EXPECT_EQ(state.removed, 0);
+}
+
+TYPED_TEST(PipelineAdapterReferenceTest, BorrowedAdapterHasPartialHooks) {
+  AdapterNotifications state;
+  PartialHookAdapter adapter{state};
+  auto pipeline = this->build();
+  auto ref = TypeParam::ref(pipeline);
+  ASSERT_TRUE(ref.adaptRead(adapter));
+  ASSERT_TRUE(ref.adaptWrite(adapter));
+  exercisePartialHooks(ref, state);
+}
+
+struct OwnedPartialHookAdapter : PartialHookAdapter {
+  int& destroyed;
+  ~OwnedPartialHookAdapter() { ++destroyed; }
+};
+
+TYPED_TEST(PipelineAdapterReferenceTest, OwnedAdapterHasPartialHooks) {
+  AdapterNotifications state;
+  int destroyed = 0;
+  auto pipeline = this->build();
+  auto ref = TypeParam::ref(pipeline);
+  auto adapter = std::unique_ptr<OwnedPartialHookAdapter>(
+      new OwnedPartialHookAdapter{{state}, destroyed});
+  auto* borrowed = adapter.get();
+  ASSERT_TRUE(ref.adaptRead(std::move(adapter)));
+  ASSERT_TRUE(ref.adaptWrite(*borrowed));
+  exercisePartialHooks(ref, state);
+  EXPECT_EQ(destroyed, 0);
+  pipeline.reset();
+  EXPECT_EQ(destroyed, 1);
+}
+
+template <typename Owner>
+struct ReleasingActiveAdapter {
+  Owner& owner;
+  std::vector<int>& order;
+  Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
+  void onPipelineActive() noexcept {
+    order.push_back(1);
+    owner.reset();
+    order.push_back(2);
+  }
+  void onPipelineInactive() noexcept { order.push_back(3); }
+  void handlerRemoved() noexcept { order.push_back(4); }
+  ~ReleasingActiveAdapter() { order.push_back(5); }
+};
+
+TYPED_TEST(PipelineAdapterReferenceTest, OwnedActiveHookSurvivesOwnerRelease) {
+  std::vector<int> order;
+  auto pipeline = this->build();
+  auto ref = TypeParam::ref(pipeline);
+  using Adapter = ReleasingActiveAdapter<decltype(pipeline)>;
+  ASSERT_TRUE(
+      ref.adaptRead(std::unique_ptr<Adapter>(new Adapter{pipeline, order})));
+  ref.activate();
+  EXPECT_FALSE(pipeline);
+  EXPECT_EQ(order, (std::vector<int>{1, 2, 3, 4, 5}));
+}
+
+TYPED_TEST(PipelineAdapterReferenceTest, ReplacementKeepsOtherSideSubscribed) {
+  AdapterNotifications originalState;
+  AdapterNotifications replacementState;
+  EventAdapter original{originalState};
+  EventAdapter replacement{replacementState};
+  auto pipeline = this->build();
+  auto ref = TypeParam::ref(pipeline);
+  ASSERT_TRUE(ref.adaptRead(original));
+  ASSERT_TRUE(ref.adaptWrite(original));
+  ASSERT_TRUE(ref.adaptRead(replacement));
+  EXPECT_EQ(originalState.removed, 0);
+  EXPECT_EQ(replacementState.added, 1);
+  if constexpr (std::same_as<TypeParam, StaticAdapterSource>) {
+    pipeline->template fireEvent<AdapterSignal>();
+  } else {
+    auto events = TypeParam::ref(pipeline)
+                      .template bindEvents<EventAdapter::SubscribedEvents>();
+    events.template fire<AdapterSignal>();
+  }
+  EXPECT_EQ(originalState.signals, 1);
+  EXPECT_EQ(replacementState.signals, 1);
+  ASSERT_TRUE(ref.adaptWrite(replacement));
+  EXPECT_EQ(originalState.removed, 1);
+  EXPECT_EQ(replacementState.added, 1);
+  if constexpr (std::same_as<TypeParam, StaticAdapterSource>) {
+    pipeline->template fireEvent<AdapterSignal>();
+  } else {
+    auto events = TypeParam::ref(pipeline)
+                      .template bindEvents<EventAdapter::SubscribedEvents>();
+    events.template fire<AdapterSignal>();
+  }
+  EXPECT_EQ(originalState.signals, 1);
+  EXPECT_EQ(replacementState.signals, 2);
+  pipeline->activate();
+  EXPECT_FALSE(ref.adaptRead(original));
+  EXPECT_EQ(originalState.added, 1);
+  pipeline->close();
+  EXPECT_EQ(replacementState.removed, 1);
+}
+
+template <typename Owner>
+struct ReleasingEventAdapter {
+  using SubscribedEvents = Events<AdapterSignal>;
+  Owner& owner;
+  std::vector<int>& order;
+  Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
+  template <typename E>
+  void on() noexcept {
+    order.push_back(1);
+    owner.reset();
+    order.push_back(2);
+  }
+  void handlerRemoved() noexcept { order.push_back(3); }
+  ~ReleasingEventAdapter() { order.push_back(4); }
+};
+
+TYPED_TEST(PipelineAdapterReferenceTest, OwnedSubscriberSurvivesOwnerRelease) {
+  std::vector<int> order;
+  auto pipeline = this->build();
+  using Adapter = ReleasingEventAdapter<decltype(pipeline)>;
+  ASSERT_TRUE(pipeline->adaptRead(
+      std::unique_ptr<Adapter>(new Adapter{pipeline, order})));
+  if constexpr (std::same_as<TypeParam, StaticAdapterSource>) {
+    pipeline->template fireEvent<AdapterSignal>();
+  } else {
+    auto events = TypeParam::ref(pipeline)
+                      .template bindEvents<EventAdapter::SubscribedEvents>();
+    events.template fire<AdapterSignal>();
+  }
+  EXPECT_FALSE(pipeline);
+  EXPECT_EQ(order, (std::vector<int>{1, 2, 3, 4}));
+}
+
+struct ClosingRemovalAdapter : EventAdapter {
+  PipelineRef pipeline;
+  void handlerRemoved() noexcept {
+    EventAdapter::handlerRemoved();
+    pipeline.close();
+  }
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, RemovalCanCloseBeforeReplacementAttaches) {
+  AdapterNotifications originalState;
+  AdapterNotifications candidateState;
+  auto pipeline = this->build();
+  auto ref = TypeParam::ref(pipeline);
+  ClosingRemovalAdapter original{{originalState}, ref};
+  EventAdapter candidate{candidateState};
+  ASSERT_TRUE(ref.adaptRead(original));
+  EXPECT_FALSE(ref.adaptRead(candidate));
+  EXPECT_EQ(originalState.removed, 1);
+  EXPECT_EQ(candidateState.added, 0);
+  EXPECT_EQ(candidateState.removed, 0);
+  EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Error);
+}
+
+struct PublishingAdapter {
+  using SubscribedEvents = Events<AdapterSignal>;
+  using PublishedEvents = Events<AdapterPayload>;
+  PipelineEventPublisherRef<PublishedEvents> destination;
+  int payload{42};
+  Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
+  template <typename E>
+  void on() noexcept {
+    destination.template fire<AdapterPayload>(payload);
+  }
+};
+
+TYPED_TEST(
+    PipelineAdapterReferenceTest, AdapterChoosesDestinationForPublication) {
+  AdapterNotifications sourceState;
+  AdapterNotifications destinationState;
+  EventAdapter sourceSink{sourceState};
+  EventAdapter destinationSink{destinationState};
+  auto source = this->build();
+  auto destination = this->build();
+  auto sourceRef = TypeParam::ref(source);
+  auto destinationRef = TypeParam::ref(destination);
+  PublishingAdapter bridge{
+      destinationRef.template bindEvents<PublishingAdapter::PublishedEvents>()};
+  ASSERT_TRUE(sourceRef.adaptRead(bridge));
+  ASSERT_TRUE(sourceRef.adaptWrite(sourceSink));
+  ASSERT_TRUE(destinationRef.adaptRead(destinationSink));
+  auto publisher = sourceRef.template bindEvents<Events<AdapterSignal>>();
+  publisher.template fire<AdapterSignal>();
+  EXPECT_EQ(sourceState.signals, 1);
+  EXPECT_EQ(sourceState.payload, nullptr);
+  EXPECT_EQ(destinationState.signals, 0);
+  EXPECT_EQ(destinationState.payload, &bridge.payload);
+}
+
+TEST(StaticPipelineBindTest, ExternalAdaptersReplaceBothTypedEndpoints) {
+  folly::EventBase evb;
+  SimpleBufferAllocator allocator;
+  AdapterNotifications state;
+  EventAdapter adapter{state};
+  auto pipeline =
+      StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>()
+          .withBinding()
+          .setEventBase(&evb)
+          .setAllocator(&allocator)
+          .addNextDuplex<CountingDuplex>(counter_tag)
+          .build();
+  auto ref = PipelineRef(*pipeline);
+  EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Error);
+  EXPECT_EQ(ref.fireWrite(TypeErasedBox{}), Result::Error);
+  ASSERT_TRUE(ref.adaptRead(adapter));
+  ASSERT_TRUE(ref.adaptWrite(adapter));
+  pipeline->activate();
+  EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Backpressure);
+  EXPECT_EQ(ref.fireWrite(TypeErasedBox{}), Result::Success);
+  EXPECT_EQ(pipeline->handler(counter_tag).readCount(), 2);
+  ref.fireException(folly::exception_wrapper{});
+  pipeline->onReadReady();
+  pipeline->onWriteReady();
+  EXPECT_EQ(state.exceptions, 1);
+  EXPECT_EQ(state.readReady, 1);
+  EXPECT_EQ(state.writeReady, 1);
+  pipeline->close();
+  EXPECT_EQ(state.active, 1);
+  EXPECT_EQ(state.inactive, 1);
+  EXPECT_EQ(state.removed, 1);
+}
+
+TEST(StaticPipelineBindTest, ExternalTailKeepsTypedTransportEndpoint) {
+  folly::EventBase evb;
+  SimpleBufferAllocator allocator;
+  PlainStaticHead head;
+  AdapterNotifications state;
+  EventAdapter adapter{state};
+  auto pipeline = StaticPipelineBuilder<PlainStaticHead, NoPipelineEndpoint>()
+                      .withBinding()
+                      .setEventBase(&evb)
+                      .setHead(&head)
+                      .setAllocator(&allocator)
+                      .build();
+  ASSERT_TRUE(pipeline->adaptRead(adapter));
+  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Backpressure);
+  EXPECT_EQ(pipeline->fireWrite(TypeErasedBox{}), Result::Success);
+  pipeline->fireException(folly::exception_wrapper{});
+  EXPECT_EQ(state.exceptions, 1);
+  pipeline->close();
+  EXPECT_EQ(state.removed, 1);
 }
 
 } // namespace

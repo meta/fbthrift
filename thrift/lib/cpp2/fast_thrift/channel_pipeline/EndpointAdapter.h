@@ -22,6 +22,9 @@
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
 
+// Selects an external adapter in place of a typed pipeline endpoint.
+struct NoPipelineEndpoint {};
+
 namespace detail {
 class ContextImpl;
 }
@@ -97,11 +100,11 @@ concept TailEndpointHandler =
 /**
  * ValidEndpointPair concept — validates head/tail endpoint combination.
  *
- * A valid pipeline requires a HeadEndpointHandler at the head and
- * a TailEndpointHandler at the tail.
+ * Each end has an endpoint handler or NoPipelineEndpoint for adapter dispatch.
  */
 template <typename Head, typename Tail, typename Ctx = detail::ContextImpl>
-concept ValidEndpointPair =
-    HeadEndpointHandler<Head, Ctx> && TailEndpointHandler<Tail, Ctx>;
+concept ValidEndpointPair = (std::same_as<Head, NoPipelineEndpoint> ||
+                             HeadEndpointHandler<Head, Ctx>) &&
+    (std::same_as<Tail, NoPipelineEndpoint> || TailEndpointHandler<Tail, Ctx>);
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline

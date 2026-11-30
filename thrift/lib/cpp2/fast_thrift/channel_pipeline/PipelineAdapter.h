@@ -17,9 +17,12 @@
 #pragma once
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 
 #include <concepts>
 #include <memory>
+#include <type_traits>
 #include <utility>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
@@ -37,10 +40,17 @@ concept WriteAdapter = requires(A& adapter, TypeErasedBox&& message) {
   { adapter.adaptWrite(std::move(message)) } noexcept -> std::same_as<Result>;
 };
 
+// Adapters may declare SubscribedEvents and implement the endpoint-style
+// on<E>() or on<E>(payload). Each attached pipeline delivers its own events;
+// the adapter chooses which pipeline to publish into through a bound publisher.
+// Optional context-free hooks are handlerAdded/handlerRemoved,
+// onPipelineActive/onPipelineInactive, onReadReady/onWriteReady, and
+// onException. A duplex binding of one object receives events and lifecycle
+// once per pipeline. Adapters do not forward events automatically.
 namespace detail {
 
-// Owned adapters are destroyed by the erased callback; borrowed objects are
-// left untouched. Moving storage preserves the adapter's address.
+// Adapter operations are shared per type. Borrowed objects are left untouched;
+// moving storage preserves the adapter's address.
 class AdapterStorage {
  public:
   AdapterStorage() noexcept = default;
@@ -49,18 +59,18 @@ class AdapterStorage {
 
   AdapterStorage(AdapterStorage&& other) noexcept
       : object_(std::exchange(other.object_, nullptr)),
-        invoke_(std::exchange(other.invoke_, nullptr)) {}
+        ops_(std::exchange(other.ops_, nullptr)) {}
 
   AdapterStorage& operator=(AdapterStorage&& other) noexcept {
     AdapterStorage replacement(std::move(other));
     std::swap(object_, replacement.object_);
-    std::swap(invoke_, replacement.invoke_);
+    std::swap(ops_, replacement.ops_);
     return *this;
   }
 
   ~AdapterStorage() {
-    if (invoke_ != nullptr) {
-      static_cast<void>(invoke_(object_, nullptr));
+    if (ops_ != nullptr && ops_->destroy != nullptr) {
+      ops_->destroy(object_);
     }
   }
 
@@ -68,7 +78,7 @@ class AdapterStorage {
 
   template <ReadAdapter A>
   static AdapterStorage forRead(A& adapter) noexcept {
-    return AdapterStorage(std::addressof(adapter), invokeFor<A, true, false>());
+    return AdapterStorage(std::addressof(adapter), &opsFor<A, true, false>());
   }
 
   template <ReadAdapter A>
@@ -76,13 +86,12 @@ class AdapterStorage {
     if (!adapter) {
       return {};
     }
-    return AdapterStorage(adapter.release(), invokeFor<A, true, true>());
+    return AdapterStorage(adapter.release(), &opsFor<A, true, true>());
   }
 
   template <WriteAdapter A>
   static AdapterStorage forWrite(A& adapter) noexcept {
-    return AdapterStorage(
-        std::addressof(adapter), invokeFor<A, false, false>());
+    return AdapterStorage(std::addressof(adapter), &opsFor<A, false, false>());
   }
 
   template <WriteAdapter A>
@@ -90,40 +99,208 @@ class AdapterStorage {
     if (!adapter) {
       return {};
     }
-    return AdapterStorage(adapter.release(), invokeFor<A, false, true>());
+    return AdapterStorage(adapter.release(), &opsFor<A, false, true>());
+  }
+
+  bool sameObject(const AdapterStorage& other) const noexcept {
+    return object_ != nullptr && object_ == other.object_;
   }
 
   Result invoke(TypeErasedBox&& message) const noexcept {
-    return invoke_ != nullptr ? invoke_(object_, &message) : Result::Error;
+    return ops_ != nullptr ? ops_->invoke(object_, std::move(message))
+                           : Result::Error;
+  }
+
+  void fireEvent(EventKey key, const void* payload) const noexcept {
+    if (ops_ != nullptr && ops_->fireEvent != nullptr) {
+      ops_->fireEvent(object_, key, payload);
+    }
+  }
+
+  void handlerAdded() const noexcept { notify<&Ops::added>(); }
+  void handlerRemoved() const noexcept { notify<&Ops::removed>(); }
+  void onPipelineActive() const noexcept { notify<&Ops::active>(); }
+  void onPipelineInactive() const noexcept { notify<&Ops::inactive>(); }
+  void onReadReady() const noexcept { notify<&Ops::readReady>(); }
+  void onWriteReady() const noexcept { notify<&Ops::writeReady>(); }
+
+  void onException(folly::exception_wrapper&& exception) const noexcept {
+    if (ops_ != nullptr && ops_->onException != nullptr) {
+      ops_->onException(object_, std::move(exception));
+    }
   }
 
  private:
-  // A null message requests destruction; otherwise the callback continues it.
-  using Invoke = Result (*)(const void*, TypeErasedBox*) noexcept;
+  using Hook = void (*)(const void*) noexcept;
 
-  template <typename A, bool Read, bool Owned>
-  static Invoke invokeFor() noexcept {
-    return +[](const void* object, TypeErasedBox* message) noexcept {
-      if (message == nullptr) {
-        if constexpr (Owned) {
-          delete static_cast<const A*>(object);
-        }
-        return Result::Error;
+  struct Ops {
+    Result (*invoke)(const void*, TypeErasedBox&&) noexcept;
+    void (*destroy)(const void*) noexcept;
+    void (*fireEvent)(const void*, EventKey, const void*) noexcept;
+    void (*onException)(const void*, folly::exception_wrapper&&) noexcept;
+    Hook added;
+    Hook removed;
+    Hook active;
+    Hook inactive;
+    Hook readReady;
+    Hook writeReady;
+  };
+
+  template <Hook Ops::* Member>
+  void notify() const noexcept {
+    if (ops_ != nullptr) {
+      if (auto hook = ops_->*Member) {
+        hook(object_);
       }
-      auto& adapter = *const_cast<A*>(static_cast<const A*>(object));
-      if constexpr (Read) {
-        return adapter.adaptRead(std::move(*message));
-      } else {
-        return adapter.adaptWrite(std::move(*message));
-      }
-    };
+    }
   }
 
-  AdapterStorage(const void* object, Invoke invoke) noexcept
-      : object_(object), invoke_(invoke) {}
+  template <typename A>
+  static A& get(const void* object) noexcept {
+    return *const_cast<A*>(static_cast<const A*>(object));
+  }
+
+  template <typename A, PipelineEvent E>
+  static void dispatchEvent(A& adapter, const void* payload) noexcept {
+    if constexpr (std::is_void_v<typename E::Payload>) {
+      adapter.template on<E>();
+    } else {
+      adapter.template on<E>(*static_cast<const typename E::Payload*>(payload));
+    }
+  }
+
+  template <typename A, PipelineEvent... Evs>
+  static void dispatchEvents(
+      const void* object,
+      EventKey key,
+      const void* payload,
+      Events<Evs...>) noexcept {
+    static_cast<void>(
+        ((key == eventKey<Evs>()
+              ? (dispatchEvent<A, Evs>(get<A>(object), payload), true)
+              : false) ||
+         ...));
+  }
+
+  template <typename A, bool Read, bool Owned>
+  static const Ops& opsFor() noexcept {
+    static constexpr Ops ops = [] {
+      Ops result{
+          .invoke =
+              +[](const void* object, TypeErasedBox&& message) noexcept {
+                if constexpr (Read) {
+                  return get<A>(object).adaptRead(std::move(message));
+                } else {
+                  return get<A>(object).adaptWrite(std::move(message));
+                }
+              },
+          .destroy = nullptr,
+          .fireEvent = nullptr,
+          .onException = nullptr,
+          .added = nullptr,
+          .removed = nullptr,
+          .active = nullptr,
+          .inactive = nullptr,
+          .readReady = nullptr,
+          .writeReady = nullptr,
+      };
+      if constexpr (Owned) {
+        result.destroy = +[](const void* object) noexcept {
+          delete static_cast<const A*>(object);
+        };
+      }
+      if constexpr (requires { typename A::SubscribedEvents; }) {
+        static_assert(EndpointTypeEventSubscriber<A>);
+        result.fireEvent = +[](const void* object,
+                               EventKey key,
+                               const void* payload) noexcept {
+          dispatchEvents<A>(
+              object, key, payload, typename A::SubscribedEvents{});
+        };
+      }
+      if constexpr (requires { typename A::PublishedEvents; }) {
+        static_assert(kIsEventSet<typename A::PublishedEvents>);
+      }
+      if constexpr (requires { &A::handlerAdded; }) {
+        static_assert(requires(A& adapter) {
+          { adapter.handlerAdded() } noexcept -> std::same_as<void>;
+        });
+      }
+      if constexpr (requires { &A::handlerRemoved; }) {
+        static_assert(requires(A& adapter) {
+          { adapter.handlerRemoved() } noexcept -> std::same_as<void>;
+        });
+      }
+      if constexpr (requires { &A::onPipelineActive; }) {
+        static_assert(requires(A& adapter) {
+          { adapter.onPipelineActive() } noexcept -> std::same_as<void>;
+        });
+      }
+      if constexpr (requires { &A::onPipelineInactive; }) {
+        static_assert(requires(A& adapter) {
+          { adapter.onPipelineInactive() } noexcept -> std::same_as<void>;
+        });
+      }
+      if constexpr (requires { &A::onReadReady; }) {
+        static_assert(requires(A& adapter) {
+          { adapter.onReadReady() } noexcept -> std::same_as<void>;
+        });
+      }
+      if constexpr (requires { &A::onWriteReady; }) {
+        static_assert(requires(A& adapter) {
+          { adapter.onWriteReady() } noexcept -> std::same_as<void>;
+        });
+      }
+      if constexpr (requires(A& adapter) { adapter.handlerAdded(); }) {
+        result.added =
+            +[](const void* object) noexcept { get<A>(object).handlerAdded(); };
+      }
+      if constexpr (requires(A& adapter) { adapter.handlerRemoved(); }) {
+        result.removed = +[](const void* object) noexcept {
+          get<A>(object).handlerRemoved();
+        };
+      }
+      if constexpr (requires(A& adapter) { adapter.onPipelineActive(); }) {
+        result.active = +[](const void* object) noexcept {
+          get<A>(object).onPipelineActive();
+        };
+      }
+      if constexpr (requires(A& adapter) { adapter.onPipelineInactive(); }) {
+        result.inactive = +[](const void* object) noexcept {
+          get<A>(object).onPipelineInactive();
+        };
+      }
+      if constexpr (requires(A& adapter) { adapter.onReadReady(); }) {
+        result.readReady =
+            +[](const void* object) noexcept { get<A>(object).onReadReady(); };
+      }
+      if constexpr (requires(A& adapter) { adapter.onWriteReady(); }) {
+        result.writeReady =
+            +[](const void* object) noexcept { get<A>(object).onWriteReady(); };
+      }
+      if constexpr (requires { &A::onException; }) {
+        static_assert(requires(A& adapter, folly::exception_wrapper&& e) {
+          { adapter.onException(std::move(e)) } noexcept -> std::same_as<void>;
+        });
+      }
+      if constexpr (requires(A& adapter, folly::exception_wrapper&& e) {
+                      adapter.onException(std::move(e));
+                    }) {
+        result.onException =
+            +[](const void* object, folly::exception_wrapper&& e) noexcept {
+              get<A>(object).onException(std::move(e));
+            };
+      }
+      return result;
+    }();
+    return ops;
+  }
+
+  AdapterStorage(const void* object, const Ops* ops) noexcept
+      : object_(object), ops_(ops) {}
 
   const void* object_{nullptr};
-  Invoke invoke_{nullptr};
+  const Ops* ops_{nullptr};
 };
 
 static_assert(sizeof(AdapterStorage) == 2 * sizeof(void*));

@@ -489,7 +489,7 @@ struct SpecPipelinePolicy : StaticPipelinePolicy<false, false, false, true> {
   using Resources = SpecPipelineResources<TaskState, Domain, Allocator>;
 };
 
-struct NoStaticPipelineEndpoint {};
+using NoStaticPipelineEndpoint = channel_pipeline::NoPipelineEndpoint;
 
 struct NoStaticPipelineEndpointContext {
   template <typename Pipeline>
@@ -508,6 +508,10 @@ class StaticPipelineImpl final {
  public:
   using Self = StaticPipelineImpl;
   static constexpr bool kUniformHandlers = Policy::uniformHandlers;
+  static constexpr bool kHasHeadEndpoint =
+      !kUniformHandlers && !std::same_as<HeadHandler, NoStaticPipelineEndpoint>;
+  static constexpr bool kHasTailEndpoint =
+      !kUniformHandlers && !std::same_as<TailHandler, NoStaticPipelineEndpoint>;
   using Resources = std::conditional_t<
       kUniformHandlers,
       typename Policy::Resources,
@@ -638,12 +642,19 @@ class StaticPipelineImpl final {
       return;
     }
     state_ = State::Active;
-    if constexpr (!kUniformHandlers) {
+    notifyWriteAdapter<&AdapterStorage::onPipelineActive>();
+    if (state_ != State::Active) {
+      return;
+    }
+    if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->onPipelineActive();
     }
     activateHandlers(std::make_index_sequence<kHandlerCount>{});
-    if constexpr (!kUniformHandlers) {
+    if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->onPipelineActive();
+    }
+    if (state_ == State::Active) {
+      notifyReadAdapter<&AdapterStorage::onPipelineActive>();
     }
   }
 
@@ -692,7 +703,7 @@ class StaticPipelineImpl final {
   template <std::size_t Index>
   Result fireReadTypedAt(TypeErasedBox&& msg) noexcept {
     if constexpr (Index == kHandlerCount) {
-      if constexpr (kUniformHandlers) {
+      if constexpr (!kHasTailEndpoint) {
         return invokeAdapter<true>(std::move(msg));
       } else {
         return resources_.tailHandler_->onRead(
@@ -726,7 +737,7 @@ class StaticPipelineImpl final {
   template <std::size_t Count>
   Result fireWriteTypedAt(TypeErasedBox&& msg) noexcept {
     if constexpr (Count == 0) {
-      if constexpr (kUniformHandlers) {
+      if constexpr (!kHasHeadEndpoint) {
         return invokeAdapter<false>(std::move(msg));
       } else {
         return resources_.headHandler_->onWrite(
@@ -760,8 +771,10 @@ class StaticPipelineImpl final {
   template <std::size_t Index>
   void fireExceptionTypedAt(folly::exception_wrapper&& e) noexcept {
     if constexpr (Index == kHandlerCount) {
-      if constexpr (!kUniformHandlers) {
+      if constexpr (kHasTailEndpoint) {
         resources_.tailHandler_->onException(std::move(e));
+      } else if constexpr (Policy::enableBinding) {
+        resources_.bindings_.readAdapter_.onException(std::move(e));
       }
     } else {
       auto& slot = handlerAt<Index>();
@@ -843,13 +856,15 @@ class StaticPipelineImpl final {
     const bool wasActive = state_ == State::Active;
     state_ = State::Closing;
     if (wasActive || kUniformHandlers) {
-      if constexpr (!kUniformHandlers) {
+      notifyReadAdapter<&AdapterStorage::onPipelineInactive>();
+      if constexpr (kHasTailEndpoint) {
         resources_.tailHandler_->onPipelineInactive();
       }
       deactivateFrom<kHandlerCount>();
-      if constexpr (!kUniformHandlers) {
+      if constexpr (kHasHeadEndpoint) {
         resources_.headHandler_->onPipelineInactive();
       }
+      notifyWriteAdapter<&AdapterStorage::onPipelineInactive>();
     }
     state_ = State::Closed;
     writeReadyWaiters_.clear();
@@ -960,13 +975,20 @@ class StaticPipelineImpl final {
     }
     Guard guard(this);
     const auto key = static_cast<EventKey>(route.value);
-    if constexpr (!kUniformHandlers) {
+    fireReadAdapterEvent(key, payload);
+    if (isClosed()) {
+      return;
+    }
+    if constexpr (kHasTailEndpoint) {
       dispatchEndpointEventByKey(*resources_.tailHandler_, key, payload);
     }
     dispatchHandlerEventsReverseByKey(
         key, payload, std::make_index_sequence<kHandlerCount>{});
-    if constexpr (!kUniformHandlers) {
+    if constexpr (kHasHeadEndpoint) {
       dispatchEndpointEventByKey(*resources_.headHandler_, key, payload);
+    }
+    if (!isClosed()) {
+      fireWriteAdapterEvent(key, payload);
     }
   }
   template <PipelineEvent E>
@@ -1105,6 +1127,9 @@ class StaticPipelineImpl final {
         writeReadyWaiters_.notify(
             [this](std::size_t index) { dispatchWriteReadyTarget(index); },
             [this] { return isClosed(); });
+        if (!isClosed()) {
+          notifyReadAdapter<&AdapterStorage::onWriteReady>();
+        }
       } else {
         const std::size_t headIndex = handlerCount();
         bool blocked = false;
@@ -1136,7 +1161,10 @@ class StaticPipelineImpl final {
         }
 
         if (!blocked) {
-          resources_.tailHandler_->onWriteReady();
+          if constexpr (kHasTailEndpoint) {
+            resources_.tailHandler_->onWriteReady();
+          }
+          notifyReadAdapter<&AdapterStorage::onWriteReady>();
         }
       }
     } while (writeReadyDispatchPending_ && !isClosed());
@@ -1160,6 +1188,11 @@ class StaticPipelineImpl final {
         readReadyWaiters_.notify(
             [this](std::size_t index) { dispatchReadReadyTarget(index); },
             [this] { return isClosed(); });
+        if (!isClosed()) {
+          if constexpr (Policy::enableBinding) {
+            resources_.bindings_.writeAdapter_.onReadReady();
+          }
+        }
       } else {
         // A callback may arm or cancel any handler, so the walk looks up the
         // next waiting handler after each one.
@@ -1178,7 +1211,12 @@ class StaticPipelineImpl final {
         }
 
         if (!isClosed()) {
-          resources_.headHandler_->onReadReady();
+          if constexpr (kHasHeadEndpoint) {
+            resources_.headHandler_->onReadReady();
+          }
+          if constexpr (Policy::enableBinding) {
+            resources_.bindings_.writeAdapter_.onReadReady();
+          }
         }
       }
     } while (readReadyDispatchPending_ && !isClosed());
@@ -1223,13 +1261,10 @@ class StaticPipelineImpl final {
 
   bool bindReadAdapter(detail::AdapterStorage adapter) noexcept {
     if constexpr (Policy::enableBinding) {
-      if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
-        return false;
-      }
-      // An owned adapter's destructor may reenter or release this pipeline.
-      Guard guard(this);
-      resources_.bindings_.readAdapter_ = std::move(adapter);
-      return true;
+      return bindAdapter(
+          resources_.bindings_.readAdapter_,
+          resources_.bindings_.writeAdapter_,
+          std::move(adapter));
     } else {
       return false;
     }
@@ -1237,14 +1272,69 @@ class StaticPipelineImpl final {
 
   bool bindWriteAdapter(detail::AdapterStorage adapter) noexcept {
     if constexpr (Policy::enableBinding) {
-      if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
-        return false;
-      }
-      Guard guard(this);
-      resources_.bindings_.writeAdapter_ = std::move(adapter);
-      return true;
+      return bindAdapter(
+          resources_.bindings_.writeAdapter_,
+          resources_.bindings_.readAdapter_,
+          std::move(adapter));
     } else {
       return false;
+    }
+  }
+
+  bool bindAdapter(
+      AdapterStorage& binding,
+      const AdapterStorage& other,
+      AdapterStorage adapter) noexcept {
+    if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
+      return false;
+    }
+    if (binding.sameObject(adapter)) {
+      return true;
+    }
+    Guard guard(this);
+    auto previous = std::move(binding);
+    if (!previous.sameObject(other)) {
+      previous.handlerRemoved();
+    }
+    if (state_ != State::Inactive) {
+      return false;
+    }
+    binding = std::move(adapter);
+    if (!binding.sameObject(other)) {
+      binding.handlerAdded();
+    }
+    return true;
+  }
+
+  template <auto Hook>
+  void notifyReadAdapter() noexcept {
+    if constexpr (Policy::enableBinding) {
+      (resources_.bindings_.readAdapter_.*Hook)();
+    }
+  }
+
+  template <auto Hook>
+  void notifyWriteAdapter() noexcept {
+    if constexpr (Policy::enableBinding) {
+      if (!resources_.bindings_.writeAdapter_.sameObject(
+              resources_.bindings_.readAdapter_)) {
+        (resources_.bindings_.writeAdapter_.*Hook)();
+      }
+    }
+  }
+
+  void fireReadAdapterEvent(EventKey key, const void* payload) noexcept {
+    if constexpr (Policy::enableBinding) {
+      resources_.bindings_.readAdapter_.fireEvent(key, payload);
+    }
+  }
+
+  void fireWriteAdapterEvent(EventKey key, const void* payload) noexcept {
+    if constexpr (Policy::enableBinding) {
+      if (!resources_.bindings_.writeAdapter_.sameObject(
+              resources_.bindings_.readAdapter_)) {
+        resources_.bindings_.writeAdapter_.fireEvent(key, payload);
+      }
     }
   }
 
@@ -1293,24 +1383,26 @@ class StaticPipelineImpl final {
       return;
     }
     state_ = State::Inactive;
-    if constexpr (!kUniformHandlers) {
+    notifyReadAdapter<&AdapterStorage::onPipelineInactive>();
+    if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->onPipelineInactive();
     }
     deactivateFrom<kHandlerCount>();
-    if constexpr (!kUniformHandlers) {
+    if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->onPipelineInactive();
     }
+    notifyWriteAdapter<&AdapterStorage::onPipelineInactive>();
   }
 
   template <bool Read>
-  Result invokeAdapter(TypeErasedBox&& msg) noexcept
-    requires(kUniformHandlers)
-  {
+  Result invokeAdapter(TypeErasedBox&& msg) noexcept {
     if (isClosed()) {
       return Result::Error;
     }
     Guard guard(this);
-    if constexpr (Read) {
+    if constexpr (!Policy::enableBinding) {
+      return Result::Error;
+    } else if constexpr (Read) {
       return resources_.bindings_.readAdapter_.invoke(std::move(msg));
     } else {
       return resources_.bindings_.writeAdapter_.invoke(std::move(msg));
@@ -1419,11 +1511,11 @@ class StaticPipelineImpl final {
 
   void callHandlerAdded() noexcept {
     Guard guard(this);
-    if constexpr (!kUniformHandlers) {
+    if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->handlerAdded();
     }
     callHandlerAddedImpl(std::make_index_sequence<kHandlerCount>{});
-    if constexpr (!kUniformHandlers) {
+    if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->handlerAdded();
     }
   }
@@ -1443,13 +1535,15 @@ class StaticPipelineImpl final {
     handlerAt<Index>().handler().handlerAdded(handlerAt<Index>().context());
   }
   void callHandlerRemovedImpl() noexcept {
-    if constexpr (!kUniformHandlers) {
+    notifyReadAdapter<&AdapterStorage::handlerRemoved>();
+    if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->handlerRemoved();
     }
     removeHandlers<kHandlerCount>();
-    if constexpr (!kUniformHandlers) {
+    if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->handlerRemoved();
     }
+    notifyWriteAdapter<&AdapterStorage::handlerRemoved>();
   }
   template <std::size_t Count>
   void removeHandlers() noexcept {
@@ -1588,13 +1682,20 @@ class StaticPipelineImpl final {
       return;
     }
     Guard guard(this);
-    if constexpr (!kUniformHandlers) {
+    fireReadAdapterEvent(eventKey<E>(), payload);
+    if (isClosed()) {
+      return;
+    }
+    if constexpr (kHasTailEndpoint) {
       dispatchEndpointEvent<E>(*resources_.tailHandler_, payload);
     }
     dispatchHandlerEventsReverse<E>(
         payload, std::make_index_sequence<kHandlerCount>{});
-    if constexpr (!kUniformHandlers) {
+    if constexpr (kHasHeadEndpoint) {
       dispatchEndpointEvent<E>(*resources_.headHandler_, payload);
+    }
+    if (!isClosed()) {
+      fireWriteAdapterEvent(eventKey<E>(), payload);
     }
   }
   template <PipelineEvent E, typename H>

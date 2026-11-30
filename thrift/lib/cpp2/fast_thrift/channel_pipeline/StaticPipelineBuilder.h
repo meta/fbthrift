@@ -64,7 +64,8 @@ inline constexpr bool kOverriddenHandlersBuilt<std::tuple<Tag...>, Entry...> =
  *
  * Rvalue emplace* calls select owning storage. Before lvalue emplace* calls,
  * enable the corresponding with*Ownership() capability. withBinding() enables
- * peer composition; event APIs are available by default.
+ * external adapters; event APIs are available by default. Select
+ * NoPipelineEndpoint for an end served directly by an adapter.
  *
  * A pipeline holds at most 63 handlers. Typed handlers, erased handlers and
  * the handlers inside each segment all count. build() throws
@@ -551,10 +552,12 @@ class StaticPipelineBuilder {
     if (eventBase_ == nullptr) {
       throw std::runtime_error("StaticPipelineBuilder: EventBase is required");
     }
-    if (!headSource_.present()) {
+    if (!std::same_as<HeadHandler, NoPipelineEndpoint> &&
+        !headSource_.present()) {
       throw std::runtime_error("StaticPipelineBuilder: head is required");
     }
-    if (!tailSource_.present()) {
+    if (!std::same_as<TailHandler, NoPipelineEndpoint> &&
+        !tailSource_.present()) {
       throw std::runtime_error("StaticPipelineBuilder: tail is required");
     }
     if (!allocatorSource_.present()) {
