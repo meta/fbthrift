@@ -336,9 +336,14 @@ class TransportHandlerT : public folly::DelayedDestruction,
   }
 
   // Graceful disconnect: pending writes drain naturally; drain timeout is
-  // the safety net. Idempotent (no-op outside Open).
+  // the safety net. A rejected connection can be closed before reads start.
   void close(folly::exception_wrapper&& ex) noexcept {
     folly::DelayedDestruction::DestructorGuard dg(this);
+    if (state_ == State::Ready) {
+      parser_.reset();
+      closeNow();
+      return;
+    }
     closeGracefully(std::move(ex));
   }
 

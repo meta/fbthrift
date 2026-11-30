@@ -842,9 +842,7 @@ detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
   }
 
   conn.thriftTransportAdapter = std::make_unique<ThriftServerTransportAdapter>(
-      std::move(rocketConnection),
-      connContext.get(),
-      config_.clientIdentityHook);
+      std::move(rocketConnection), config_.clientIdentityHook);
   ThriftServerTransportAdapter* const transportAdapterPtr =
       conn.thriftTransportAdapter.get();
 

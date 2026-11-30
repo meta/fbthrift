@@ -640,7 +640,6 @@ void detail::FastThriftServerBase::start() {
       !eventHandlers_.processor.empty() || !eventHandlers_.server.empty();
   if (hasClassicEventHandlers) {
     registerExtension<server::Cpp2BridgeExtension>();
-    eventHandlers_.clientIdentityHook = clientIdentityHook_;
     auto handlers = std::make_shared<const server::TProcessorEventHandlers>(
         std::move(eventHandlers_));
     thriftPipelineRegistrations_.insert(
@@ -696,9 +695,8 @@ void detail::FastThriftServerBase::start() {
       .connExtensionLayout = connExtensionLayout_,
       .requestExtensionLayout = requestExtensionLayout_,
       .methodMetadata = methodMetadataRegistry_,
-      .clientIdentityHook = !hasClassicEventHandlers && clientIdentityHook_
-          ? &clientIdentityHook_
-          : nullptr,
+      .clientIdentityHook =
+          clientIdentityHook_ ? &clientIdentityHook_ : nullptr,
       .requiresCachedEkms = requiresNativeCachedEkms,
       .enableRequestHeaders = config_.enableRequestHeaders,
       .enableChecksum = config_.enableChecksum,

@@ -95,8 +95,10 @@ class ThriftServerTransportAdapter {
   // this bridge, via handlerRemoved / onPipelineInactive.
   FOLLY_NOINLINE explicit ThriftServerTransportAdapter(
       std::unique_ptr<rocket::server::RocketServerConnection> rocketConn,
-      ThriftConnContext* FOLLY_NULLABLE connection = nullptr,
       const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook = nullptr);
+
+  folly::exception_wrapper resolvePeerIdentities(
+      ThriftConnContext& connection) noexcept;
 
   FOLLY_NOINLINE ~ThriftServerTransportAdapter();
 
@@ -155,15 +157,11 @@ class ThriftServerTransportAdapter {
    * it into the thrift pipeline via fireRead.
    */
   channel_pipeline::Result onTransportRequest(
-      channel_pipeline::TypeErasedBox&& msg,
-      ThriftConnContext* FOLLY_NULLABLE connection = nullptr,
-      const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook =
-          nullptr) noexcept {
+      channel_pipeline::TypeErasedBox&& msg) noexcept {
     auto request = msg.take<rocket::server::RocketRequestMessage>();
 
     if (request.frame.isConnectionFrame()) [[unlikely]] {
-      return onConnectionFrame(
-          std::move(request), connection, clientIdentityHook);
+      return onConnectionFrame(std::move(request));
     }
 
     auto decoded = fromRocketFrame(
@@ -284,16 +282,12 @@ class ThriftServerTransportAdapter {
   // handler forwards them. SETUP is the one this layer answers; anything else
   // has already been consumed by the handler that owns it, so it is dropped.
   FOLLY_NOINLINE channel_pipeline::Result onConnectionFrame(
-      rocket::server::RocketRequestMessage&& request,
-      ThriftConnContext* FOLLY_NULLABLE connection,
-      const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook) noexcept;
+      rocket::server::RocketRequestMessage&& request) noexcept;
 
   // Decodes a validated SETUP frame into the inbound setup message. What the
   // server will speak is negotiated downstream, not here.
   FOLLY_NOINLINE channel_pipeline::Result onSetupFrame(
-      rocket::server::RocketRequestMessage&& request,
-      ThriftConnContext* FOLLY_NULLABLE connection,
-      const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook) noexcept;
+      rocket::server::RocketRequestMessage&& request) noexcept;
 
   // Refuses the setup exchange before forwarding it to the Thrift pipeline.
   // Always non-Success: the connection is left awaiting a setup it will not
@@ -330,6 +324,7 @@ class ThriftServerTransportAdapter {
   // Owned rocket connection — torn down by handlerRemoved /
   // onPipelineInactive when the thrift pipeline goes away.
   std::unique_ptr<rocket::server::RocketServerConnection> rocketConn_;
+  const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook_;
   rocket::server::MetadataProtocol metadataProtocol_{
       rocket::server::MetadataProtocol::BINARY};
   bool connected_{false};

@@ -91,9 +91,8 @@ struct ThriftServerConnection {
   // Thrift pipeline. Destroyed first among the owned fields here.
   channel_pipeline::PipelineOwner thriftPipeline;
 
-  // Per-connection thrift context. Set by the factory for every accepted
-  // connection and co-owned with the pipeline's
-  // ThriftServerRequestContextHandler via refcount.
+  // The factory and ThriftServerRequestContextHandler share this context.
+  // Custom pipelines can run without a Thrift connection context.
   boost::intrusive_ptr<ThriftConnContext> connContext;
 
   // Begin reading. May synchronously drain pre-received bytes (e.g. the
@@ -104,6 +103,23 @@ struct ThriftServerConnection {
   void start() noexcept {
     DCHECK(!started_) << "ThriftServerConnection::start called twice";
     started_ = true;
+    if (connContext) {
+      ThriftServerConnectionAttemptEvent attempt{
+          .connContext = *connContext,
+          .rejection =
+              thriftTransportAdapter->resolvePeerIdentities(*connContext)};
+      if (!attempt.rejection) {
+        thriftPipeline
+            ->bindEvents<
+                channel_pipeline::Events<ThriftServerConnectionAttemptEvent>>()
+            .fire<ThriftServerConnectionAttemptEvent>(&attempt);
+      }
+      if (attempt.rejection) [[unlikely]] {
+        forceClose();
+        thriftTransportAdapter->rocketConnection().disconnect();
+        return;
+      }
+    }
     thriftTransportAdapter->rocketConnection().start();
   }
 
@@ -156,11 +172,7 @@ struct ThriftServerConnection {
     // are still alive, including emergency destruction with in-flight work.
     if (thriftPipeline) {
       thriftPipeline->deactivate();
-      auto closeEvents = thriftPipeline->bindEvents<
-          channel_pipeline::Events<ThriftServerCloseConnectionEvent>>();
-      closeEvents.fire<ThriftServerCloseConnectionEvent>(
-          ThriftServerCloseConnectionEvent{
-              .rejection = std::nullopt, .forceClose = true});
+      forceClose();
     }
     // 1. Release every DG on thriftPipeline so the pipeline is fully
     //    ungated for step 3. Both the head (thriftTransportAdapter) and
@@ -201,6 +213,15 @@ struct ThriftServerConnection {
   }
 
  private:
+  void forceClose() noexcept {
+    thriftPipeline
+        ->bindEvents<
+            channel_pipeline::Events<ThriftServerCloseConnectionEvent>>()
+        .fire<ThriftServerCloseConnectionEvent>(
+            ThriftServerCloseConnectionEvent{
+                .rejection = std::nullopt, .forceClose = true});
+  }
+
   // visitTail — std::visit wrapper. monostate is the dtor-only empty
   // state; no public caller should ever observe it.
   template <typename F>

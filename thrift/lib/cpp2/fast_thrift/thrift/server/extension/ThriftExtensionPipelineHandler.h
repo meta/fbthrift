@@ -72,26 +72,25 @@ struct ConcatEventsImpl<
 template <typename A, typename B>
 using ConcatEvents = typename ConcatEventsImpl<A, B>::type;
 
-/**
- * The connection events H's adapter listens to. The two after-the-fact points
- * are events; onConnectionAttempted is a message on the read path. An H that
- * implements only onConnectionClosed still subscribes to SetupComplete,
- * because that is where the established latch gating it is set. An H that
- * hooks no connection point is linked into no event list.
- */
+// A close-only extension needs the setup-complete event to set its latch.
 template <typename H>
 using ConnectionEventSet = ConcatEvents<
-    ConcatEvents<
-        EventsIf<
-            HasConnectionEstablishedCallback<H> ||
-                HasConnectionClosedCallback<H>,
-            ThriftServerSetupCompleteEvent>,
-        EventsIf<
-            HasConnectionClosedCallback<H>,
-            ThriftServerConnectionClosedEvent>>,
     EventsIf<
-        ThriftBackpressureExtensionHandler<H>,
-        ThriftServerWriteCompleteEvent>>;
+        HasConnectionAttemptCallback<H>,
+        ThriftServerConnectionAttemptEvent>,
+    ConcatEvents<
+        ConcatEvents<
+            EventsIf<
+                HasConnectionEstablishedCallback<H> ||
+                    HasConnectionClosedCallback<H>,
+                ThriftServerSetupCompleteEvent>,
+            EventsIf<
+                HasConnectionClosedCallback<H>,
+                ThriftServerConnectionClosedEvent>>,
+        EventsIf<
+            ThriftBackpressureExtensionHandler<H>,
+            ThriftServerWriteCompleteEvent>>>;
+
 /**
  * Per-connection state an admission-control extension needs and nothing else
  * pays for: the resumer's control block, the pipeline to wake, and the latch
@@ -118,6 +117,10 @@ template <typename H>
 inline constexpr bool kNeedsConnectionContext =
     HasConnectionEstablishedCallback<H> || HasConnectionClosedCallback<H> ||
     ThriftBackpressureExtensionHandler<H>;
+
+template <typename H>
+inline constexpr bool kReadsConnectionSetup =
+    HasConnectionSetupRequestCallback<H> || kNeedsConnectionContext<H>;
 
 struct ConnectionContextStateEnabled {
   ThriftConnContext* context{nullptr};
@@ -195,7 +198,8 @@ class ThriftExtensionPipelineHandler {
       "extension callback — onRequest taking either const ThriftRequestView& "
       "[read-only] or ThriftRequestMutator& [read/write] and returning "
       "RequestVerdict; onResponse over the response view or mutator; one of "
-      "onConnectionAttempted / onConnectionAnswering / "
+      "onConnectionAttempt / onConnectionSetupRequest / "
+      "onConnectionSetupResponse / "
       "onConnectionEstablished / onConnectionClosed; or onEgressDrained for "
       "per-connection admission control. Every callback is noexcept.");
 
@@ -220,8 +224,8 @@ class ThriftExtensionPipelineHandler {
       Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
     bool setupMessage = false;
     if constexpr (
-        ThriftExtensionHandler<H> || ThriftConnectionExtensionHandler<H> ||
-        ThriftBackpressureExtensionHandler<H>) {
+        ThriftExtensionHandler<H> ||
+        extension_detail::kReadsConnectionSetup<H>) {
       auto& request = msg.get<ThriftServerRequestMessage>();
 
       // Lifecycle messages never reach the request callbacks, whatever H
@@ -229,9 +233,7 @@ class ThriftExtensionPipelineHandler {
       // and handing it one would run onRequest against a connection.
       setupMessage = request.payload.is<ThriftConnectionSetupPayload>();
       if (setupMessage) [[unlikely]] {
-        if constexpr (
-            ThriftConnectionExtensionHandler<H> ||
-            ThriftBackpressureExtensionHandler<H>) {
+        if constexpr (extension_detail::kReadsConnectionSetup<H>) {
           auto& setup =
               *request.payload.get<ThriftConnectionSetupPayload>().setup;
           if constexpr (extension_detail::kNeedsConnectionContext<H>) {
@@ -240,8 +242,8 @@ class ThriftExtensionPipelineHandler {
           if constexpr (ThriftBackpressureExtensionHandler<H>) {
             bp_.arbiter_ = &connection_.context->readBackpressureArbiter();
           }
-          if constexpr (ThriftConnectionExtensionHandler<H>) {
-            if (const auto result = onConnectionAttempted(ctx, setup)) {
+          if constexpr (HasConnectionSetupRequestCallback<H>) {
+            if (const auto result = onConnectionSetupRequest(ctx, setup)) {
               return *result;
             }
           }
@@ -266,6 +268,27 @@ class ThriftExtensionPipelineHandler {
   using SubscribedEvents = extension_detail::ConnectionEventSet<H>;
 
   template <channel_pipeline::PipelineEvent E>
+    requires std::same_as<E, ThriftServerConnectionAttemptEvent> &&
+      HasConnectionAttemptCallback<H>
+  void on(Context&, ThriftServerConnectionAttemptEvent* event) noexcept {
+    if (event->rejection) {
+      return;
+    }
+    auto verdict = [&]() noexcept {
+      if constexpr (HasConnectionAttemptViewCallback<H>) {
+        const ThriftConnectionView view(event->connContext);
+        return handler_.onConnectionAttempt(view);
+      } else {
+        ThriftConnectionMutator mutator(event->connContext);
+        return handler_.onConnectionAttempt(mutator);
+      }
+    }();
+    if (verdict.isRejected()) [[unlikely]] {
+      event->rejection = std::move(verdict).cause();
+    }
+  }
+
+  template <channel_pipeline::PipelineEvent E>
     requires std::same_as<E, ThriftServerWriteCompleteEvent> &&
       ThriftBackpressureExtensionHandler<H>
   void on(Context&, const ThriftServerWriteCompleteEvent& event) noexcept {
@@ -274,7 +297,7 @@ class ThriftExtensionPipelineHandler {
 
   template <channel_pipeline::PipelineEvent E>
     requires std::same_as<E, ThriftServerSetupCompleteEvent> &&
-      ThriftConnectionExtensionHandler<H>
+      (HasConnectionEstablishedCallback<H> || HasConnectionClosedCallback<H>)
   void on(Context&, ThriftServerSetupCompleteEvent* event) noexcept {
     onSetupComplete(*event);
   }
@@ -293,26 +316,21 @@ class ThriftExtensionPipelineHandler {
   // A refusal stops the message here and answers outbound, exactly as a
   // rejected request does. Forwarding otherwise lets the next extension
   // contribute, and finally lets ThriftServerSetupHandler answer.
-  std::optional<channel_pipeline::Result> onConnectionAttempted(
+  std::optional<channel_pipeline::Result> onConnectionSetupRequest(
       Context& ctx, ConnectionSetupData& setup) noexcept
-    requires ThriftConnectionExtensionHandler<H>
+    requires HasConnectionSetupRequestCallback<H>
   {
-    if constexpr (HasConnectionAttemptedCallback<H>) {
-      // View form first: a mutator binds to a const view parameter, so an
-      // extension that only reads is not handed write access it did not ask
-      // for.
-      ConnectionVerdict verdict = [&]() noexcept {
-        if constexpr (HasConnectionAttemptedViewCallback<H>) {
-          const ThriftSetupConnectionView view(setup);
-          return handler_.onConnectionAttempted(view);
-        } else {
-          ThriftSetupConnectionMutator mutator(setup);
-          return handler_.onConnectionAttempted(mutator);
-        }
-      }();
-      if (verdict.isRejected()) [[unlikely]] {
-        return refuse(ctx, "onConnectionAttempted", std::move(verdict));
+    auto verdict = [&]() noexcept {
+      if constexpr (HasConnectionSetupRequestViewCallback<H>) {
+        const ThriftSetupConnectionView view(setup);
+        return handler_.onConnectionSetupRequest(view);
+      } else {
+        ThriftSetupConnectionMutator mutator(setup);
+        return handler_.onConnectionSetupRequest(mutator);
       }
+    }();
+    if (verdict.isRejected()) [[unlikely]] {
+      return refuse(ctx, "onConnectionSetupRequest", std::move(verdict));
     }
     return std::nullopt;
   }
@@ -322,7 +340,8 @@ class ThriftExtensionPipelineHandler {
   // frame following the response, which the rocket setup handler emits once
   // this returns.
   void onSetupComplete(ThriftServerSetupCompleteEvent& event) noexcept
-    requires ThriftConnectionExtensionHandler<H>
+    requires(
+        HasConnectionEstablishedCallback<H> || HasConnectionClosedCallback<H>)
   {
     // Closed-only handlers still need to distinguish successful setup from a
     // connection that died before reaching the established point.
@@ -495,7 +514,7 @@ class ThriftExtensionPipelineHandler {
  public:
   channel_pipeline::Result onWrite(
       Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
-    if constexpr (HasConnectionAnsweringCallback<H>) {
+    if constexpr (HasConnectionSetupResponseCallback<H>) {
       auto& outbound = msg.get<ThriftServerResponseMessage>();
       if (outbound.payload.template is<ThriftSetupResponsePayload>())
           [[unlikely]] {
@@ -507,7 +526,7 @@ class ThriftExtensionPipelineHandler {
                 .response;
         if (setupResponse != nullptr) [[likely]] {
           ThriftSetupResponseMutator mutator(*setupResponse);
-          handler_.onConnectionAnswering(mutator);
+          handler_.onConnectionSetupResponse(mutator);
         }
         return ctx.fireWrite(std::move(msg));
       }

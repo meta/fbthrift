@@ -32,15 +32,13 @@ namespace apache::thrift::fast_thrift::thrift::server {
 
 ThriftServerTransportAdapter::ThriftServerTransportAdapter(
     std::unique_ptr<rocket::server::RocketServerConnection> rocketConn,
-    ThriftConnContext* connection,
     const ClientIdentityHook* clientIdentityHook)
-    : rocketConn_(std::move(rocketConn)) {
+    : rocketConn_(std::move(rocketConn)),
+      clientIdentityHook_(clientIdentityHook) {
   DCHECK(rocketConn_);
   rocketConn_->appAdapter->setRequestHandlers(
-      [this, connection, clientIdentityHook](
-          channel_pipeline::TypeErasedBox&& msg) noexcept {
-        return onTransportRequest(
-            std::move(msg), connection, clientIdentityHook);
+      [this](channel_pipeline::TypeErasedBox&& msg) noexcept {
+        return onTransportRequest(std::move(msg));
       },
       [this](folly::exception_wrapper&& e) noexcept {
         onTransportError(std::move(e));
@@ -72,6 +70,30 @@ ThriftServerTransportAdapter::ThriftServerTransportAdapter(
       });
 }
 
+folly::exception_wrapper ThriftServerTransportAdapter::resolvePeerIdentities(
+    ThriftConnContext& connection) noexcept {
+  if (clientIdentityHook_ == nullptr) {
+    return {};
+  }
+  try {
+    // Match the Classic hook's per-connection copy and certificate choice.
+    const auto hook = *clientIdentityHook_;
+    auto liveX509 = folly::OpenSSLTransportCertificate::tryExtractX509(
+        connection.getTransportPeerCertificate());
+    connection.adoptPeerIdentities(hook(
+        connection.getTransport(),
+        liveX509 ? liveX509.get()
+                 : const_cast<X509*>(connection.getCachedPeerCertificate()),
+        connection.getPeerAddress()));
+    return {};
+  } catch (...) {
+    auto error = folly::exception_wrapper(std::current_exception());
+    XLOG_EVERY_MS(WARN, 1000)
+        << "ClientIdentityHook failed, dropping connection: " << error.what();
+    return error;
+  }
+}
+
 void ThriftServerTransportAdapter::onSetupComplete(
     rocket::server::RocketSetupCompleteEvent& event) noexcept {
   ThriftServerSetupCompleteEvent thriftEvent;
@@ -84,12 +106,10 @@ void ThriftServerTransportAdapter::onSetupComplete(
 }
 
 channel_pipeline::Result ThriftServerTransportAdapter::onConnectionFrame(
-    rocket::server::RocketRequestMessage&& request,
-    ThriftConnContext* connection,
-    const ClientIdentityHook* clientIdentityHook) noexcept {
+    rocket::server::RocketRequestMessage&& request) noexcept {
   if (request.frame.type() ==
       apache::thrift::fast_thrift::frame::FrameType::SETUP) [[likely]] {
-    return onSetupFrame(std::move(request), connection, clientIdentityHook);
+    return onSetupFrame(std::move(request));
   }
   XLOG_EVERY_MS(WARN, 60000)
       << "dropping unhandled connection frame " << request.frame.typeName();
@@ -97,9 +117,7 @@ channel_pipeline::Result ThriftServerTransportAdapter::onConnectionFrame(
 }
 
 channel_pipeline::Result ThriftServerTransportAdapter::onSetupFrame(
-    rocket::server::RocketRequestMessage&& request,
-    ThriftConnContext* connection,
-    const ClientIdentityHook* clientIdentityHook) noexcept {
+    rocket::server::RocketRequestMessage&& request) noexcept {
   using ErrorCode = apache::thrift::fast_thrift::frame::ErrorCode;
 
   // Latched for the connection: every later request's metadata is decoded with
@@ -111,29 +129,6 @@ channel_pipeline::Result ThriftServerTransportAdapter::onSetupFrame(
   if (!decoded.hasValue()) [[unlikely]] {
     return rejectSetup(
         ErrorCode::INVALID_SETUP, "Could not read the client's SETUP metadata");
-  }
-
-  if (clientIdentityHook != nullptr) {
-    CHECK(connection != nullptr);
-    try {
-      // Cpp2ConnContext calls a per-connection copy. Preserve that contract
-      // for mutable callables and prefer the live transport's X509.
-      const auto hook = *clientIdentityHook;
-      const auto* transport = connection->getTransport();
-      auto liveX509 = folly::OpenSSLTransportCertificate::tryExtractX509(
-          connection->getTransportPeerCertificate());
-      connection->adoptPeerIdentities(hook(
-          transport,
-          liveX509 ? liveX509.get()
-                   : const_cast<X509*>(connection->getCachedPeerCertificate()),
-          connection->getPeerAddress()));
-    } catch (...) {
-      return rejectSetup(
-          ErrorCode::REJECTED_SETUP,
-          folly::exceptionStr(
-              folly::exception_wrapper(std::current_exception()))
-              .toStdString());
-    }
   }
 
   ThriftServerRequestMessage message;

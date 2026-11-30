@@ -20,11 +20,23 @@
 #include <cstdint>
 #include <optional>
 
+#include <folly/ExceptionWrapper.h>
+
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ConnectionPayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/WriteCompletion.h>
 
 namespace apache::thrift::fast_thrift::thrift {
+
+/**
+ * Published synchronously before the server reads SETUP. A subscriber can
+ * record a rejection in place for the emitter to read after dispatch.
+ */
+struct ThriftServerConnectionAttemptEvent
+    : channel_pipeline::EventTag<ThriftServerConnectionAttemptEvent*> {
+  ThriftConnContext& connContext;
+  folly::exception_wrapper rejection{};
+};
 
 /** Published once the close state machine has fully settled. */
 struct ThriftServerConnectionClosedEvent : channel_pipeline::EventTag<> {};

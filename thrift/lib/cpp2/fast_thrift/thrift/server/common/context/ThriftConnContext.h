@@ -166,6 +166,10 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
     peerIdentities_ = ownedPeerIdentities_->get();
   }
 
+  bool hasResolvedPeerIdentities() const noexcept {
+    return ownedPeerIdentities_.has_value();
+  }
+
   // The peer's identities, or null when nothing resolved any. Opaque: only the
   // security layer knows the type behind it.
   void* FOLLY_NULLABLE getPeerIdentities() const noexcept {

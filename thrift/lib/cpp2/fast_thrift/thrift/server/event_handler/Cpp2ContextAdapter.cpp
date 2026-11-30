@@ -48,7 +48,16 @@ const Cpp2Worker* dummyWorker() {
 Cpp2ConnContextAdapter::Cpp2ConnContextAdapter(
     boost::intrusive_ptr<ThriftConnContext> connContext,
     const apache::thrift::ClientIdentityHook& clientIdentityHook)
-    : ftConnContext_(std::move(connContext)) {
+    : ftConnContext_(std::move(connContext)),
+      ownsClassicPeerIdentities_(!ftConnContext_->hasResolvedPeerIdentities()) {
+  auto hook = clientIdentityHook;
+  if (!ownsClassicPeerIdentities_) {
+    hook = [identities = ftConnContext_->getPeerIdentities()](
+               const folly::AsyncTransport*, X509*, const folly::SocketAddress&)
+        -> ThriftConnContext::PeerIdentitiesPtr {
+      return {identities, +[](void*) {}};
+    };
+  }
   // Built into the connection's slot rather than held here, so a consumer
   // written against the classic context reads it there for as long as the
   // connection lasts.
@@ -63,7 +72,7 @@ Cpp2ConnContextAdapter::Cpp2ConnContextAdapter(
       // certificate.
       folly::OpenSSLTransportCertificate::tryExtractX509(
           ftConnContext_->getPeerCertificate()),
-      clientIdentityHook,
+      std::move(hook),
       dummyWorker(),
       /*numServiceInterceptors=*/0);
 
@@ -80,14 +89,17 @@ Cpp2ConnContextAdapter::Cpp2ConnContextAdapter(
   if (const auto* metadata = ftConnContext_->getClientMetadata()) {
     internalAPI.setClientMetadata(*metadata);
   }
-  // Resolved by the constructor above, from the hook or the certificate.
-  ftConnContext_->setPeerIdentities(cpp2ConnContext_->getPeerIdentities());
+  if (ownsClassicPeerIdentities_) {
+    ftConnContext_->setPeerIdentities(cpp2ConnContext_->getPeerIdentities());
+  }
   ftConnContext_->setState<Cpp2BridgeExtension>(cpp2ConnContext_.get());
 }
 
 Cpp2ConnContextAdapter::~Cpp2ConnContextAdapter() {
   ftConnContext_->setState<Cpp2BridgeExtension>(nullptr);
-  ftConnContext_->setPeerIdentities(nullptr);
+  if (ownsClassicPeerIdentities_) {
+    ftConnContext_->setPeerIdentities(nullptr);
+  }
 }
 
 void Cpp2ConnContextAdapter::connectionClosed() {

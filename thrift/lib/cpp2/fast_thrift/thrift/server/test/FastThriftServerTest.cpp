@@ -1840,11 +1840,13 @@ struct ClassicContextCheckingExtension {
   std::atomic<bool>* connectionReady{nullptr};
   std::atomic<bool>* requestReady{nullptr};
 
-  ftt::ConnectionVerdict onConnectionAttempted(
+  ftt::ConnectionVerdict onConnectionSetupRequest(
       const ftt::ThriftSetupConnectionView& connection) noexcept {
+    const auto* classic =
+        connection.tryState<ftt::server::Cpp2BridgeExtension>();
+    EXPECT_NE(connection.peerIdentities(), nullptr);
     connectionReady->store(
-        connection.tryState<ftt::server::Cpp2BridgeExtension>() != nullptr &&
-            connections->load(std::memory_order_relaxed) == 2,
+        classic != nullptr && connections->load(std::memory_order_relaxed) == 2,
         std::memory_order_relaxed);
     return ftt::ConnectionVerdict::proceed();
   }
@@ -1934,7 +1936,8 @@ TEST(FastThriftServerExtensionTest, CoalescesClassicEventHandlers) {
     EXPECT_TRUE(peer.isLoopbackAddress());
     EXPECT_EQ(connections.load(), 0);
     identityCalls.fetch_add(1);
-    return std::unique_ptr<void, void (*)(void*)>(nullptr, +[](void*) {});
+    return std::unique_ptr<void, void (*)(void*)>(
+        &identityCalls, +[](void*) {});
   });
   server.addProcessorEventHandler(first);
   server.addServerEventHandler(first);
@@ -1959,6 +1962,7 @@ TEST(FastThriftServerExtensionTest, CoalescesClassicEventHandlers) {
 // instance points at it.
 struct ConnectionRecorder {
   std::atomic<int> seq{0};
+  std::atomic<int> earlyAttempt{-1};
   std::atomic<int> attempted{-1};
   std::atomic<int> established{-1};
   std::atomic<int> request{-1};
@@ -2005,8 +2009,19 @@ struct PendingConnectionRecordingExtension {
 // callback order can be compared against the first request it carries.
 struct ConnectionLifecycleExtension {
   ConnectionRecorder* rec{nullptr};
+  bool rejectEarly{false};
 
-  ftt::ConnectionVerdict onConnectionAttempted(
+  ftt::ConnectionVerdict onConnectionAttempt(
+      const ftt::ThriftConnectionView& conn) noexcept {
+    EXPECT_TRUE(conn.peerAddress().isLoopbackAddress());
+    EXPECT_EQ(conn.clientMetadata(), nullptr);
+    rec->stamp(rec->earlyAttempt);
+    return rejectEarly ? ftt::ConnectionVerdict::reject<std::runtime_error>(
+                             "denied before SETUP")
+                       : ftt::ConnectionVerdict::proceed();
+  }
+
+  ftt::ConnectionVerdict onConnectionSetupRequest(
       const ftt::ThriftSetupConnectionView& conn) noexcept {
     rec->stamp(rec->attempted);
     rec->negotiatedVersion.store(
@@ -2038,7 +2053,7 @@ struct ConnectionLifecycleExtension {
 struct RejectAtAttemptedExtension {
   ConnectionRecorder* rec{nullptr};
 
-  ftt::ConnectionVerdict onConnectionAttempted(
+  ftt::ConnectionVerdict onConnectionSetupRequest(
       const ftt::ThriftSetupConnectionView& /*conn*/) noexcept {
     rec->stamp(rec->attempted);
     return ftt::ConnectionVerdict::reject<std::runtime_error>(
@@ -2063,15 +2078,15 @@ struct RejectAtAttemptedExtension {
 struct PolicyContributingExtension {
   ConnectionRecorder* rec{nullptr};
 
-  ftt::ConnectionVerdict onConnectionAttempted(
+  ftt::ConnectionVerdict onConnectionSetupRequest(
       ftt::ThriftSetupConnectionMutator& /*conn*/) noexcept {
     rec->stamp(rec->attempted);
     return ftt::ConnectionVerdict::proceed();
   }
 
   // Contributed on the way out: the response does not exist yet at
-  // onConnectionAttempted.
-  void onConnectionAnswering(
+  // onConnectionSetupRequest.
+  void onConnectionSetupResponse(
       ftt::ThriftSetupResponseMutator& response) noexcept {
     apache::thrift::SecurityPolicy policy;
     policy.authorization() = apache::thrift::SecurityPolicyStatus::ENFORCED;
@@ -3137,7 +3152,8 @@ TEST(FastThriftServerConnectionExtensionTest, LifecycleBracketsSetupExchange) {
 
   EXPECT_EQ(addRoundTrip(server.getAddress()), 42);
 
-  EXPECT_GE(rec.attempted.load(), 0);
+  EXPECT_GE(rec.earlyAttempt.load(), 0);
+  EXPECT_LT(rec.earlyAttempt.load(), rec.attempted.load());
   EXPECT_LT(rec.attempted.load(), rec.established.load());
   EXPECT_LT(rec.established.load(), rec.request.load());
   EXPECT_GT(rec.negotiatedVersion.load(), 0);
@@ -3186,8 +3202,8 @@ class ClientIdentityCheckingExtension {
   explicit ClientIdentityCheckingExtension(std::atomic<int>* observed)
       : observed_(observed) {}
 
-  ftt::ConnectionVerdict onConnectionAttempted(
-      const ftt::ThriftSetupConnectionView& connection) noexcept {
+  ftt::ConnectionVerdict onConnectionAttempt(
+      const ftt::ThriftConnectionView& connection) noexcept {
     const auto* identity =
         static_cast<const HookResolvedIdentity*>(connection.peerIdentities());
     EXPECT_NE(identity, nullptr);
@@ -3204,7 +3220,7 @@ class ClientIdentityCheckingExtension {
 
 TEST(
     FastThriftServerConnectionExtensionTest,
-    NativeSetupUsesClientIdentityHook) {
+    ConnectionAttemptHasResolvedPeerIdentity) {
   THRIFT_FLAG_SET_MOCK(rocket_client_binary_rpc_metadata_encoding, true);
 
   std::atomic<int> observed{0};
@@ -3240,7 +3256,7 @@ TEST(
 
 TEST(
     FastThriftServerConnectionExtensionTest,
-    NativeClientIdentityHookCanRefuseSetup) {
+    NativeClientIdentityHookCanRefuseConnectionAttempt) {
   THRIFT_FLAG_SET_MOCK(rocket_client_binary_rpc_metadata_encoding, true);
 
   ConnectionRecorder rec;
@@ -3258,8 +3274,31 @@ TEST(
 
   EXPECT_TRUE(addRoundTripFails(server.getAddress()));
   server.stop();
+  EXPECT_EQ(rec.earlyAttempt.load(std::memory_order_relaxed), -1);
   EXPECT_EQ(rec.attempted.load(std::memory_order_relaxed), -1);
   EXPECT_EQ(rec.request.load(std::memory_order_relaxed), -1);
+}
+
+TEST(
+    FastThriftServerConnectionExtensionTest,
+    AttemptRejectionClosesBeforeSetup) {
+  THRIFT_FLAG_SET_MOCK(rocket_client_binary_rpc_metadata_encoding, true);
+
+  ConnectionRecorder rec;
+  ftt::FastThriftServer server(makeLoopbackConfig());
+  server.setInterface(std::make_shared<TestHandler>());
+  server.addModule(
+      ftt::FastServerModule("reject-early")
+          .addThriftExtension<ConnectionLifecycleExtension>(&rec, true));
+  server.start();
+
+  EXPECT_TRUE(addRoundTripFails(server.getAddress()));
+  server.stop();
+  EXPECT_GE(rec.earlyAttempt.load(), 0);
+  EXPECT_EQ(rec.attempted.load(), -1);
+  EXPECT_EQ(rec.established.load(), -1);
+  EXPECT_EQ(rec.request.load(), -1);
+  EXPECT_EQ(rec.closed.load(), 0);
 }
 
 // Refusing at the first decision point short-circuits: no SETUP response is
@@ -3320,14 +3359,15 @@ TEST(FastThriftServerConnectionExtensionTest, ClosedFiresForSettledConnection) {
 // contribution has to land before the response is serialized.
 TEST(FastThriftServerConnectionExtensionTest, ContributesToSetupResponse) {
   static_assert(
-      ftt::HasConnectionAttemptedMutatorCallback<PolicyContributingExtension>,
+      ftt::HasConnectionSetupRequestMutatorCallback<
+          PolicyContributingExtension>,
       "a contributing extension must match the mutator form");
   static_assert(
-      !ftt::HasConnectionAttemptedViewCallback<PolicyContributingExtension>,
+      !ftt::HasConnectionSetupRequestViewCallback<PolicyContributingExtension>,
       "a contributing extension must not match the view form, or view-first "
       "dispatch would strip its write access");
   static_assert(
-      ftt::HasConnectionAttemptedViewCallback<ConnectionLifecycleExtension>,
+      ftt::HasConnectionSetupRequestViewCallback<ConnectionLifecycleExtension>,
       "a read-only extension must match the view form");
 
   THRIFT_FLAG_SET_MOCK(rocket_client_binary_rpc_metadata_encoding, true);

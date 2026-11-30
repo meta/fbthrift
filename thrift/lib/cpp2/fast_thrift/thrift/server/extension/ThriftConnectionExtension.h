@@ -51,24 +51,23 @@ class NativeContextAccess;
  * framework.
  *
  * Ordering, per connection:
- *   onConnectionAttempted    — the client's SETUP metadata has been parsed and
- *                              version-negotiated; the SETUP response has not
- *                              been built yet.
- *   onConnectionAnswering    — the SETUP response has been assembled and is on
- *                              its way out; the fields an extension owns can
- *                              still be set on it.
- *   onConnectionEstablished  — the SETUP response is on the write path; the
- *                              next thing on the wire is the first request.
- *   onConnectionClosed       — the connection has finished settling and no
- *                              handler callbacks remain in flight.
+ *   onConnectionAttempt runs on the connection's EventBase before the server
+ *   reads SETUP. Transport and handshake information is available.
+ *   onConnectionSetupRequest runs after the server parses the client's SETUP
+ *   metadata and before it builds the reply.
+ *   onConnectionSetupResponse runs while the SETUP response can still be
+ *   modified before serialization.
+ *   onConnectionEstablished runs after the SETUP response enters the write
+ *   path, before the server handles the first request.
+ *   onConnectionClosed runs after teardown for connections that reached
+ *   onConnectionEstablished.
  *
- * The two setup-phase callbacks are rejection points and return a
- * ConnectionVerdict; a rejection reaches the client as a REJECTED_SETUP error
- * frame followed by a close. Rejecting at onConnectionAttempted
- * short-circuits: no SETUP response is sent and onConnectionEstablished does
- * not run. onConnectionClosed cannot reject and returns void; it runs only for
- * connections that reached onConnectionEstablished, so setup and teardown work
- * pair up without the extension tracking whether setup ran.
+ * onConnectionAttempt, onConnectionSetupRequest, and onConnectionEstablished
+ * return a ConnectionVerdict. A refused connection attempt closes before the
+ * SETUP exchange. A refusal in onConnectionSetupRequest sends REJECTED_SETUP
+ * in place of the reply. A refusal in onConnectionEstablished sends
+ * REJECTED_SETUP after the reply. onConnectionSetupResponse and
+ * onConnectionClosed return void.
  */
 
 /**
@@ -222,6 +221,29 @@ class ThriftConnectionView {
 };
 
 /**
+ * Write access to connection state before the server reads SETUP.
+ * State installed here is available to later callbacks on this connection.
+ */
+class ThriftConnectionMutator final : public ThriftConnectionView {
+ public:
+  explicit ThriftConnectionMutator(ThriftConnContext& connContext) noexcept
+      : ThriftConnectionView(connContext), connContext_(connContext) {}
+
+  template <class Ext>
+  void setState(typename Ext::ConnState* state) noexcept {
+    connContext_.template setState<Ext>(state);
+  }
+
+  template <class Ext>
+  void adoptState(typename Ext::ConnState* state) noexcept {
+    connContext_.template adoptState<Ext>(state);
+  }
+
+ private:
+  ThriftConnContext& connContext_;
+};
+
+/**
  * Read-only view during the setup exchange: everything above, plus what the
  * client asked for and what was agreed with it. Only the setup-phase callbacks
  * receive one, because outside that exchange these fields do not exist.
@@ -253,14 +275,14 @@ class ThriftSetupConnectionView : public ThriftConnectionView {
 };
 
 /**
- * Write access during the connection-attempted callback: every
+ * Write access during onConnectionSetupRequest: every
  * ThriftSetupConnectionView accessor, plus whatever an extension may set on
  * the exchange itself before it is answered.
  *
  * Contributing to the answer is not done here — the response does not exist
  * yet at this point. It is assembled downstream of every extension and passes
- * back out on the write path, which is where onConnectionAnswering stamps it.
- * This type carries the inbound-settable fields.
+ * back out on the write path, which is where onConnectionSetupResponse stamps
+ * it. This type carries the inbound-settable fields.
  */
 class ThriftSetupConnectionMutator final : public ThriftSetupConnectionView {
  public:
@@ -292,11 +314,11 @@ class ThriftSetupConnectionMutator final : public ThriftSetupConnectionView {
 /**
  * Write access to the answer while it is on its way to the client.
  *
- * Handed to onConnectionAnswering, which runs as the SETUP response passes on
- * the write path — after the server has settled what it negotiated and before
- * the response is serialized. That is the only window in which an extension
- * can put something in front of the client, and the only point at which what
- * the server decided is visible.
+ * Handed to onConnectionSetupResponse, which runs as the SETUP response passes
+ * on the write path — after the server has settled what it negotiated and
+ * before the response is serialized. That is the only window in which an
+ * extension can put something in front of the client, and the only point at
+ * which what the server decided is visible.
  *
  * Extensions set the fields they own. The ones the server negotiated are
  * readable but not writable, so a contribution cannot disturb them.
@@ -329,36 +351,51 @@ class ThriftSetupResponseMutator final {
 // needs and pays for nothing else. An extension implementing none of them is
 // never linked into a connection event list at all.
 
-// onConnectionAttempted comes in two forms, resolved the same way as the
-// request callbacks: the mutator derives from the view, so a view-taking
-// callback also accepts a mutator, and the adapter tests the view form first so
-// each extension is handed exactly the access its signature asks for.
+// The adapter prefers the const view when the handler accepts it. A mutator
+// derives from a view, so the corresponding mutator concept also tests true
+// for a callback accepting the view.
 
 template <typename H>
-concept HasConnectionAttemptedViewCallback =
+concept HasConnectionAttemptViewCallback =
+    requires(H& h, const ThriftConnectionView& v) {
+      { h.onConnectionAttempt(v) } noexcept -> std::same_as<ConnectionVerdict>;
+    };
+
+template <typename H>
+concept HasConnectionAttemptMutatorCallback =
+    requires(H& h, ThriftConnectionMutator& m) {
+      { h.onConnectionAttempt(m) } noexcept -> std::same_as<ConnectionVerdict>;
+    };
+
+template <typename H>
+concept HasConnectionAttemptCallback = HasConnectionAttemptViewCallback<H> ||
+    HasConnectionAttemptMutatorCallback<H>;
+
+template <typename H>
+concept HasConnectionSetupRequestViewCallback =
     requires(H& h, const ThriftSetupConnectionView& v) {
       {
-        h.onConnectionAttempted(v)
+        h.onConnectionSetupRequest(v)
       } noexcept -> std::same_as<ConnectionVerdict>;
     };
 
 template <typename H>
-concept HasConnectionAttemptedMutatorCallback =
+concept HasConnectionSetupRequestMutatorCallback =
     requires(H& h, ThriftSetupConnectionMutator& m) {
       {
-        h.onConnectionAttempted(m)
+        h.onConnectionSetupRequest(m)
       } noexcept -> std::same_as<ConnectionVerdict>;
     };
 
 template <typename H>
-concept HasConnectionAttemptedCallback =
-    HasConnectionAttemptedViewCallback<H> ||
-    HasConnectionAttemptedMutatorCallback<H>;
+concept HasConnectionSetupRequestCallback =
+    HasConnectionSetupRequestViewCallback<H> ||
+    HasConnectionSetupRequestMutatorCallback<H>;
 
 template <typename H>
-concept HasConnectionAnsweringCallback =
+concept HasConnectionSetupResponseCallback =
     requires(H& h, ThriftSetupResponseMutator& m) {
-      { h.onConnectionAnswering(m) } noexcept -> std::same_as<void>;
+      { h.onConnectionSetupResponse(m) } noexcept -> std::same_as<void>;
     };
 
 // Takes the plain connection view, not the setup one: by the time this fires
@@ -383,7 +420,8 @@ concept HasConnectionClosedCallback =
  */
 template <typename H>
 concept ThriftConnectionExtensionHandler =
-    HasConnectionAttemptedCallback<H> || HasConnectionAnsweringCallback<H> ||
+    HasConnectionAttemptCallback<H> || HasConnectionSetupRequestCallback<H> ||
+    HasConnectionSetupResponseCallback<H> ||
     HasConnectionEstablishedCallback<H> || HasConnectionClosedCallback<H>;
 
 /**
