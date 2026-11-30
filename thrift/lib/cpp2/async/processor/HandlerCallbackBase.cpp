@@ -543,7 +543,13 @@ bool HandlerCallbackBase::shouldProcessServiceInterceptorsOnRequest()
 
 bool HandlerCallbackBase::shouldProcessServiceInterceptorsOnResponse()
     const noexcept {
-  if (!shouldProcessServiceInterceptorsOnRequest()) {
+  if (reqCtx_ == nullptr) {
+    return false;
+  }
+  auto connCtx = reqCtx_->getConnectionContext();
+  auto workerCtx = connCtx ? connCtx->getWorkerContext() : nullptr;
+  auto server = workerCtx ? workerCtx->getServerContext() : nullptr;
+  if (server == nullptr || !server->hasResponseInterceptors()) {
     return false;
   }
   if (intrusivePtrControlBlock_.useCount() == 0) {

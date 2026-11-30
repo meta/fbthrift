@@ -737,6 +737,30 @@ TEST_P(ServiceInterceptorTestP, HasResponseInterceptors) {
   EXPECT_TRUE(mixedRunner->getThriftServer().hasResponseInterceptors());
 }
 
+CO_TEST_P(ServiceInterceptorTestP, ResponsePhaseSkippedWhenNoneSupported) {
+  auto requestOnly = std::make_shared<RequestOnlyInterceptor>("RequestOnly");
+  auto interceptorMetricCallback =
+      std::make_shared<NiceMock<MockInterceptorMetricCallback>>();
+  auto runner =
+      makeServer(std::make_shared<TestHandler>(), [&](ThriftServer& server) {
+        server.addModule(std::make_unique<TestModule>(requestOnly));
+        detail::ThriftServerInternals(server).setInterceptorMetricCallback(
+            interceptorMetricCallback);
+      });
+  EXPECT_CALL(*interceptorMetricCallback, onRequestTotalComplete(_)).Times(3);
+  EXPECT_CALL(*interceptorMetricCallback, onResponseTotalComplete(_)).Times(0);
+
+  auto client =
+      makeClient<apache::thrift::Client<test::ServiceInterceptorTest>>(*runner);
+  EXPECT_EQ(co_await client->co_echo("hello"), "hello");
+  EXPECT_EQ(co_await client->co_echo_eb("hello"), "hello");
+  EXPECT_THROW(
+      co_await client->co_echo("throw"), apache::thrift::TApplicationException);
+
+  EXPECT_EQ(requestOnly->onRequestCount.load(std::memory_order_relaxed), 3);
+  EXPECT_EQ(requestOnly->onResponseCount.load(std::memory_order_relaxed), 0);
+}
+
 CO_TEST_P(ServiceInterceptorTestP, InterceptorControl) {
   struct BrokenInterceptor : public NamedServiceInterceptor<folly::Unit> {
     using NamedServiceInterceptor::NamedServiceInterceptor;
