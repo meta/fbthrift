@@ -75,7 +75,8 @@ class cpp_name_resolver {
   const std::string& get_native_type(const t_const& cnst);
 
   // Generates the C++ return type name for a function. It takes into account
-  // not just the Thrift function return type but also sink and stream if any.
+  // not just the Thrift function return type but also sink and stream if any,
+  // and `@cpp.Arena` on the function.
   const std::string& get_return_type(const t_function& fun);
 
   // The C++ type of `param`, a parameter of `function`.

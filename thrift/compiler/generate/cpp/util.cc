@@ -151,6 +151,10 @@ bool is_arena_rebindable(const t_type& type) {
 }
 } // namespace
 
+bool is_arena_supported(const t_type& type) {
+  return is_arena_rebindable(type) && !is_binary_iobuf(&type);
+}
+
 bool is_arena_supported(const t_field& field) {
   return is_arena_rebindable(*field.type()) &&
       field.default_value() == nullptr && !is_ref(&field) && !is_lazy(&field) &&

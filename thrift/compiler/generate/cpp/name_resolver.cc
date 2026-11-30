@@ -62,7 +62,9 @@ std::string gen_rebound_type(std::string_view type) {
 const std::string& cpp_name_resolver::get_return_type_tag(
     const t_function& function) {
   assert(function.sink_or_stream() == nullptr);
-  return get_type_tag(*function.return_type());
+  const t_type& type = *function.return_type();
+  return cpp2::is_arena_return(function) ? get_pmr_type_tag(type)
+                                         : get_type_tag(type);
 }
 
 const std::string& cpp_name_resolver::get_native_type(
@@ -168,6 +170,9 @@ const std::string& cpp_name_resolver::get_return_type(const t_function& fun) {
   // Most functions don't have sinks or streams so handle the common case first.
   if (!fun.sink_or_stream()) {
     const t_type& return_type = *fun.return_type();
+    if (cpp2::is_arena_return(fun)) {
+      return get_rebound_type(return_type);
+    }
     return detail::get_or_gen(
         type_cache_, &return_type, [&]() { return gen_type(return_type); });
   }

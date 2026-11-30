@@ -59,33 +59,33 @@ class Client<::test::fixtures::cpp_arena::ArenaService> : public apache::thrift:
  public:
 
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual void sync_process(::std::string& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
+  virtual void sync_process(::apache::thrift::pmr::Rebind<::std::string>::type& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual void sync_process(apache::thrift::RpcOptions& rpcOptions, ::std::string& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
+  virtual void sync_process(apache::thrift::RpcOptions& rpcOptions, ::apache::thrift::pmr::Rebind<::std::string>::type& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
 
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual folly::Future<::std::string> future_process(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
+  virtual folly::Future<::apache::thrift::pmr::Rebind<::std::string>::type> future_process(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual folly::SemiFuture<::std::string> semifuture_process(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
+  virtual folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type> semifuture_process(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual folly::Future<::std::string> future_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
+  virtual folly::Future<::apache::thrift::pmr::Rebind<::std::string>::type> future_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual folly::SemiFuture<::std::string> semifuture_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
+  virtual folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type> semifuture_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
 
 #if FOLLY_HAS_COROUTINES
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
   template <int = 0>
-  folly::coro::Task<::std::string> co_process(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner) {
+  folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_process(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner) {
     return co_process<false>(nullptr, p_name, p_whole, p_inner);
   }
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
   template <int = 0>
-  folly::coro::Task<::std::string> co_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner) {
+  folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner) {
     return co_process<true>(&rpcOptions, p_name, p_whole, p_inner);
   }
  private:
   template <bool hasRpcOptions>
-  folly::coro::Task<::std::string> co_process(apache::thrift::RpcOptions* rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner) {
+  folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_process(apache::thrift::RpcOptions* rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner) {
     const folly::CancellationToken& cancelToken =
         co_await folly::coro::co_current_cancellation_token;
     const bool cancellable = cancelToken.canBeCancelled();
@@ -122,7 +122,7 @@ class Client<::test::fixtures::cpp_arena::ArenaService> : public apache::thrift:
     }
     returnState.resetProtocolId(protocolId);
     returnState.resetCtx(std::move(ctx));
-    ::std::string _return;
+    ::apache::thrift::pmr::Rebind<::std::string>::type _return;
     SCOPE_EXIT {
       if (hasRpcOptions && returnState.header()) {
         auto* rheader = returnState.header();
@@ -157,21 +157,21 @@ class Client<::test::fixtures::cpp_arena::ArenaService> : public apache::thrift:
 
 
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  static folly::exception_wrapper recv_wrapped_process(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  static folly::exception_wrapper recv_wrapped_process(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  static void recv_process(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  static void recv_process(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
   // Mock friendly virtual instance method
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual void recv_instance_process(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  virtual void recv_instance_process(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "process"} */
-  virtual folly::exception_wrapper recv_instance_wrapped_process(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  virtual folly::exception_wrapper recv_instance_wrapped_process(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
  private:
   apache::thrift::SerializedRequest fbthrift_serialize_process(const RpcOptions& rpcOptions, apache::thrift::transport::THeader& header, apache::thrift::ContextStack* contextStack, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
   template <typename RpcOptions>
   void fbthrift_send_process(apache::thrift::SerializedRequest&& request, RpcOptions&& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::RequestClientCallback::Ptr callback, std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata);
   std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::thrift::transport::THeader>> processCtx(apache::thrift::RpcOptions* rpcOptions);
   template <typename CallbackType>
-  folly::SemiFuture<::std::string> fbthrift_semifuture_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
+  folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type> fbthrift_semifuture_process(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name, const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& p_whole, const ::test::fixtures::cpp_arena::Inner& p_inner);
  public:
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
   virtual void processOnStack(std::unique_ptr<apache::thrift::RequestCallback> callback, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
@@ -182,33 +182,33 @@ class Client<::test::fixtures::cpp_arena::ArenaService> : public apache::thrift:
  public:
 
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual void sync_processOnStack(::std::string& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
+  virtual void sync_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual void sync_processOnStack(apache::thrift::RpcOptions& rpcOptions, ::std::string& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
+  virtual void sync_processOnStack(apache::thrift::RpcOptions& rpcOptions, ::apache::thrift::pmr::Rebind<::std::string>::type& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
 
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual folly::Future<::std::string> future_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
+  virtual folly::Future<::apache::thrift::pmr::Rebind<::std::string>::type> future_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual folly::SemiFuture<::std::string> semifuture_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
+  virtual folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type> semifuture_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual folly::Future<::std::string> future_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
+  virtual folly::Future<::apache::thrift::pmr::Rebind<::std::string>::type> future_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual folly::SemiFuture<::std::string> semifuture_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
+  virtual folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type> semifuture_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
 
 #if FOLLY_HAS_COROUTINES
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
   template <int = 0>
-  folly::coro::Task<::std::string> co_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
+  folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
     return co_processOnStack<false>(nullptr, p_name);
   }
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
   template <int = 0>
-  folly::coro::Task<::std::string> co_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
+  folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
     return co_processOnStack<true>(&rpcOptions, p_name);
   }
  private:
   template <bool hasRpcOptions>
-  folly::coro::Task<::std::string> co_processOnStack(apache::thrift::RpcOptions* rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
+  folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_processOnStack(apache::thrift::RpcOptions* rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
     const folly::CancellationToken& cancelToken =
         co_await folly::coro::co_current_cancellation_token;
     const bool cancellable = cancelToken.canBeCancelled();
@@ -245,7 +245,7 @@ class Client<::test::fixtures::cpp_arena::ArenaService> : public apache::thrift:
     }
     returnState.resetProtocolId(protocolId);
     returnState.resetCtx(std::move(ctx));
-    ::std::string _return;
+    ::apache::thrift::pmr::Rebind<::std::string>::type _return;
     SCOPE_EXIT {
       if (hasRpcOptions && returnState.header()) {
         auto* rheader = returnState.header();
@@ -280,21 +280,21 @@ class Client<::test::fixtures::cpp_arena::ArenaService> : public apache::thrift:
 
 
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  static folly::exception_wrapper recv_wrapped_processOnStack(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  static folly::exception_wrapper recv_wrapped_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  static void recv_processOnStack(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  static void recv_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
   // Mock friendly virtual instance method
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual void recv_instance_processOnStack(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  virtual void recv_instance_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "processOnStack"} */
-  virtual folly::exception_wrapper recv_instance_wrapped_processOnStack(::std::string& _return, ::apache::thrift::ClientReceiveState& state);
+  virtual folly::exception_wrapper recv_instance_wrapped_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& _return, ::apache::thrift::ClientReceiveState& state);
  private:
   apache::thrift::SerializedRequest fbthrift_serialize_processOnStack(const RpcOptions& rpcOptions, apache::thrift::transport::THeader& header, apache::thrift::ContextStack* contextStack, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
   template <typename RpcOptions>
   void fbthrift_send_processOnStack(apache::thrift::SerializedRequest&& request, RpcOptions&& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::RequestClientCallback::Ptr callback, std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata);
   std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::thrift::transport::THeader>> processOnStackCtx(apache::thrift::RpcOptions* rpcOptions);
   template <typename CallbackType>
-  folly::SemiFuture<::std::string> fbthrift_semifuture_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
+  folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type> fbthrift_semifuture_processOnStack(apache::thrift::RpcOptions& rpcOptions, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
  public:
   /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift", "service": "ArenaService", "function": "plain"} */
   virtual void plain(std::unique_ptr<apache::thrift::RequestCallback> callback, const ::std::string& p_name);

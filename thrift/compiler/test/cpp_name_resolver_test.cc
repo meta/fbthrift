@@ -767,6 +767,19 @@ TEST_F(CppNameResolverTest, arena_fields) {
           "::apache::thrift::type::struct_t<::path::to::Elem>>>");
 }
 
+TEST_F(CppNameResolverTest, arena_function_return) {
+  t_function fun(&program_, t_type_ref(t_primitive_type::t_string()), "fun");
+  fun.add_structured_annotation(arena_builder(program_).make());
+
+  const std::string rebound =
+      "::apache::thrift::pmr::Rebind<::std::string>::type";
+  EXPECT_EQ(resolver_.get_return_type(fun), rebound);
+  EXPECT_EQ(
+      resolver_.get_return_type_tag(fun),
+      "::apache::thrift::type::cpp_pmr_type<" + rebound +
+          ", ::apache::thrift::type::string_t>");
+}
+
 TEST_F(CppNameResolverTest, arena_custom_types) {
   t_list strings(t_primitive_type::t_string());
   t_typedef deque(&program_, "Deque", strings);

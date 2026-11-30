@@ -12,9 +12,9 @@
 
 namespace test::fixtures::cpp_arena {
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::string, ::apache::thrift::pmr::Rebind<::std::string>::type*>, apache::thrift::FieldData<2, ::apache::thrift::type_class::structure, ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type*>, apache::thrift::FieldData<3, ::apache::thrift::type_class::structure, ::test::fixtures::cpp_arena::Inner*>> ArenaService_process_pargs;
-typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::string, ::std::string*>> ArenaService_process_presult;
+typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::string, ::apache::thrift::pmr::Rebind<::std::string>::type*>> ArenaService_process_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::string, ::apache::thrift::pmr::Rebind<::std::string>::type*>> ArenaService_processOnStack_pargs;
-typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::string, ::std::string*>> ArenaService_processOnStack_presult;
+typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::string, ::apache::thrift::pmr::Rebind<::std::string>::type*>> ArenaService_processOnStack_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::string, ::std::string*>> ArenaService_plain_pargs;
 typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::string, ::std::string*>> ArenaService_plain_presult;
 //
@@ -114,11 +114,11 @@ void ArenaServiceAsyncProcessor::executeRequest_process(
       /* .definingServiceName =*/ "ArenaService",
       /* .methodName =*/ "process",
       /* .qualifiedMethodName =*/ "ArenaService.process"};
-  apache::thrift::HandlerCallback<std::unique_ptr<::std::string>>::DecoratorAfterCallback decoratorCallback{
+  apache::thrift::HandlerCallback<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>>::DecoratorAfterCallback decoratorCallback{
     static_cast<void*>(iface_),
     apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::fbthrift_invoke_decorator_after_process};
  auto callback =
-      apache::thrift::HandlerCallbackPtr<std::unique_ptr<::std::string>>::make(
+      apache::thrift::HandlerCallbackPtr<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>>::make(
           apache::thrift::detail::ServerRequestHelper::request(
               std::move(serverRequest)),
           std::move(ctxStack),
@@ -181,10 +181,10 @@ void ArenaServiceAsyncProcessor::executeRequest_process(
 template <class ProtocolIn_, class ProtocolOut_>
 /* static */ apache::thrift::SerializedResponse ArenaServiceAsyncProcessor::return_process(
     apache::thrift::ContextStack* ctx,
-    ::std::string const& _return) {
+    ::apache::thrift::pmr::Rebind<::std::string>::type const& _return) {
   ProtocolOut_ prot;
   ::test::fixtures::cpp_arena::ArenaService_process_presult result;
-  result.get<0>().value = const_cast<::std::string*>(&_return);
+  result.get<0>().value = const_cast<::apache::thrift::pmr::Rebind<::std::string>::type*>(&_return);
   result.setIsSet(0, true);
   return serializeResponse("process", &prot, ctx, result);
 }
@@ -296,11 +296,11 @@ void ArenaServiceAsyncProcessor::executeRequest_processOnStack(
       /* .definingServiceName =*/ "ArenaService",
       /* .methodName =*/ "processOnStack",
       /* .qualifiedMethodName =*/ "ArenaService.processOnStack"};
-  apache::thrift::HandlerCallback<::std::string>::DecoratorAfterCallback decoratorCallback{
+  apache::thrift::HandlerCallback<::apache::thrift::pmr::Rebind<::std::string>::type>::DecoratorAfterCallback decoratorCallback{
     static_cast<void*>(iface_),
     apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::fbthrift_invoke_decorator_after_processOnStack};
  auto callback =
-      apache::thrift::HandlerCallbackPtr<::std::string>::make(
+      apache::thrift::HandlerCallbackPtr<::apache::thrift::pmr::Rebind<::std::string>::type>::make(
           apache::thrift::detail::ServerRequestHelper::request(
               std::move(serverRequest)),
           std::move(ctxStack),
@@ -363,10 +363,10 @@ void ArenaServiceAsyncProcessor::executeRequest_processOnStack(
 template <class ProtocolIn_, class ProtocolOut_>
 /* static */ apache::thrift::SerializedResponse ArenaServiceAsyncProcessor::return_processOnStack(
     apache::thrift::ContextStack* ctx,
-    ::std::string const& _return) {
+    ::apache::thrift::pmr::Rebind<::std::string>::type const& _return) {
   ProtocolOut_ prot;
   ::test::fixtures::cpp_arena::ArenaService_processOnStack_presult result;
-  result.get<0>().value = const_cast<::std::string*>(&_return);
+  result.get<0>().value = const_cast<::apache::thrift::pmr::Rebind<::std::string>::type*>(&_return);
   result.setIsSet(0, true);
   return serializeResponse("processOnStack", &prot, ctx, result);
 }

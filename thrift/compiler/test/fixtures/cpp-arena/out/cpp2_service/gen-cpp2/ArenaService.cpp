@@ -37,7 +37,7 @@ void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::
 }
 
 void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::fbthrift_execute_decorators_after_process(
-  apache::thrift::Cpp2RequestContext& requestCtx, apache::thrift::detail::DecoratorReturnType<::std::string>::type result) {
+  apache::thrift::Cpp2RequestContext& requestCtx, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type result) {
   std::for_each(fbthrift_methodDecorators_.begin(), fbthrift_methodDecorators_.end(), [&](auto& decorator) {
     ServiceMethodDecoratorBase::AfterParams afterParams{detail::Cpp2RequestContextUnsafeAPI(requestCtx).getDecoratorDataMutable()};
     decorator->after_process(std::move(afterParams), result);
@@ -53,7 +53,7 @@ void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::
 }
 
 void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::fbthrift_execute_decorators_after_processOnStack(
-  apache::thrift::Cpp2RequestContext& requestCtx, apache::thrift::detail::DecoratorReturnType<::std::string>::type result) {
+  apache::thrift::Cpp2RequestContext& requestCtx, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type result) {
   std::for_each(fbthrift_methodDecorators_.begin(), fbthrift_methodDecorators_.end(), [&](auto& decorator) {
     ServiceMethodDecoratorBase::AfterParams afterParams{detail::Cpp2RequestContextUnsafeAPI(requestCtx).getDecoratorDataMutable()};
     decorator->after_processOnStack(std::move(afterParams), result);
@@ -96,27 +96,27 @@ std::optional<std::reference_wrapper<apache::thrift::ServiceRequestInfoMap const
 // Method 'process'
 //
 
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::process(::std::string& /*_return*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> /*name*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> /*whole*/, std::unique_ptr<::test::fixtures::cpp_arena::Inner> /*inner*/) {
+void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::process(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> /*name*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> /*whole*/, std::unique_ptr<::test::fixtures::cpp_arena::Inner> /*inner*/) {
   apache::thrift::detail::si::throw_app_exn_unimplemented("process");
 }
 
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::sync_process(::std::string& _return, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
+void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::sync_process(::apache::thrift::pmr::Rebind<::std::string>::type& _return, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
   return process(_return, std::move(p_name), std::move(p_whole), std::move(p_inner));
 }
 
-folly::SemiFuture<std::unique_ptr<::std::string>>
+folly::SemiFuture<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>>
 apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::semifuture_process(std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
   auto expected{apache::thrift::detail::si::InvocationType::SemiFuture};
   __fbthrift_invocation_process.compare_exchange_strong(
       expected,
       apache::thrift::detail::si::InvocationType::Sync,
       std::memory_order_relaxed);
-  auto ret = std::make_unique<::std::string>();
+  auto ret = std::make_unique<::apache::thrift::pmr::Rebind<::std::string>::type>();
   sync_process(*ret, std::move(p_name), std::move(p_whole), std::move(p_inner));
   return folly::makeSemiFuture(std::move(ret));
 }
 
-folly::Future<std::unique_ptr<::std::string>>
+folly::Future<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>>
 apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::future_process(std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
   auto expected{apache::thrift::detail::si::InvocationType::Future};
   __fbthrift_invocation_process.compare_exchange_strong(
@@ -129,7 +129,7 @@ apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::futur
 }
 
 #if FOLLY_HAS_COROUTINES
-folly::coro::Task<std::unique_ptr<::std::string>>
+folly::coro::Task<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>>
 apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_process(std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
   auto expected{apache::thrift::detail::si::InvocationType::Coro};
   __fbthrift_invocation_process.compare_exchange_strong(
@@ -140,7 +140,7 @@ apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_pr
                              withCapturedArgs<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> /*name*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> /*whole*/, std::unique_ptr<::test::fixtures::cpp_arena::Inner> /*inner*/>(std::move(p_name), std::move(p_whole), std::move(p_inner)));
 }
 
-folly::coro::Task<std::unique_ptr<::std::string>> apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_process(
+folly::coro::Task<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>> apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_process(
     apache::thrift::RequestParams /* params */, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
   auto expected{apache::thrift::detail::si::InvocationType::CoroParam};
   __fbthrift_invocation_process.compare_exchange_strong(
@@ -152,7 +152,7 @@ folly::coro::Task<std::unique_ptr<::std::string>> apache::thrift::ServiceHandler
 #endif // FOLLY_HAS_COROUTINES
 
 void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::async_tm_process(
-    apache::thrift::HandlerCallbackPtr<std::unique_ptr<::std::string>> callback, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
+    apache::thrift::HandlerCallbackPtr<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>> callback, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner) {
   // It's possible the coroutine versions will delegate to a future-based
   // version. If that happens, we need the RequestParams arguments to be
   // available to the future through the thread-local backchannel, so we create
@@ -220,7 +220,7 @@ determineInvocationType:
       }
 #endif // FOLLY_HAS_COROUTINES
       case apache::thrift::detail::si::InvocationType::Sync: {
-        ::std::string _return;
+        ::apache::thrift::pmr::Rebind<::std::string>::type _return;
         sync_process(_return, std::move(p_name), std::move(p_whole), std::move(p_inner));
         callback->result(std::move(_return));
         return;
@@ -246,27 +246,27 @@ determineInvocationType:
 // Method 'processOnStack'
 //
 
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::processOnStack(::std::string& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/) {
+void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/) {
   apache::thrift::detail::si::throw_app_exn_unimplemented("processOnStack");
 }
 
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::sync_processOnStack(::std::string& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
+void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::sync_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
   return processOnStack(_return, p_name);
 }
 
-folly::SemiFuture<::std::string>
+folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type>
 apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::semifuture_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
   auto expected{apache::thrift::detail::si::InvocationType::SemiFuture};
   __fbthrift_invocation_processOnStack.compare_exchange_strong(
       expected,
       apache::thrift::detail::si::InvocationType::Sync,
       std::memory_order_relaxed);
-  ::std::string ret;
+  ::apache::thrift::pmr::Rebind<::std::string>::type ret;
   sync_processOnStack(ret, p_name);
   return folly::makeSemiFuture(std::move(ret));
 }
 
-folly::Future<::std::string>
+folly::Future<::apache::thrift::pmr::Rebind<::std::string>::type>
 apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::future_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
   auto expected{apache::thrift::detail::si::InvocationType::Future};
   __fbthrift_invocation_processOnStack.compare_exchange_strong(
@@ -279,7 +279,7 @@ apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::futur
 }
 
 #if FOLLY_HAS_COROUTINES
-folly::coro::Task<::std::string>
+folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type>
 apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
   auto expected{apache::thrift::detail::si::InvocationType::Coro};
   __fbthrift_invocation_processOnStack.compare_exchange_strong(
@@ -291,7 +291,7 @@ apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_pr
                              withoutCapturedArgs());
 }
 
-folly::coro::Task<::std::string> apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_processOnStack(
+folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_processOnStack(
     apache::thrift::RequestParams /* params */, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
   auto expected{apache::thrift::detail::si::InvocationType::CoroParam};
   __fbthrift_invocation_processOnStack.compare_exchange_strong(
@@ -303,7 +303,7 @@ folly::coro::Task<::std::string> apache::thrift::ServiceHandler<::test::fixtures
 #endif // FOLLY_HAS_COROUTINES
 
 void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::async_tm_processOnStack(
-    apache::thrift::HandlerCallbackPtr<::std::string> callback, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
+    apache::thrift::HandlerCallbackPtr<::apache::thrift::pmr::Rebind<::std::string>::type> callback, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
   // It's possible the coroutine versions will delegate to a future-based
   // version. If that happens, we need the RequestParams arguments to be
   // available to the future through the thread-local backchannel, so we create
@@ -371,7 +371,7 @@ determineInvocationType:
       }
 #endif // FOLLY_HAS_COROUTINES
       case apache::thrift::detail::si::InvocationType::Sync: {
-        ::std::string _return;
+        ::apache::thrift::pmr::Rebind<::std::string>::type _return;
         sync_processOnStack(_return, p_name);
         callback->result(std::move(_return));
         return;
@@ -549,9 +549,9 @@ determineInvocationType:
 
 namespace test::fixtures::cpp_arena {
 
-void ArenaServiceSvNull::process(::std::string& /*_return*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> /*name*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> /*whole*/, std::unique_ptr<::test::fixtures::cpp_arena::Inner> /*inner*/) {}
+void ArenaServiceSvNull::process(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> /*name*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> /*whole*/, std::unique_ptr<::test::fixtures::cpp_arena::Inner> /*inner*/) {}
 
-void ArenaServiceSvNull::processOnStack(::std::string& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/) {}
+void ArenaServiceSvNull::processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/) {}
 
 void ArenaServiceSvNull::plain(::std::string& /*_return*/, std::unique_ptr<::std::string> /*name*/) {}
 

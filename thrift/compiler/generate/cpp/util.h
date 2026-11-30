@@ -58,6 +58,9 @@ inline std::string get_qualified_name(const t_named& node) {
 bool is_custom_type(const t_field& field);
 bool is_custom_type(const t_type& type);
 
+// Whether `@cpp.Arena` can give a value of this type a PMR C++ type.
+bool is_arena_supported(const t_type& type);
+
 // Whether field-level `@cpp.Arena` can give the field a PMR C++ type.
 bool is_arena_supported(const t_field& field);
 
@@ -65,6 +68,12 @@ bool is_arena_supported(const t_field& field);
 // struct.
 inline bool is_arena_field(const t_field& field) {
   return field.has_structured_annotation(kCppArenaUri);
+}
+
+// Whether `@cpp.Arena` on the function gives its return type a PMR C++ type.
+inline bool is_arena_return(const t_function& function) {
+  return function.has_structured_annotation(kCppArenaUri) &&
+      is_arena_supported(*function.return_type());
 }
 
 // Whether the struct has a field for which `is_arena_field` holds.

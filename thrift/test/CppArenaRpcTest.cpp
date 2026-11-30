@@ -33,7 +33,7 @@ using PmrStrings = std::pmr::vector<std::pmr::string>;
 class Handler : public apache::thrift::ServiceHandler<ArenaRpc> {
  public:
   void sync_process(
-      std::string& _return,
+      std::pmr::string& _return,
       std::unique_ptr<std::pmr::string> key,
       std::unique_ptr<PmrStrings> keys,
       std::int64_t id) override {
@@ -47,9 +47,9 @@ class Handler : public apache::thrift::ServiceHandler<ArenaRpc> {
   }
 };
 
-TEST(CppArenaRpcTest, ParametersArePmr) {
+TEST(CppArenaRpcTest, ParametersAndReturnTypeArePmr) {
   auto client = makeTestClient(std::make_shared<Handler>());
-  std::string result;
+  std::pmr::string result;
   client->sync_process(
       result, std::pmr::string("key"), PmrStrings{"a", "b"}, 7);
   EXPECT_EQ(result, "key:a:b:7");
