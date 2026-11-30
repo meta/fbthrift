@@ -80,6 +80,13 @@ class RequestVerdict {
         folly::make_exception_wrapper<Ex>(std::forward<Args>(args)...));
   }
 
+  // Reject the request kind with a protocol-level WRONG_RPC_KIND error.
+  static RequestVerdict rejectWrongRpcKind() noexcept {
+    RequestVerdict verdict;
+    verdict.rejection_ = Rejection::WrongRpcKind;
+    return verdict;
+  }
+
   /**
    * Serve this request, then stop admitting further ones on the connection
    * until the extension resumes it.
@@ -102,20 +109,28 @@ class RequestVerdict {
     return verdict;
   }
 
-  bool isRejected() const noexcept { return bool(cause_); }
+  bool isRejected() const noexcept { return rejection_ != Rejection::None; }
+
+  bool isWrongRpcKind() const noexcept {
+    return rejection_ == Rejection::WrongRpcKind;
+  }
 
   bool appliesBackpressure() const noexcept { return backpressure_; }
 
-  // Empty unless isRejected().
+  // Empty for protocol rejections and accepted requests.
   const folly::exception_wrapper& cause() const& noexcept { return cause_; }
   folly::exception_wrapper&& cause() && noexcept { return std::move(cause_); }
 
  private:
+  enum class Rejection : uint8_t { None, ApplicationError, WrongRpcKind };
+
   RequestVerdict() = default;
   explicit RequestVerdict(folly::exception_wrapper cause) noexcept
-      : cause_(std::move(cause)) {}
+      : cause_(std::move(cause)),
+        rejection_(cause_ ? Rejection::ApplicationError : Rejection::None) {}
 
   folly::exception_wrapper cause_;
+  Rejection rejection_{Rejection::None};
   bool backpressure_{false};
 };
 

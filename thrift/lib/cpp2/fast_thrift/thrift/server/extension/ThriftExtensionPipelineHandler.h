@@ -506,7 +506,9 @@ class ThriftExtensionPipelineHandler {
       ThriftServerRequestMessage& request,
       uint32_t streamId,
       const RequestVerdict& verdict) noexcept {
-    auto response = makeRejectionMessage(streamId, verdict.cause());
+    auto response = verdict.isWrongRpcKind()
+        ? makeWrongRpcKindMessage(streamId, request.payload.rpcKind())
+        : makeRejectionMessage(streamId, verdict.cause());
     response.requestContext = std::move(request.requestContext);
     return ctx.fireWrite(channel_pipeline::erase_and_box(std::move(response)));
   }
