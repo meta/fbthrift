@@ -29,7 +29,7 @@ import com.facebook.thrift.example.ping.PingResponse;
 import com.facebook.thrift.example.ping.PingService;
 import com.facebook.thrift.example.ping.PingServiceRpcServerHandler;
 import com.facebook.thrift.server.RpcServerHandler;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import io.netty.buffer.Unpooled;
@@ -194,7 +194,7 @@ public class ServerRequestPayloadReleaseTest {
             return java.util.Arrays.asList(args);
           };
       return ServerRequestPayload.create(
-          readerTransformer, metadata(method), new NettyNiftyRequestContext(null, null), 1, frame);
+          readerTransformer, metadata(method), new HeaderRequestContext(null, null), 1, frame);
     }
   }
 
@@ -304,7 +304,7 @@ public class ServerRequestPayloadReleaseTest {
                 .setName("someMethod")
                 .setKind(RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE)
                 .build(),
-            new NettyNiftyRequestContext(Collections.emptyMap(), null),
+            new HeaderRequestContext(Collections.emptyMap(), null),
             frame);
 
     CompletableFuture<List<Object>> reader =
@@ -333,7 +333,7 @@ public class ServerRequestPayloadReleaseTest {
                 .setName("someMethod")
                 .setKind(RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE)
                 .build(),
-            new NettyNiftyRequestContext(Collections.emptyMap(), null),
+            new HeaderRequestContext(Collections.emptyMap(), null),
             frame);
 
     payload.releaseRequestData();
@@ -354,7 +354,7 @@ public class ServerRequestPayloadReleaseTest {
                 .setName("someMethod")
                 .setKind(RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE)
                 .build(),
-            new NettyNiftyRequestContext(Collections.emptyMap(), null),
+            new HeaderRequestContext(Collections.emptyMap(), null),
             frame);
 
     payload.releaseRequestData();

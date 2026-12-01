@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.facebook.nifty.core.RequestContext;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 /** Locks down the {@link ContextChain#preprocess} contract for admission-control handlers. */
 public class ContextChainPreprocessTest {
 
-  private static final RequestContext REQ_CTX = new NettyNiftyRequestContext(new HashMap<>(), null);
+  private static final RequestContext REQ_CTX = new HeaderRequestContext(new HashMap<>(), null);
 
   @Test
   public void noHandlers_isNoOp() throws TException {

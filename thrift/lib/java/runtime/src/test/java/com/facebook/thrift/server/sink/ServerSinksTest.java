@@ -36,7 +36,7 @@ import com.facebook.thrift.protocol.TProtocolType;
 import com.facebook.thrift.test.rocket.TestException;
 import com.facebook.thrift.test.rocket.TestRequest;
 import com.facebook.thrift.test.rocket.TestResponse;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import com.facebook.thrift.util.Readers;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -62,7 +62,7 @@ import reactor.util.context.Context;
 
 public class ServerSinksTest {
   private final RequestContext requestContext =
-      new NettyNiftyRequestContext(Collections.emptyMap(), new NiftyConnectionContext());
+      new HeaderRequestContext(Collections.emptyMap(), new NiftyConnectionContext());
 
   @Test
   public void sinkWithoutFinalResponseEndsWithAnInBandError() {

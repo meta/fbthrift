@@ -33,7 +33,7 @@ import com.facebook.thrift.payload.ServerRequestPayload;
 import com.facebook.thrift.payload.ServerResponsePayload;
 import com.facebook.thrift.server.OverloadedException;
 import com.facebook.thrift.server.RpcServerHandler;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import com.facebook.thrift.util.RpcPayloadUtil;
 import com.google.common.collect.ImmutableMap;
 import java.util.Collections;
@@ -60,31 +60,26 @@ public class LoadHeaderRpcServerHandlerTest {
   private static final String CUSTOM_COUNTER = "foo.bar";
 
   private static final RequestContext REQUEST_CTX_NO_HEADER =
-      new NettyNiftyRequestContext(ImmutableMap.of(), null);
+      new HeaderRequestContext(ImmutableMap.of(), null);
 
   private static final ServerRequestPayload PAYLOAD_NO_HEADER =
       ServerRequestPayload.create(null, null, REQUEST_CTX_NO_HEADER, 1);
 
-  // Regression: rocket transport may construct NettyNiftyRequestContext with null headers
-  // for the first frame on a new connection. Pre-fix, this leaked through getRequestHeader()
-  // and tripped a NullPointerException on the .containsKey(LOAD_HEADER) chain, which the
-  // server framework converted into a Rocket APPLICATION_ERROR (513) sent back to the client.
-  // Post-fix the constructor normalizes null -> empty map so the load-header path treats it
-  // as "no header present".
+  // HeaderRequestContext normalizes a null header map to an empty map so containsKey never throws.
   private static final RequestContext REQUEST_CTX_NULL_HEADER_MAP =
-      new NettyNiftyRequestContext(null, null);
+      new HeaderRequestContext(null, null);
 
   private static final ServerRequestPayload PAYLOAD_NULL_HEADER_MAP =
       ServerRequestPayload.create(null, null, REQUEST_CTX_NULL_HEADER_MAP, 1);
 
   private static final RequestContext REQUEST_CTX_DEFAULT_HEADER =
-      new NettyNiftyRequestContext(ImmutableMap.of("load", "default"), null);
+      new HeaderRequestContext(ImmutableMap.of("load", "default"), null);
 
   private static final ServerRequestPayload PAYLOAD_DEFAULT_HEADER =
       ServerRequestPayload.create(null, null, REQUEST_CTX_DEFAULT_HEADER, 1);
 
   private static final RequestContext REQUEST_CTX_CUSTOM_HEADER =
-      new NettyNiftyRequestContext(ImmutableMap.of("load", CUSTOM_COUNTER), null);
+      new HeaderRequestContext(ImmutableMap.of("load", CUSTOM_COUNTER), null);
 
   private static final ServerRequestPayload PAYLOAD_CUSTOM_HEADER =
       ServerRequestPayload.create(null, null, REQUEST_CTX_CUSTOM_HEADER, 1);
@@ -124,9 +119,6 @@ public class LoadHeaderRpcServerHandlerTest {
 
   @Test
   public void testNullRequestHeaderMap_doesNotNpe() {
-    // Pre-fix: NettyNiftyRequestContext(null, ...).getRequestHeader() returned null,
-    // causing this handler's .containsKey(LOAD_HEADER) chain to NPE and the server
-    // framework to surface it to the client as Rocket APPLICATION_ERROR (513).
     ServerResponsePayload payload =
         loadHeaderHandler.singleRequestSingleResponse(PAYLOAD_NULL_HEADER_MAP).block();
 

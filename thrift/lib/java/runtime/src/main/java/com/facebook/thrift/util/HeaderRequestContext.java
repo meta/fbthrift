@@ -19,19 +19,18 @@ package com.facebook.thrift.util;
 import com.facebook.nifty.core.ConnectionContext;
 import com.facebook.nifty.core.RequestContext;
 import io.netty.util.internal.PlatformDependent;
-import java.time.Duration;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 
-public class NettyNiftyRequestContext implements RequestContext {
+public class HeaderRequestContext implements RequestContext {
   private final Map<String, Object> data;
   private final Map<String, String> requestHeaders;
   private final Map<String, String> responseHeaders;
   private final ConnectionContext connectionContext;
 
-  public NettyNiftyRequestContext(
+  public HeaderRequestContext(
       Map<String, String> requestHeaders, ConnectionContext connectionContext) {
     this.data = PlatformDependent.newConcurrentHashMap();
     this.requestHeaders = requestHeaders == null ? Collections.emptyMap() : requestHeaders;
@@ -79,11 +78,5 @@ public class NettyNiftyRequestContext implements RequestContext {
 
   public Map<String, String> getResponseHeaders() {
     return responseHeaders;
-  }
-
-  @Override
-  public Duration getClientTimeout() {
-    String clientTimeout = requestHeaders.get(CLIENT_TIMEOUT_HEADER_KEY);
-    return RequestContextUtil.getDurationFromString(clientTimeout);
   }
 }

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -428,7 +428,7 @@ public class RequestContextScopeTest {
   }
 
   private static RequestContext newContext() {
-    return new NettyNiftyRequestContext(new HashMap<>(), null);
+    return new HeaderRequestContext(new HashMap<>(), null);
   }
 
   /** {@code Runtime.version()} does not exist on Java 8, which this source set also compiles on. */

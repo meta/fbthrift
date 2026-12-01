@@ -36,7 +36,7 @@ import com.facebook.thrift.server.stream.ServerStreams;
 import com.facebook.thrift.test.rocket.TestException;
 import com.facebook.thrift.test.rocket.TestRequest;
 import com.facebook.thrift.test.rocket.TestResponse;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import com.facebook.thrift.util.Readers;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -61,7 +61,7 @@ import reactor.test.StepVerifier;
 
 public class ServerBidiStreamsTest {
   private final RequestContext requestContext =
-      new NettyNiftyRequestContext(Collections.emptyMap(), new NiftyConnectionContext());
+      new HeaderRequestContext(Collections.emptyMap(), new NiftyConnectionContext());
 
   @Test
   public void bidiWithoutAFirstResponseSendsAnEmptyOne() {

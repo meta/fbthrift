@@ -16,6 +16,7 @@
 
 package com.facebook.nifty.core;
 
+import com.facebook.thrift.util.RequestContextUtil;
 import java.time.Duration;
 import java.util.Iterator;
 import java.util.Map;
@@ -26,8 +27,11 @@ import reactor.util.context.ContextView;
 public interface RequestContext {
   String REQUEST_CONTEXT_KEY = "ThriftRequestContext";
   String CLIENT_TIMEOUT_HEADER_KEY = "client_timeout";
+  String CLIENT_ID_HEADER_KEY = "client_id";
+  String SERVICE_TRACE_META_HEADER_KEY = "service_trace_meta";
+  String TENANT_ID_HEADER_KEY = "tenant_id";
+  String SRC_SERVICE_ID_HEADER_KEY = "src_service_id";
 
-  @Deprecated
   ConnectionContext getConnectionContext();
 
   void setContextData(String key, Object val);
@@ -42,7 +46,55 @@ public interface RequestContext {
 
   void setResponseHeader(String key, String value);
 
-  Duration getClientTimeout();
+  default Duration getClientTimeout() {
+    Map<String, String> headers = getRequestHeader();
+
+    if (headers == null) {
+      return null;
+    }
+
+    return RequestContextUtil.getDurationFromString(headers.get(CLIENT_TIMEOUT_HEADER_KEY));
+  }
+
+  default Optional<String> getClientId() {
+    Map<String, String> headers = getRequestHeader();
+
+    if (headers == null) {
+      return Optional.empty();
+    }
+
+    return Optional.ofNullable(headers.get(CLIENT_ID_HEADER_KEY));
+  }
+
+  default Optional<String> getServiceTraceMeta() {
+    Map<String, String> headers = getRequestHeader();
+
+    if (headers == null) {
+      return Optional.empty();
+    }
+
+    return Optional.ofNullable(headers.get(SERVICE_TRACE_META_HEADER_KEY));
+  }
+
+  default Optional<String> getTenantId() {
+    Map<String, String> headers = getRequestHeader();
+
+    if (headers == null) {
+      return Optional.empty();
+    }
+
+    return Optional.ofNullable(headers.get(TENANT_ID_HEADER_KEY));
+  }
+
+  default Optional<String> getSourceServiceId() {
+    Map<String, String> headers = getRequestHeader();
+
+    if (headers == null) {
+      return Optional.empty();
+    }
+
+    return Optional.ofNullable(headers.get(SRC_SERVICE_ID_HEADER_KEY));
+  }
 
   static Optional<RequestContext> tryContextView(ContextView contextView) {
     return contextView.getOrEmpty(REQUEST_CONTEXT_KEY);

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.facebook.nifty.core.RequestContext;
 import com.facebook.nifty.core.RequestContextScope;
 import com.facebook.nifty.core.RequestContexts;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import java.util.HashMap;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +41,7 @@ import reactor.core.scheduler.Schedulers;
 public class SchedulerContextTest {
   private static final String TEST_KEY = "scheduler-context-test.key";
 
-  private final RequestContext request = new NettyNiftyRequestContext(new HashMap<>(), null);
+  private final RequestContext request = new HeaderRequestContext(new HashMap<>(), null);
 
   /**
    * Registering a key used to install the two global hooks and turn copying on. The shim must do

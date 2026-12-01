@@ -27,7 +27,7 @@ import com.facebook.thrift.example.ping.PingResponse;
 import com.facebook.thrift.example.ping.SnakeCaseStreamService;
 import com.facebook.thrift.example.ping.SnakeCaseStreamServiceRpcServerHandler;
 import com.facebook.thrift.payload.ServerRequestPayload;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import java.util.Arrays;
@@ -83,7 +83,7 @@ public class CompositeRpcServerHandlerTest {
             .setName(method)
             .setKind(RpcKind.SINGLE_REQUEST_STREAMING_RESPONSE)
             .build(),
-        new NettyNiftyRequestContext(null, null),
+        new HeaderRequestContext(null, null),
         1,
         frame);
   }

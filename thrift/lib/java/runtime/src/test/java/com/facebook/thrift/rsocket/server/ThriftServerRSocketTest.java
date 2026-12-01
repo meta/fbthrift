@@ -53,8 +53,9 @@ import com.facebook.thrift.test.rocket.TestRequest2;
 import com.facebook.thrift.test.rocket.TestResponse;
 import com.facebook.thrift.test.rocket.TestServerException;
 import com.facebook.thrift.test.rocket.TestService;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import com.facebook.thrift.util.NettyUtil;
+import com.facebook.thrift.util.RocketRequestContext;
 import com.facebook.thrift.util.RpcPayloadUtil;
 import com.facebook.thrift.util.TestResponseWriters;
 import com.facebook.thrift.util.TestResponseWriters.CountingAllocator;
@@ -78,7 +79,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -3028,7 +3032,7 @@ public class ThriftServerRSocketTest {
         };
 
     RequestContext requestContext =
-        new NettyNiftyRequestContext(Collections.emptyMap(), new NiftyConnectionContext());
+        new HeaderRequestContext(Collections.emptyMap(), new NiftyConnectionContext());
     ContextChain chain =
         new ContextChain(
             Collections.singletonList(throwingHook), "requestResponse", requestContext);
@@ -3274,6 +3278,145 @@ public class ThriftServerRSocketTest {
         .verify();
 
     assertRequestBuffersFreed(data, metadata);
+  }
+
+  private RequestRpcMetadata createIdentityMetadata(String name, RpcKind kind) {
+    return new RequestRpcMetadata.Builder(createRequestRpcMetadata(name, kind))
+        .setClientId("presto-batch")
+        .setServiceTraceMeta("trace-1")
+        .setTenantId("tenant-1")
+        .setClientTimeoutMs(1200)
+        .build();
+  }
+
+  @Test
+  public void testAllRpcKindsExposeRocketRequestContextMetadata() {
+    this.protocolId = ProtocolId.COMPACT;
+    NiftyConnectionContext connectionContext = new NiftyConnectionContext();
+    AtomicReference<RequestContext> captured = new AtomicReference<>();
+    RpcServerHandler capturingHandler =
+        new RpcServerHandler() {
+          @Override
+          public Mono<ServerResponsePayload> singleRequestSingleResponse(
+              ServerRequestPayload payload) {
+            captured.set(payload.getRequestContext());
+            return Mono.just(
+                ServerResponsePayload.create(
+                    Writers.emptyStruct(), new ResponseRpcMetadata.Builder().build(), null, false));
+          }
+
+          @Override
+          public Mono<Void> singleRequestNoResponse(ServerRequestPayload payload) {
+            captured.set(payload.getRequestContext());
+            return Mono.empty();
+          }
+
+          @Override
+          public Flux<ServerResponsePayload> singleRequestStreamingResponse(
+              ServerRequestPayload payload) {
+            captured.set(payload.getRequestContext());
+            return Flux.just(
+                ServerResponsePayload.create(
+                    Writers.emptyStruct(), new ResponseRpcMetadata.Builder().build(), null, false));
+          }
+
+          @Override
+          public Flux<ServerResponsePayload> streamingRequestStreamingResponse(
+              ServerRequestPayload initial, Publisher<ServerRequestPayload> requests) {
+            captured.set(initial.getRequestContext());
+            return Flux.just(
+                ServerResponsePayload.create(
+                    Writers.emptyStruct(), new ResponseRpcMetadata.Builder().build(), null, false));
+          }
+        };
+    ThriftServerRSocket server =
+        new ThriftServerRSocket(
+            capturingHandler, alloc, connectionContext, Duration.valueOf("5s"), "mldp/dpp_worker");
+
+    RequestRpcMetadata rrMeta =
+        createIdentityMetadata("rr", RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE);
+    RequestRpcMetadata fnfMeta = createIdentityMetadata("fnf", RpcKind.SINGLE_REQUEST_NO_RESPONSE);
+    RequestRpcMetadata streamMeta =
+        createIdentityMetadata("stream", RpcKind.SINGLE_REQUEST_STREAMING_RESPONSE);
+    RequestRpcMetadata bidiMeta = createIdentityMetadata("bidi", RpcKind.BIDIRECTIONAL_STREAM);
+    RequestRpcMetadata sinkMeta = createIdentityMetadata("sink", RpcKind.SINK);
+
+    StepVerifier.create(server.requestResponse(createPayload(rrMeta, 0, "rr")))
+        .assertNext(Payload::release)
+        .verifyComplete();
+
+    assertRocketIdentityContext(captured.getAndSet(null));
+
+    StepVerifier.create(server.fireAndForget(createPayload(fnfMeta, 0, "fnf"))).verifyComplete();
+
+    assertRocketIdentityContext(captured.getAndSet(null));
+
+    StepVerifier.create(server.requestStream(createPayload(streamMeta, 0, "stream")))
+        .assertNext(Payload::release)
+        .verifyComplete();
+
+    assertRocketIdentityContext(captured.getAndSet(null));
+
+    StepVerifier.create(server.requestChannel(Flux.just(createPayload(bidiMeta, 0, "bidi"))))
+        .assertNext(Payload::release)
+        .verifyComplete();
+
+    assertRocketIdentityContext(captured.getAndSet(null));
+
+    StepVerifier.create(server.requestChannel(Flux.just(createPayload(sinkMeta, 0, "sink"))))
+        .assertNext(Payload::release)
+        .verifyError();
+
+    assertRocketIdentityContext(captured.getAndSet(null));
+  }
+
+  @Test
+  public void testRocketResponseHeadersSentInResponseMetadata() {
+    this.protocolId = ProtocolId.COMPACT;
+    RpcServerHandler headerWriter =
+        new RpcServerHandler() {
+          @Override
+          public Mono<ServerResponsePayload> singleRequestSingleResponse(
+              ServerRequestPayload payload) {
+            payload.getRequestContext().setResponseHeader("trace-id", "t123");
+            payload.getRequestContext().setResponseHeader("shared", "from-context");
+
+            return Mono.just(
+                RpcPayloadUtil.createServerResponsePayload(payload, Writers.emptyStruct()));
+          }
+        };
+    ThriftServerRSocket server = new ThriftServerRSocket(headerWriter, alloc);
+    Map<String, String> inboundOtherMetadata = new HashMap<>();
+    inboundOtherMetadata.put("shared", "from-request");
+    inboundOtherMetadata.put("echo", "kept");
+    RequestRpcMetadata requestMeta =
+        new RequestRpcMetadata.Builder(
+                createRequestRpcMetadata("rr", RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE))
+            .setOtherMetadata(inboundOtherMetadata)
+            .build();
+
+    Payload response = server.requestResponse(createPayload(requestMeta, 0, "rr")).block();
+
+    try {
+      ResponseRpcMetadata decoded =
+          ProtocolUtil.readCompact(ResponseRpcMetadata::read0, response.sliceMetadata());
+
+      assertEquals("t123", decoded.getOtherMetadata().get("trace-id"));
+      assertEquals("from-context", decoded.getOtherMetadata().get("shared"));
+      assertEquals("kept", decoded.getOtherMetadata().get("echo"));
+    } finally {
+      response.release();
+    }
+  }
+
+  private static void assertRocketIdentityContext(RequestContext ctx) {
+    assertTrue(ctx instanceof RocketRequestContext);
+    assertEquals(Optional.of("presto-batch"), ctx.getClientId());
+    assertEquals(Optional.of("trace-1"), ctx.getServiceTraceMeta());
+    assertEquals(Optional.of("tenant-1"), ctx.getTenantId());
+    assertEquals(Optional.of("mldp/dpp_worker"), ctx.getSourceServiceId());
+    assertEquals(1200L, ctx.getClientTimeout().toMillis());
+    assertFalse(ctx.getRequestHeader().containsKey(RequestContext.CLIENT_ID_HEADER_KEY));
   }
 
   private ByteBuf flatRsocketBody(Writer writer) throws TException {

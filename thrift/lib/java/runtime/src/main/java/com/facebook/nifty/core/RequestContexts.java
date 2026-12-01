@@ -16,7 +16,7 @@
 
 package com.facebook.nifty.core;
 
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import java.util.HashMap;
 import java.util.Optional;
 import reactor.core.publisher.Mono;
@@ -93,10 +93,12 @@ public class RequestContexts {
    */
   public static RequestContext getOrCreateCurrentContext() {
     RequestContext currentContext = rejectAssemblySentinel(RequestContextScope.boundContext());
+
     if (currentContext == null) {
-      currentContext = new NettyNiftyRequestContext(new HashMap<>(), null);
+      currentContext = new HeaderRequestContext(new HashMap<>(), null);
       threadLocalContext.set(currentContext);
     }
+
     return currentContext;
   }
 

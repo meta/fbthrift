@@ -34,7 +34,7 @@ import com.facebook.thrift.payload.ServerResponsePayload;
 import com.facebook.thrift.payload.Writer;
 import com.facebook.thrift.protocol.ByteBufTProtocol;
 import com.facebook.thrift.protocol.TProtocolType;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
@@ -276,7 +276,7 @@ public class InheritancePreprocessTest {
             .setName(method)
             .setKind(RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE)
             .build(),
-        new NettyNiftyRequestContext(null, null),
+        new HeaderRequestContext(null, null),
         1);
   }
 }

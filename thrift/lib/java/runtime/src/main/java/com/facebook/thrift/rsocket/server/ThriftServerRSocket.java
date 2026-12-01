@@ -42,9 +42,9 @@ import com.facebook.thrift.server.RpcServerHandler;
 import com.facebook.thrift.server.UnknownMethodException;
 import com.facebook.thrift.util.FluxFirstResponseTimeoutTransformer;
 import com.facebook.thrift.util.MonoTimeoutTransformer;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
 import com.facebook.thrift.util.ReactorHooks;
 import com.facebook.thrift.util.ResponseBuffers;
+import com.facebook.thrift.util.RocketRequestContext;
 import com.facebook.thrift.util.RpcServerUtils;
 import com.facebook.thrift.util.resources.RpcResources;
 import io.airlift.units.Duration;
@@ -57,6 +57,8 @@ import io.rsocket.Payload;
 import io.rsocket.RSocket;
 import io.rsocket.RSocketErrorException;
 import io.rsocket.frame.ErrorFrameCodec;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -99,6 +101,7 @@ public class ThriftServerRSocket implements RSocket {
   private final ByteBufAllocator alloc;
   private final ConnectionContext connectionContext;
   private final Duration taskExpirationTimeout;
+  private final String setupSourceServiceId;
 
   public ThriftServerRSocket(RpcServerHandler rpcServerHandler, ByteBufAllocator alloc) {
     this(rpcServerHandler, alloc, null);
@@ -116,11 +119,21 @@ public class ThriftServerRSocket implements RSocket {
       ByteBufAllocator alloc,
       ConnectionContext connectionContext,
       Duration taskExpirationTimeout) {
+    this(rpcServerHandler, alloc, connectionContext, taskExpirationTimeout, null);
+  }
+
+  ThriftServerRSocket(
+      RpcServerHandler rpcServerHandler,
+      ByteBufAllocator alloc,
+      ConnectionContext connectionContext,
+      Duration taskExpirationTimeout,
+      String setupSourceServiceId) {
     this.rpcServerHandler = rpcServerHandler;
     this.alloc = alloc;
     this.connectionContext =
         connectionContext != null ? connectionContext : new NiftyConnectionContext();
     this.taskExpirationTimeout = taskExpirationTimeout;
+    this.setupSourceServiceId = setupSourceServiceId;
   }
 
   /**
@@ -157,7 +170,7 @@ public class ThriftServerRSocket implements RSocket {
       return Mono.error(t);
     }
 
-    RequestContext requestContext = createRequestContext(requestRpcMetadata.getOtherMetadata());
+    RequestContext requestContext = createRequestContext(requestRpcMetadata);
 
     ByteBuf data;
     try {
@@ -249,7 +262,7 @@ public class ThriftServerRSocket implements RSocket {
       return Flux.error(t);
     }
 
-    RequestContext requestContext = createRequestContext(requestRpcMetadata.getOtherMetadata());
+    RequestContext requestContext = createRequestContext(requestRpcMetadata);
 
     ByteBuf data;
     try {
@@ -378,7 +391,7 @@ public class ThriftServerRSocket implements RSocket {
     ReferenceCountUtil.safeRelease(setup);
 
     try {
-      RequestContext requestContext = createRequestContext(requestRpcMetadata.getOtherMetadata());
+      RequestContext requestContext = createRequestContext(requestRpcMetadata);
       return deserializeRequest(data, requestRpcMetadata, requestContext, data);
     } catch (Throwable t) {
       ReferenceCountUtil.safeRelease(data);
@@ -555,7 +568,7 @@ public class ThriftServerRSocket implements RSocket {
               requestPayload.getRequestRpcMetadata().getCompressionConfig(), data.readableBytes());
 
       metadata = alloc.buffer();
-      serializeStreamMetadata(responsePayload, compression, metadata);
+      serializeStreamMetadata(requestPayload, responsePayload, compression, metadata);
 
       ByteBuf d = data;
       ByteBuf m = metadata;
@@ -648,8 +661,8 @@ public class ThriftServerRSocket implements RSocket {
         || code == ErrorFrameCodec.CANCELED;
   }
 
-  private RequestContext createRequestContext(Map<String, String> requestHeaders) {
-    return new NettyNiftyRequestContext(requestHeaders, connectionContext);
+  private RequestContext createRequestContext(RequestRpcMetadata requestRpcMetadata) {
+    return new RocketRequestContext(requestRpcMetadata, connectionContext, setupSourceServiceId);
   }
 
   private long resolveTaskTimeoutMillis(RequestRpcMetadata requestRpcMetadata) {
@@ -760,11 +773,12 @@ public class ThriftServerRSocket implements RSocket {
       throwIfOverloaded(responsePayload);
 
       ResponseRpcMetadata responseMetadata =
-          withCompression(
+          finalizeResponseMetadata(
               responsePayload.getResponseRpcMetadata(),
               CompressionManager.algorithmFor(
                   requestPayload.getRequestRpcMetadata().getCompressionConfig(),
-                  data.readableBytes()));
+                  data.readableBytes()),
+              requestPayload.getRequestContext());
 
       metadata = alloc.buffer();
       ProtocolUtil.writeCompact(responseMetadata::write0, metadata);
@@ -789,20 +803,54 @@ public class ThriftServerRSocket implements RSocket {
     }
   }
 
-  private static ResponseRpcMetadata withCompression(
-      ResponseRpcMetadata metadata, CompressionAlgorithm compression) {
-    if (compression == CompressionAlgorithm.NONE) {
+  private static ResponseRpcMetadata finalizeResponseMetadata(
+      ResponseRpcMetadata metadata,
+      CompressionAlgorithm compression,
+      RequestContext requestContext) {
+    Map<String, String> ctxHeaders =
+        requestContext instanceof RocketRequestContext
+            ? ((RocketRequestContext) requestContext).getResponseHeaders()
+            : Collections.emptyMap();
+    boolean hasCompression = compression != CompressionAlgorithm.NONE;
+    boolean hasResponseHeaders = !ctxHeaders.isEmpty();
+
+    if (!hasCompression && !hasResponseHeaders) {
       return metadata;
     }
 
-    return new ResponseRpcMetadata.Builder(metadata).setCompression(compression).build();
+    ResponseRpcMetadata.Builder builder = new ResponseRpcMetadata.Builder(metadata);
+
+    if (hasCompression) {
+      builder.setCompression(compression);
+    }
+
+    if (hasResponseHeaders) {
+      Map<String, String> existing = metadata.getOtherMetadata();
+      int size = ctxHeaders.size() + (existing == null ? 0 : existing.size());
+      Map<String, String> merged = new HashMap<>(size);
+
+      if (existing != null) {
+        merged.putAll(existing);
+      }
+
+      merged.putAll(ctxHeaders);
+      builder.setOtherMetadata(merged);
+    }
+
+    return builder.build();
   }
 
   private static void serializeStreamMetadata(
-      ServerResponsePayload responsePayload, CompressionAlgorithm compression, ByteBuf metadata) {
+      ServerRequestPayload requestPayload,
+      ServerResponsePayload responsePayload,
+      CompressionAlgorithm compression,
+      ByteBuf metadata) {
     if (responsePayload.getResponseRpcMetadata() != null) {
       ResponseRpcMetadata responseMetadata =
-          withCompression(responsePayload.getResponseRpcMetadata(), compression);
+          finalizeResponseMetadata(
+              responsePayload.getResponseRpcMetadata(),
+              compression,
+              requestPayload.getRequestContext());
 
       ProtocolUtil.writeCompact(responseMetadata::write0, metadata);
     } else {
@@ -841,7 +889,7 @@ public class ThriftServerRSocket implements RSocket {
     try {
       RequestRpcMetadata requestRpcMetadata = decodeRequestRpcMetadata(payload);
 
-      RequestContext requestContext = createRequestContext(requestRpcMetadata.getOtherMetadata());
+      RequestContext requestContext = createRequestContext(requestRpcMetadata);
 
       data = maybeDecompressRequestData(requestRpcMetadata.getCompression(), payload);
       ReferenceCountUtil.safeRelease(payload);

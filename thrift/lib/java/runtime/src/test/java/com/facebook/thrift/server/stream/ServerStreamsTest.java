@@ -24,7 +24,7 @@ import com.facebook.nifty.core.RequestContext;
 import com.facebook.swift.service.ContextChain;
 import com.facebook.swift.service.ThriftEventHandler;
 import com.facebook.thrift.payload.Writer;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
+import com.facebook.thrift.util.HeaderRequestContext;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 /** Pins the plain-stream first-response hook after serialization, not at writer creation. */
 final class ServerStreamsTest {
 
-  private static final RequestContext REQ_CTX = new NettyNiftyRequestContext(new HashMap<>(), null);
+  private static final RequestContext REQ_CTX = new HeaderRequestContext(new HashMap<>(), null);
 
   @Test
   void emptyFirstResponseWriterFiresPostWriteAfterSerialization() throws Exception {

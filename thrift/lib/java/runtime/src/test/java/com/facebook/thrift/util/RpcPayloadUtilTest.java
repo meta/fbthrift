@@ -335,7 +335,7 @@ public class RpcPayloadUtilTest {
             .setKind(RpcKind.SINGLE_REQUEST_STREAMING_RESPONSE)
             .setOtherMetadata(otherData)
             .build(),
-        new NettyNiftyRequestContext(null, null),
+        new HeaderRequestContext(null, null),
         1);
   }
 
@@ -363,7 +363,7 @@ public class RpcPayloadUtilTest {
           }
         };
     return new ContextChain(
-        Collections.singletonList(handler), "Svc.method", new NettyNiftyRequestContext(null, null));
+        Collections.singletonList(handler), "Svc.method", new HeaderRequestContext(null, null));
   }
 
   @Test

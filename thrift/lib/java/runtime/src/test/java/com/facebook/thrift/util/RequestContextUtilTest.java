@@ -66,7 +66,7 @@ public class RequestContextUtilTest {
   /** The RPC is made after a hop, as it is when acquire() completes on a Netty thread. */
   @Test
   public void withCallerContextCarriesTheCallersRequestAcrossAHop() {
-    RequestContext caller = new NettyNiftyRequestContext(new HashMap<>(), null);
+    RequestContext caller = new HeaderRequestContext(new HashMap<>(), null);
 
     RequestContext seenAfterHop =
         RequestContextScope.get(
@@ -83,8 +83,8 @@ public class RequestContextUtilTest {
 
   @Test
   public void withCallerContextLeavesAnExistingReactorContextAlone() {
-    RequestContext caller = new NettyNiftyRequestContext(new HashMap<>(), null);
-    RequestContext composed = new NettyNiftyRequestContext(new HashMap<>(), null);
+    RequestContext caller = new HeaderRequestContext(new HashMap<>(), null);
+    RequestContext composed = new HeaderRequestContext(new HashMap<>(), null);
 
     RequestContext seen =
         RequestContextScope.get(
@@ -109,7 +109,7 @@ public class RequestContextUtilTest {
   /** A retry resubscribes from the thread that signalled the error, where nothing is bound. */
   @Test
   public void withCallerContextKeepsTheCallersRequestOnARetryFromAnotherThread() {
-    RequestContext caller = new NettyNiftyRequestContext(new HashMap<>(), null);
+    RequestContext caller = new HeaderRequestContext(new HashMap<>(), null);
     AtomicInteger attempts = new AtomicInteger();
     List<RequestContext> seenPerAttempt = new CopyOnWriteArrayList<>();
 
@@ -136,7 +136,7 @@ public class RequestContextUtilTest {
 
   @Test
   public void withCallerContextKeepsTheCallersRequestAcrossSubscribeOn() {
-    RequestContext caller = new NettyNiftyRequestContext(new HashMap<>(), null);
+    RequestContext caller = new HeaderRequestContext(new HashMap<>(), null);
 
     RequestContext seen =
         RequestContextScope.get(

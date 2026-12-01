@@ -31,8 +31,8 @@ import com.facebook.thrift.protocol.TProtocolType;
 import com.facebook.thrift.server.OverloadedException;
 import com.facebook.thrift.server.RpcServerHandler;
 import com.facebook.thrift.util.HeaderOverloadError;
+import com.facebook.thrift.util.HeaderRequestContext;
 import com.facebook.thrift.util.MonoTimeoutTransformer;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
 import com.facebook.thrift.util.ResponseBuffers;
 import com.facebook.thrift.util.RpcServerUtils;
 import com.facebook.thrift.util.resources.RpcResources;
@@ -134,8 +134,8 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
       // Decode ByteBuf to ThriftFrame
       requestFrame = ReactiveHeaderCodec.decodeFrame(out.alloc(), byteBuf);
 
-      NettyNiftyRequestContext requestContext =
-          new NettyNiftyRequestContext(requestFrame.getHeaders(), connectionContext);
+      HeaderRequestContext requestContext =
+          new HeaderRequestContext(requestFrame.getHeaders(), connectionContext);
       ServerRequestPayload serverRequestPayload = decodeMessage(requestFrame, requestContext);
       RequestRpcMetadata metadata = serverRequestPayload.getRequestRpcMetadata();
 
@@ -239,7 +239,7 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
       ThriftFrame requestFrame,
       ServerRequestPayload serverRequestPayload,
       RequestRpcMetadata metadata,
-      NettyNiftyRequestContext requestContext) {
+      HeaderRequestContext requestContext) {
     return rpcServerHandler
         .singleRequestSingleResponse(serverRequestPayload)
         .flatMap(

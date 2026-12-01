@@ -36,8 +36,8 @@ import com.facebook.thrift.protocol.TProtocolType;
 import com.facebook.thrift.server.OverloadedException;
 import com.facebook.thrift.server.RpcServerHandler;
 import com.facebook.thrift.util.HeaderOverloadError;
+import com.facebook.thrift.util.HeaderRequestContext;
 import com.facebook.thrift.util.MonoTimeoutTransformer;
-import com.facebook.thrift.util.NettyNiftyRequestContext;
 import com.facebook.thrift.util.NettyUtil;
 import com.facebook.thrift.util.ResponseBuffers;
 import com.facebook.thrift.util.resources.RpcResources;
@@ -124,10 +124,10 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
   }
 
   private void messageReceived(ChannelHandlerContext context, ThriftFrame frame) {
-    NettyNiftyRequestContext nettyNiftyRequestContext =
-        new NettyNiftyRequestContext(frame.getHeaders(), getConnectionContext(context));
+    HeaderRequestContext headerRequestContext =
+        new HeaderRequestContext(frame.getHeaders(), getConnectionContext(context));
     RequestContextScope.run(
-        nettyNiftyRequestContext, () -> dispatch(context, frame, nettyNiftyRequestContext));
+        headerRequestContext, () -> dispatch(context, frame, headerRequestContext));
   }
 
   /**
@@ -139,14 +139,12 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
    * writes.
    */
   private void dispatch(
-      ChannelHandlerContext context,
-      ThriftFrame frame,
-      NettyNiftyRequestContext nettyNiftyRequestContext) {
+      ChannelHandlerContext context, ThriftFrame frame, HeaderRequestContext headerRequestContext) {
     ServerRequestPayload serverRequestPayload = null;
     RequestRpcMetadata metadata;
     Mono<Void> response;
     try {
-      serverRequestPayload = decodeMessage(frame, nettyNiftyRequestContext);
+      serverRequestPayload = decodeMessage(frame, headerRequestContext);
       metadata = serverRequestPayload.getRequestRpcMetadata();
       if (metadata.getKind() == RpcKind.SINGLE_REQUEST_NO_RESPONSE) {
         response =
@@ -155,7 +153,7 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
                 frame,
                 serverRequestPayload,
                 metadata,
-                nettyNiftyRequestContext.getResponseHeaders());
+                headerRequestContext.getResponseHeaders());
       } else {
         response =
             handleRequestResponse(
@@ -163,7 +161,7 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
                 frame,
                 serverRequestPayload,
                 metadata,
-                nettyNiftyRequestContext.getResponseHeaders());
+                headerRequestContext.getResponseHeaders());
       }
 
       final ServerRequestPayload payload = serverRequestPayload;
@@ -175,7 +173,7 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
                       throwable,
                       metadata,
                       frame,
-                      nettyNiftyRequestContext.getResponseHeaders()))
+                      headerRequestContext.getResponseHeaders()))
           .onErrorResume(
               throwable -> {
                 log.error("Exception processing request", throwable);
