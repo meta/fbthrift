@@ -1029,7 +1029,8 @@ BOOST_PYTHON_MODULE(CppServerWrapper) {
   enum_<SSLPolicy>("SSLPolicy")
       .value("DISABLED", SSLPolicy::DISABLED)
       .value("PERMITTED", SSLPolicy::PERMITTED)
-      .value("REQUIRED", SSLPolicy::REQUIRED);
+      .value("REQUIRED", SSLPolicy::REQUIRED)
+      .value("REQUIRED_EXCEPT_LOOPBACK", SSLPolicy::REQUIRED_EXCEPT_LOOPBACK);
 
   enum_<folly::SSLContext::VerifyClientCertificate>("VerifyClientCertificate")
       .value(

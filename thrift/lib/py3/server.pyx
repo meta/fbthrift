@@ -40,6 +40,7 @@ from thrift.python.server_impl.event_handler cimport (
     SSLPolicy__DISABLED,
     SSLPolicy__PERMITTED,
     SSLPolicy__REQUIRED,
+    SSLPolicy__REQUIRED_EXCEPT_LOOPBACK,
     getRequestId,
     makeFromPath,
     object_partial,
@@ -136,6 +137,7 @@ class SSLPolicy(Enum):
     DISABLED = <int> (SSLPolicy__DISABLED)
     PERMITTED = <int> (SSLPolicy__PERMITTED)
     REQUIRED = <int> (SSLPolicy__REQUIRED)
+    REQUIRED_EXCEPT_LOOPBACK = <int> (SSLPolicy__REQUIRED_EXCEPT_LOOPBACK)
 
 
 cdef class ServiceInterface(Py3AsyncProcessorFactory):
@@ -367,6 +369,8 @@ cdef class ThriftServer:
             return SSLPolicy.PERMITTED
         elif cPolicy == SSLPolicy__REQUIRED:
             return SSLPolicy.REQUIRED
+        elif cPolicy == SSLPolicy__REQUIRED_EXCEPT_LOOPBACK:
+            return SSLPolicy.REQUIRED_EXCEPT_LOOPBACK
         else:
             raise RuntimeError("Unknown SSLPolicy defined.")
 
@@ -378,11 +382,14 @@ cdef class ThriftServer:
             cPolicy = SSLPolicy__PERMITTED
         elif policy == SSLPolicy.REQUIRED:
             cPolicy = SSLPolicy__REQUIRED
+        elif policy == SSLPolicy.REQUIRED_EXCEPT_LOOPBACK:
+            cPolicy = SSLPolicy__REQUIRED_EXCEPT_LOOPBACK
         else:
             raise RuntimeError("Unknown SSLPolicy defined.")
         self.server.get().setSSLPolicy(cPolicy)
 
     def set_allow_plaintext_on_loopback(self, enabled):
+        """Deprecated: use set_ssl_policy(SSLPolicy.REQUIRED_EXCEPT_LOOPBACK)."""
         self.server.get().setAllowPlaintextOnLoopback(enabled);
 
     def is_plaintext_allowed_on_loopback(self):

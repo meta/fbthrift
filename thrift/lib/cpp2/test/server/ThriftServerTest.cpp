@@ -3027,6 +3027,49 @@ TEST(ThriftServer, SSLRequiredLoopbackUsesSSL) {
   base.loop();
 }
 
+TEST(ThriftServer, SSLRequiredExceptLoopbackAllowsLocalPlaintext) {
+  auto server = TestThriftServerFactory<TestHandler>().create();
+  server->setSSLPolicy(SSLPolicy::REQUIRED_EXCEPT_LOOPBACK);
+  setupServerSSL(*server);
+  ScopedServerThread sst(std::move(server));
+
+  folly::EventBase base;
+  // ensure that the address is loopback
+  auto port = sst.getAddress()->getPort();
+  folly::SocketAddress loopback("::1", port);
+  auto socket = folly::AsyncSocket::newSocket(&base, loopback);
+  apache::thrift::Client<TestService> client(
+      RocketClientChannel::newChannel(std::move(socket)));
+
+  std::string response;
+  client.sync_sendResponse(response, 64);
+  EXPECT_EQ(response, "test64");
+}
+
+TEST(ThriftServer, SSLRequiredExceptLoopbackUsesSSL) {
+  auto server = TestThriftServerFactory<TestHandler>().create();
+  server->setSSLPolicy(SSLPolicy::REQUIRED_EXCEPT_LOOPBACK);
+  setupServerSSL(*server);
+  ScopedServerThread sst(std::move(server));
+
+  folly::EventBase base;
+  // ensure that the address is loopback
+  auto port = sst.getAddress()->getPort();
+  folly::SocketAddress loopback("::1", port);
+
+  auto ctx = makeClientSslContext();
+  ctx->setAdvertisedNextProtocols({"rs"});
+  auto sslSock = folly::AsyncSSLSocket::newSocket(ctx, &base);
+  sslSock->connect(nullptr /* connect callback */, loopback);
+
+  apache::thrift::Client<TestService> client(
+      RocketClientChannel::newChannel(std::move(sslSock)));
+
+  std::string response;
+  client.sync_sendResponse(response, 64);
+  EXPECT_EQ(response, "test64");
+}
+
 TEST(ThriftServer, SSLPermittedAcceptsPlaintextAndSSL) {
   auto server = TestThriftServerFactory<TestHandler>().create();
   server->setSSLPolicy(SSLPolicy::PERMITTED);

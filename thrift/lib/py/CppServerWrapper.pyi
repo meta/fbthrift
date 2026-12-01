@@ -44,6 +44,7 @@ class SSLPolicy(int):
     DISABLED: _typing.ClassVar[SSLPolicy]
     PERMITTED: _typing.ClassVar[SSLPolicy]
     REQUIRED: _typing.ClassVar[SSLPolicy]
+    REQUIRED_EXCEPT_LOOPBACK: _typing.ClassVar[SSLPolicy]
 
 class VerifyClientCertificate(int):
     IF_PRESENTED: _typing.ClassVar[VerifyClientCertificate]

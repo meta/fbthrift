@@ -144,7 +144,13 @@ class DuplicateModuleNameError : public std::invalid_argument {
   using std::invalid_argument::invalid_argument;
 };
 
-enum class SSLPolicy { DISABLED, PERMITTED, REQUIRED };
+enum class SSLPolicy {
+  DISABLED,
+  PERMITTED,
+  REQUIRED,
+  // Require TLS except for connections from clients on the same device.
+  REQUIRED_EXCEPT_LOOPBACK,
+};
 
 enum class PSPUpgradePolicy {
   // Server will refuse to negotiate PSP
@@ -1952,7 +1958,8 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
   // Security negotiation settings
   SSLPolicy sslPolicy_{SSLPolicy::REQUIRED};
   bool strictSSL_ = false;
-  // whether we allow plaintext connections from loopback in REQUIRED mode
+  // Deprecated: use SSLPolicy::REQUIRED_EXCEPT_LOOPBACK instead.
+  // Whether we allow plaintext connections from loopback in REQUIRED mode.
   bool allowPlaintextOnLoopback_ = false;
 
   // If true, then falls back to the corresponding THRIFT_FLAG.
@@ -2733,7 +2740,9 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
     }
     // By default, we set strictSSL to false. This means the server will start
     // even if cert/key is missing as it may become available later
-    config->strictSSL = getStrictSSL() || getSSLPolicy() == SSLPolicy::REQUIRED;
+    config->strictSSL = getStrictSSL() ||
+        getSSLPolicy() == SSLPolicy::REQUIRED ||
+        getSSLPolicy() == SSLPolicy::REQUIRED_EXCEPT_LOOPBACK;
     config->fizzConfig = fizzConfig_;
     config->customConfigMap["thrift_tls_config"] =
         std::make_shared<ThriftTlsConfig>(thriftTlsConfig_);
@@ -2792,6 +2801,7 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
 
   bool getStrictSSL() { return strictSSL_; }
 
+  /** @deprecated Use setSSLPolicy(SSLPolicy::REQUIRED_EXCEPT_LOOPBACK). */
   void setAllowPlaintextOnLoopback(bool allow) {
     allowPlaintextOnLoopback_ = allow;
   }

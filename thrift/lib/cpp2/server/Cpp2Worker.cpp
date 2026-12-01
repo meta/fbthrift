@@ -435,9 +435,12 @@ bool Cpp2Worker::shouldPerformSSL(
           !TLSHelper::looksLikeTLS(bytes));
     }
     return true;
-  } else {
-    return sslPolicy != SSLPolicy::DISABLED && TLSHelper::looksLikeTLS(bytes);
   }
+  if (sslPolicy == SSLPolicy::REQUIRED_EXCEPT_LOOPBACK) {
+    return !detail::isEffectivelyLoopbackAddress(clientAddr) ||
+        TLSHelper::looksLikeTLS(bytes);
+  }
+  return sslPolicy != SSLPolicy::DISABLED && TLSHelper::looksLikeTLS(bytes);
 }
 
 std::shared_ptr<ThriftParametersServerExtension>

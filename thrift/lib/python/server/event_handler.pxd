@@ -51,6 +51,7 @@ cdef extern from "thrift/lib/cpp2/server/ThriftServer.h" \
     cSSLPolicy SSLPolicy__DISABLED "apache::thrift::SSLPolicy::DISABLED"
     cSSLPolicy SSLPolicy__PERMITTED "apache::thrift::SSLPolicy::PERMITTED"
     cSSLPolicy SSLPolicy__REQUIRED "apache::thrift::SSLPolicy::REQUIRED"
+    cSSLPolicy SSLPolicy__REQUIRED_EXCEPT_LOOPBACK "apache::thrift::SSLPolicy::REQUIRED_EXCEPT_LOOPBACK"
 
     cdef cppclass cBaseThriftServerMetadata "apache::thrift::BaseThriftServer::Metadata":
         string wrapper

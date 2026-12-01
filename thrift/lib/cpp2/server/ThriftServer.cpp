@@ -81,7 +81,9 @@ FOLLY_GFLAGS_DEFINE_bool(
     "Abort the server if failed to drain active requests within deadline");
 
 FOLLY_GFLAGS_DEFINE_string(
-    thrift_ssl_policy, "required", "SSL required / permitted / disabled");
+    thrift_ssl_policy,
+    "required",
+    "SSL required / required-except-loopback / permitted / disabled");
 
 FOLLY_GFLAGS_DEFINE_string(
     service_identity,
@@ -295,6 +297,8 @@ ThriftServer::ThriftServer()
 void ThriftServer::initializeDefaults() {
   if (FLAGS_thrift_ssl_policy == "required") {
     sslPolicy_ = SSLPolicy::REQUIRED;
+  } else if (FLAGS_thrift_ssl_policy == "required-except-loopback") {
+    sslPolicy_ = SSLPolicy::REQUIRED_EXCEPT_LOOPBACK;
   } else if (FLAGS_thrift_ssl_policy == "permitted") {
     sslPolicy_ = SSLPolicy::PERMITTED;
   } else if (FLAGS_thrift_ssl_policy == "disabled") {
