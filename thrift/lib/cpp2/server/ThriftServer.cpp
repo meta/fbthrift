@@ -118,6 +118,8 @@ THRIFT_FLAG_DEFINE_bool(default_sync_max_requests_to_concurrency_limit, false);
 THRIFT_FLAG_DEFINE_bool(default_sync_max_qps_to_execution_rate, false);
 THRIFT_FLAG_DEFINE_bool(use_striped_executor_queue, false);
 
+THRIFT_FLAG_DEFINE_bool(readonly_is_using_metaflags_backend, false);
+
 namespace apache::thrift::detail {
 THRIFT_PLUGGABLE_FUNC_REGISTER(
     apache::thrift::ThriftServer::DumpSnapshotOnLongShutdownResult,

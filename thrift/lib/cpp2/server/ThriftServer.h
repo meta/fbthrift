@@ -116,6 +116,8 @@ THRIFT_FLAG_DECLARE_bool(default_sync_max_requests_to_concurrency_limit);
 THRIFT_FLAG_DECLARE_bool(default_sync_max_qps_to_execution_rate);
 THRIFT_FLAG_DECLARE_bool(use_striped_executor_queue);
 
+THRIFT_FLAG_DECLARE_bool(readonly_is_using_metaflags_backend);
+
 namespace wangle {
 class ConnectionManager;
 }
