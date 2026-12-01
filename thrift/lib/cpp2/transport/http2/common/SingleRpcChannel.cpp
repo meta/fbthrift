@@ -207,9 +207,13 @@ void SingleRpcChannel::sendThriftResponse(
       encodeHeaders(*otherMetadata, msg);
     }
 
-    httpTransaction_->sendHeaders(msg);
-    httpTransaction_->sendBody(std::move(payload));
-    httpTransaction_->sendEOM();
+    if (payload) {
+      httpTransaction_->sendHeaders(msg);
+      httpTransaction_->sendBody(std::move(payload));
+      httpTransaction_->sendEOM();
+    } else {
+      httpTransaction_->sendHeadersWithEOM(msg);
+    }
   }
   receivedThriftRPC_ = true;
 }
@@ -424,9 +428,7 @@ void SingleRpcChannel::onThriftRequest() noexcept {
   if (*metadata.kind() == RpcKind::SINGLE_REQUEST_NO_RESPONSE) {
     // Send a dummy response for the oneway call since we need to do
     // this with HTTP2.
-    ResponseRpcMetadata responseMetadata;
-    auto payload = IOBuf::createCombined(0);
-    sendThriftResponse(std::move(responseMetadata), std::move(payload));
+    sendThriftResponse(ResponseRpcMetadata{}, nullptr);
     receivedThriftRPC_ = true;
   }
   const folly::AsyncTransport* transport = httpTransaction_
@@ -582,7 +584,7 @@ void SingleRpcChannel::sendThriftErrorResponse(
     // payload.
     LOG(ERROR) << "serializeError failed. type=" << pe.getType()
                << " what()=" << pe.what();
-    payload = IOBuf::createCombined(0);
+    payload = nullptr;
   }
   sendThriftResponse(std::move(responseMetadata), std::move(payload));
   receivedThriftRPC_ = true;
