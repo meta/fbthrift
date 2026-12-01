@@ -19,7 +19,7 @@
   {{#each struct.fields as |field|}}
     {{#if field.lazy?}}
 const {{field.cpp_storage_type}}& {{struct.cpp_underlying_name}}::__fbthrift_read_field_{{field.cpp_name}}() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_{{field.cpp_name}}_slow();
   }
@@ -27,18 +27,18 @@ const {{field.cpp_storage_type}}& {{struct.cpp_underlying_name}}::__fbthrift_rea
 }
 
 {{field.cpp_storage_type}}& {{struct.cpp_underlying_name}}::__fbthrift_read_field_{{field.cpp_name}}() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_{{field.cpp_name}}_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.{{field.cpp_name}} = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.{{field.cpp_name}}.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return {{field.cpp_storage_name}};
 }
 
 void {{struct.cpp_underlying_name}}::__fbthrift_read_field_{{field.cpp_name}}_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.{{field.cpp_name}} & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -52,7 +52,7 @@ void {{struct.cpp_underlying_name}}::__fbthrift_read_field_{{field.cpp_name}}_sl
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.{{field.cpp_name}} = {};
-  __fbthrift_isDeserialized_.{{field.cpp_name}} = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.{{field.cpp_name}}.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
     {{/if field.lazy?}}

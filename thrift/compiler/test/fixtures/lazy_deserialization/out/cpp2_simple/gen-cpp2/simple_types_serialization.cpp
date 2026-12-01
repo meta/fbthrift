@@ -18,7 +18,7 @@ namespace apache::thrift::test {
 
 
 const ::std::vector<double>& LazyFoo::__fbthrift_read_field_field3() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   }
@@ -26,18 +26,18 @@ const ::std::vector<double>& LazyFoo::__fbthrift_read_field_field3() const {
 }
 
 ::std::vector<double>& LazyFoo::__fbthrift_read_field_field3() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field3;
 }
 
 void LazyFoo::__fbthrift_read_field_field3_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -51,11 +51,11 @@ void LazyFoo::__fbthrift_read_field_field3_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field3 = {};
-  __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 const ::std::vector<::std::int32_t>& LazyFoo::__fbthrift_read_field_field4() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   }
@@ -63,18 +63,18 @@ const ::std::vector<::std::int32_t>& LazyFoo::__fbthrift_read_field_field4() con
 }
 
 ::std::vector<::std::int32_t>& LazyFoo::__fbthrift_read_field_field4() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field4;
 }
 
 void LazyFoo::__fbthrift_read_field_field4_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -88,7 +88,7 @@ void LazyFoo::__fbthrift_read_field_field4_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field4 = {};
-  __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 
@@ -98,7 +98,7 @@ void LazyFoo::__fbthrift_read_field_field4_slow() const {
 
 
 const ::std::vector<double>& OptionalLazyFoo::__fbthrift_read_field_field3() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   }
@@ -106,18 +106,18 @@ const ::std::vector<double>& OptionalLazyFoo::__fbthrift_read_field_field3() con
 }
 
 ::std::vector<double>& OptionalLazyFoo::__fbthrift_read_field_field3() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field3;
 }
 
 void OptionalLazyFoo::__fbthrift_read_field_field3_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -131,11 +131,11 @@ void OptionalLazyFoo::__fbthrift_read_field_field3_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field3 = {};
-  __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 const ::std::vector<::std::int32_t>& OptionalLazyFoo::__fbthrift_read_field_field4() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   }
@@ -143,18 +143,18 @@ const ::std::vector<::std::int32_t>& OptionalLazyFoo::__fbthrift_read_field_fiel
 }
 
 ::std::vector<::std::int32_t>& OptionalLazyFoo::__fbthrift_read_field_field4() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field4;
 }
 
 void OptionalLazyFoo::__fbthrift_read_field_field4_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -168,14 +168,14 @@ void OptionalLazyFoo::__fbthrift_read_field_field4_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field4 = {};
-  __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 
 
 
 const ::std::vector<::std::int32_t>& TerseLazyFooNoChecksum::__fbthrift_read_field_field2() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field2_slow();
   }
@@ -183,18 +183,18 @@ const ::std::vector<::std::int32_t>& TerseLazyFooNoChecksum::__fbthrift_read_fie
 }
 
 ::std::vector<::std::int32_t>& TerseLazyFooNoChecksum::__fbthrift_read_field_field2() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field2_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field2 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field2.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field2;
 }
 
 void TerseLazyFooNoChecksum::__fbthrift_read_field_field2_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -208,11 +208,11 @@ void TerseLazyFooNoChecksum::__fbthrift_read_field_field2_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field2 = {};
-  __fbthrift_isDeserialized_.field2 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field2.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 const ::std::vector<::std::int32_t>& TerseLazyFooNoChecksum::__fbthrift_read_field_field3() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   }
@@ -220,18 +220,18 @@ const ::std::vector<::std::int32_t>& TerseLazyFooNoChecksum::__fbthrift_read_fie
 }
 
 ::std::vector<::std::int32_t>& TerseLazyFooNoChecksum::__fbthrift_read_field_field3() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field3;
 }
 
 void TerseLazyFooNoChecksum::__fbthrift_read_field_field3_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -245,14 +245,14 @@ void TerseLazyFooNoChecksum::__fbthrift_read_field_field3_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field3 = {};
-  __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 
 
 
 const ::apache::thrift::detail::boxed_value_ptr<::std::vector<double>>& OptionalBoxedLazyFoo::__fbthrift_read_field_field3() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   }
@@ -260,18 +260,18 @@ const ::apache::thrift::detail::boxed_value_ptr<::std::vector<double>>& Optional
 }
 
 ::apache::thrift::detail::boxed_value_ptr<::std::vector<double>>& OptionalBoxedLazyFoo::__fbthrift_read_field_field3() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field3;
 }
 
 void OptionalBoxedLazyFoo::__fbthrift_read_field_field3_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -285,11 +285,11 @@ void OptionalBoxedLazyFoo::__fbthrift_read_field_field3_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field3 = {};
-  __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 const ::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>& OptionalBoxedLazyFoo::__fbthrift_read_field_field4() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   }
@@ -297,18 +297,18 @@ const ::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>& 
 }
 
 ::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>& OptionalBoxedLazyFoo::__fbthrift_read_field_field4() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field4;
 }
 
 void OptionalBoxedLazyFoo::__fbthrift_read_field_field4_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -322,14 +322,14 @@ void OptionalBoxedLazyFoo::__fbthrift_read_field_field4_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field4 = {};
-  __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 
 
 
 const ::std::unique_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field1() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field1.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field1_slow();
   }
@@ -337,18 +337,18 @@ const ::std::unique_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_r
 }
 
 ::std::unique_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field1() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field1.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field1_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field1 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field1.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field1;
 }
 
 void LazyCppRef::__fbthrift_read_field_field1_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field1 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -362,11 +362,11 @@ void LazyCppRef::__fbthrift_read_field_field1_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field1 = {};
-  __fbthrift_isDeserialized_.field1 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field1.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 const ::std::shared_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field2() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field2_slow();
   }
@@ -374,18 +374,18 @@ const ::std::shared_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_r
 }
 
 ::std::shared_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field2() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field2_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field2 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field2.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field2;
 }
 
 void LazyCppRef::__fbthrift_read_field_field2_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -399,11 +399,11 @@ void LazyCppRef::__fbthrift_read_field_field2_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field2 = {};
-  __fbthrift_isDeserialized_.field2 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field2.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 const ::std::shared_ptr<const ::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field3() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   }
@@ -411,18 +411,18 @@ const ::std::shared_ptr<const ::std::vector<::std::int32_t>>& LazyCppRef::__fbth
 }
 
 ::std::shared_ptr<const ::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field3() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field3_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field3;
 }
 
 void LazyCppRef::__fbthrift_read_field_field3_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -436,11 +436,11 @@ void LazyCppRef::__fbthrift_read_field_field3_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field3 = {};
-  __fbthrift_isDeserialized_.field3 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field3.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 const ::std::unique_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field4() const {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   }
@@ -448,18 +448,18 @@ const ::std::unique_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_r
 }
 
 ::std::unique_ptr<::std::vector<::std::int32_t>>& LazyCppRef::__fbthrift_read_field_field4() {
-  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
+  const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire);
   if (!(isDeserialized & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED)) {
     __fbthrift_read_field_field4_slow();
   } else if (isDeserialized & ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
-    __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   }
   return __fbthrift_field_field4;
 }
 
 void LazyCppRef::__fbthrift_read_field_field4_slow() const {
   auto lock = std::unique_lock(__fbthrift_deserializationMutex_);
-  if (__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
+  if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) {
     return;
   }
   switch (__fbthrift_protocol_) {
@@ -473,7 +473,7 @@ void LazyCppRef::__fbthrift_read_field_field4_slow() const {
       CHECK(false) << int(__fbthrift_protocol_);
   }
   __fbthrift_serializedData_.field4 = {};
-  __fbthrift_isDeserialized_.field4 = ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  __fbthrift_isDeserialized_.field4.store(::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_release);
 }
 
 
