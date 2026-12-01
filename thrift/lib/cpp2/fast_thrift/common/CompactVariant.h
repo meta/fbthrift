@@ -83,8 +83,9 @@ class CompactVariant {
   }
 
   template <size_t... Is>
-  void moveImpl(CompactVariant& src, std::index_sequence<Is...>) noexcept {
-    (void)((index_ == (Is + 1) &&
+  void moveImpl(CompactVariant& src, std::index_sequence<Is...>) noexcept(
+      (std::is_nothrow_move_constructible_v<Ts> && ...)) {
+    (void)((src.index_ == (Is + 1) &&
             (std::construct_at(
                  reinterpret_cast<std::tuple_element_t<Is, std::tuple<Ts...>>*>(
                      storage_),
@@ -110,27 +111,31 @@ class CompactVariant {
   template <typename T>
     requires compact_variant_detail::OneOf<std::decay_t<T>, Ts...>
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
-  /* implicit */ CompactVariant(T&& value) noexcept {
+  /* implicit */ CompactVariant(T&& value) noexcept(
+      std::is_nothrow_constructible_v<std::decay_t<T>, T&&>) {
     using D = std::decay_t<T>;
     std::construct_at(reinterpret_cast<D*>(storage_), std::forward<T>(value));
     index_ = compact_variant_detail::TypeIndex<D, Ts...>::value;
   }
 
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
-  CompactVariant(CompactVariant&& o) noexcept : index_(o.index_) {
-    if (index_ != 0) {
+  CompactVariant(CompactVariant&& o) noexcept(
+      (std::is_nothrow_move_constructible_v<Ts> && ...)) {
+    if (o.index_ != 0) {
       moveImpl(o, std::index_sequence_for<Ts...>{});
-      o.index_ = 0;
+      index_ = o.index_;
+      o.destroy();
     }
   }
 
-  CompactVariant& operator=(CompactVariant&& o) noexcept {
+  CompactVariant& operator=(CompactVariant&& o) noexcept(
+      (std::is_nothrow_move_constructible_v<Ts> && ...)) {
     if (this != &o) {
       destroy();
-      index_ = o.index_;
-      if (index_ != 0) {
+      if (o.index_ != 0) {
         moveImpl(o, std::index_sequence_for<Ts...>{});
-        o.index_ = 0;
+        index_ = o.index_;
+        o.destroy();
       }
     }
     return *this;
@@ -152,7 +157,8 @@ class CompactVariant {
 
   template <typename T>
     requires compact_variant_detail::OneOf<std::decay_t<T>, Ts...>
-  CompactVariant& operator=(T&& value) noexcept {
+  CompactVariant& operator=(T&& value) noexcept(
+      std::is_nothrow_constructible_v<std::decay_t<T>, T&&>) {
     emplace<std::decay_t<T>>(std::forward<T>(value));
     return *this;
   }

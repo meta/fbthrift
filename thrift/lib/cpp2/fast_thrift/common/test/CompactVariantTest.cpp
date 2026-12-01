@@ -238,4 +238,46 @@ TEST(CompactVariantTest, ExceptionWrapper) {
   EXPECT_TRUE(ew.is_compatible_with<std::runtime_error>());
 }
 
+TEST(CompactVariantTest, MoveEndsSourceLifetime) {
+  struct Tracer {
+    int* live;
+    explicit Tracer(int& n) : live(&n) { ++*live; }
+    Tracer(Tracer&& other) noexcept : live(other.live) { ++*live; }
+    Tracer& operator=(Tracer&&) = delete;
+    ~Tracer() { --*live; }
+  };
+  int live = 0;
+  {
+    alignas(Tracer) CompactVariant<Tracer, int> first;
+    first.emplace<Tracer>(live);
+    alignas(Tracer) CompactVariant<Tracer, int> second(std::move(first));
+    EXPECT_EQ(live, 1);
+    alignas(Tracer) CompactVariant<Tracer, int> third;
+    third.emplace<Tracer>(live);
+    third = std::move(second);
+    EXPECT_EQ(live, 1);
+  }
+  EXPECT_EQ(live, 0);
+}
+
+TEST(CompactVariantTest, FailedMoveLeavesDestinationEmpty) {
+  struct ThrowingMove {
+    ThrowingMove() = default;
+    [[noreturn]] ThrowingMove(ThrowingMove&&) noexcept(false) {
+      throw std::runtime_error("move");
+    }
+    ThrowingMove& operator=(ThrowingMove&&) = delete;
+  };
+  using V = CompactVariant<ThrowingMove, int>;
+  static_assert(!std::is_nothrow_move_constructible_v<V>);
+  V source;
+  source.emplace<ThrowingMove>();
+  V destination(42);
+  EXPECT_THROW(destination = std::move(source), std::runtime_error);
+  EXPECT_TRUE(destination.valueless());
+  // The throwing move preserves source.
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_TRUE(source.is<ThrowingMove>());
+}
+
 } // namespace apache::thrift::fast_thrift
