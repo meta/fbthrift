@@ -21,6 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.facebook.nifty.core.RequestContext;
 import com.facebook.nifty.core.RequestContexts;
@@ -685,6 +689,106 @@ class ThriftServerHandlerTest {
     }
 
     channel.finishAndReleaseAll();
+  }
+
+  @Test
+  void asyncResponseAllocationOomDisconnectsImmediately() throws Exception {
+    Scheduler worker = Schedulers.newSingle("oom-response-worker");
+    ByteBufAllocator failingAlloc =
+        mock(ByteBufAllocator.class, delegatesTo(ByteBufAllocator.DEFAULT));
+
+    when(failingAlloc.directBuffer()).thenThrow(new OutOfMemoryError("direct memory full"));
+    when(failingAlloc.directBuffer(anyInt())).thenThrow(new OutOfMemoryError("direct memory full"));
+
+    Mono<ServerResponsePayload> asyncResponse =
+        Mono.fromCallable(ThriftServerHandlerTest::successPayload).subscribeOn(worker);
+
+    EmbeddedChannel channel =
+        new EmbeddedChannel(
+            new ThriftServerHandler(
+                mockHandler(asyncResponse), new Duration(60, TimeUnit.SECONDS)));
+    channel.config().setAllocator(failingAlloc);
+
+    try {
+      channel.writeInbound(
+          requestFrame(TProtocolType.TCompact, "ping", TMessageType.CALL, 45, false));
+
+      awaitDisconnect(channel);
+
+      assertNull(channel.readOutbound());
+    } finally {
+      worker.dispose();
+      channel.finishAndReleaseAll();
+    }
+  }
+
+  @Test
+  void timeoutExceptionAllocationOomDisconnects() throws Exception {
+    ByteBufAllocator failingAlloc =
+        mock(ByteBufAllocator.class, delegatesTo(ByteBufAllocator.DEFAULT));
+
+    when(failingAlloc.buffer()).thenThrow(new OutOfMemoryError("memory full"));
+
+    EmbeddedChannel channel =
+        new EmbeddedChannel(
+            new ThriftServerHandler(
+                mockHandler(Mono.never()), new Duration(50, TimeUnit.MILLISECONDS)));
+    channel.config().setAllocator(failingAlloc);
+
+    try {
+      channel.writeInbound(
+          requestFrame(TProtocolType.TCompact, "ping", TMessageType.CALL, 46, false));
+
+      awaitDisconnect(channel);
+
+      assertNull(channel.readOutbound());
+    } finally {
+      channel.finishAndReleaseAll();
+    }
+  }
+
+  @Test
+  void rejectedExecutionEncodeOomDisconnects() throws Exception {
+    Scheduler worker = Schedulers.newSingle("oom-rejected-worker");
+    ByteBufAllocator failingAlloc =
+        mock(ByteBufAllocator.class, delegatesTo(ByteBufAllocator.DEFAULT));
+
+    when(failingAlloc.buffer()).thenThrow(new OutOfMemoryError("memory full"));
+
+    Mono<ServerResponsePayload> rejected =
+        Mono.<ServerResponsePayload>error(new RejectedExecutionException("pool full"))
+            .subscribeOn(worker);
+
+    EmbeddedChannel channel =
+        new EmbeddedChannel(
+            new ThriftServerHandler(mockHandler(rejected), new Duration(60, TimeUnit.SECONDS)));
+    channel.config().setAllocator(failingAlloc);
+
+    try {
+      channel.writeInbound(
+          requestFrame(TProtocolType.TCompact, "ping", TMessageType.CALL, 47, false));
+
+      awaitDisconnect(channel);
+
+      assertNull(channel.readOutbound());
+    } finally {
+      worker.dispose();
+      channel.finishAndReleaseAll();
+    }
+  }
+
+  private static void awaitDisconnect(EmbeddedChannel channel) throws InterruptedException {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+
+    while (channel.isActive()) {
+      channel.runPendingTasks();
+
+      if (System.nanoTime() > deadline) {
+        throw new AssertionError("channel stayed active after encode failure");
+      }
+
+      Thread.sleep(5);
+    }
   }
 
   private static ByteBuf flatResponse(

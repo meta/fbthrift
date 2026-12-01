@@ -299,10 +299,13 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
               conn, requestFrame, metadata, serverResponsePayload, responseHeaders, sequenceId);
 
       ByteBuf responseBuf = ReactiveHeaderCodec.encodeFrame(out.alloc(), responseFrame, false);
+
       return out.sendObject(responseBuf).then();
     } catch (Throwable t) {
       log.error("Failed to encode response", t);
-      return Mono.error(t);
+      conn.dispose();
+
+      return Mono.empty();
     }
   }
 
@@ -339,9 +342,11 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
               responseHeaders);
 
       ByteBuf exceptionBuf = ReactiveHeaderCodec.encodeFrame(out.alloc(), exceptionFrame, false);
+
       return out.sendObject(exceptionBuf).then();
     } catch (Throwable t) {
       log.error("Failed to encode timeout exception", t);
+
       return Mono.error(t);
     }
   }
@@ -377,10 +382,13 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
               responseHeaders);
 
       ByteBuf exceptionBuf = ReactiveHeaderCodec.encodeFrame(out.alloc(), exceptionFrame, false);
+
       return out.sendObject(exceptionBuf).then();
     } catch (Throwable t) {
       log.error("Failed to encode protocol error exception", t);
-      return Mono.error(t);
+      conn.dispose();
+
+      return Mono.empty();
     }
   }
 
@@ -418,10 +426,13 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
                 responseHeaders);
 
         ByteBuf exceptionBuf = ReactiveHeaderCodec.encodeFrame(out.alloc(), exceptionFrame, false);
+
         return out.sendObject(exceptionBuf).then();
       } catch (Throwable t) {
         log.error("Failed to encode loadshedding exception", t);
-        return Mono.error(t);
+        conn.dispose();
+
+        return Mono.empty();
       }
     } else {
       // Close connection for non-loadshedding errors
@@ -486,14 +497,16 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
       ServerResponsePayload serverResponsePayload,
       Map<String, String> responseHeaders,
       int sequenceId) {
-    ByteBuf buf =
-        ResponseBuffers.allocate(
-            conn.channel().alloc(),
-            serverResponsePayload.getDataWriter(),
-            requestFrame.getProtocol(),
-            metadata.getName());
+    ByteBuf buf = null;
 
     try {
+      buf =
+          ResponseBuffers.allocate(
+              conn.channel().alloc(),
+              serverResponsePayload.getDataWriter(),
+              requestFrame.getProtocol(),
+              metadata.getName());
+
       TProtocol out = requestFrame.getProtocol().apply(buf);
 
       if (serverResponsePayload.isTApplicationException()) {

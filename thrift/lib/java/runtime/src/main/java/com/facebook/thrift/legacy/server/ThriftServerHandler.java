@@ -239,10 +239,18 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
       return Mono.error(new IllegalStateException("unable to write to closed channel"));
     }
 
-    return NettyUtil.toMono(
-        context.writeAndFlush(
-            encodeApplicationResponse(
-                context, metadata, frame, serverResponsePayload, responseHeaders, sequenceId)));
+    try {
+      ThriftFrame responseFrame =
+          encodeApplicationResponse(
+              context, metadata, frame, serverResponsePayload, responseHeaders, sequenceId);
+
+      return NettyUtil.toMono(context.writeAndFlush(responseFrame));
+    } catch (Throwable t) {
+      log.error("Failed to encode application response", t);
+      context.disconnect();
+
+      return Mono.empty();
+    }
   }
 
   private Mono<Void> handleRequestResponse(
@@ -274,18 +282,25 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
                               "method %s timed out after %s", metadata.getName(), requestTimeout);
                       log.warn(message);
 
-                      ThriftFrame exceptionFrame =
-                          encodeApplicationException(
-                              context,
-                              metadata.getName(),
-                              frame.getTransport(),
-                              frame.getProtocol(),
-                              frame.getSequenceId(),
-                              frame.isSupportOutOfOrderResponse(),
-                              new TApplicationException(TApplicationException.TIMEOUT, message),
-                              responseHeaders);
+                      try {
+                        ThriftFrame exceptionFrame =
+                            encodeApplicationException(
+                                context,
+                                metadata.getName(),
+                                frame.getTransport(),
+                                frame.getProtocol(),
+                                frame.getSequenceId(),
+                                frame.isSupportOutOfOrderResponse(),
+                                new TApplicationException(TApplicationException.TIMEOUT, message),
+                                responseHeaders);
 
-                      return NettyUtil.toMono(context.writeAndFlush(exceptionFrame));
+                        return NettyUtil.toMono(context.writeAndFlush(exceptionFrame));
+                      } catch (Throwable t) {
+                        log.error("Failed to encode timeout exception", t);
+                        context.disconnect();
+
+                        return Mono.empty();
+                      }
                     })));
   }
 
@@ -300,27 +315,34 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
       return Mono.empty();
     }
     if (throwable instanceof RejectedExecutionException) {
-      ThriftFrame exceptionFrame =
-          encodeApplicationException(
-              context,
-              metadata.getName(),
-              frame.getTransport(),
-              frame.getProtocol(),
-              frame.getSequenceId(),
-              frame.isSupportOutOfOrderResponse(),
-              OverloadedException.host(throwable.getMessage()),
-              responseHeaders);
-
       if (!context.channel().isActive()) {
         return Mono.error(new IllegalStateException("unable to write to closed channel"));
       }
 
-      return NettyUtil.toMono(context.writeAndFlush(exceptionFrame))
-          .doOnError(
-              throwable1 -> {
-                log.error("Exception while processing RejectedExecutionException", throwable1);
-                context.disconnect();
-              });
+      try {
+        ThriftFrame exceptionFrame =
+            encodeApplicationException(
+                context,
+                metadata.getName(),
+                frame.getTransport(),
+                frame.getProtocol(),
+                frame.getSequenceId(),
+                frame.isSupportOutOfOrderResponse(),
+                OverloadedException.host(throwable.getMessage()),
+                responseHeaders);
+
+        return NettyUtil.toMono(context.writeAndFlush(exceptionFrame))
+            .doOnError(
+                throwable1 -> {
+                  log.error("Exception while processing RejectedExecutionException", throwable1);
+                  context.disconnect();
+                });
+      } catch (Throwable t) {
+        log.error("Exception while encoding RejectedExecutionException", t);
+        context.disconnect();
+
+        return Mono.empty();
+      }
     } else {
       context.disconnect();
 
@@ -370,14 +392,16 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
       ServerResponsePayload serverResponsePayload,
       Map<String, String> responseHeaders,
       int sequenceId) {
-    ByteBuf buf =
-        ResponseBuffers.allocate(
-            context.alloc(),
-            serverResponsePayload.getDataWriter(),
-            frame.getProtocol(),
-            metadata.getName());
+    ByteBuf buf = null;
 
     try {
+      buf =
+          ResponseBuffers.allocate(
+              context.alloc(),
+              serverResponsePayload.getDataWriter(),
+              frame.getProtocol(),
+              metadata.getName());
+
       TProtocol out = frame.getProtocol().apply(buf);
 
       if (serverResponsePayload.isTApplicationException()) {
@@ -427,9 +451,10 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
       boolean supportOutOfOrderResponse,
       TApplicationException applicationException,
       Map<String, String> responseHeaders) {
-    ByteBuf buf = context.alloc().buffer();
+    ByteBuf buf = null;
 
     try {
+      buf = context.alloc().buffer();
       TProtocol out = protocol.apply(buf);
 
       out.writeMessageBegin(new TMessage(methodName, TMessageType.EXCEPTION, sequenceId));

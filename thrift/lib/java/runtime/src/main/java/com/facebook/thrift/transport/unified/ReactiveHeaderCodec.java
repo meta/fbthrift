@@ -335,9 +335,10 @@ public class ReactiveHeaderCodec {
       boolean supportOutOfOrderResponse,
       TApplicationException applicationException,
       Map<String, String> responseHeaders) {
+    ByteBuf buf = null;
 
-    ByteBuf buf = conn.channel().alloc().buffer();
     try {
+      buf = conn.channel().alloc().buffer();
       TProtocol out = protocol.apply(buf);
 
       out.writeMessageBegin(new TMessage(methodName, TMessageType.EXCEPTION, sequenceId));

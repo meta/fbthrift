@@ -80,6 +80,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 import reactor.netty.ByteBufFlux;
 import reactor.netty.Connection;
@@ -1292,6 +1293,134 @@ public class ThriftConnectionAcceptorTest {
 
     if (encodedRequest.refCnt() > 0) {
       encodedRequest.release();
+    }
+  }
+
+  @Test
+  public void testAsyncResponseAllocationOomDisposesConnectionImmediately() throws Exception {
+    ByteBufAllocator failingAlloc = mock(ByteBufAllocator.class, delegatesTo(allocator));
+
+    when(failingAlloc.directBuffer()).thenThrow(new OutOfMemoryError("direct memory full"));
+    when(failingAlloc.directBuffer(anyInt())).thenThrow(new OutOfMemoryError("direct memory full"));
+    when(mockChannel.alloc()).thenReturn(failingAlloc);
+
+    assertAsyncOomDisposesConnection(61);
+  }
+
+  @Test
+  public void testAsyncFrameEncodeOomDisposesConnectionImmediately() throws Exception {
+    ByteBufAllocator failingAlloc = mock(ByteBufAllocator.class, delegatesTo(allocator));
+
+    when(failingAlloc.buffer()).thenThrow(new OutOfMemoryError("frame memory full"));
+    when(failingAlloc.buffer(anyInt())).thenThrow(new OutOfMemoryError("frame memory full"));
+    when(mockOutbound.alloc()).thenReturn(failingAlloc);
+
+    assertAsyncOomDisposesConnection(62);
+  }
+
+  @Test
+  public void testRejectedExecutionEncodeOomDisposesConnection() throws Exception {
+    Scheduler worker = Schedulers.newSingle("oom-rejected-acceptor-worker");
+    CountDownLatch disposed = new CountDownLatch(1);
+    ByteBufAllocator failingAlloc = mock(ByteBufAllocator.class, delegatesTo(allocator));
+    ByteBuf encodedRequest =
+        createEncodedRequest(TProtocolType.TCompact, "testMethod", TMessageType.CALL, 63);
+
+    when(failingAlloc.buffer()).thenThrow(new OutOfMemoryError("memory full"));
+    when(mockChannel.alloc()).thenReturn(failingAlloc);
+
+    doAnswer(
+            invocation -> {
+              disposed.countDown();
+              return null;
+            })
+        .when(mockConnection)
+        .dispose();
+
+    when(mockRpcServerHandler.singleRequestSingleResponse(any(ServerRequestPayload.class)))
+        .thenReturn(
+            Mono.<ServerResponsePayload>error(new RejectedExecutionException("pool full"))
+                .subscribeOn(worker));
+
+    TestPublisher<ByteBuf> inboundPublisher = TestPublisher.create();
+    when(mockInbound.receive())
+        .thenReturn(ByteBufFlux.fromInbound(inboundPublisher.flux(), allocator));
+
+    ThriftConnectionAcceptor longTimeoutAcceptor =
+        new ThriftConnectionAcceptor(mockRpcServerHandler, new Duration(60, TimeUnit.SECONDS));
+
+    try {
+      StepVerifier.create(longTimeoutAcceptor.apply(mockConnection))
+          .then(() -> inboundPublisher.next(encodedRequest.retain()))
+          .then(
+              () -> {
+                try {
+                  assertTrue(disposed.await(5, TimeUnit.SECONDS));
+                } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+                  fail("Interrupted waiting for connection dispose");
+                }
+              })
+          .thenCancel()
+          .verify();
+
+      verify(mockOutbound, never()).sendObject(any(Object.class));
+    } finally {
+      worker.dispose();
+
+      if (encodedRequest.refCnt() > 0) {
+        encodedRequest.release();
+      }
+    }
+  }
+
+  private void assertAsyncOomDisposesConnection(int seqId) throws Exception {
+    Scheduler worker = Schedulers.newSingle("oom-acceptor-worker");
+    CountDownLatch disposed = new CountDownLatch(1);
+    ByteBuf encodedRequest =
+        createEncodedRequest(TProtocolType.TCompact, "testMethod", TMessageType.CALL, seqId);
+    ServerResponsePayload mockResponse = createMockResponsePayload();
+
+    doAnswer(
+            invocation -> {
+              disposed.countDown();
+              return null;
+            })
+        .when(mockConnection)
+        .dispose();
+
+    when(mockRpcServerHandler.singleRequestSingleResponse(any(ServerRequestPayload.class)))
+        .thenReturn(Mono.fromCallable(() -> mockResponse).subscribeOn(worker));
+
+    TestPublisher<ByteBuf> inboundPublisher = TestPublisher.create();
+    when(mockInbound.receive())
+        .thenReturn(ByteBufFlux.fromInbound(inboundPublisher.flux(), allocator));
+
+    ThriftConnectionAcceptor longTimeoutAcceptor =
+        new ThriftConnectionAcceptor(mockRpcServerHandler, new Duration(60, TimeUnit.SECONDS));
+
+    try {
+      StepVerifier.create(longTimeoutAcceptor.apply(mockConnection))
+          .then(() -> inboundPublisher.next(encodedRequest.retain()))
+          .then(
+              () -> {
+                try {
+                  assertTrue(disposed.await(5, TimeUnit.SECONDS));
+                } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+                  fail("Interrupted waiting for connection dispose");
+                }
+              })
+          .thenCancel()
+          .verify();
+
+      verify(mockOutbound, never()).sendObject(any(Object.class));
+    } finally {
+      worker.dispose();
+
+      if (encodedRequest.refCnt() > 0) {
+        encodedRequest.release();
+      }
     }
   }
 }
