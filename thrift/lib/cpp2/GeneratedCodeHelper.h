@@ -430,6 +430,13 @@ folly::exception_wrapper decode_stream_exception(folly::exception_wrapper ew);
 
 namespace detail::ac {
 
+// Returns an error naming the remote exception when the reply headers say the
+// server threw a declared exception, or nothing if they do not or the
+// thrift_client_error_on_unknown_declared_exception flag is off. Only consult
+// it after the result decoder recognized neither a value nor an exception.
+folly::exception_wrapper make_unknown_declared_exn(
+    const transport::THeader& header);
+
 inline folly::exception_wrapper check_recv_state(ClientReceiveState& state) {
   if (state.isException()) {
     return std::move(state.exception());
@@ -443,7 +450,8 @@ inline folly::exception_wrapper check_recv_state(ClientReceiveState& state) {
 }
 
 template <bool HasReturnType, typename PResult>
-folly::exception_wrapper extract_exn(PResult& result) {
+folly::exception_wrapper extract_exn(
+    PResult& result, const transport::THeader* header = nullptr) {
   constexpr std::size_t base = HasReturnType;
   auto ew = folly::exception_wrapper();
   if (HasReturnType && result.getIsSet(0)) {
@@ -455,6 +463,9 @@ folly::exception_wrapper extract_exn(PResult& result) {
       ew = folly::exception_wrapper(std::move(fdata.ref()));
     }
   });
+  if (!ew && header) {
+    ew = make_unknown_declared_exn(*header);
+  }
   if (!ew && HasReturnType) {
     ew = folly::make_exception_wrapper<TApplicationException>(
         TApplicationException::TApplicationExceptionType::MISSING_RESULT,
@@ -607,7 +618,8 @@ folly::exception_wrapper recv_wrapped_impl_with_buffer(
   auto ew =
       recv_wrapped_helper(prot, state, state.serializedResponse(), result);
   if (!ew) {
-    ew = apache::thrift::detail::ac::extract_exn<kHasReturnType>(result);
+    ew = apache::thrift::detail::ac::extract_exn<kHasReturnType>(
+        result, state.header());
   }
   if (ew) {
     if (ctx) {

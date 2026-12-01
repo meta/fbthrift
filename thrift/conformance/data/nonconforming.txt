@@ -22,17 +22,6 @@ csharp/CompatibilityTest/testset.binary.string/ChangeFieldType/bad_utf8.*
 python/CompatibilityTest/testset.binary.string/ChangeFieldType/bad_utf8.*
 
 ###
-# Language: C++
-###
-
-## C++ client
-
-# C++ client skips a declared exception its IDL does not know: a void call
-# succeeds, and a call with a response fails with MISSING_RESULT "failed:
-# unknown result", which names neither the exception nor its message.
-cpp2[*]/ThriftRPCClientTest/RequestResponseUnknownDeclaredException/*
-
-###
 # Language: Python
 ###
 

@@ -17,6 +17,7 @@
 #include <folly/Demangle.h>
 #include <folly/Portability.h>
 
+#include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/GeneratedCodeHelper.h>
 #include <thrift/lib/cpp2/TrustedServerException.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
@@ -30,6 +31,9 @@
 #include <thrift/lib/cpp2/type/TypeRegistry.h>
 #define THRIFT_ANY_AVAILABLE
 #endif
+
+THRIFT_FLAG_DEFINE_bool(
+    thrift_client_error_on_unknown_declared_exception, true);
 
 using namespace std;
 using namespace folly;
@@ -82,6 +86,47 @@ folly::exception_wrapper try_extract_any_exception(
   }
 #endif
   return {};
+}
+
+namespace {
+const std::string* findHeader(
+    const THeader::StringToStringMap& headers,
+    std::string_view key,
+    std::string_view proxiedKey) {
+  if (auto value = folly::get_ptr(headers, key)) {
+    return value;
+  }
+  return folly::get_ptr(headers, proxiedKey);
+}
+} // namespace
+
+folly::exception_wrapper make_unknown_declared_exn(const THeader& header) {
+  const auto& headers = header.getHeaders();
+  if (headers.empty()) {
+    return {};
+  }
+  const auto* name = findHeader(
+      headers,
+      apache::thrift::detail::kHeaderUex,
+      apache::thrift::detail::kHeaderProxiedUex);
+  const auto* what = findHeader(
+      headers,
+      apache::thrift::detail::kHeaderUexw,
+      apache::thrift::detail::kHeaderProxiedUexw);
+  if ((!name && !what) ||
+      !THRIFT_FLAG(thrift_client_error_on_unknown_declared_exception)) {
+    return {};
+  }
+  std::string message = "failed: unknown declared exception";
+  if (name) {
+    message += fmt::format(" {}", *name);
+  }
+  if (what) {
+    message += fmt::format(": {}", *what);
+  }
+  return folly::make_exception_wrapper<TApplicationException>(
+      TApplicationException::TApplicationExceptionType::MISSING_RESULT,
+      std::move(message));
 }
 
 } // namespace detail::ac

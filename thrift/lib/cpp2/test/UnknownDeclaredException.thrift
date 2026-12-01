@@ -29,9 +29,11 @@ exception AddedException {
 service OldExceptionService {
   void voidMethod();
   i32 valueMethod();
+  stream<i32> streamMethod();
 }
 
 service NewExceptionService {
   void voidMethod() throws (1: AddedException e);
   i32 valueMethod() throws (1: AddedException e);
+  stream<i32> streamMethod() throws (1: AddedException e);
 }

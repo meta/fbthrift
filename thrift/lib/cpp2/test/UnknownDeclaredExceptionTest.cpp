@@ -16,22 +16,29 @@
 
 // A client built from an IDL that predates a server's newly declared exception
 // skips the unknown exception field in the result struct. These tests pin what
-// the C++ client then reports over Rocket.
+// the C++ client then reports over Rocket, with the
+// thrift_client_error_on_unknown_declared_exception flag on and off.
 
 #include <gtest/gtest.h>
 
 #include <folly/executors/InlineExecutor.h>
 #include <folly/futures/Promise.h>
 #include <thrift/lib/cpp/TApplicationException.h>
+#include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/test/gen-cpp2/NewExceptionService.h>
 #include <thrift/lib/cpp2/test/gen-cpp2/OldExceptionService.h>
 #include <thrift/lib/cpp2/util/ScopedServerInterfaceThread.h>
+
+THRIFT_FLAG_DECLARE_bool(thrift_client_error_on_unknown_declared_exception);
 
 namespace apache::thrift::test {
 
 namespace {
 
 constexpr std::string_view kMessage = "thrown by the new server";
+constexpr std::string_view kUnknownDeclaredExceptionMessage =
+    "failed: unknown declared exception "
+    "apache::thrift::test::AddedException: thrown by the new server";
 
 AddedException makeAddedException() {
   AddedException ex;
@@ -43,11 +50,52 @@ class NewExceptionHandler : public ServiceHandler<NewExceptionService> {
  public:
   void voidMethod() override { throw makeAddedException(); }
   int32_t valueMethod() override { throw makeAddedException(); }
+  ServerStream<int32_t> streamMethod() override { throw makeAddedException(); }
 };
+
+class SucceedingHandler : public ServiceHandler<NewExceptionService> {
+ public:
+  void voidMethod() override {}
+  int32_t valueMethod() override { return 42; }
+};
+
+template <typename F>
+void expectApplicationException(
+    F&& call,
+    TApplicationException::TApplicationExceptionType type,
+    std::string_view message) {
+  try {
+    std::forward<F>(call)();
+    ADD_FAILURE() << "Expected TApplicationException";
+  } catch (const TApplicationException& ex) {
+    EXPECT_EQ(ex.getType(), type);
+    EXPECT_EQ(ex.getMessage(), message);
+  }
+}
+
+template <typename F>
+void expectUnknownDeclaredException(F&& call) {
+  expectApplicationException(
+      std::forward<F>(call),
+      TApplicationException::MISSING_RESULT,
+      kUnknownDeclaredExceptionMessage);
+}
 
 class UnknownDeclaredExceptionTest : public ::testing::Test {
  protected:
   ScopedServerInterfaceThread runner_{std::make_shared<NewExceptionHandler>()};
+};
+
+class UnknownDeclaredExceptionFlagOffTest
+    : public UnknownDeclaredExceptionTest {
+ protected:
+  UnknownDeclaredExceptionFlagOffTest() {
+    THRIFT_FLAG_SET_MOCK(
+        thrift_client_error_on_unknown_declared_exception, false);
+  }
+  ~UnknownDeclaredExceptionFlagOffTest() override {
+    THRIFT_FLAG_UNMOCK(thrift_client_error_on_unknown_declared_exception);
+  }
 };
 
 } // namespace
@@ -57,15 +105,39 @@ TEST_F(UnknownDeclaredExceptionTest, ClientThatKnowsExceptionReceivesIt) {
 
   EXPECT_THROW(client->semifuture_voidMethod().get(), AddedException);
   EXPECT_THROW(client->semifuture_valueMethod().get(), AddedException);
+  EXPECT_THROW(client->semifuture_streamMethod().get(), AddedException);
 }
 
-TEST_F(UnknownDeclaredExceptionTest, VoidMethodReportsSuccess) {
-  auto client = runner_.newClient<Client<OldExceptionService>>();
+TEST(UnknownDeclaredExceptionSuccessTest, SuccessfulRepliesAreUnchanged) {
+  ScopedServerInterfaceThread runner{std::make_shared<SucceedingHandler>()};
+  auto client = runner.newClient<Client<OldExceptionService>>();
 
   EXPECT_NO_THROW(client->semifuture_voidMethod().get());
+  EXPECT_EQ(client->semifuture_valueMethod().get(), 42);
 }
 
-TEST_F(UnknownDeclaredExceptionTest, VoidMethodDropsExceptionHeaders) {
+TEST_F(UnknownDeclaredExceptionTest, VoidMethodReportsRemoteException) {
+  auto client = runner_.newClient<Client<OldExceptionService>>();
+
+  expectUnknownDeclaredException(
+      [&] { client->semifuture_voidMethod().get(); });
+}
+
+TEST_F(UnknownDeclaredExceptionTest, ValueMethodReportsRemoteException) {
+  auto client = runner_.newClient<Client<OldExceptionService>>();
+
+  expectUnknownDeclaredException(
+      [&] { client->semifuture_valueMethod().get(); });
+}
+
+TEST_F(UnknownDeclaredExceptionTest, StreamInitialResponseReportsException) {
+  auto client = runner_.newClient<Client<OldExceptionService>>();
+
+  expectUnknownDeclaredException(
+      [&] { client->semifuture_streamMethod().get(); });
+}
+
+TEST_F(UnknownDeclaredExceptionTest, VoidMethodKeepsExceptionHeaders) {
   auto client = runner_.newClient<Client<OldExceptionService>>(
       &folly::InlineExecutor::instance());
   folly::Promise<ClientReceiveState> promise;
@@ -76,22 +148,27 @@ TEST_F(UnknownDeclaredExceptionTest, VoidMethodDropsExceptionHeaders) {
   });
   auto state = std::move(future).get();
 
-  EXPECT_FALSE(Client<OldExceptionService>::recv_wrapped_voidMethod(state));
+  auto ew = Client<OldExceptionService>::recv_wrapped_voidMethod(state);
+  EXPECT_TRUE(ew.is_compatible_with<TApplicationException>());
   ASSERT_NE(state.header(), nullptr);
   const auto& headers = state.header()->getHeaders();
   EXPECT_EQ(headers.at("uex"), "apache::thrift::test::AddedException");
   EXPECT_EQ(headers.at("uexw"), kMessage);
 }
 
-TEST_F(UnknownDeclaredExceptionTest, ValueMethodReportsMissingResult) {
+TEST_F(UnknownDeclaredExceptionFlagOffTest, VoidMethodReportsSuccess) {
   auto client = runner_.newClient<Client<OldExceptionService>>();
 
-  try {
-    client->semifuture_valueMethod().get();
-    ADD_FAILURE() << "Expected TApplicationException";
-  } catch (const TApplicationException& ex) {
-    EXPECT_EQ(ex.getType(), TApplicationException::MISSING_RESULT);
-  }
+  EXPECT_NO_THROW(client->semifuture_voidMethod().get());
+}
+
+TEST_F(UnknownDeclaredExceptionFlagOffTest, ValueMethodReportsMissingResult) {
+  auto client = runner_.newClient<Client<OldExceptionService>>();
+
+  expectApplicationException(
+      [&] { client->semifuture_valueMethod().get(); },
+      TApplicationException::MISSING_RESULT,
+      "failed: unknown result");
 }
 
 } // namespace apache::thrift::test
