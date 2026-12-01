@@ -39,7 +39,6 @@ import static com.facebook.thrift.util.ThriftProtocolConstants.WRONG_RPC_KIND_ER
 
 import com.facebook.thrift.protocol.ProtocolUtil;
 import com.facebook.thrift.server.OverloadedException;
-import com.facebook.thrift.util.resources.RpcResources;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.util.ReferenceCountUtil;
@@ -398,9 +397,12 @@ public final class RocketErrorUtil {
   }
 
   private static String encode(ResponseRpcError error) {
-    ByteBuf buffer = RpcResources.getByteBufAllocator().buffer();
+    ByteBuf buffer = null;
+
     try {
+      buffer = Unpooled.buffer();
       ProtocolUtil.writeCompact(error::write0, buffer);
+
       return buffer.toString(StandardCharsets.UTF_8);
     } finally {
       ReferenceCountUtil.safeRelease(buffer);
@@ -408,9 +410,12 @@ public final class RocketErrorUtil {
   }
 
   private static String encode(StreamRpcError error) {
-    ByteBuf buffer = RpcResources.getByteBufAllocator().buffer();
+    ByteBuf buffer = null;
+
     try {
+      buffer = Unpooled.buffer();
       ProtocolUtil.writeCompact(error::write0, buffer);
+
       return buffer.toString(StandardCharsets.UTF_8);
     } finally {
       ReferenceCountUtil.safeRelease(buffer);

@@ -19,8 +19,10 @@ package com.facebook.thrift.rsocket.server;
 import static com.facebook.thrift.rsocket.util.RocketErrorUtil.decodeRocketError;
 import static com.facebook.thrift.rsocket.util.RocketErrorUtil.isRocketError;
 import static com.facebook.thrift.rsocket.util.RocketErrorUtil.toApplicationException;
+import static java.time.Duration.ofSeconds;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -137,6 +139,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.FluxSink;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
+import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 import reactor.test.StepVerifier;
 
@@ -3475,5 +3478,219 @@ public class ThriftServerRSocketTest {
 
     assertEquals(1, allocated.size());
     assertEquals(0, allocated.get(0).refCnt());
+  }
+
+  @Test
+  public void testRequestResponseAsyncAllocationOomEmitsServerError() {
+    this.protocolId = ProtocolId.COMPACT;
+    Scheduler worker = Schedulers.newSingle("rocket-oom-rr");
+    ByteBufAllocator failingAlloc = oomDirectAllocator();
+
+    RpcServerHandler asyncHandler =
+        new RpcServerHandler() {
+          @Override
+          public Mono<ServerResponsePayload> singleRequestSingleResponse(
+              ServerRequestPayload payload) {
+            return Mono.fromCallable(
+                    () ->
+                        RpcPayloadUtil.createServerResponsePayload(payload, Writers.emptyStruct()))
+                .subscribeOn(worker);
+          }
+        };
+
+    ThriftServerRSocket server = new ThriftServerRSocket(asyncHandler, failingAlloc);
+    RequestRpcMetadata requestMetadata =
+        createRequestRpcMetadata("rr", RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE);
+    Payload request = createPayload(requestMetadata, 0, "rr");
+
+    try {
+      StepVerifier.create(server.requestResponse(request))
+          .expectErrorSatisfies(
+              t -> {
+                assertTrue(t instanceof RSocketErrorException);
+                assertEquals(ResponseRpcErrorCode.UNKNOWN, decodeRocketError(t).getCode());
+                assertEquals("Failed to encode response", decodeRocketError(t).getWhatUtf8());
+              })
+          .verify(ofSeconds(5));
+    } finally {
+      worker.dispose();
+    }
+  }
+
+  @Test
+  public void testRequestStreamAsyncAllocationOomEmitsServerError() {
+    this.protocolId = ProtocolId.COMPACT;
+    Scheduler worker = Schedulers.newSingle("rocket-oom-stream");
+    ByteBufAllocator failingAlloc = oomDirectAllocator();
+
+    RpcServerHandler asyncHandler =
+        new RpcServerHandler() {
+          @Override
+          public Flux<ServerResponsePayload> singleRequestStreamingResponse(
+              ServerRequestPayload payload) {
+            return Flux.defer(
+                    () ->
+                        Flux.just(
+                            RpcPayloadUtil.createServerResponsePayload(
+                                payload, Writers.emptyStruct())))
+                .subscribeOn(worker);
+          }
+        };
+
+    ThriftServerRSocket server = new ThriftServerRSocket(asyncHandler, failingAlloc);
+    RequestRpcMetadata requestMetadata =
+        createRequestRpcMetadata("stream", RpcKind.SINGLE_REQUEST_STREAMING_RESPONSE);
+    Payload request = createPayload(requestMetadata, 0, "stream");
+
+    try {
+      StepVerifier.create(server.requestStream(request))
+          .expectErrorSatisfies(
+              t -> {
+                assertTrue(t instanceof RSocketErrorException);
+                assertEquals(ResponseRpcErrorCode.UNKNOWN, decodeRocketError(t).getCode());
+                assertEquals(
+                    "Failed to encode stream response", decodeRocketError(t).getWhatUtf8());
+              })
+          .verify(ofSeconds(5));
+    } finally {
+      worker.dispose();
+    }
+  }
+
+  @Test
+  public void testRequestChannelAsyncAllocationOomEmitsServerError() {
+    this.protocolId = ProtocolId.COMPACT;
+    Scheduler worker = Schedulers.newSingle("rocket-oom-channel");
+    ByteBufAllocator failingAlloc = oomDirectAllocator();
+
+    RpcServerHandler asyncHandler =
+        new RpcServerHandler() {
+          @Override
+          public Flux<ServerResponsePayload> streamingRequestStreamingResponse(
+              ServerRequestPayload initial, Publisher<ServerRequestPayload> requests) {
+            return Flux.defer(
+                    () ->
+                        Flux.just(
+                            RpcPayloadUtil.createServerResponsePayload(
+                                initial, Writers.emptyStruct())))
+                .subscribeOn(worker);
+          }
+        };
+
+    ThriftServerRSocket server = new ThriftServerRSocket(asyncHandler, failingAlloc);
+    RequestRpcMetadata requestMetadata =
+        createRequestRpcMetadata("bidi", RpcKind.BIDIRECTIONAL_STREAM);
+    Payload setup = createPayload(requestMetadata, 0, "bidi");
+
+    try {
+      StepVerifier.create(server.requestChannel(Flux.just(setup)))
+          .expectErrorSatisfies(
+              t -> {
+                assertTrue(t instanceof RSocketErrorException);
+                assertEquals(ResponseRpcErrorCode.UNKNOWN, decodeRocketError(t).getCode());
+                assertEquals(
+                    "Failed to encode stream response", decodeRocketError(t).getWhatUtf8());
+              })
+          .verify(ofSeconds(5));
+    } finally {
+      worker.dispose();
+    }
+  }
+
+  @Test
+  public void testRequestChannelSinkDecodeOomEmitsStreamError() {
+    this.protocolId = ProtocolId.COMPACT;
+    AtomicBoolean failDecompress = new AtomicBoolean(false);
+    ByteBufAllocator conditionalAlloc = mock(ByteBufAllocator.class, delegatesTo(alloc));
+
+    when(conditionalAlloc.directBuffer())
+        .thenAnswer(
+            inv -> {
+              if (failDecompress.get()) {
+                throw new OutOfMemoryError("decompress memory full");
+              }
+
+              return alloc.directBuffer();
+            });
+    when(conditionalAlloc.directBuffer(anyInt()))
+        .thenAnswer(
+            inv -> {
+              if (failDecompress.get()) {
+                throw new OutOfMemoryError("decompress memory full");
+              }
+
+              return alloc.directBuffer((int) inv.getArguments()[0]);
+            });
+    when(conditionalAlloc.buffer())
+        .thenAnswer(
+            inv -> {
+              if (failDecompress.get()) {
+                throw new OutOfMemoryError("decompress memory full");
+              }
+
+              return alloc.buffer();
+            });
+    when(conditionalAlloc.buffer(anyInt()))
+        .thenAnswer(
+            inv -> {
+              if (failDecompress.get()) {
+                throw new OutOfMemoryError("decompress memory full");
+              }
+
+              return alloc.buffer((int) inv.getArguments()[0]);
+            });
+
+    RpcServerHandler bidiHandler =
+        new RpcServerHandler() {
+          @Override
+          public Flux<ServerResponsePayload> streamingRequestStreamingResponse(
+              ServerRequestPayload initial, Publisher<ServerRequestPayload> requests) {
+            ServerResponsePayload first =
+                RpcPayloadUtil.createServerResponsePayload(initial, Writers.emptyStruct());
+
+            return Flux.just(first).concatWith(Flux.from(requests).thenMany(Flux.empty()));
+          }
+        };
+
+    ThriftServerRSocket server = new ThriftServerRSocket(bidiHandler, conditionalAlloc);
+    RequestRpcMetadata requestMetadata =
+        createRequestRpcMetadata("bidi", RpcKind.BIDIRECTIONAL_STREAM);
+    Payload setup = createPayload(requestMetadata, 0, "bidi");
+
+    StreamPayloadMetadata compressedMeta =
+        new StreamPayloadMetadata.Builder().setCompression(CompressionAlgorithm.ZSTD).build();
+    ByteBuf metaBuf = alloc.buffer();
+    ProtocolUtil.writeCompact(compressedMeta::write0, metaBuf);
+
+    ByteBuf rawData = alloc.buffer();
+    rawData.writeBytes(new byte[] {0});
+    Payload compressedChunk =
+        PayloadUtil.createPayload(alloc, CompressionAlgorithm.ZSTD, rawData, metaBuf);
+
+    Sinks.Many<Payload> inbound = Sinks.many().unicast().onBackpressureBuffer();
+    inbound.tryEmitNext(setup);
+
+    StepVerifier.create(server.requestChannel(inbound.asFlux()))
+        .assertNext(
+            first -> {
+              first.release();
+              failDecompress.set(true);
+              inbound.tryEmitNext(compressedChunk);
+            })
+        .expectErrorSatisfies(
+            t -> {
+              assertTrue(t instanceof RSocketErrorException);
+              assertEquals(ErrorFrameCodec.CANCELED, ((RSocketErrorException) t).errorCode());
+            })
+        .verify(ofSeconds(5));
+  }
+
+  private ByteBufAllocator oomDirectAllocator() {
+    ByteBufAllocator failingAlloc = mock(ByteBufAllocator.class, delegatesTo(alloc));
+
+    when(failingAlloc.directBuffer()).thenThrow(new OutOfMemoryError("direct memory full"));
+    when(failingAlloc.directBuffer(anyInt())).thenThrow(new OutOfMemoryError("direct memory full"));
+
+    return failingAlloc;
   }
 }

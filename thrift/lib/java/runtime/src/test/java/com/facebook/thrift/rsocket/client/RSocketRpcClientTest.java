@@ -16,9 +16,12 @@
 
 package com.facebook.thrift.rsocket.client;
 
+import static java.time.Duration.ofSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -59,6 +62,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
+import org.apache.thrift.ClientPushMetadata;
 import org.apache.thrift.CodecConfig;
 import org.apache.thrift.CompressionAlgorithm;
 import org.apache.thrift.CompressionConfig;
@@ -92,6 +96,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.publisher.MonoSink;
 import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
+import reactor.test.StepVerifier;
 import reactor.util.context.Context;
 
 class RSocketRpcClientTest {
@@ -1338,5 +1343,90 @@ class RSocketRpcClientTest {
             CodecConfig.fromZstdConfig(new ZstdCompressionCodecConfig.Builder().build()))
         .setCompressionSizeLimit(sizeLimit)
         .build();
+  }
+
+  @Test
+  void metadataPushAllocationOomSignalsError() {
+    RSocket rsocket = mock(RSocket.class);
+    ByteBufAllocator failingAlloc =
+        mock(ByteBufAllocator.class, delegatesTo(ByteBufAllocator.DEFAULT));
+
+    when(failingAlloc.buffer()).thenThrow(new OutOfMemoryError("metadata alloc full"));
+
+    RSocketRpcClient client = new RSocketRpcClient(rsocket, Schedulers.immediate(), failingAlloc);
+
+    StepVerifier.create(client.metadataPush(ClientPushMetadata.defaultInstance(), null))
+        .expectError(OutOfMemoryError.class)
+        .verify(ofSeconds(5));
+  }
+
+  @Test
+  void streamInlineDecodeOomSignalsError() throws Exception {
+    Scheduler worker = Schedulers.newSingle("client-oom-decode");
+    RSocket rsocket = mock(RSocket.class);
+    ByteBufAllocator failingAlloc =
+        mock(ByteBufAllocator.class, delegatesTo(ByteBufAllocator.DEFAULT));
+    Payload compressedResponse = streamFrame("hello", CompressionAlgorithm.ZSTD, true);
+
+    when(failingAlloc.directBuffer()).thenThrow(new OutOfMemoryError("decompress alloc full"));
+    when(failingAlloc.directBuffer(anyInt()))
+        .thenThrow(new OutOfMemoryError("decompress alloc full"));
+
+    when(rsocket.requestStream(any(Payload.class)))
+        .thenAnswer(
+            inv -> {
+              Payload req = inv.getArgument(0);
+              req.release();
+
+              return Flux.just(compressedResponse).subscribeOn(worker);
+            });
+
+    RSocketRpcClient client = new RSocketRpcClient(rsocket, Schedulers.immediate(), failingAlloc);
+
+    try {
+      StepVerifier.create(
+              client.singleRequestStreamingResponse(
+                  stringStreamPayload(RpcKind.SINGLE_REQUEST_STREAMING_RESPONSE), null))
+          .expectErrorSatisfies(
+              t -> {
+                assertThat(t).isInstanceOf(RuntimeException.class);
+                assertThat(t.getCause()).isInstanceOf(OutOfMemoryError.class);
+              })
+          .verify(ofSeconds(5));
+
+      assertThat(compressedResponse.refCnt()).isZero();
+    } finally {
+      worker.dispose();
+    }
+  }
+
+  @Test
+  void channelRequestEncodeOomSignalsError() {
+    Scheduler worker = Schedulers.newSingle("client-oom-channel");
+    RSocket rsocket = mock(RSocket.class);
+    ByteBufAllocator failingAlloc =
+        mock(ByteBufAllocator.class, delegatesTo(ByteBufAllocator.DEFAULT));
+
+    when(failingAlloc.buffer()).thenThrow(new OutOfMemoryError("encode alloc full"));
+
+    when(rsocket.requestChannel(any()))
+        .thenAnswer(inv -> Flux.from(inv.<Publisher<Payload>>getArgument(0)));
+
+    RSocketRpcClient client = new RSocketRpcClient(rsocket, Schedulers.immediate(), failingAlloc);
+
+    try {
+      Flux<ClientRequestPayload<Object>> outbound =
+          Flux.just(requestPayload(RpcKind.BIDIRECTIONAL_STREAM)).subscribeOn(worker);
+
+      StepVerifier.create(client.streamingRequestStreamingResponse(outbound, null))
+          .expectErrorSatisfies(
+              t -> {
+                assertThat(t).isInstanceOf(RuntimeException.class);
+                assertThat(t.getCause()).isInstanceOf(OutOfMemoryError.class);
+              })
+          .verify(ofSeconds(5));
+    } finally {
+      worker.dispose();
+    }
   }
 }

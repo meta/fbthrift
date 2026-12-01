@@ -28,6 +28,7 @@ import io.airlift.units.Duration;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.ssl.ClientAuth;
+import io.netty.util.ReferenceCountUtil;
 import io.rsocket.ConnectionSetupPayload;
 import io.rsocket.Payload;
 import io.rsocket.RSocket;
@@ -153,11 +154,25 @@ public class ThriftSocketAcceptor implements SocketAcceptor {
     SetupResponse setupResponse =
         new SetupResponse.Builder().setZstdSupported(true).setLz4Supported(true).build();
     ServerPushMetadata serverPushMetadata = ServerPushMetadata.fromSetupResponse(setupResponse);
+    ByteBuf metadata = null;
+    Payload payload = null;
 
-    ByteBuf metadata = RpcResources.getByteBufAllocator().buffer();
-    ProtocolUtil.writeCompact(serverPushMetadata::write0, metadata);
+    try {
+      metadata = RpcResources.getByteBufAllocator().buffer();
+      ProtocolUtil.writeCompact(serverPushMetadata::write0, metadata);
 
-    Payload payload = ByteBufPayload.create(Unpooled.EMPTY_BUFFER, metadata);
-    return sendingSocket.metadataPush(payload);
+      payload = ByteBufPayload.create(Unpooled.EMPTY_BUFFER, metadata);
+      metadata = null;
+
+      return sendingSocket.metadataPush(payload);
+    } catch (Throwable t) {
+      if (payload != null) {
+        ReferenceCountUtil.safeRelease(payload);
+      } else {
+        ReferenceCountUtil.safeRelease(metadata);
+      }
+
+      return Mono.error(t);
+    }
   }
 }

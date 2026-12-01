@@ -255,4 +255,24 @@ public class ThriftSocketAcceptorTest {
     assertThrows(
         UnsupportedSetupException.class, () -> acceptor.accept(setup, mockSendingSocket()));
   }
+
+  @Test
+  public void testAcceptReleasesSetupPayloadOnMetadataPushOom() {
+    AtomicReference<Payload> sent = new AtomicReference<>();
+    RSocket sendingSocket = mock(RSocket.class);
+
+    when(sendingSocket.metadataPush(any(Payload.class)))
+        .thenAnswer(
+            inv -> {
+              sent.set(inv.getArgument(0));
+              throw new OutOfMemoryError("metadata push full");
+            });
+
+    ConnectionSetupPayload setup = mockSetup(Unpooled.EMPTY_BUFFER);
+    ThriftSocketAcceptor acceptor = new ThriftSocketAcceptor(mock(RpcServerHandler.class));
+
+    assertThrows(OutOfMemoryError.class, () -> acceptor.accept(setup, sendingSocket).block());
+
+    assertEquals(0, sent.get().refCnt());
+  }
 }

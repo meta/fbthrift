@@ -21,6 +21,8 @@ import static com.facebook.thrift.rsocket.util.RocketErrorUtil.serverError;
 import com.facebook.thrift.protocol.ProtocolUtil;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
+import io.netty.buffer.Unpooled;
+import io.netty.util.ReferenceCountUtil;
 import io.rsocket.DuplexConnection;
 import io.rsocket.RSocketErrorException;
 import io.rsocket.exceptions.CanceledException;
@@ -134,7 +136,13 @@ public final class RocketDuplexConnection implements DuplexConnection {
 
       if (type == FrameType.ERROR && firstResponseSent.get()) {
         delegate.sendFrame(streamId, frame);
-        delegate.sendFrame(streamId, CancelFrameCodec.encode(alloc(), streamId));
+
+        try {
+          delegate.sendFrame(streamId, CancelFrameCodec.encode(alloc(), streamId));
+        } catch (Throwable t) {
+          logger.error("Failed to send bidi CANCEL frame on stream {}", streamId, t);
+        }
+
         return;
       }
     }
@@ -279,16 +287,17 @@ public final class RocketDuplexConnection implements DuplexConnection {
             .setCode(code)
             .build();
 
-    ByteBuf buffer = alloc().buffer();
+    ByteBuf buffer = null;
 
     try {
+      buffer = Unpooled.buffer();
       ProtocolUtil.writeCompact(error::write0, buffer);
       String encoded = buffer.toString(StandardCharsets.UTF_8);
 
       delegate.sendFrame(
           streamId, ErrorFrameCodec.encode(alloc(), streamId, new CanceledException(encoded)));
     } finally {
-      buffer.release();
+      ReferenceCountUtil.safeRelease(buffer);
     }
   }
 

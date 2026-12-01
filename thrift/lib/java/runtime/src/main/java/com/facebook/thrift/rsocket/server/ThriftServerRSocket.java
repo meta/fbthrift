@@ -56,6 +56,8 @@ import io.netty.util.ReferenceCounted;
 import io.rsocket.Payload;
 import io.rsocket.RSocket;
 import io.rsocket.RSocketErrorException;
+import io.rsocket.exceptions.CanceledException;
+import io.rsocket.exceptions.RejectedException;
 import io.rsocket.frame.ErrorFrameCodec;
 import java.util.Collections;
 import java.util.HashMap;
@@ -516,7 +518,13 @@ public class ThriftServerRSocket implements RSocket {
   private static RSocketErrorException toStreamError(Throwable e) {
     LOGGER.error("Unexpected error after the first response; sending a stream error", e);
 
-    return streamError(StreamRpcErrorCode.UNKNOWN, nonNullMessage(e));
+    try {
+      return streamError(StreamRpcErrorCode.UNKNOWN, nonNullMessage(e));
+    } catch (Error encodeError) {
+      LOGGER.error("Failed to encode stream error frame", encodeError);
+
+      return new CanceledException("Stream error");
+    }
   }
 
   /**
@@ -537,7 +545,7 @@ public class ThriftServerRSocket implements RSocket {
       ByteBuf data = maybeDecompressRequestData(metadata.getCompression(), sinkPayload);
       return deserializeRequest(data, requestRpcMetadata, requestContext, data);
     } catch (Throwable t) {
-      throw Exceptions.propagate(t);
+      throw propagateNonFatal(t, "Failed to decode sink payload");
     } finally {
       sinkPayload.release();
     }
@@ -578,7 +586,7 @@ public class ThriftServerRSocket implements RSocket {
 
       return createPayload(alloc, compression, d, m);
     } catch (Throwable t) {
-      throw Exceptions.propagate(t);
+      throw propagateNonFatal(t, "Failed to encode stream response");
     } finally {
       if (data != null && data.refCnt() > 0) {
         ReferenceCountUtil.safeRelease(data);
@@ -632,18 +640,24 @@ public class ThriftServerRSocket implements RSocket {
   }
 
   private static RSocketErrorException toServerError(Throwable e) {
-    if (e instanceof UnknownMethodException) {
-      LOGGER.warn("Unknown method; sending UNKNOWN_METHOD: {}", e.getMessage(), e);
+    try {
+      if (e instanceof UnknownMethodException) {
+        LOGGER.warn("Unknown method; sending UNKNOWN_METHOD: {}", e.getMessage(), e);
 
-      return serverError(ResponseRpcErrorCode.UNKNOWN_METHOD, e.getMessage());
+        return serverError(ResponseRpcErrorCode.UNKNOWN_METHOD, e.getMessage());
+      }
+
+      // An unexpected failure (a serialization failure, a hook throwing inside error mapping):
+      // leave a server-side signal, since the UNKNOWN frame carries no stack trace.
+      LOGGER.error("Unexpected error before the first response; sending UNKNOWN", e);
+
+      return serverError(
+          ResponseRpcErrorCode.UNKNOWN, e.getMessage() == null ? "Unknown error" : e.getMessage());
+    } catch (Error encodeError) {
+      LOGGER.error("Failed to encode server error frame", encodeError);
+
+      return new CanceledException("Server error");
     }
-
-    // An unexpected failure (a serialization failure, a hook throwing inside error mapping):
-    // leave a server-side signal, since the UNKNOWN frame carries no stack trace.
-    LOGGER.error("Unexpected error before the first response; sending UNKNOWN", e);
-
-    return serverError(
-        ResponseRpcErrorCode.UNKNOWN, e.getMessage() == null ? "Unknown error" : e.getMessage());
   }
 
   /**
@@ -687,7 +701,13 @@ public class ThriftServerRSocket implements RSocket {
    * ran.
    */
   private static RSocketErrorException rejectedOverload(Throwable e) {
-    return fromApplicationException(OverloadedException.host(e.getMessage()));
+    try {
+      return fromApplicationException(OverloadedException.host(e.getMessage()));
+    } catch (Error encodeError) {
+      LOGGER.error("Failed to encode overload error frame", encodeError);
+
+      return new RejectedException("Overloaded");
+    }
   }
 
   /**
@@ -791,7 +811,7 @@ public class ThriftServerRSocket implements RSocket {
 
       return createPayload(alloc, responseMetadata.getCompression(), d, m);
     } catch (Throwable t) {
-      throw Exceptions.propagate(t);
+      throw propagateNonFatal(t, "Failed to encode response");
     } finally {
       if (data != null && data.refCnt() > 0) {
         ReferenceCountUtil.safeRelease(data);
@@ -801,6 +821,14 @@ public class ThriftServerRSocket implements RSocket {
         ReferenceCountUtil.safeRelease(metadata);
       }
     }
+  }
+
+  private static RuntimeException propagateNonFatal(Throwable t, String message) {
+    if (t instanceof Error) {
+      return new RuntimeException(message, t);
+    }
+
+    return Exceptions.propagate(t);
   }
 
   private static ResponseRpcMetadata finalizeResponseMetadata(

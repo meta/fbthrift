@@ -86,8 +86,13 @@ public final class RSocketRpcClient implements RpcClient {
 
   /** An immediate {@code offLoopScheduler} keeps decode on the transport thread. */
   RSocketRpcClient(final RSocket rsocket, final Scheduler offLoopScheduler) {
+    this(rsocket, offLoopScheduler, ByteBufAllocator.DEFAULT);
+  }
+
+  RSocketRpcClient(
+      final RSocket rsocket, final Scheduler offLoopScheduler, final ByteBufAllocator alloc) {
     this.rsocket = rsocket;
-    this.alloc = ByteBufAllocator.DEFAULT;
+    this.alloc = alloc;
     this.offLoopScheduler = offLoopScheduler;
   }
 
@@ -201,12 +206,16 @@ public final class RSocketRpcClient implements RpcClient {
 
     return Mono.defer(
         () -> {
-          Payload rsocketPayload =
-              clientRequestPayloadToRSocketPayload(payload, protocolType, options, false);
+          Payload rsocketPayload = null;
+
           try {
+            rsocketPayload =
+                clientRequestPayloadToRSocketPayload(payload, protocolType, options, false);
+
             return rsocket.fireAndForget(rsocketPayload);
           } catch (Throwable t) {
             ReferenceCountUtil.safeRelease(rsocketPayload);
+
             return Mono.error(t);
           }
         });
@@ -258,15 +267,18 @@ public final class RSocketRpcClient implements RpcClient {
       // own, exactly like master.
       return Flux.defer(
           () -> {
-            Payload rsocketPayload =
-                clientRequestPayloadToRSocketPayload(payload, protocolType, options, true);
+            Payload rsocketPayload = null;
             Function<Payload, ClientResponsePayload<K>> decoder =
                 new StreamingResponseHandler<>(alloc, payload);
 
             try {
+              rsocketPayload =
+                  clientRequestPayloadToRSocketPayload(payload, protocolType, options, true);
+
               return inlineStream(rsocket.requestStream(rsocketPayload), decoder, name);
             } catch (Throwable t) {
               ReferenceCountUtil.safeRelease(rsocketPayload);
+
               return Flux.error(t);
             }
           });
@@ -333,11 +345,15 @@ public final class RSocketRpcClient implements RpcClient {
     return Mono.defer(
         () -> {
           Payload payload = null;
-          ByteBuf metadata = alloc.buffer();
+          ByteBuf metadata = null;
+
           try {
+            metadata = alloc.buffer();
             ByteBufTProtocol metadataProtocol = TProtocolType.TCompact.apply(metadata);
             clientMetadata.write0(metadataProtocol);
             payload = ByteBufPayload.create(Unpooled.EMPTY_BUFFER, metadata);
+            metadata = null;
+
             return rsocket.metadataPush(payload);
           } catch (Throwable t) {
             if (payload != null) {
@@ -345,6 +361,7 @@ public final class RSocketRpcClient implements RpcClient {
             } else {
               ReferenceCountUtil.safeRelease(metadata);
             }
+
             return Mono.error(t);
           }
         });
@@ -383,7 +400,7 @@ public final class RSocketRpcClient implements RpcClient {
 
       return createPayload(alloc, requestMetadata.getCompression(), d, m);
     } catch (Throwable t) {
-      throw Exceptions.propagate(t);
+      throw propagateNonFatal(t, "Failed to encode request payload");
     } finally {
       if (data != null && data.refCnt() > 0) {
         ReferenceCountUtil.safeRelease(data);
@@ -448,7 +465,7 @@ public final class RSocketRpcClient implements RpcClient {
 
       return createPayload(alloc, compression, d, m);
     } catch (Throwable t) {
-      throw Exceptions.propagate(t);
+      throw propagateNonFatal(t, "Failed to encode sink payload");
     } finally {
       if (data != null && data.refCnt() > 0) {
         ReferenceCountUtil.safeRelease(data);
@@ -482,14 +499,22 @@ public final class RSocketRpcClient implements RpcClient {
           requestPayload.getExceptionReaders(),
           out,
           rpcMetadata);
-    } catch (Exception e) {
-      throw Exceptions.propagate(e);
+    } catch (Throwable t) {
+      throw propagateNonFatal(t, "Failed to decode response payload");
     } finally {
       ReferenceCountUtil.safeRelease(data);
       if (response.refCnt() > 0) {
         response.release();
       }
     }
+  }
+
+  private static RuntimeException propagateNonFatal(Throwable t, String message) {
+    if (t instanceof Error) {
+      return new RuntimeException(message, t);
+    }
+
+    return Exceptions.propagate(t);
   }
 
   private static class StreamingResponseHandler<T, K>
@@ -536,8 +561,8 @@ public final class RSocketRpcClient implements RpcClient {
                 isFirstPayload);
         isFirstPayload = false;
         return responsePayload;
-      } catch (Exception e) {
-        throw Exceptions.propagate(e);
+      } catch (Throwable t) {
+        throw propagateNonFatal(t, "Failed to decode stream payload");
       } finally {
         if (response.refCnt() > 0) {
           response.release();
