@@ -225,6 +225,7 @@ const list<NegativeTestCase> typeValidationNegativeCases = [
     json = "{\"doubleValue\": \"9007199254740993\\u000B\"}",
   },
   NegativeTestCase{name = "BoolGotNumber", json = "{\"boolValue\": 1}"},
+  NegativeTestCase{name = "BoolLiteralWithSuffix", json = "{\"boolValue\": trueish}"},
   NegativeTestCase{
     name = "BoolKeyInvalidString",
     json = "{\"boolAsKey\": {\"yes\": 42}}",

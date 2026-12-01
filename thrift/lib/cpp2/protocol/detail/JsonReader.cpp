@@ -654,4 +654,21 @@ Json5Reader::Primitive Json5Reader::parsePrimitive(
   throwParseError(fmt::format("expected value, got '{}'", c));
 }
 
+bool Json5Reader::tryReadBool(bool& out) {
+  const folly::ByteRange bytes = cursor().peekBytes();
+  const std::string_view input(
+      reinterpret_cast<const char*>(bytes.data()), bytes.size());
+  auto tryRead = [&](std::string_view literal, bool value) {
+    if (input.size() <= literal.size() || !input.starts_with(literal) ||
+        isIdentifierPart(input[literal.size()])) {
+      return false;
+    }
+    cursor().skip(literal.size());
+    out = value;
+    expectCommaOrEnd();
+    return true;
+  };
+  return tryRead("true", true) || tryRead("false", false);
+}
+
 } // namespace apache::thrift::json5::detail

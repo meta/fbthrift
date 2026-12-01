@@ -157,6 +157,13 @@ class Json5Reader final {
   void readObjectName(std::string& name);
 
   /**
+   * If the next value is `true` or `false` and ends in the current buffer,
+   * reads it into `out` and returns true. Otherwise returns false and consumes
+   * nothing, leaving the value to readPrimitive.
+   */
+  bool tryReadBool(bool& out);
+
+  /**
    * If the next value is a string, reads it into `out`, reusing its capacity,
    * and returns true. Otherwise returns false and consumes nothing.
    */

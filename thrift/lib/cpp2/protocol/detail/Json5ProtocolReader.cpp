@@ -590,12 +590,19 @@ void Json5ProtocolReader::readBool(bool& value) {
     throwError("expected boolean, got '" + s + "'");
   };
 
-  auto primitive = readPrimitiveOrMapKey();
-  if (auto* b = std::get_if<bool>(&primitive)) {
-    value = *b;
+  if (auto key = tryReadObjectMapKey()) {
+    value = parseBool(*key);
     return;
   }
-  value = parseBool(takeStringValue(std::move(primitive), "bool"));
+  beginReadValue();
+  if (!reader_.tryReadBool(value)) {
+    auto primitive = reader_.readPrimitive();
+    auto* b = std::get_if<bool>(&primitive);
+    value = b != nullptr
+        ? *b
+        : parseBool(takeStringValue(std::move(primitive), "bool"));
+  }
+  endReadValue();
 }
 
 void Json5ProtocolReader::readBool(std::vector<bool>::reference value) {
