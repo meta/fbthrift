@@ -35,6 +35,17 @@ inline bool equal(
       return stringContains(
           *actual.requestResponseUndeclaredException()->exceptionMessage(),
           *expected.requestResponseUndeclaredException()->exceptionMessage());
+    case ClientTestResult::Type::requestResponseUnknownDeclaredException: {
+      if (actual.getType() !=
+          ClientTestResult::Type::requestResponseUnknownDeclaredException) {
+        return false;
+      }
+      const auto& message =
+          *actual.requestResponseUnknownDeclaredException()->exceptionMessage();
+      const auto& want = *expected.requestResponseUnknownDeclaredException();
+      return stringContains(message, *want.exceptionMessage()) &&
+          stringContains(message, want.exceptionName().value_or(""));
+    }
     case ClientTestResult::Type::streamUndeclaredException:
       if (actual.getType() !=
           ClientTestResult::Type::streamUndeclaredException) {

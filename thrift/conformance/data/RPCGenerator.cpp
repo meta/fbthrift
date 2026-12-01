@@ -209,6 +209,58 @@ Test createRequestResponseAnyExceptionTest() {
   return ret;
 }
 
+// The server's IDL for the method declares an exception the client's does not,
+// as when a server adds an exception before its clients pick up the change.
+// The client should fail the call with an error that names the exception and
+// carries its message, not succeed or return an empty value.
+Test createRequestResponseUnknownDeclaredExceptionTest() {
+  Test ret;
+  ret.name() = "RequestResponseUnknownDeclaredExceptionTest";
+  ret.tags()->emplace(
+      "spec/protocol/interface/#declared-response-and-declared-exception");
+
+  const std::string exceptionMessage = "my newer declared exception";
+  for (auto [name, method] :
+       {std::pair{
+            "VoidResponse", UnknownDeclaredExceptionMethod::VOID_RESPONSE},
+        std::pair{"Response", UnknownDeclaredExceptionMethod::RESPONSE}}) {
+    auto& testCase = ret.testCases()->emplace_back();
+    testCase.name() =
+        std::string("RequestResponseUnknownDeclaredException/") + name;
+
+    Request request;
+    request.data() = "hello";
+
+    auto& rpcTest = testCase.rpc().emplace();
+    auto& clientInstruction = rpcTest.clientInstruction()
+                                  .emplace()
+                                  .requestResponseUnknownDeclaredException()
+                                  .emplace();
+    clientInstruction.request() = request;
+    clientInstruction.method() = method;
+    auto& clientTestResult = rpcTest.clientTestResult()
+                                 .emplace()
+                                 .requestResponseUnknownDeclaredException()
+                                 .emplace();
+    clientTestResult.exceptionMessage() = exceptionMessage;
+    clientTestResult.exceptionName() = "NewerServerException";
+
+    rpcTest.serverInstruction()
+        .emplace()
+        .requestResponseUnknownDeclaredException()
+        .emplace()
+        .exceptionMessage() = exceptionMessage;
+    auto& serverTestResult = rpcTest.serverTestResult()
+                                 .emplace()
+                                 .requestResponseUnknownDeclaredException()
+                                 .emplace();
+    serverTestResult.request() = request;
+    serverTestResult.method() = method;
+  }
+
+  return ret;
+}
+
 // The server sheds the call before any handler runs, the way a preprocess
 // function rejects work when the server is overloaded. What reaches the client
 // is the error the server made up, not an exception a handler threw.
@@ -3585,6 +3637,14 @@ TestSuite createRPCClientExtendedTestSuite() {
       "Bidi", withFirstResponse(unknownCompressionMetadata())));
   suite.tests()->push_back(createBidiUnknownCompressionTest(
       "BidiChunk", withChunk(unknownCompressionChunkMetadata())));
+  return suite;
+}
+
+TestSuite createRPCClientUnknownDeclaredExceptionTestSuite() {
+  TestSuite suite;
+  suite.name() = "ThriftRPCClientTest";
+  suite.tags()->emplace("spec/protocol/interface/");
+  suite.tests()->push_back(createRequestResponseUnknownDeclaredExceptionTest());
   return suite;
 }
 

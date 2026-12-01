@@ -26,6 +26,7 @@ from thrift.conformance.rpc.thrift_types import (
     RequestResponseNoArgVoidResponseClientTestResult,
     RequestResponseTimeoutClientTestResult,
     RequestResponseUndeclaredExceptionClientTestResult,
+    RequestResponseUnknownDeclaredExceptionClientTestResult,
     RpcTestCase,
     SinkInitialDeclaredExceptionClientTestResult,
     SinkServerDeclaredExceptionClientTestResult,
@@ -33,6 +34,7 @@ from thrift.conformance.rpc.thrift_types import (
     StreamChunkTimeoutClientTestResult,
     StreamCreditTimeoutClientTestResult,
     StreamInitialResponseClientTestResult,
+    UnknownDeclaredExceptionMethod,
     UserException,
 )
 from thrift.python.client import ClientType, get_client
@@ -40,6 +42,7 @@ from thrift.python.common import RpcOptions
 from thrift.python.exceptions import (
     ApplicationError,
     ApplicationErrorType,
+    Error,
     TransportError,
     TransportErrorType,
 )
@@ -64,6 +67,7 @@ class RpcTestClient:
             ClientInstruction.Type.requestResponseUndeclaredException: self.__request_response_undeclared_exception_test,
             ClientInstruction.Type.requestResponseNoArgVoidResponse: self.__request_response_noarg_void_response_test,
             ClientInstruction.Type.requestResponseTimeout: self.__request_response_timeout_test,
+            ClientInstruction.Type.requestResponseUnknownDeclaredException: self.__request_response_unknown_declared_exception_test,
             ClientInstruction.Type.streamBasic: self.__stream_basic_test,
             ClientInstruction.Type.streamInitialResponse: self.__stream_initial_response_test,
             ClientInstruction.Type.streamChunkTimeout: self.__stream_chunk_timeout_test,
@@ -110,6 +114,25 @@ class RpcTestClient:
                 )
             )
             await client.sendTestResult(result=clientTestResult)
+
+    async def __request_response_unknown_declared_exception_test(
+        self, client, instruction: ClientInstruction
+    ) -> None:
+        test = instruction.requestResponseUnknownDeclaredException
+        exception_message = ""
+        try:
+            if test.method == UnknownDeclaredExceptionMethod.VOID_RESPONSE:
+                await client.requestResponseDeclaredException(req=test.request)
+            else:
+                await client.requestResponseBasic(req=test.request)
+        except Error as e:
+            exception_message = str(e)
+        clientTestResult = ClientTestResult.fromValue(
+            RequestResponseUnknownDeclaredExceptionClientTestResult(
+                exceptionMessage=exception_message
+            )
+        )
+        await client.sendTestResult(result=clientTestResult)
 
     async def __request_response_noarg_void_response_test(
         self, client, instruction: ClientInstruction

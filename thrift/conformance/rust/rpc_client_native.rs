@@ -105,6 +105,7 @@ use rpc::rpc::StreamServerErrorClientInstruction;
 use rpc::rpc::StreamServerErrorClientTestResult;
 use rpc::rpc::StreamUndeclaredExceptionClientInstruction;
 use rpc::rpc::StreamUndeclaredExceptionClientTestResult;
+use rpc::rpc::UnknownDeclaredExceptionMethod;
 use rpc_clients::rpc::RPCConformanceServiceExt;
 use rpc_clients::rpc::errors::r_p_c_conformance_service::BidiMethodDeclaredExceptionError;
 use rpc_clients::rpc::errors::r_p_c_conformance_service::BidiMethodUndeclaredExceptionError;
@@ -298,6 +299,8 @@ use rpc::rpc::RequestResponseTimeoutClientInstruction;
 use rpc::rpc::RequestResponseTimeoutClientTestResult;
 use rpc::rpc::RequestResponseUndeclaredExceptionClientInstruction;
 use rpc::rpc::RequestResponseUndeclaredExceptionClientTestResult;
+use rpc::rpc::RequestResponseUnknownDeclaredExceptionClientInstruction;
+use rpc::rpc::RequestResponseUnknownDeclaredExceptionClientTestResult;
 use rpc_clients::rpc::BasicInteraction;
 use rpc_clients::rpc::errors::r_p_c_conformance_service::BidiBasicError;
 use rpc_clients::rpc::errors::r_p_c_conformance_service::BidiBasicStreamError;
@@ -329,6 +332,9 @@ async fn test(
         requestResponseMetadata(i) => request_response_metadata(client, peer, i).await,
         requestResponseConcurrent(i) => request_response_concurrent(client, peer, i).await,
         requestResponseBadContentLength(i) => request_response_bad_content_length(client, i).await,
+        requestResponseUnknownDeclaredException(i) => {
+            request_response_unknown_declared_exn(client, i).await
+        }
         interactionConstructor(i) => interaction_constructor(client, i).await,
         interactionFactoryFunction(i) => interaction_factory_function(client, i).await,
         interactionPersistsState(i) => interaction_persists_state(client, i).await,
@@ -470,6 +476,33 @@ async fn request_response_declared_exn(
             r
         )),
     }
+}
+
+async fn request_response_unknown_declared_exn(
+    client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
+    instr: &RequestResponseUnknownDeclaredExceptionClientInstruction,
+) -> Result<()> {
+    let error = if instr.method == UnknownDeclaredExceptionMethod::VOID_RESPONSE {
+        client
+            .requestResponseDeclaredException(&instr.request)
+            .await
+            .err()
+            .map(|e| e.to_string())
+    } else {
+        client
+            .requestResponseBasic(&instr.request)
+            .await
+            .err()
+            .map(|e| e.to_string())
+    };
+    let test_result = ClientTestResult::requestResponseUnknownDeclaredException(
+        RequestResponseUnknownDeclaredExceptionClientTestResult {
+            exceptionMessage: error.unwrap_or_default(),
+            ..Default::default()
+        },
+    );
+    client.sendTestResult(&test_result).await?;
+    Ok(())
 }
 
 async fn request_response_undeclared_exn(

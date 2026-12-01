@@ -53,7 +53,9 @@ constexpr auto kClientTimeout = std::chrono::seconds(30);
 #include <thrift/conformance/RpcStructComparator.h>
 #include <thrift/conformance/Utils.h>
 #include <thrift/conformance/if/gen-cpp2/RPCConformanceService.h>
+#include <thrift/conformance/rpcclient/gen-cpp2/NewerRPCConformanceService.h>
 #include <thrift/lib/cpp2/async/BiDiStream.h>
+#include <thrift/lib/cpp2/async/MultiplexAsyncProcessor.h>
 #include <thrift/lib/cpp2/async/Sink.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/cpp2/server/Cpp2Worker.h>
@@ -763,6 +765,46 @@ class ConformanceVerificationServer
         testCase_, serverResult_, initialSum)};
   }
 
+  std::shared_ptr<AsyncProcessorFactory> newerServer() {
+    return std::make_shared<NewerServer>(testCase_, serverResult_);
+  }
+
+  // A server whose IDL declares an exception the client's does not, and
+  // throws it.
+  class NewerServer : public ServiceHandler<NewerRPCConformanceService> {
+   public:
+    NewerServer(const RpcTestCase& testCase, ServerTestResult& serverResult)
+        : testCase_(testCase), serverResult_(serverResult) {}
+
+    void requestResponseDeclaredException(
+        std::unique_ptr<Request> req) override {
+      throwNewerServerException(
+          *req, UnknownDeclaredExceptionMethod::VOID_RESPONSE);
+    }
+
+    void requestResponseBasic(
+        Response&, std::unique_ptr<Request> req) override {
+      throwNewerServerException(*req, UnknownDeclaredExceptionMethod::RESPONSE);
+    }
+
+   private:
+    [[noreturn]] void throwNewerServerException(
+        const Request& req, UnknownDeclaredExceptionMethod method) {
+      auto& result =
+          serverResult_.requestResponseUnknownDeclaredException().emplace();
+      result.request() = req;
+      result.method() = method;
+      NewerServerException ex;
+      ex.msg() = *testCase_.serverInstruction()
+                      ->requestResponseUnknownDeclaredException()
+                      ->exceptionMessage();
+      throw can_throw(std::move(ex));
+    }
+
+    const RpcTestCase& testCase_;
+    ServerTestResult& serverResult_;
+  };
+
   // What SRProxy does with an error the caller's IDL has no name for: leave
   // it, compact-serialized, in the anyext/anyex response headers
   // (detail::kHeaderAnyexType and detail::kHeaderAnyex) and throw. The Rocket
@@ -1292,6 +1334,20 @@ FirstResponse chunkResponseOf(const std::string& chunkMetadata) {
   return firstResponse;
 }
 
+// What the server serves. For RequestResponseUnknownDeclaredException the
+// newer server's methods take precedence over RPCConformanceService's own.
+std::shared_ptr<AsyncProcessorFactory> serverInterface(
+    std::shared_ptr<ConformanceVerificationServer> handler,
+    const ServerInstruction& instruction) {
+  if (!instruction.requestResponseUnknownDeclaredException()) {
+    return handler;
+  }
+  auto newerServer = handler->newerServer();
+  return std::make_shared<MultiplexAsyncProcessorFactory>(
+      std::vector<std::shared_ptr<AsyncProcessorFactory>>{
+          std::move(newerServer), std::move(handler)});
+}
+
 // What some cases need set on the server before it starts.
 void configureServer(
     apache::thrift::ThriftServer& server,
@@ -1408,7 +1464,7 @@ class RPCClientConformanceTest : public testing::Test {
         handler_(
             std::make_shared<ConformanceVerificationServer>(*testCase_.rpc())),
         server_(
-            handler_,
+            serverInterface(handler_, *testCase_.rpc()->serverInstruction()),
             connectViaServer ? get_server_ip_addr_() : "::1",
             0,
             apache::thrift::ScopedServerInterfaceThread::ServerConfigCb(

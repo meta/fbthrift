@@ -43,6 +43,8 @@ import org.apache.thrift.conformance.RequestResponseTimeoutClientInstruction;
 import org.apache.thrift.conformance.RequestResponseTimeoutClientTestResult;
 import org.apache.thrift.conformance.RequestResponseUndeclaredExceptionClientInstruction;
 import org.apache.thrift.conformance.RequestResponseUndeclaredExceptionClientTestResult;
+import org.apache.thrift.conformance.RequestResponseUnknownDeclaredExceptionClientInstruction;
+import org.apache.thrift.conformance.RequestResponseUnknownDeclaredExceptionClientTestResult;
 import org.apache.thrift.conformance.RpcTestCase;
 import org.apache.thrift.conformance.SinkBasicClientInstruction;
 import org.apache.thrift.conformance.SinkBasicClientTestResult;
@@ -72,6 +74,7 @@ import org.apache.thrift.conformance.StreamInitialUndeclaredExceptionClientInstr
 import org.apache.thrift.conformance.StreamInitialUndeclaredExceptionClientTestResult;
 import org.apache.thrift.conformance.StreamUndeclaredExceptionClientInstruction;
 import org.apache.thrift.conformance.StreamUndeclaredExceptionClientTestResult;
+import org.apache.thrift.conformance.UnknownDeclaredExceptionMethod;
 import org.apache.thrift.conformance.UserException;
 import org.apache.thrift.transport.TTransportException;
 import org.reactivestreams.Publisher;
@@ -175,6 +178,22 @@ public class RpcClientConformanceHandler {
                         new RequestResponseUndeclaredExceptionClientTestResult.Builder()
                             .setExceptionMessage(t.getMessage())
                             .build())));
+  }
+
+  public Mono<ClientTestResult> testRequestResponseUnknownDeclaredException(
+      RequestResponseUnknownDeclaredExceptionClientInstruction instruction) {
+    Mono<?> call =
+        instruction.getMethod() == UnknownDeclaredExceptionMethod.VOID_RESPONSE
+            ? client.requestResponseDeclaredException(instruction.getRequest())
+            : client.requestResponseBasic(instruction.getRequest());
+    return call.then(Mono.just(""))
+        .onErrorResume(t -> Mono.just(t.toString()))
+        .map(
+            message ->
+                ClientTestResult.fromRequestResponseUnknownDeclaredException(
+                    new RequestResponseUnknownDeclaredExceptionClientTestResult.Builder()
+                        .setExceptionMessage(message)
+                        .build()));
   }
 
   /**

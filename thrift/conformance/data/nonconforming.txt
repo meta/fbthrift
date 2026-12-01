@@ -22,6 +22,17 @@ csharp/CompatibilityTest/testset.binary.string/ChangeFieldType/bad_utf8.*
 python/CompatibilityTest/testset.binary.string/ChangeFieldType/bad_utf8.*
 
 ###
+# Language: C++
+###
+
+## C++ client
+
+# C++ client skips a declared exception its IDL does not know: a void call
+# succeeds, and a call with a response fails with MISSING_RESULT "failed:
+# unknown result", which names neither the exception nor its message.
+cpp2[*]/ThriftRPCClientTest/RequestResponseUnknownDeclaredException/*
+
+###
 # Language: Python
 ###
 
@@ -46,6 +57,11 @@ python/ThriftRPCClientTest/StreamInitialTimeout/Success.StreamInitialTimeoutTest
 
 # Python client does not support BiDi streaming
 python/ThriftRPCClientTest/Bidi*
+
+# Python client skips a declared exception its IDL does not know: a void call
+# succeeds, and a call with a response fails with MISSING_RESULT "Empty
+# Response", which names neither the exception nor its message.
+python/ThriftRPCClientTest/RequestResponseUnknownDeclaredException/*
 
 ## Python server
 python/ThriftRPCServerTest/StreamBasic/Success.StreamBasicTest
@@ -104,6 +120,11 @@ java2/ThriftRPCServerTest/InteractionFactoryFunctionTest/Success.InteractionFact
 
 # Java client does not implement bidi
 java2/ThriftRPCClientTest/Bidi*
+
+# Java client fails a call answered with a declared exception its IDL does not
+# know with "Undefined exception", which names neither the exception nor its
+# message.
+java2/ThriftRPCClientTest/RequestResponseUnknownDeclaredException/*
 
 # All type change tests are failing in Java
 java2/CompatibilityTest/testset.binary/ChangeContainerToSingular/*
@@ -166,6 +187,9 @@ erlang/ThriftRPCClientTest/Interaction*
 
 # Erlang does not support BiDi streaming
 erlang/ThriftRPCClientTest/Bidi*
+
+# The Erlang client does not implement RequestResponseUnknownDeclaredException.
+erlang/ThriftRPCClientTest/RequestResponseUnknownDeclaredException/*
 
 ###
 # Language: C#
@@ -258,6 +282,11 @@ rust[client=cpp,*]/ThriftRPCClientTest/Bidi*
 # the message and nothing else. `rust[client=native]` reads the exception
 # itself.
 rust[client=cpp,*]/ThriftRPCClientTest/RequestResponseAnyException/Success.RequestResponseAnyExceptionTest
+
+# Both Rust clients skip a declared exception their IDL does not know: a void
+# call succeeds, and a call with a response fails with "MissingResult", which
+# names neither the exception nor its message.
+rust[*]/ThriftRPCClientTest/RequestResponseUnknownDeclaredException/*
 
 # When the server fails a sink with its chunk timeout, bareclient's Rust side
 # reports "Sink generator was aborted" instead of the TIMEOUT exception its

@@ -59,6 +59,7 @@ union ServerTestResult {
   8: RequestResponseMetadataServerTestResult requestResponseMetadata;
   9: RequestResponseConcurrentServerTestResult requestResponseConcurrent;
   10: RequestResponseBadContentLengthServerTestResult requestResponseBadContentLength;
+  11: RequestResponseUnknownDeclaredExceptionServerTestResult requestResponseUnknownDeclaredException;
   100: StreamBasicServerTestResult streamBasic;
   101: StreamChunkTimeoutServerTestResult streamChunkTimeout;
   102: StreamInitialResponseServerTestResult streamInitialResponse;
@@ -105,6 +106,7 @@ union ClientTestResult {
   8: RequestResponseMetadataClientTestResult requestResponseMetadata;
   9: RequestResponseConcurrentClientTestResult requestResponseConcurrent;
   10: RequestResponseBadContentLengthClientTestResult requestResponseBadContentLength;
+  11: RequestResponseUnknownDeclaredExceptionClientTestResult requestResponseUnknownDeclaredException;
   100: StreamBasicClientTestResult streamBasic;
   101: StreamChunkTimeoutClientTestResult streamChunkTimeout;
   102: StreamInitialResponseClientTestResult streamInitialResponse;
@@ -184,6 +186,11 @@ struct RequestResponseConcurrentServerTestResult {
 
 struct RequestResponseBadContentLengthServerTestResult {
   1: Request request;
+}
+
+struct RequestResponseUnknownDeclaredExceptionServerTestResult {
+  1: Request request;
+  2: UnknownDeclaredExceptionMethod method;
 }
 
 struct StreamBasicServerTestResult {
@@ -390,6 +397,16 @@ struct RequestResponseBadContentLengthClientTestResult {
   1: optional i32 transportExceptionType;
 }
 
+struct RequestResponseUnknownDeclaredExceptionClientTestResult {
+  // The text of the error the call failed with, e.g. its `what()`, `Error()`
+  // or `str()`. Empty if the call succeeded.
+  1: string exceptionMessage;
+  // Set only in expected results: the name of the server's exception. The
+  // client's `exceptionMessage` must contain it as well as the expected
+  // `exceptionMessage`.
+  2: optional string exceptionName;
+}
+
 struct StreamBasicClientTestResult {
   1: list<Response> streamPayloads;
 }
@@ -548,6 +565,7 @@ union ClientInstruction {
   8: RequestResponseMetadataClientInstruction requestResponseMetadata;
   9: RequestResponseConcurrentClientInstruction requestResponseConcurrent;
   10: RequestResponseBadContentLengthClientInstruction requestResponseBadContentLength;
+  11: RequestResponseUnknownDeclaredExceptionClientInstruction requestResponseUnknownDeclaredException;
   100: StreamBasicClientInstruction streamBasic;
   101: StreamChunkTimeoutClientInstruction streamChunkTimeout;
   102: StreamInitialResponseClientInstruction streamInitialResponse;
@@ -596,6 +614,7 @@ union ServerInstruction {
   8: RequestResponseMetadataServerInstruction requestResponseMetadata;
   9: RequestResponseConcurrentServerInstruction requestResponseConcurrent;
   10: RequestResponseBadContentLengthServerInstruction requestResponseBadContentLength;
+  11: RequestResponseUnknownDeclaredExceptionServerInstruction requestResponseUnknownDeclaredException;
   100: StreamBasicServerInstruction streamBasic;
   101: StreamChunkTimeoutServerInstruction streamChunkTimeout;
   102: StreamInitialResponseServerInstruction streamInitialResponse;
@@ -678,6 +697,20 @@ struct RequestResponseConcurrentClientInstruction {
 
 struct RequestResponseBadContentLengthClientInstruction {
   1: Request request;
+}
+
+// A method the client calls in a RequestResponseUnknownDeclaredException case.
+// The server's IDL for it declares an exception the client's IDL does not.
+enum UnknownDeclaredExceptionMethod {
+  // `requestResponseDeclaredException`, which returns nothing.
+  VOID_RESPONSE = 0,
+  // `requestResponseBasic`, which returns a `Response`.
+  RESPONSE = 1,
+}
+
+struct RequestResponseUnknownDeclaredExceptionClientInstruction {
+  1: Request request;
+  2: UnknownDeclaredExceptionMethod method;
 }
 
 struct StreamBasicClientInstruction {
@@ -939,6 +972,11 @@ struct RequestResponseConcurrentServerInstruction {
 struct RequestResponseBadContentLengthServerInstruction {
   1: Response response;
   2: i64 contentLength;
+}
+
+struct RequestResponseUnknownDeclaredExceptionServerInstruction {
+  // The message of the exception the server throws.
+  1: string exceptionMessage;
 }
 
 struct StreamBasicServerInstruction {

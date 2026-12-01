@@ -167,6 +167,29 @@ requestResponseUndeclaredExceptionTest(
   return result;
 }
 
+RequestResponseUnknownDeclaredExceptionClientTestResult
+requestResponseUnknownDeclaredExceptionTest(
+    const RequestResponseUnknownDeclaredExceptionClientInstruction&
+        instruction) {
+  RequestResponseUnknownDeclaredExceptionClientTestResult result;
+  auto client = createClient();
+  try {
+    switch (*instruction.method()) {
+      case UnknownDeclaredExceptionMethod::VOID_RESPONSE:
+        client->sync_requestResponseDeclaredException(*instruction.request());
+        break;
+      case UnknownDeclaredExceptionMethod::RESPONSE: {
+        Response response;
+        client->sync_requestResponseBasic(response, *instruction.request());
+        break;
+      }
+    }
+  } catch (const std::exception& e) {
+    result.exceptionMessage() = e.what();
+  }
+  return result;
+}
+
 RequestResponseAnyExceptionClientTestResult requestResponseAnyExceptionTest(
     const RequestResponseAnyExceptionClientInstruction& instruction) {
   RequestResponseAnyExceptionClientTestResult result;
@@ -1076,6 +1099,11 @@ int main(int argc, char** argv) {
       result.requestResponseUndeclaredException() =
           requestResponseUndeclaredExceptionTest(
               *clientInstruction.requestResponseUndeclaredException());
+      break;
+    case ClientInstruction::Type::requestResponseUnknownDeclaredException:
+      result.requestResponseUnknownDeclaredException() =
+          requestResponseUnknownDeclaredExceptionTest(
+              *clientInstruction.requestResponseUnknownDeclaredException());
       break;
     case ClientInstruction::Type::requestResponseNoArgVoidResponse:
       result.requestResponseNoArgVoidResponse() =

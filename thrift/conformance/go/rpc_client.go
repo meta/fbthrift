@@ -94,6 +94,8 @@ func (t *rpcClientConformanceTester) execute() {
 		err = t.RequestResponseUndeclaredException(testCaseCtx)
 	case t.instruction.RequestResponseTimeout != nil:
 		err = t.RequestResponseTimeout(testCaseCtx)
+	case t.instruction.RequestResponseUnknownDeclaredException != nil:
+		err = t.RequestResponseUnknownDeclaredException(testCaseCtx)
 	case t.instruction.StreamBasic != nil:
 		err = t.StreamBasic(testCaseCtx)
 	case t.instruction.StreamInitialResponse != nil:
@@ -228,6 +230,27 @@ func (t *rpcClientConformanceTester) RequestResponseUndeclaredException(ctx cont
 		SetExceptionMessage(err.Error())
 	clientTestResult := rpc.NewClientTestResult().
 		SetRequestResponseUndeclaredException(responseValue)
+	return t.client.SendTestResult(ctx, clientTestResult)
+}
+
+func (t *rpcClientConformanceTester) RequestResponseUnknownDeclaredException(ctx context.Context) error {
+	instruction := t.instruction.RequestResponseUnknownDeclaredException
+	var err error
+	switch instruction.Method {
+	case rpc.UnknownDeclaredExceptionMethod_VOID_RESPONSE:
+		err = t.client.RequestResponseDeclaredException(ctx, instruction.Request)
+	case rpc.UnknownDeclaredExceptionMethod_RESPONSE:
+		_, err = t.client.RequestResponseBasic(ctx, instruction.Request)
+	default:
+		return fmt.Errorf("unknown method %v", instruction.Method)
+	}
+
+	responseValue := rpc.NewRequestResponseUnknownDeclaredExceptionClientTestResult()
+	if err != nil {
+		responseValue.SetExceptionMessage(err.Error())
+	}
+	clientTestResult := rpc.NewClientTestResult().
+		SetRequestResponseUnknownDeclaredException(responseValue)
 	return t.client.SendTestResult(ctx, clientTestResult)
 }
 
