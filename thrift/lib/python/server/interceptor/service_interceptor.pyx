@@ -16,7 +16,7 @@ from cpython cimport PyObject
 from libcpp.optional cimport optional
 from libcpp.memory cimport make_shared
 from libcpp.string cimport string
-from thrift.python.std_libcpp cimport string_view, sv_to_str
+from thrift.python.std_libcpp cimport string_view
 from libcpp.utility cimport move as cmove
 from typing import Generic, TypeVar
 
@@ -134,22 +134,19 @@ cdef class RequestInfo:
     def service_name(self):
         if self._service_name.empty():
             return None
-        cdef string_view s = self._service_name
-        return sv_to_str(s)
+        return self._service_name.decode("utf-8")
 
     @property
     def defining_service_name(self):
         if self._defining_service_name.empty():
             return None
-        cdef string_view s = self._defining_service_name
-        return sv_to_str(s)
+        return self._defining_service_name.decode("utf-8")
 
     @property
     def method_name(self):
         if self._method_name.empty():
             return None
-        cdef string_view s = self._method_name
-        return sv_to_str(s)
+        return self._method_name.decode("utf-8")
 
     cdef cCpp2RequestContext* cpp_request_context(self):
         return self._cpp_ctx
@@ -163,9 +160,9 @@ cdef api object make_request_info(
 ) noexcept:
     cdef RequestInfo inst = RequestInfo.__new__(RequestInfo)
     inst._cpp_ctx = cpp_ctx
-    inst._service_name = serviceName
-    inst._defining_service_name = definingServiceName
-    inst._method_name = methodName
+    inst._service_name = string(serviceName.data(), serviceName.size())
+    inst._defining_service_name = string(definingServiceName.data(), definingServiceName.size())
+    inst._method_name = string(methodName.data(), methodName.size())
     return inst
 
 # This is lazy wrapper around RequestInfo class; it defines properties to allow python to access fields
@@ -177,22 +174,19 @@ cdef class ResponseInfo:
     def service_name(self):
         if self._service_name.empty():
             return None
-        cdef string_view s = self._service_name
-        return sv_to_str(s)
+        return self._service_name.decode("utf-8")
 
     @property
     def defining_service_name(self):
         if self._defining_service_name.empty():
             return None
-        cdef string_view s = self._defining_service_name
-        return sv_to_str(s)
+        return self._defining_service_name.decode("utf-8")
 
     @property
     def method_name(self):
         if self._method_name.empty():
             return None
-        cdef string_view s = self._method_name
-        return sv_to_str(s)
+        return self._method_name.decode("utf-8")
 
     @property
     def exception(self):
@@ -213,8 +207,8 @@ cdef api object make_response_info(
 ) noexcept:
     cdef ResponseInfo inst = ResponseInfo.__new__(ResponseInfo)
     inst._cpp_ctx = cpp_ctx
-    inst._service_name = serviceName
-    inst._defining_service_name = definingServiceName
-    inst._method_name = methodName
+    inst._service_name = string(serviceName.data(), serviceName.size())
+    inst._defining_service_name = string(definingServiceName.data(), definingServiceName.size())
+    inst._method_name = string(methodName.data(), methodName.size())
     inst._error_message = cmove(errorMessage)
     return inst

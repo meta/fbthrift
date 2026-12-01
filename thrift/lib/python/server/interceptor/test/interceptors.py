@@ -167,3 +167,19 @@ class OnConnectionClosedThrowsInterceptor(
     ) -> None:
         self.on_connection_closed_throws += 1
         raise RuntimeError("Expect the unexpected")
+
+
+class RetainingInterceptor(AbstractServiceInterceptor[object, object]):
+    def __init__(self) -> None:
+        self.infos: list[RequestInfo | ResponseInfo] = []
+
+    def onRequest(self, connection_state: object, request_info: RequestInfo) -> None:
+        self.infos.append(request_info)
+
+    def onResponse(
+        self,
+        request_state: object,
+        connection_state: object,
+        response_info: ResponseInfo,
+    ) -> None:
+        self.infos.append(response_info)

@@ -25,6 +25,7 @@ from thrift.lib.python.server.interceptor.test.interceptors import (
     OnConnectThrowsInterceptor,
     OnRequestThrowsInterceptor,
     OnResponseThrowsInterceptor,
+    RetainingInterceptor,
 )
 from thrift.py3.server import SocketAddress
 from thrift.python.client import AsyncClient, ClientType, get_client
@@ -535,3 +536,19 @@ class OnConnectionClosedThrowsInterceptorBasicTest(BasicServiceTestCase):
 
         # pyrefly: ignore [missing-attribute]
         self.assertGreaterEqual(self.observer.on_connection_closed_throws, 1)
+
+
+class RetainingInterceptorBasicTest(BasicServiceTestCase):
+    def setUp(self) -> None:
+        self.retaining = RetainingInterceptor()
+        self.observer = self.retaining
+        super().setUp()
+
+    async def test_infos_outlive_request(self) -> None:
+        await self.run_with_local_server(self.assert_return)
+
+        names = [
+            (info.service_name, info.defining_service_name, info.method_name)
+            for info in self.retaining.infos
+        ]
+        self.assertEqual(names, [("BasicService", "BasicService", "toLowerSnake")] * 4)
