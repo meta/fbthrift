@@ -57,6 +57,140 @@ final class ThriftFloatTextTest extends WWWTest {
     ))->toEqual('1234567.0');
   }
 
+  public static function providerDecimalToFloat(): dict<string, shape(
+    'negative' => bool,
+    'digits' => string,
+    'scale' => int,
+    'single' => bool,
+    'expected' => float,
+  )> {
+    $zeros = Str\repeat('0', 1000);
+    // 1 + 2^-53, halfway between 1.0 and the next double.
+    $midpoint = '100000000000000011102230246251565404236316680908203125';
+    return dict[
+      'leading and trailing zeros' => shape(
+        'negative' => false,
+        'digits' => '00150',
+        'scale' => -2,
+        'single' => false,
+        'expected' => 1.5,
+      ),
+      'negative' => shape(
+        'negative' => true,
+        'digits' => '25',
+        'scale' => -1,
+        'single' => false,
+        'expected' => -2.5,
+      ),
+      'zero' => shape(
+        'negative' => false,
+        'digits' => '000',
+        'scale' => 5,
+        'single' => false,
+        'expected' => 0.0,
+      ),
+      'negative zero' => shape(
+        'negative' => true,
+        'digits' => '',
+        'scale' => 0,
+        'single' => false,
+        'expected' => (float)'-0',
+      ),
+      // The midpoint between the largest subnormal and the smallest normal
+      // double is 2.2250738585072011360...e-308.
+      'just below the midpoint below the smallest normal' => shape(
+        'negative' => false,
+        'digits' => '22250738585072011',
+        'scale' => -324,
+        'single' => false,
+        'expected' => 2.225073858507201e-308,
+      ),
+      'just above the midpoint below the smallest normal' => shape(
+        'negative' => false,
+        'digits' => '22250738585072012',
+        'scale' => -324,
+        'single' => false,
+        'expected' => ThriftFloatText::MIN_NORMAL_DOUBLE,
+      ),
+      // More than MAX_DIGITS significant digits.
+      'midpoint and zeros' => shape(
+        'negative' => false,
+        'digits' => $midpoint.$zeros,
+        'scale' => -1053,
+        'single' => false,
+        'expected' => 1.0,
+      ),
+      'just above a midpoint' => shape(
+        'negative' => false,
+        'digits' => $midpoint.$zeros.'1',
+        'scale' => -1054,
+        'single' => false,
+        'expected' => 1.0000000000000002,
+      ),
+      'overflow' => shape(
+        'negative' => false,
+        'digits' => '1',
+        'scale' => 309,
+        'single' => false,
+        'expected' => INF,
+      ),
+      'underflow' => shape(
+        'negative' => true,
+        'digits' => '1',
+        'scale' => -400,
+        'single' => false,
+        'expected' => (float)'-0',
+      ),
+      'scale at the int64 maximum' => shape(
+        'negative' => false,
+        'digits' => '10',
+        'scale' => Math\INT64_MAX,
+        'single' => false,
+        'expected' => INF,
+      ),
+      'scale at the int64 minimum' => shape(
+        'negative' => false,
+        'digits' => '1'.Str\repeat('0', 1000).'1',
+        'scale' => Math\INT64_MIN,
+        'single' => false,
+        'expected' => 0.0,
+      ),
+      // Rounding the nearest double to binary32 would give 0x15ae43fe.
+      'binary32 straight from the digits' => shape(
+        'negative' => false,
+        'digits' => '7038531',
+        'scale' => -32,
+        'single' => true,
+        'expected' => PHP\unpack('g', PHP\pack('V', 0x15ae43fd))[1] as float,
+      ),
+      'binary32 overflow' => shape(
+        'negative' => false,
+        'digits' => '1',
+        'scale' => 39,
+        'single' => true,
+        'expected' => INF,
+      ),
+    ];
+  }
+
+  <<DataProvider('providerDecimalToFloat')>>
+  public function testDecimalToFloat(
+    bool $negative,
+    string $digits,
+    int $scale,
+    bool $single,
+    float $expected,
+  ): void {
+    expect(ThriftFloatText::bits(
+      ThriftFloatText::decimalToFloat(
+        $negative,
+        $digits,
+        $scale,
+        single=$single,
+      ),
+    ))->toEqual(ThriftFloatText::bits($expected));
+  }
+
   // `$digits * 10 ** $scale` and the binary32 bits C++ reads it as.
   public static function providerDecimalToFloat32(
   ): dict<string, shape('digits' => string, 'scale' => int, 'bits' => int)> {

@@ -20,6 +20,9 @@ use namespace FlibSL\{Math, Str}; // @oss-enable
 
 // @oss-disable: <<Oncalls('thrift')>>
 abstract final class ThriftFloatText {
+  const float MIN_NORMAL_DOUBLE = 2.2250738585072014e-308;
+  const int MAX_DIGITS = 800;
+  const int MAX_SCALE = 1000000000000000;
 
   /**
    * A floating-point value as the shortest literal that reads back as the same
@@ -182,6 +185,62 @@ abstract final class ThriftFloatText {
   // `NAN * -1.0` stays positive.
   public static function negativeNaN()[]: float {
     return PHP\unpack('E', "\xff\xf8\0\0\0\0\0\0")[1] as float;
+  }
+
+  /**
+   * The decimal `$digits * 10 ** $scale` rounded to the nearest double, or with
+   * `$single` to the nearest binary32 value, widened back to a double.
+   * `$digits` may have leading and trailing zeros; all zeros give a zero with
+   * the sign of `$negative`.
+   */
+  public static function decimalToFloat(
+    bool $negative,
+    string $digits,
+    int $scale,
+    named bool $single,
+  )[]: float {
+    // Past 10^15 the value is zero or infinite for any realistic number of
+    // digits; clamping keeps the scale arithmetic from overflowing.
+    $scale = Math\maxva(-self::MAX_SCALE, Math\minva($scale, self::MAX_SCALE));
+    list($digits, $scale) = self::significantDigits($digits, $scale);
+    $magnitude = (float)($digits === '' ? '0' : $digits.'e'.$scale);
+    if ($single) {
+      $magnitude = self::decimalToFloat32($digits, $scale, $magnitude);
+    } else if (
+      // HHVM's cast rounds literals just above the midpoint between the
+      // largest subnormal and MIN_NORMAL_DOUBLE down.
+      self::bits($magnitude) === 0x000FFFFFFFFFFFFF &&
+      self::compareDecimal($digits, $scale, (1 << 53) - 1, -1075) > 0
+    ) {
+      $magnitude = self::MIN_NORMAL_DOUBLE;
+    }
+    if (!$negative) {
+      return $magnitude;
+    }
+    // HHVM's unary minus is `0 - x`, which cannot produce -0.0.
+    return $magnitude === 0.0 ? (float)'-0' : -$magnitude;
+  }
+
+  // $digits * 10^$scale without leading or trailing zeros. HHVM's cast takes
+  // time quadratic in the number of digits, so the digits past MAX_DIGITS are
+  // replaced by a 1. The value still rounds the same: the replaced digits are
+  // not all zero, and no midpoint between adjacent binary64 or binary32 values
+  // has more than 768 significant digits.
+  private static function significantDigits(
+    string $digits,
+    int $scale,
+  )[]: (string, int) {
+    $digits = Str\trim_left($digits, '0');
+    $trimmed = Str\trim_right($digits, '0');
+    $length = Str\length($trimmed);
+    $scale += Str\length($digits) - $length;
+    if ($length <= self::MAX_DIGITS) {
+      return tuple($trimmed, $scale);
+    }
+    return tuple(
+      Str\slice($trimmed, 0, self::MAX_DIGITS).'1',
+      $scale + $length - self::MAX_DIGITS - 1,
+    );
   }
 
   /**
