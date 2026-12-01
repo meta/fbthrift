@@ -1385,11 +1385,11 @@ class DeactivateOnReadHandler {
   std::vector<std::string>* trace_;
 };
 
-class CountingSubscriber {
+class OrderedSubscriber {
  public:
   using SubscribedEvents = Events<ValueEvent>;
 
-  explicit CountingSubscriber(int* calls) : calls_(calls) {}
+  OrderedSubscriber(std::vector<int>* order, int id) : order_(order), id_(id) {}
 
   template <typename Context>
   void handlerAdded(Context&) noexcept {}
@@ -1411,12 +1411,24 @@ class CountingSubscriber {
   void onReadReady(Context&) noexcept {}
   template <PipelineEvent E, typename Context>
   void on(Context&, const typename E::Payload&) noexcept {
-    static_assert(std::same_as<E, ValueEvent>);
-    ++*calls_;
+    order_->push_back(id_);
   }
 
  private:
-  int* calls_;
+  std::vector<int>* order_;
+  int id_;
+};
+
+class OrderedPublisher : public OrderedSubscriber {
+ public:
+  using OrderedSubscriber::OrderedSubscriber;
+  using PublishedEvents = Events<ValueEvent>;
+
+  template <typename Context>
+  Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
+    PublishedEvents::fire<ValueEvent>(ctx, 23);
+    return ctx.fireRead(std::move(msg));
+  }
 };
 
 class ReadReadyCanceller {
@@ -2304,17 +2316,20 @@ TEST(StaticPipelineTest, TypedDeactivateDoesNotCrossSplice) {
   EXPECT_EQ(trace, (std::vector<std::string>{"typed.read", "typed.inactive"}));
 }
 
-TEST(StaticPipelineTest, BoundEventDispatchesErasedSubscribersOnce) {
+TEST(StaticPipelineTest, EventsHonorOrderAcrossErasedHandlers) {
   folly::EventBase eventBase;
   StaticHeadHandler head;
   StaticTailHandler tail;
   TestAllocator allocator;
-  int typedCalls = 0;
-  int erasedCalls = 0;
+  std::vector<int> order;
+  order.reserve(4);
   std::vector<detail::ErasedStaticHandler> erasedHandlers;
   erasedHandlers.push_back(
-      detail::makeErasedStaticHandler<CountingSubscriber>(
-          first_erased_static_tag.id, &erasedCalls));
+      detail::makeErasedStaticHandler<OrderedPublisher>(
+          first_erased_static_tag.id, &order, 2));
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<OrderedSubscriber>(
+          second_erased_static_tag.id, &order, 3));
 
   auto pipeline =
       StaticPipelineBuilder<
@@ -2325,14 +2340,19 @@ TEST(StaticPipelineTest, BoundEventDispatchesErasedSubscribersOnce) {
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
-          .addNextInbound<CountingSubscriber>(first_static_tag, &typedCalls)
+          .addNextInbound<OrderedSubscriber>(first_static_tag, &order, 1)
           .addStaticHandlers(std::move(erasedHandlers))
+          .addNextInbound<OrderedSubscriber>(second_static_tag, &order, 4)
           .build();
 
-  auto publisher = pipeline->bindEvents<Events<ValueEvent>>();
+  auto publisher = PipelineRef(*pipeline).bindEvents<Events<ValueEvent>>();
   publisher.fire<ValueEvent>(23);
-  EXPECT_EQ(typedCalls, 1);
-  EXPECT_EQ(erasedCalls, 1);
+  EXPECT_THAT(order, ElementsAre(4, 3, 2, 1));
+
+  order.clear();
+  pipeline->activate();
+  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Success);
+  EXPECT_THAT(order, ElementsAre(4, 3, 2, 1));
 }
 
 TEST(StaticPipelineTest, RejectsDuplicateHandlerIds) {

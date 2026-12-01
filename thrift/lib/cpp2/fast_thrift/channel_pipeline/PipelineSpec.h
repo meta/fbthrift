@@ -68,7 +68,8 @@ struct EmptyTaskState {};
 /**
  * Handlers accumulate head-to-tail in the spec's type. State and allocator must
  * be configured before the first handler is added. The execution domain is
- * selected for each build.
+ * selected for each build. Events visit subscribers tail-to-head unless the
+ * spec selects head-to-tail with eventOrder<>().
  *
  *   auto spec = PipelineSpec()
  *       .state(Rocket{.socket = sock})
@@ -86,9 +87,10 @@ struct EmptyTaskState {};
 template <
     typename TaskState = detail::EmptyTaskState,
     typename Allocator = detail::NoSpecAllocator,
+    EventOrder Order = EventOrder::TailToHead,
     typename... Entry>
 class PipelineSpec {
-  template <typename, typename, typename...>
+  template <typename, typename, EventOrder, typename...>
   friend class PipelineSpec;
 
  public:
@@ -97,7 +99,7 @@ class PipelineSpec {
   template <typename NewTaskState>
     requires(sizeof...(Entry) == 0 && std::move_constructible<NewTaskState>)
   auto state(NewTaskState state) && {
-    return PipelineSpec<NewTaskState, Allocator>(
+    return PipelineSpec<NewTaskState, Allocator, Order>(
         detail::SpecRebindTag{}, std::move(state), std::move(allocator_), {});
   }
 
@@ -106,11 +108,20 @@ class PipelineSpec {
   template <BufferAllocator NewAllocator>
     requires(sizeof...(Entry) == 0 && std::move_constructible<NewAllocator>)
   auto allocator(NewAllocator allocator) && {
-    return PipelineSpec<TaskState, NewAllocator>(
+    return PipelineSpec<TaskState, NewAllocator, Order>(
         detail::SpecRebindTag{},
         std::move(taskState_),
         std::move(allocator),
         {});
+  }
+
+  template <EventOrder NewOrder>
+  auto eventOrder() && {
+    return PipelineSpec<TaskState, Allocator, NewOrder, Entry...>(
+        detail::SpecRebindTag{},
+        std::move(taskState_),
+        std::move(allocator_),
+        std::move(factories_));
   }
 
   // Handlers may implement inbound, outbound, or both directions; dispatch
@@ -122,7 +133,7 @@ class PipelineSpec {
         "handler args must be copyable so the spec can reproduce the handler "
         "on each build(); pass move-only state via state() instead");
     using NewEntry = detail::SpecHandlerFactory<H, Id, std::decay_t<Args>...>;
-    return PipelineSpec<TaskState, Allocator, Entry..., NewEntry>(
+    return PipelineSpec<TaskState, Allocator, Order, Entry..., NewEntry>(
         detail::SpecRebindTag{},
         std::move(taskState_),
         std::move(allocator_),
@@ -140,7 +151,7 @@ class PipelineSpec {
         detail::NoStaticPipelineEndpoint,
         std::tuple<>,
         detail::NoErasedStaticHandlers,
-        detail::SpecPipelinePolicy<TaskState, Domain, Allocator>,
+        detail::SpecPipelinePolicy<TaskState, Domain, Allocator, Order>,
         typename Entry::Spec...>;
     typename ImplT::Ptr pipeline(new ImplT(
         typename ImplT::Resources(

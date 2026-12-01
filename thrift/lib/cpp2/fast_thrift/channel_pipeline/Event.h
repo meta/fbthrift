@@ -20,6 +20,7 @@
 #include <array>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <type_traits>
 #include <utility>
 
@@ -28,6 +29,8 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
 namespace detail {
 class ContextImpl;
 } // namespace detail
+
+enum class EventOrder : std::uint8_t { TailToHead, HeadToTail };
 
 /**
  * Base for a pipeline event tag. Each event derives from its own EventTag

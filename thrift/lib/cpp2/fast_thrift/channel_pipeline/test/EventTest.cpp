@@ -244,7 +244,7 @@ TEST(EventTest, InternalHandlerPublishesThroughTypedContext) {
   EXPECT_EQ(subscriberPtr->value(), 23);
 }
 
-TEST(EventTest, TypeEventsPreserveSubscriberOrder) {
+TEST(EventTest, TypeEventsVisitSubscribersTailToHead) {
   folly::EventBase evb;
   TestAllocator alloc;
   std::vector<std::string> order;

@@ -1475,6 +1475,74 @@ TEST(PipelineSpecTest, ExternalPublisherReachesSubscriber) {
   EXPECT_EQ(counters.eventSum, 5);
 }
 
+struct OrderedEvent : EventTag<std::vector<int>*> {};
+
+struct OrderedEventPublisher : MiddleHandler {
+  using PublishedEvents = Events<OrderedEvent>;
+
+  template <typename C>
+  Result onRead(C& ctx, TypeErasedBox&& message) noexcept {
+    auto* observed = message.get<std::vector<int>*>();
+    PublishedEvents::fire<OrderedEvent>(ctx, observed);
+    return ctx.fireRead(std::move(message));
+  }
+};
+
+template <int Id>
+struct OrderedEventSubscriber {
+  using SubscribedEvents = Events<OrderedEvent>;
+
+  template <typename C>
+  void handlerAdded(C& ctx) noexcept {
+    ++ctx.taskState().counters->added;
+  }
+
+  template <typename C>
+  void handlerRemoved(C&) noexcept {}
+
+  template <PipelineEvent E, typename C>
+  void on(C&, const typename E::Payload& observed) noexcept {
+    observed->push_back(Id);
+  }
+};
+
+HANDLER_TAG(first_event_subscriber);
+HANDLER_TAG(second_event_subscriber);
+
+TEST(PipelineSpecTest, TypedAndBoundEventsHonorSubscriberOrder) {
+  auto checkOrder = [](auto spec, const std::vector<int>& expected) {
+    Counters counters;
+    std::vector<int> observed;
+    observed.reserve(2);
+    auto pipeline =
+        std::move(spec)
+            .state(EchoTaskState{.counters = &counters})
+            .template add<HeadHandler>(head_tag)
+            .template add<OrderedEventSubscriber<1>>(first_event_subscriber_tag)
+            .template add<OrderedEventPublisher>(mid_tag)
+            .template add<OrderedEventSubscriber<2>>(
+                second_event_subscriber_tag)
+            .template add<TailHandler>(tail_tag)
+            .build();
+    pipeline->activate();
+
+    EXPECT_EQ(counters.added, 5);
+    EXPECT_EQ(pipeline->fireRead(erase_and_box(&observed)), Result::Success);
+    EXPECT_EQ(counters.readsAtTail, 1);
+    EXPECT_EQ(observed, expected);
+    EXPECT_EQ(pipeline->fireWrite(TypeErasedBox{}), Result::Success);
+    EXPECT_EQ(counters.writesAtHead, 1);
+
+    observed.clear();
+    auto publisher = pipeline->template bindEvents<Events<OrderedEvent>>();
+    publisher.template fire<OrderedEvent>(&observed);
+    EXPECT_EQ(observed, expected);
+  };
+
+  checkOrder(PipelineSpec(), {2, 1});
+  checkOrder(PipelineSpec().eventOrder<EventOrder::HeadToTail>(), {1, 2});
+}
+
 struct InlineTaskState {
   int* calls;
   const InlineExecution** observedDomain;

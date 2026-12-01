@@ -986,9 +986,11 @@ retain the non-owning publisher handle for the same cached dispatch. Direct
 pipeline-level publication retains the registry lookup. No global registry,
 numeric id, count sentinel, or layer anchoring is required.
 
-Dispatch remains synchronous and ordered tail endpoint → internal handlers
-tail-to-head → head endpoint. Payloads are borrowed as `const&` for the duration
-of dispatch.
+Dispatch is synchronous and defaults to the tail endpoint, then internal
+handlers from tail to head, then the head endpoint. A `PipelineSpec` can use
+`eventOrder<EventOrder::HeadToTail>()` to visit its subscribers from head to
+tail. The order applies to all events in the spec. Payloads are borrowed as
+`const&` for the duration of dispatch.
 
 
 ---

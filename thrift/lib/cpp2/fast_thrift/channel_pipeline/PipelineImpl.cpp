@@ -351,10 +351,9 @@ void PipelineImpl::linkTypeEventLists() noexcept {
       continue;
     }
     if (slot.subscriberCount != 0) {
-      DCHECK_EQ(
-          slot.subscribers,
-          typeEventDispatches_.get() + subscriberOffset + slot.subscriberCount);
-      slot.subscribers = typeEventDispatches_.get() + subscriberOffset;
+      auto* begin = typeEventDispatches_.get() + subscriberOffset;
+      DCHECK_EQ(slot.subscribers, begin + slot.subscriberCount);
+      slot.subscribers = begin;
     }
     subscriberOffset += slot.subscriberCount;
   }
