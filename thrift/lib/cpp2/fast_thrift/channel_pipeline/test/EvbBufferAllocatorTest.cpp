@@ -21,6 +21,7 @@
 #include <cstring>
 
 #include <folly/io/async/EventBase.h>
+#include <folly/memory/MemoryResource.h>
 #include <folly/portability/GTest.h>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
@@ -35,10 +36,14 @@ TEST(EvbBufferAllocator, AllocatesPayloadAndControlBlockFromEventBasePages) {
   ASSERT_NE(bytes, nullptr);
   EXPECT_EQ(bytes->capacity(), 1400);
   EXPECT_EQ(bytes->length(), 0);
-  auto* const page = mem::Page::fromObject(bytes.get());
+  auto* const page = mem::Page::fromObject(bytes->writableBuffer());
   EXPECT_EQ(page->evb, &eventBase);
-  EXPECT_EQ(mem::Page::fromObject(bytes->writableBuffer()), page);
+#if FOLLY_HAS_MEMORY_RESOURCE
+  EXPECT_EQ(mem::Page::fromObject(bytes.get()), page);
   EXPECT_EQ(page->outstanding, 2);
+#else
+  EXPECT_EQ(page->outstanding, 1);
+#endif
   bytes.reset();
   EXPECT_EQ(page->outstanding, 0);
 }
@@ -54,10 +59,13 @@ TEST(EvbBufferAllocator, CopiesPayloadWithoutHeapBackedIOBufStorage) {
   ASSERT_NE(bytes, nullptr);
   EXPECT_EQ(bytes->length(), expected.size());
   EXPECT_EQ(std::memcmp(bytes->data(), expected.data(), expected.size()), 0);
+#if FOLLY_HAS_MEMORY_RESOURCE
   EXPECT_EQ(mem::Page::fromObject(bytes.get())->evb, &eventBase);
+#endif
   EXPECT_EQ(mem::Page::fromObject(bytes->writableBuffer())->evb, &eventBase);
 }
 
+#if FOLLY_HAS_MEMORY_RESOURCE
 TEST(EvbBufferAllocator, PoolsControlBlockForExternalStorage) {
   folly::EventBase eventBase;
   EvbBufferAllocator allocator{eventBase};
@@ -86,6 +94,7 @@ TEST(EvbBufferAllocator, PoolsControlBlockForExternalStorage) {
   EXPECT_EQ(releases, 1);
   EXPECT_EQ(page->outstanding, 0);
 }
+#endif
 
 } // namespace
 } // namespace apache::thrift::fast_thrift::channel_pipeline

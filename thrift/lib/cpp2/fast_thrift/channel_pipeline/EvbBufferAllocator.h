@@ -19,11 +19,11 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
-#include <memory_resource>
 #include <new>
 
 #include <folly/io/async/EventBase.h>
 #include <folly/io/async/EventBaseLocal.h>
+#include <folly/memory/MemoryResource.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/common/allocator/EvbAllocator.h>
 
@@ -31,7 +31,11 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
 
 namespace detail {
 
-class EvbMemoryResource final : public std::pmr::memory_resource {
+class EvbMemoryResource final
+#if FOLLY_HAS_MEMORY_RESOURCE
+    : public std::pmr::memory_resource
+#endif
+{
  public:
   static EvbMemoryResource& getOrCreate(folly::EventBase& eventBase) {
     static folly::EventBaseLocal<EvbMemoryResource> resources;
@@ -62,6 +66,7 @@ class EvbMemoryResource final : public std::pmr::memory_resource {
   }
 
  private:
+#if FOLLY_HAS_MEMORY_RESOURCE
   void* do_allocate(size_t bytes, size_t alignment) override {
     return allocateObject(bytes, alignment);
   }
@@ -74,6 +79,7 @@ class EvbMemoryResource final : public std::pmr::memory_resource {
       const std::pmr::memory_resource& other) const noexcept override {
     return this == &other;
   }
+#endif
 
   folly::EventBase* eventBase_;
   mem::EvbAllocator* allocator_;
@@ -125,7 +131,9 @@ class EvbBufferAllocator final {
   BytesPtr takeOwnership(OwnedBuffer buffer) noexcept {
     try {
       return folly::IOBuf::takeOwnership(
+#if FOLLY_HAS_MEMORY_RESOURCE
           resource_,
+#endif
           buffer.data,
           buffer.capacity,
           buffer.offset,
