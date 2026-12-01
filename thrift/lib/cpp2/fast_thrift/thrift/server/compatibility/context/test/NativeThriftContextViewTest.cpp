@@ -221,6 +221,7 @@ TEST(
   EXPECT_EQ(
       view.header("trace"), &request.requestContext->getHeaders().at("trace"));
   EXPECT_EQ(view.methodName(), "Service.method");
+  EXPECT_EQ(view.resolvedMethodMetadata(), &method);
   EXPECT_THROW(
       view.setResponseHeader("trace", std::string("id")), std::logic_error);
   const std::string id = "id";
@@ -235,6 +236,7 @@ TEST(
   write.setHeader("native-request", "original");
   write.setResponseHeader("native-response", "original");
   const ThriftRequestContextView mutator(write);
+  EXPECT_EQ(mutator.resolvedMethodMetadata(), &method);
   EXPECT_TRUE(mutator.setResponseHeader("trace", std::string("response-id")));
   EXPECT_EQ(*request.requestContext->getResponseHeader("trace"), "response-id");
   EXPECT_EQ(*view.header("trace"), "id");
@@ -257,6 +259,7 @@ TEST(
   EXPECT_EQ(*view.header("trace"), "replacement-id");
   EXPECT_EQ(view.methodName(), "replacement-method");
   EXPECT_EQ(mutator.methodName(), "replacement-method");
+  EXPECT_EQ(mutator.resolvedMethodMetadata(), nullptr);
   EXPECT_THROW(view.setResponseHeader("trace", id), std::logic_error);
   EXPECT_TRUE(mutator.setResponseHeader("trace", id));
   EXPECT_EQ(*request.requestContext->getResponseHeader("trace"), id);
@@ -281,6 +284,7 @@ TEST(
   request.requestContext.reset();
   EXPECT_FALSE(view);
   EXPECT_FALSE(mutator);
+  EXPECT_EQ(view.resolvedMethodMetadata(), nullptr);
   EXPECT_FALSE(write.mutableResponseHeaders().has_value());
   EXPECT_FALSE(view.hasHeaderContainer());
   EXPECT_EQ(view.requestHeaders(), nullptr);

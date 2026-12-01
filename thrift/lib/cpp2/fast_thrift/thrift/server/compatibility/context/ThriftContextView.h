@@ -32,6 +32,7 @@
 #include <folly/io/async/AsyncTransportCertificate.h>
 #include <folly/portability/OpenSSL.h>
 
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/MethodMetadata.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ExtensionSlots.h>
 
 namespace apache::thrift {
@@ -140,6 +141,8 @@ class NativeRequestContextRef {
   explicit operator bool() const noexcept;
   NativeConnectionContextRef connection() const;
   std::string_view methodName() const noexcept;
+  const ThriftServerMethodMetadata* FOLLY_NULLABLE
+  resolvedMethodMetadata() const noexcept;
   const HeaderMap* FOLLY_NULLABLE requestHeaders() const;
   bool setResponseHeader(std::string_view key, const std::string& value) const;
   bool setResponseHeader(std::string_view key, std::string&& value) const;
@@ -615,6 +618,12 @@ class ThriftRequestContextView {
     } else {
       return context_.methodName();
     }
+  }
+  const ThriftServerMethodMetadata* FOLLY_NULLABLE
+  resolvedMethodMetadata() const noexcept
+    requires(Backend == ThriftContextBackend::Native)
+  {
+    return context_.resolvedMethodMetadata();
   }
   const folly::SocketAddress* FOLLY_NULLABLE peerAddress() const {
     if constexpr (Backend == ThriftContextBackend::Classic) {

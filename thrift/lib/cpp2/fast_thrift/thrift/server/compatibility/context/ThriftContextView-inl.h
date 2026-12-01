@@ -196,6 +196,12 @@ inline std::string_view NativeRequestContextRef::methodName() const noexcept {
                  : std::string_view{};
 }
 
+inline const ftt::ThriftServerMethodMetadata*
+NativeRequestContextRef::resolvedMethodMetadata() const noexcept {
+  const auto* context = requestContext();
+  return context ? context->getMethodMetadata() : nullptr;
+}
+
 inline const NativeRequestContextRef::HeaderMap*
 NativeRequestContextRef::requestHeaders() const {
   const auto* context = requestContext();
