@@ -172,9 +172,12 @@ async fn main(args: Arguments) -> Result<()> {
             other => anyhow::bail!("Unknown protocol {}", other),
         },
         transport: match args.transport.as_str() {
-            "rocket" => nativeclient::TransportType::Rocket,
-            "header" => nativeclient::TransportType::Header,
-            "http2" => nativeclient::TransportType::Http,
+            "rocket" => nativeclient::Transport::Rocket,
+            "header" => nativeclient::Transport::Header,
+            "http2" => nativeclient::Transport::Http {
+                host: "localhost".to_owned(),
+                url: "/".to_owned(),
+            },
             other => anyhow::bail!("Unknown transport {}", other),
         },
         tls: if args.tls {
@@ -202,7 +205,7 @@ async fn main(args: Arguments) -> Result<()> {
 struct Peer {
     port: u16,
     protocol: nativeclient::WireProtocol,
-    transport: nativeclient::TransportType,
+    transport: nativeclient::Transport,
     tls: Option<Tls>,
 }
 
@@ -219,9 +222,7 @@ impl Peer {
     {
         let address = SocketAddr::new(std::net::Ipv6Addr::LOCALHOST.into(), self.port);
         nativeclient::NativeChannelBuilder::from_sock_addr(address)
-            .transport_type(self.transport)
-            .http_host("localhost")
-            .http_url("/")
+            .transport(self.transport.clone())
             .conn_timeout(Duration::from_secs(30))
             .recv_timeout(Duration::from_secs(30))
             .security(match &self.tls {
