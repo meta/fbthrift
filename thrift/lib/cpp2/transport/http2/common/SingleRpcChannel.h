@@ -85,7 +85,7 @@ class SingleRpcChannel : public H2Channel {
   // The client side handling code for onH2StreamEnd().
   void onThriftResponse() noexcept;
 
-  void extractHeaderInfo(RequestRpcMetadata* metadata) noexcept;
+  void extractHeaderInfo(RequestRpcMetadata* metadata);
 
   // Called from onThriftRequest() to send an error response.
   void sendThriftErrorResponse(

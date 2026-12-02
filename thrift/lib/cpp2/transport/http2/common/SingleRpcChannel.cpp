@@ -17,6 +17,7 @@
 #include <thrift/lib/cpp2/transport/http2/common/SingleRpcChannel.h>
 
 #include <chrono>
+#include <stdexcept>
 
 #include <glog/logging.h>
 
@@ -427,7 +428,15 @@ void SingleRpcChannel::onThriftRequest() noexcept {
   }
   // Default Single Request Single Response
   metadata.kind() = RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE;
-  extractHeaderInfo(&metadata);
+  try {
+    extractHeaderInfo(&metadata);
+  } catch (const std::exception& ex) {
+    sendThriftErrorResponse(
+        folly::to<std::string>("Invalid request headers: ", ex.what()),
+        *metadata.protocol(),
+        std::string(metadata.name()->view()));
+    return;
+  }
 
   DCHECK(metadata.protocol());
   DCHECK(metadata.name());
@@ -544,11 +553,16 @@ void SingleRpcChannel::onThriftResponse() noexcept {
   });
 }
 
-void SingleRpcChannel::extractHeaderInfo(
-    RequestRpcMetadata* metadata) noexcept {
+void SingleRpcChannel::extractHeaderInfo(RequestRpcMetadata* metadata) {
   transport::THeader::StringToStringMap headers;
   decodeHeaders(*headers_, headers, metadata);
   detail::handleFrameworkMetadataHTTPHeader(headers, metadata);
+  // Request processing reads the buffer whenever the field is set.
+  if (auto frameworkMetadata = metadata->frameworkMetadata();
+      frameworkMetadata &&
+      (!*frameworkMetadata || (*frameworkMetadata)->empty())) {
+    throw std::invalid_argument("Empty framework metadata");
+  }
 
   if (const auto& loadIt = headers.find(transport::THeader::QUERY_LOAD_HEADER);
       loadIt != headers.end()) {

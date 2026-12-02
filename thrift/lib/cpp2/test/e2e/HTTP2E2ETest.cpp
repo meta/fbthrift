@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <stdexcept>
 #include <string>
 
 #include <folly/coro/Error.h>
@@ -26,8 +27,30 @@
 #include <thrift/lib/cpp2/test/e2e/gen-cpp2/TestRequestResponseService.h>
 #include <thrift/lib/cpp2/test/e2e/gen-cpp2/TestStreamE2EService.h>
 #include <thrift/lib/cpp2/transport/http2/common/HTTP2RoutingHandler.h>
+#include <thrift/lib/cpp2/transport/http2/common/SingleRpcChannel.h>
 
 namespace apache::thrift {
+
+namespace detail {
+// Plugins have thrown on a malformed framework metadata header and set no
+// buffer for an empty one.
+THRIFT_PLUGGABLE_FUNC_SET(
+    void,
+    handleFrameworkMetadataHTTPHeader,
+    const transport::THeader::StringToStringMap& headers,
+    RequestRpcMetadata* metadata) {
+  const auto header = headers.find("thrift_fmhk");
+  if (header == headers.end()) {
+    return;
+  }
+  if (header->second.empty()) {
+    metadata->frameworkMetadata() = nullptr;
+    return;
+  }
+  throw std::invalid_argument("Malformed framework metadata");
+}
+} // namespace detail
+
 namespace {
 
 using detail::test::TestRequestResponseService;
@@ -116,6 +139,33 @@ CO_TEST_F(HTTP2E2ETest, OutOfRangePriorityIsIgnored) {
     EXPECT_EQ(co_await client->co_echo(options, "hello"), "hello")
         << "thrift_priority " << priority;
   }
+}
+
+CO_TEST_F(HTTP2E2ETest, FrameworkMetadataWithoutBufferIsAnsweredWithAnError) {
+  serve(std::make_shared<EchoHandler>());
+  auto client = makeClient<TestRequestResponseService>();
+  RpcOptions options;
+  options.setWriteHeader("thrift_fmhk", "");
+  EXPECT_THROW(
+      co_await client->co_echo(options, "hello"), TApplicationException);
+  EXPECT_EQ(co_await client->co_echo("still serving"), "still serving");
+}
+
+CO_TEST_F(HTTP2E2ETest, MalformedFrameworkMetadataIsAnsweredWithAnError) {
+  serve(std::make_shared<EchoHandler>());
+  auto client = makeClient<TestRequestResponseService>();
+  RpcOptions options;
+  options.setWriteHeader("thrift_fmhk", "!!!");
+  try {
+    co_await client->co_echo(options, "hello");
+    ADD_FAILURE() << "expected an error";
+  } catch (const TApplicationException& ex) {
+    EXPECT_NE(
+        std::string_view(ex.what()).find("Malformed framework metadata"),
+        std::string_view::npos)
+        << ex.what();
+  }
+  EXPECT_EQ(co_await client->co_echo("still serving"), "still serving");
 }
 
 } // namespace
