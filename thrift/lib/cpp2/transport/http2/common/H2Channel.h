@@ -90,7 +90,7 @@ class H2Channel : public ThriftChannelIf {
 
  protected:
   // Encodes Thrift headers to be HTTP compliant.
-  void encodeHeaders(
+  static void encodeHeaders(
       const transport::THeader::StringToStringMap& source,
       proxygen::HTTPMessage& dest) noexcept;
 

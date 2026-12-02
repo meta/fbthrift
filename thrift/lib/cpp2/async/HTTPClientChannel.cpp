@@ -374,50 +374,51 @@ void HTTPClientChannel::sendRequest_(
     RequestClientCallback::Ptr cb) {
   DestructorGuard dg(this);
 
-  std::chrono::milliseconds timeout(timeout_);
-  if (rpcOptions.getTimeout() > std::chrono::milliseconds(0)) {
-    timeout = rpcOptions.getTimeout();
-  }
-
   // Do not try to keep the raw pointer of this out of this function,
   // it is a self-destruct-object, it can dangle at some time later,
   // instead, only react to its callback
   auto httpCallback = new HTTPTransactionCallback(oneway, std::move(cb));
 
-  if (!httpSession_) {
-    TTransportException ex(
-        TTransportException::NOT_OPEN, "HTTPSession is not open");
+  auto txn = newTransaction(rpcOptions, httpCallback);
+  if (txn.hasError()) {
     httpCallback->messageSendError(
-        folly::make_exception_wrapper<TTransportException>(std::move(ex)));
+        folly::make_exception_wrapper<TTransportException>(
+            std::move(txn.error())));
     delete httpCallback;
     return;
+  }
+  sendHTTPRequest(**txn, rpcOptions, *header, std::move(buf));
+}
+
+folly::Expected<proxygen::HTTPTransaction*, TTransportException>
+HTTPClientChannel::newTransaction(
+    const RpcOptions& rpcOptions, proxygen::HTTPTransactionHandler* handler) {
+  if (!httpSession_) {
+    return folly::makeUnexpected(TTransportException(
+        TTransportException::NOT_OPEN, "HTTPSession is not open"));
   }
 
   if (!httpSession_->supportsMoreTransactions()) {
     TTransportException ex(
         TTransportException::NOT_OPEN, "HTTPSession is saturated");
-
     // Might be able to create another transaction soon
     ex.setOptions(TTransportException::CHANNEL_IS_VALID);
-    httpCallback->messageSendError(
-        folly::make_exception_wrapper<TTransportException>(std::move(ex)));
-    delete httpCallback;
-    return;
+    return folly::makeUnexpected(std::move(ex));
   }
 
-  auto res = httpSession_->newTransactionWithError(httpCallback);
-
+  auto res = httpSession_->newTransactionWithError(handler);
   if (res.hasError()) {
     TTransportException ex(TTransportException::NOT_OPEN, res.error());
     // Might be able to create another transaction soon
     ex.setOptions(TTransportException::CHANNEL_IS_VALID);
-    httpCallback->messageSendError(
-        folly::make_exception_wrapper<TTransportException>(std::move(ex)));
-    delete httpCallback;
-    return;
+    return folly::makeUnexpected(std::move(ex));
   }
-  auto& txn = res.value();
+  auto* txn = res.value();
 
+  std::chrono::milliseconds timeout(timeout_);
+  if (rpcOptions.getTimeout() > std::chrono::milliseconds(0)) {
+    timeout = rpcOptions.getTimeout();
+  }
   if (timeout.count()) {
     txn->setIdleTimeout(timeout);
   }
@@ -426,16 +427,23 @@ void HTTPClientChannel::sendRequest_(
       txn->addObserver(std::move(observer));
     }
   }
+  return txn;
+}
 
-  setRequestHeaderOptions(header.get());
-  addRpcOptionHeaders(header.get(), rpcOptions);
-  detail::setHTTPFrameworkMetadata(header.get(), rpcOptions);
+void HTTPClientChannel::sendHTTPRequest(
+    proxygen::HTTPTransaction& txn,
+    const RpcOptions& rpcOptions,
+    THeader& header,
+    std::unique_ptr<folly::IOBuf> body) {
+  setRequestHeaderOptions(&header);
+  addRpcOptionHeaders(&header, rpcOptions);
+  detail::setHTTPFrameworkMetadata(&header, rpcOptions);
 
-  auto msg = buildHTTPMessage(header.get());
+  auto msg = buildHTTPMessage(&header);
 
-  txn->sendHeaders(msg);
-  txn->sendBody(std::move(buf));
-  txn->sendEOM();
+  txn.sendHeaders(msg);
+  txn.sendBody(std::move(body));
+  txn.sendEOM();
 }
 
 // end apache::thrift::RequestChannel methods

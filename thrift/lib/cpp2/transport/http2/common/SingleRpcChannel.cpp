@@ -170,51 +170,8 @@ void SingleRpcChannel::sendThriftResponse(
   DCHECK(evb_->isInEventBaseThread());
   VLOG(4) << "sendThriftResponse:" << std::endl
           << IOBufPrinter::printHexFolly(payload.get(), true);
-  preprocessExceptionHeaders(metadata);
   if (httpTransaction_) {
-    HTTPMessage msg;
-    msg.setStatusCode(200);
-
-    if (auto load = metadata.load()) {
-      metadata.otherMetadata().ensure().emplace(
-          transport::THeader::QUERY_LOAD_HEADER, folly::to<std::string>(*load));
-    }
-
-    if (auto load = metadata.secondaryLoad()) {
-      metadata.otherMetadata().ensure().emplace(
-          transport::THeader::QUERY_SECONDARY_LOAD_HEADER,
-          folly::to<std::string>(*load));
-    }
-
-    if (auto grLoad = metadata.grLoad()) {
-      metadata.otherMetadata().ensure().emplace(
-          transport::THeader::QUERY_GLOBAL_ROUTING_LOAD_HEADER,
-          folly::to<std::string>(*grLoad));
-    }
-
-    if (auto grSecondaryLoad = metadata.grSecondaryLoad()) {
-      metadata.otherMetadata().ensure().emplace(
-          transport::THeader::QUERY_GLOBAL_ROUTING_SECONDARY_LOAD_HEADER,
-          folly::to<std::string>(*grSecondaryLoad));
-    }
-
-    if (auto grHealth = metadata.grHealth()) {
-      metadata.otherMetadata().ensure().emplace(
-          transport::THeader::QUERY_GLOBAL_ROUTING_HEALTH_HEADER,
-          folly::to<std::string>(*grHealth));
-    }
-
-    if (auto firstRequestServedUnixTimeSec =
-            metadata.firstRequestServedUnixTimeSec()) {
-      metadata.otherMetadata().ensure().emplace(
-          transport::THeader::FIRST_REQUEST_SERVED_UNIX_TIME_SEC_HEADER,
-          folly::to<std::string>(*firstRequestServedUnixTimeSec));
-    }
-
-    if (auto otherMetadata = metadata.otherMetadata()) {
-      encodeHeaders(*otherMetadata, msg);
-    }
-
+    auto msg = makeResponseMessage(std::move(metadata));
     if (payload) {
       httpTransaction_->sendHeaders(msg);
       httpTransaction_->sendBody(std::move(payload));
@@ -224,6 +181,54 @@ void SingleRpcChannel::sendThriftResponse(
     }
   }
   receivedThriftRPC_ = true;
+}
+
+HTTPMessage SingleRpcChannel::makeResponseMessage(
+    ResponseRpcMetadata&& metadata) noexcept {
+  preprocessExceptionHeaders(metadata);
+  HTTPMessage msg;
+  msg.setStatusCode(200);
+
+  if (auto load = metadata.load()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_LOAD_HEADER, folly::to<std::string>(*load));
+  }
+
+  if (auto load = metadata.secondaryLoad()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_SECONDARY_LOAD_HEADER,
+        folly::to<std::string>(*load));
+  }
+
+  if (auto grLoad = metadata.grLoad()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_GLOBAL_ROUTING_LOAD_HEADER,
+        folly::to<std::string>(*grLoad));
+  }
+
+  if (auto grSecondaryLoad = metadata.grSecondaryLoad()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_GLOBAL_ROUTING_SECONDARY_LOAD_HEADER,
+        folly::to<std::string>(*grSecondaryLoad));
+  }
+
+  if (auto grHealth = metadata.grHealth()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_GLOBAL_ROUTING_HEALTH_HEADER,
+        folly::to<std::string>(*grHealth));
+  }
+
+  if (auto firstRequestServedUnixTimeSec =
+          metadata.firstRequestServedUnixTimeSec()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::FIRST_REQUEST_SERVED_UNIX_TIME_SEC_HEADER,
+        folly::to<std::string>(*firstRequestServedUnixTimeSec));
+  }
+
+  if (auto otherMetadata = metadata.otherMetadata()) {
+    encodeHeaders(*otherMetadata, msg);
+  }
+  return msg;
 }
 
 void SingleRpcChannel::sendThriftRequest(

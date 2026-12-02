@@ -79,6 +79,9 @@ class SingleRpcChannel : public H2Channel {
   void setNotYetStable() noexcept;
 
  private:
+  static proxygen::HTTPMessage makeResponseMessage(
+      ResponseRpcMetadata&& metadata) noexcept;
+
   // The server side handling code for onH2StreamEnd().
   virtual void onThriftRequest() noexcept;
 

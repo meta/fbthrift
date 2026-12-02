@@ -18,12 +18,14 @@
 
 #include <memory>
 
+#include <folly/Expected.h>
 #include <folly/io/async/AsyncTransport.h>
 #include <folly/io/async/DelayedDestruction.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/io/async/Request.h>
 #include <proxygen/lib/http/session/HTTPUpstreamSession.h>
 #include <thrift/lib/cpp/transport/THeader.h>
+#include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/PluggableFunction.h>
 #include <thrift/lib/cpp2/async/ClientChannel.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
@@ -214,6 +216,16 @@ class HTTPClientChannel : public ClientChannel,
       transport::THeader::StringToStringMap&& srcHeaders);
 
   proxygen::HTTPMessage buildHTTPMessage(transport::THeader* header);
+
+  folly::Expected<proxygen::HTTPTransaction*, transport::TTransportException>
+  newTransaction(
+      const RpcOptions& rpcOptions, proxygen::HTTPTransactionHandler* handler);
+
+  void sendHTTPRequest(
+      proxygen::HTTPTransaction& txn,
+      const RpcOptions& rpcOptions,
+      transport::THeader& header,
+      std::unique_ptr<folly::IOBuf> body);
 
   // HTTPSession::InfoCallback methods
 
