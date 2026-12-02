@@ -45,6 +45,8 @@ use clap::Parser;
 use futures::FutureExt;
 use futures::stream::StreamExt;
 use nativeclient::ThriftErrorExt;
+use nativeclient::native_channel_builder::IsUnset;
+use nativeclient::native_channel_builder::State;
 use rpc::rpc::BidiAbortClientInstruction;
 use rpc::rpc::BidiAbortClientTestResult;
 use rpc::rpc::BidiBasicClientInstruction;
@@ -191,7 +193,7 @@ async fn main(args: Arguments) -> Result<()> {
             None
         },
     };
-    let client = client_of(peer.protocol, peer.channel_builder()?)?;
+    let client = client_of(peer.protocol, peer.channel_builder())?;
     test(&*client, &peer).await?;
 
     Ok(())
@@ -211,32 +213,36 @@ struct Tls {
 }
 
 impl Peer {
-    fn channel_builder(&self) -> Result<nativeclient::NativeChannelBuilder> {
+    fn channel_builder(
+        &self,
+    ) -> nativeclient::NativeChannelBuilder<impl State<Protocol: IsUnset, ChannelPool: IsUnset>>
+    {
         let address = SocketAddr::new(std::net::Ipv6Addr::LOCALHOST.into(), self.port);
-        let builder = nativeclient::NativeChannelBuilder::from_sock_addr(address)?
-            .with_secure(false)
-            .with_transport_type(self.transport)
-            .with_http_host("localhost")
-            .with_http_url("/")
-            .with_conn_timeout(30_000)
-            .with_recv_timeout(30_000);
-        Ok(match &self.tls {
-            Some(tls) => builder
-                .with_secure(true)
-                .with_certificate_paths(nativeclient::CertificatePaths {
-                    cert_path: tls.cert_path.clone(),
-                    key_path: tls.key_path.clone(),
-                    ca_path: tls.ca_path.clone(),
-                })
-                .with_enforce_peer_identity(false),
-            None => builder,
-        })
+        nativeclient::NativeChannelBuilder::from_sock_addr(address)
+            .transport_type(self.transport)
+            .http_host("localhost")
+            .http_url("/")
+            .conn_timeout(Duration::from_secs(30))
+            .recv_timeout(Duration::from_secs(30))
+            .security(match &self.tls {
+                Some(tls) => nativeclient::Security::Tls(
+                    nativeclient::Tls::builder()
+                        .certificate_paths(nativeclient::CertificatePaths {
+                            cert_path: tls.cert_path.clone(),
+                            key_path: tls.key_path.clone(),
+                            ca_path: tls.ca_path.clone(),
+                        })
+                        .enforce_peer_identity(false)
+                        .build(),
+                ),
+                None => nativeclient::Security::Plaintext,
+            })
     }
 }
 
 fn client_of(
     protocol: nativeclient::WireProtocol,
-    builder: nativeclient::NativeChannelBuilder,
+    builder: nativeclient::NativeChannelBuilder<impl State<Protocol: IsUnset>>,
 ) -> Result<RPCConformanceServiceExtNativeClient> {
     match protocol {
         nativeclient::WireProtocol::Binary => {
@@ -440,8 +446,9 @@ async fn request_response_basic(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &RequestResponseBasicClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    opts.set_checksum(checksum_of(instr.checksum));
+    let opts = nativeclient::RpcOptions::builder()
+        .checksum(checksum_of(instr.checksum))
+        .build();
     let test_result =
         ClientTestResult::requestResponseBasic(RequestResponseBasicClientTestResult {
             response: client
@@ -537,8 +544,10 @@ async fn request_response_any_exception(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &RequestResponseAnyExceptionClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    let response = opts.observe_response();
+    let response = nativeclient::ResponseHandle::default();
+    let opts = nativeclient::RpcOptions::builder()
+        .observe_response(response.clone())
+        .build();
     let exception_message = match client
         .requestResponseUndeclaredException_with_rpc_opts(&instr.request, opts)
         .await
@@ -615,7 +624,7 @@ async fn request_response_server_error(
 }
 
 async fn unknown_method(peer: &Peer) -> Result<fbthrift::ApplicationException> {
-    let builder = peer.channel_builder()?;
+    let builder = peer.channel_builder();
     let setup = match peer.protocol {
         nativeclient::WireProtocol::Binary => {
             build_RPCConformanceSetupService_ext_client_with_binary_protocol(builder)?
@@ -638,31 +647,41 @@ async fn request_response_metadata(
     peer: &Peer,
     instr: &RequestResponseMetadataClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    for (key, value) in &instr.writeHeaders {
-        opts.set_write_header(key, value);
-    }
-    if let Some(timeout) = instr.timeoutMs {
-        opts.set_timeout_ms(timeout.try_into()?);
-    }
-    if let Some(timeout) = instr.queueTimeoutMs {
-        opts.set_queue_timeout_ms(timeout.try_into()?);
-    }
-    opts.set_client_only_timeouts(instr.clientOnlyTimeouts);
-    if let Some(priority) = instr.priority {
-        opts.set_priority(match priority {
-            0 => nativeclient::Priority::HighImportant,
-            1 => nativeclient::Priority::High,
-            2 => nativeclient::Priority::Important,
-            3 => nativeclient::Priority::Normal,
-            4 => nativeclient::Priority::BestEffort,
-            p => anyhow::bail!("Unknown priority {}", p),
-        });
-    }
-    let mut builder = peer.channel_builder()?;
-    for header in &instr.persistentHeaders {
-        builder = builder.with_persistent_header(header);
-    }
+    let priority = instr
+        .priority
+        .map(|priority| {
+            Ok(match priority {
+                0 => nativeclient::Priority::HighImportant,
+                1 => nativeclient::Priority::High,
+                2 => nativeclient::Priority::Important,
+                3 => nativeclient::Priority::Normal,
+                4 => nativeclient::Priority::BestEffort,
+                p => anyhow::bail!("Unknown priority {}", p),
+            })
+        })
+        .transpose()?;
+    let opts = nativeclient::RpcOptions::builder()
+        .write_headers(&instr.writeHeaders)
+        .maybe_timeout(
+            instr
+                .timeoutMs
+                .map(u64::try_from)
+                .transpose()?
+                .map(Duration::from_millis),
+        )
+        .maybe_queue_timeout(
+            instr
+                .queueTimeoutMs
+                .map(u64::try_from)
+                .transpose()?
+                .map(Duration::from_millis),
+        )
+        .client_only_timeouts(instr.clientOnlyTimeouts)
+        .maybe_priority(priority)
+        .build();
+    let builder = peer
+        .channel_builder()
+        .persistent_headers(&instr.persistentHeaders);
     let response = client_of(peer.protocol, builder)?
         .requestResponseBasic_with_rpc_opts(&instr.request, opts)
         .await?;
@@ -680,10 +699,7 @@ async fn request_response_concurrent(
     peer: &Peer,
     instr: &RequestResponseConcurrentClientInstruction,
 ) -> Result<()> {
-    let one_connection = client_of(
-        peer.protocol,
-        peer.channel_builder()?.with_channel_pool(false),
-    )?;
+    let one_connection = client_of(peer.protocol, peer.channel_builder().channel_pool(false))?;
     let responses = futures::future::try_join_all(
         instr
             .requests
@@ -717,8 +733,9 @@ async fn request_response_timeout(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &RequestResponseTimeoutClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    opts.set_timeout_ms(instr.timeoutMs as u32);
+    let opts = nativeclient::RpcOptions::builder()
+        .timeout(Duration::from_millis(instr.timeoutMs as u64))
+        .build();
     let result = client
         .requestResponseTimeout_with_rpc_opts(&instr.request, opts)
         .await;
@@ -825,20 +842,17 @@ async fn stream_basic(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &StreamBasicClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    match &instr.memoryBufferSize {
-        Some(size) => {
-            opts.set_memory_buffer_size(
+    let builder = nativeclient::RpcOptions::builder().checksum(checksum_of(instr.checksum));
+    let opts = match &instr.memoryBufferSize {
+        Some(size) => builder
+            .memory_buffer_size(
                 size.targetBytes.try_into()?,
                 size.initialChunks,
                 size.maxChunks,
-            );
-        }
-        None => {
-            opts.set_chunk_buffer_size(instr.bufferSize as i32);
-        }
-    }
-    opts.set_checksum(checksum_of(instr.checksum));
+            )
+            .build(),
+        None => builder.chunk_buffer_size(instr.bufferSize as i32).build(),
+    };
 
     let mut stream = client
         .streamBasic_with_rpc_opts(&instr.request, opts)
@@ -926,8 +940,9 @@ async fn stream_chunk_timeout(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &StreamChunkTimeoutClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    opts.set_chunk_timeout_ms(instr.chunkTimeoutMs as u32);
+    let opts = nativeclient::RpcOptions::builder()
+        .chunk_timeout(Duration::from_millis(instr.chunkTimeoutMs as u64))
+        .build();
 
     let mut stream = client
         .streamChunkTimeout_with_rpc_opts(&instr.request, opts)
@@ -987,8 +1002,9 @@ async fn stream_credit_timeout(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &StreamCreditTimeoutClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    opts.set_chunk_buffer_size(0);
+    let opts = nativeclient::RpcOptions::builder()
+        .chunk_buffer_size(0)
+        .build();
     let mut stream = client
         .streamCreditTimeout_with_rpc_opts(&instr.request, opts)
         .await?;
@@ -1116,8 +1132,9 @@ async fn stream_initial_timeout(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &StreamInitialTimeoutClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    opts.set_timeout_ms(instr.timeoutMs as u32);
+    let opts = nativeclient::RpcOptions::builder()
+        .timeout(Duration::from_millis(instr.timeoutMs as u64))
+        .build();
     let result = client
         .streamInitialTimeout_with_rpc_opts(&instr.request, opts)
         .await;
@@ -1142,8 +1159,9 @@ async fn sink_basic(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &SinkBasicClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    opts.set_checksum(checksum_of(instr.checksum));
+    let opts = nativeclient::RpcOptions::builder()
+        .checksum(checksum_of(instr.checksum))
+        .build();
     let sink_result = client.sinkBasic_with_rpc_opts(&instr.request, opts).await?;
     let final_response = (sink_result.sink)(
         futures::stream::iter(instr.sinkPayloads.clone())
@@ -1410,8 +1428,9 @@ async fn bidi_basic(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &BidiBasicClientInstruction,
 ) -> Result<()> {
-    let mut opts = nativeclient::RpcOptions::default();
-    opts.set_checksum(checksum_of(instr.checksum));
+    let opts = nativeclient::RpcOptions::builder()
+        .checksum(checksum_of(instr.checksum))
+        .build();
     let (stream, sink) = client.bidiBasic_with_rpc_opts(&instr.request, opts).await?;
     let payloads = instr.sinkPayloads.clone();
     let (sink_result, stream_payloads) = futures::future::join(
@@ -1708,10 +1727,7 @@ async fn bidi_server_error(
 }
 
 async fn closing_frame(peer: &Peer, instr: &ClosingFrameClientInstruction) -> Result<()> {
-    let one_connection = client_of(
-        peer.protocol,
-        peer.channel_builder()?.with_channel_pool(false),
-    )?;
+    let one_connection = client_of(peer.protocol, peer.channel_builder().channel_pool(false))?;
     let failed = match instr.call {
         CallKind::REQUEST_RESPONSE => one_connection
             .requestResponseBasic(&instr.request)
