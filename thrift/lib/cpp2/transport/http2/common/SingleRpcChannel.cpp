@@ -102,6 +102,13 @@ SingleRpcChannel::~SingleRpcChannel() {
 
 namespace {
 
+// ThriftRequest has no reply path for the other kinds: a request with one must
+// not reach the processor.
+bool isServableKind(RpcKind kind) {
+  return kind == RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE ||
+      kind == RpcKind::SINGLE_REQUEST_NO_RESPONSE;
+}
+
 template <typename HeaderMap>
 bool renameHeader(
     HeaderMap& headers, std::string_view from, std::string_view to) {
@@ -425,6 +432,14 @@ void SingleRpcChannel::onThriftRequest() noexcept {
   DCHECK(metadata.protocol());
   DCHECK(metadata.name());
   DCHECK(metadata.kind());
+  if (!isServableKind(*metadata.kind())) {
+    sendThriftErrorResponse(
+        folly::to<std::string>(
+            "Unsupported rpc kind: ", static_cast<int32_t>(*metadata.kind())),
+        *metadata.protocol(),
+        std::string(metadata.name()->view()));
+    return;
+  }
   if (*metadata.kind() == RpcKind::SINGLE_REQUEST_NO_RESPONSE) {
     // Send a dummy response for the oneway call since we need to do
     // this with HTTP2.
