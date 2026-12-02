@@ -16,7 +16,7 @@
 
 #include <folly/Portability.h>
 #include <folly/io/async/AsyncSocket.h>
-#include <folly/io/async/test/SocketPair.h>
+#include <folly/io/async/testing/SocketPair.h>
 #include <folly/portability/GTest.h>
 #include <thrift/lib/cpp2/transport/rocket/framing/test/Util.h>
 #include <thrift/lib/cpp2/transport/rocket/server/RefactoredRocketServerConnection.h>

@@ -25,7 +25,7 @@
 #include <folly/io/async/AsyncTimeout.h>
 #include <folly/io/async/AsyncTransport.h>
 #include <folly/io/async/EventBase.h>
-#include <folly/io/async/test/SocketPair.h>
+#include <folly/io/async/testing/SocketPair.h>
 #include <folly/io/async/testing/TestSSLServer.h>
 #include <folly/lang/Bits.h>
 #include <folly/testing/TestUtil.h>
