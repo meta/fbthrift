@@ -110,11 +110,14 @@ cdef class SyncClient:
                 )
             if resp.buf.hasValue():
                 response_iobuf = from_unique_ptr(cmove(resp.buf.value()))
-                return (
+                py_resp = (
                     deserialize(response_cls, response_iobuf, protocol=protocol)
                     if not is_mutable_types
                     else deserialize_mutable(response_cls, response_iobuf, protocol=protocol)
                 )
+                if resp.unknownDeclaredException.has_value() and _is_empty_result(py_resp):
+                    raise create_py_exception(resp.unknownDeclaredException.value(), rpc_options)
+                return py_resp
 
             elif resp.buf.hasError():
                 raise create_py_exception(resp.buf.error(), rpc_options)
@@ -134,3 +137,7 @@ cdef class SyncClient:
 
     def _at_exit(SyncClient self, callback):
         self._exit_callbacks.append(callback)
+
+
+cdef bint _is_empty_result(object result):
+    return all(value is None for _, value in result)

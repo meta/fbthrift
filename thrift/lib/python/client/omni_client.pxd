@@ -18,6 +18,7 @@ from folly.expected cimport cExpected
 from folly.iobuf cimport cIOBuf
 from libc.stdint cimport uint16_t
 from libcpp.memory cimport unique_ptr, shared_ptr
+from libcpp.optional cimport optional
 from libcpp.string cimport string
 from libcpp.unordered_map cimport unordered_map
 from libcpp.pair cimport pair
@@ -72,6 +73,7 @@ cdef extern from "thrift/lib/python/client/OmniClient.h" namespace "::apache::th
         F14NodeMap[string, string] headers
         unique_ptr[cIOBufClientBufferedStream] stream
         unique_ptr[cIOBufClientSink] sink
+        optional[cFollyExceptionWrapper] unknownDeclaredException
 
     cdef cppclass cOmniClient "::apache::thrift::python::client::OmniClient" nogil:
         cOmniClient(cRequestChannel_ptr channel, const string& serviceName)

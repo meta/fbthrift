@@ -47,11 +47,6 @@ python/ThriftRPCClientTest/StreamInitialTimeout/Success.StreamInitialTimeoutTest
 # Python client does not support BiDi streaming
 python/ThriftRPCClientTest/Bidi*
 
-# Python client skips a declared exception its IDL does not know: a void call
-# succeeds, and a call with a response fails with MISSING_RESULT "Empty
-# Response", which names neither the exception nor its message.
-python/ThriftRPCClientTest/RequestResponseUnknownDeclaredException/*
-
 ## Python server
 python/ThriftRPCServerTest/StreamBasic/Success.StreamBasicTest
 python/ThriftRPCServerTest/StreamDeclaredException/Success.StreamDeclaredExceptionTest

@@ -295,15 +295,26 @@ cdef void _async_client_send_request_callback(
             if not is_mutable_types
             else deserialize_mutable(response_cls, response_iobuf, protocol=protocol)
         )
-
-        pyfuture.set_result(
-            py_resp if py_sink_or_stream is None else (py_resp, py_sink_or_stream)
-        )
     except Exception as e:
         pyfuture.set_exception(ProtocolError(
             ProtocolErrorType.UNKNOWN,
             "Deserialization failed, following exception thrown: " + str(e)
         ))
+        return
+
+    if resp.unknownDeclaredException.has_value() and _is_empty_result(py_resp):
+        pyfuture.set_exception(
+            create_py_exception(resp.unknownDeclaredException.value(), rpc_options)
+        )
+        return
+
+    pyfuture.set_result(
+        py_resp if py_sink_or_stream is None else (py_resp, py_sink_or_stream)
+    )
+
+
+cdef bint _is_empty_result(object result):
+    return all(value is None for _, value in result)
 
 cdef void _interaction_client_callback(cFollyTry[unique_ptr[cOmniInteractionClient]]&& result,
     PyObject* userData,) noexcept:

@@ -17,6 +17,7 @@
 #pragma once
 
 #include <atomic>
+#include <optional>
 
 #include <folly/Expected.h>
 #include <folly/Try.h>
@@ -53,6 +54,9 @@ struct OmniClientResponseWithHeaders {
   apache::thrift::transport::THeader::StringToStringMap headers;
   std::unique_ptr<IOBufClientBufferedStream> stream;
   std::unique_ptr<IOBufClientSink> sink;
+  // Set when the reply headers name a declared exception the server threw.
+  // Raise it only if the client decoded neither a result nor an exception.
+  std::optional<folly::exception_wrapper> unknownDeclaredException;
 };
 
 /**

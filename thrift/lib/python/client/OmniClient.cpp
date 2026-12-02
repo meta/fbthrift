@@ -29,6 +29,7 @@
 #include <thrift/lib/cpp/protocol/TProtocolTypes.h>
 #include <thrift/lib/cpp/transport/THeader.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
+#include <thrift/lib/cpp2/GeneratedCodeHelper.h>
 #include <thrift/lib/cpp2/async/ClientInterceptorStorage.h>
 #include <thrift/lib/cpp2/async/FutureRequest.h>
 #include <thrift/lib/cpp2/async/InterceptorFlags.h>
@@ -398,6 +399,12 @@ folly::SemiFuture<OmniClientResponseWithHeaders> OmniClient::semifuture_send(
           }
         }
 
+        if (resp.buf.hasValue()) {
+          if (auto ew = apache::thrift::detail::ac::make_unknown_declared_exn(
+                  *state.header())) {
+            resp.unknownDeclaredException = std::move(ew);
+          }
+        }
         resp.headers = state.header()->releaseHeaders();
         state.resetCtx(nullptr);
 
