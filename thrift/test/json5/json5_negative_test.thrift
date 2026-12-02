@@ -298,6 +298,7 @@ const list<NegativeTestCase> typeValidationNegativeCases = [
   NegativeTestCase{name = "BoolCapitalizedQuoted", json = "{\"boolValue\": \"True\"}"},
   NegativeTestCase{name = "BinaryEmptyObject", json = "{\"binaryValue\": {}}"},
   NegativeTestCase{name = "BinaryNullEncoding", json = "{\"binaryValue\": {\"utf-8\": null}}"},
+  NegativeTestCase{name = "BinaryUnsupportedEncoding", json = "{\"binaryValue\": {\"hex\": \"41\"}}"},
   NegativeTestCase{name = "EnumLowercaseName", json = "{\"enumValue\": \"one\"}"},
   NegativeTestCase{name = "EnumLowercaseKey", json = "{\"enumAsKey\": {\"one\": \"TWO\"}}"},
 ];
