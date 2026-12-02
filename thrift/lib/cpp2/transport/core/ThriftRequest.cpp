@@ -112,7 +112,10 @@ ThriftRequestCore::ThriftRequestCore(
     clientQueueTimeout_ = std::chrono::milliseconds(*queueTimeoutMs);
     header_.setClientQueueTimeout(clientQueueTimeout_);
   }
-  if (auto priority = metadata.priority()) {
+  // A priority out of range would index past the per-priority tables.
+  if (auto priority = metadata.priority(); priority &&
+      *priority >= RpcPriority::HIGH_IMPORTANT &&
+      *priority < RpcPriority::N_PRIORITIES) {
     header_.setCallPriority(static_cast<concurrency::PRIORITY>(*priority));
   }
   auto otherMetadata = metadata.otherMetadata();

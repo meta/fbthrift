@@ -107,5 +107,16 @@ CO_TEST_F(HTTP2E2ETest, UnknownMethodWithStreamKindIsAnsweredWithAnError) {
   EXPECT_THROW(co_await client->co_echo("hello"), TApplicationException);
 }
 
+CO_TEST_F(HTTP2E2ETest, OutOfRangePriorityIsIgnored) {
+  serve(std::make_shared<EchoHandler>());
+  auto client = makeClient<TestRequestResponseService>();
+  for (const auto* priority : {"-1", "-2147483648", "5"}) {
+    RpcOptions options;
+    options.setWriteHeader("thrift_priority", priority);
+    EXPECT_EQ(co_await client->co_echo(options, "hello"), "hello")
+        << "thrift_priority " << priority;
+  }
+}
+
 } // namespace
 } // namespace apache::thrift
