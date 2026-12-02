@@ -792,11 +792,11 @@ bool OptionalBoxedLazyFoo::__fbthrift_is_empty() const {
   if (this->__fbthrift_field_field2) {
     return false;
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field3) {
     return false;
   }
-  if (!(__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field4) {
     return false;
   }

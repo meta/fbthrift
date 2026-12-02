@@ -63,10 +63,10 @@ _readField_{{field.cpp_name}}:
       >(iprot,
         {{field.id}},
         {{#partial types.protocol_type type=field.type}})) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.{{field.cpp_name}}.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.{{field.cpp_name}} = {{!
     }}{{#if field.lazy_ref?}}std::make_unique<folly::IOBuf>(std::move(*iobuf));{{#else}}std::move(*iobuf);{{/if}}
-    __fbthrift_isDeserialized_.{{field.cpp_name}} = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.{{field.cpp_name}}.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
         {{#else}}
   {

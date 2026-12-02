@@ -94,10 +94,10 @@ ptr.mut()
   {{#else if field.optional?}}
   if ({{#partial fields.optional_has_value field=field struct=struct}}) {
   {{#else if field.deprecated_terse_writes?}}
-  if ({{#if field.lazy?}}!(__fbthrift_isDeserialized_.{{field.cpp_name}} & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if ({{#if field.lazy?}}!(__fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       {{/if field.lazy?}}{{#partial fields.deprecated_terse_has_value field=field struct=struct}}) {
   {{#else if field.terse?}}
-  if ({{#if field.lazy?}}!(__fbthrift_isDeserialized_.{{field.cpp_name}} & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if ({{#if field.lazy?}}!(__fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       {{/if field.lazy?}}!({{#partial fields.terse_has_no_value field=field struct=struct}})) {
   {{#else}}
   {

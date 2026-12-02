@@ -47,7 +47,7 @@
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.{{field.cpp_name}}.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw({{#if field.lazy_ref?}}*{{/if}}__fbthrift_serializedData_.{{field.cpp_name}});
         }
       }

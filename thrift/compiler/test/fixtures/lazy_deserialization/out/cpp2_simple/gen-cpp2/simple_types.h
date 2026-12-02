@@ -858,7 +858,7 @@ class LazyFoo final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field3);
         }
       }
@@ -875,7 +875,7 @@ class LazyFoo final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(*__fbthrift_serializedData_.field4);
         }
       }
@@ -1516,7 +1516,7 @@ class OptionalLazyFoo final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field3);
         }
       }
@@ -1533,7 +1533,7 @@ class OptionalLazyFoo final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field4);
         }
       }
@@ -1773,7 +1773,7 @@ class TerseLazyFooNoChecksum final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field2.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field2);
         }
       }
@@ -1790,7 +1790,7 @@ class TerseLazyFooNoChecksum final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field3);
         }
       }
@@ -2070,7 +2070,7 @@ class OptionalBoxedLazyFoo final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field3);
         }
       }
@@ -2087,7 +2087,7 @@ class OptionalBoxedLazyFoo final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field4);
         }
       }
@@ -2383,7 +2383,7 @@ class LazyCppRef final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field1.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field1);
         }
       }
@@ -2400,7 +2400,7 @@ class LazyCppRef final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field2.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field2);
         }
       }
@@ -2417,7 +2417,7 @@ class LazyCppRef final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field3);
         }
       }
@@ -2434,7 +2434,7 @@ class LazyCppRef final  {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           return prot_->writeRaw(__fbthrift_serializedData_.field4);
         }
       }

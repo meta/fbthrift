@@ -75,7 +75,7 @@ apache::thrift::StringTraits<{{field.cpp_standard_type}}>::fromStringLiteral("")
 {{! If an optional field is set. }}
 {{#let export partial optional_has_value |field struct| captures |member|}}
 {{#if field.cpp_ref?}}{{!
-}}{{#if field.lazy?}}!(__fbthrift_isDeserialized_.{{field.cpp_name}} & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+}}{{#if field.lazy?}}!(__fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     {{/if field.lazy?}}{{#partial member field=field struct=struct}}{{!
 }}{{#else}}this->__isset.get({{field.isset_index}}){{/if field.cpp_ref?}}{{!
 }}{{/let partial}}

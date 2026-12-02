@@ -324,9 +324,9 @@ _readField_field3:
       >(iprot,
         3,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field3 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field3 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     ::apache::thrift::detail::reset_container_field_for_read(this->__fbthrift_field_field3);
@@ -350,9 +350,9 @@ _readField_field4:
       >(iprot,
         4,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field4 = std::make_unique<folly::IOBuf>(std::move(*iobuf));
-    __fbthrift_isDeserialized_.field4 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     ::apache::thrift::detail::reset_container_field_for_read(this->__fbthrift_field_field4);
@@ -467,7 +467,7 @@ uint32_t LazyFoo::serializedSize(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field3).computeChainDataLength();
           goto written_lazy_field_field3;
         }
@@ -482,7 +482,7 @@ uint32_t LazyFoo::serializedSize(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (*__fbthrift_serializedData_.field4).computeChainDataLength();
           goto written_lazy_field_field4;
         }
@@ -513,7 +513,7 @@ uint32_t LazyFoo::serializedSizeZC(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field3;
         }
       }
@@ -527,7 +527,7 @@ uint32_t LazyFoo::serializedSizeZC(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field4;
         }
       }
@@ -925,9 +925,9 @@ _readField_field3:
       >(iprot,
         3,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field3 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field3 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     ::apache::thrift::detail::reset_container_field_for_read(this->__fbthrift_field_field3);
@@ -951,9 +951,9 @@ _readField_field4:
       >(iprot,
         4,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field4 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field4 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     ::apache::thrift::detail::reset_container_field_for_read(this->__fbthrift_field_field4);
@@ -1068,7 +1068,7 @@ uint32_t OptionalLazyFoo::serializedSize(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field3).computeChainDataLength();
           goto written_lazy_field_field3;
         }
@@ -1083,7 +1083,7 @@ uint32_t OptionalLazyFoo::serializedSize(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field4).computeChainDataLength();
           goto written_lazy_field_field4;
         }
@@ -1114,7 +1114,7 @@ uint32_t OptionalLazyFoo::serializedSizeZC(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field3;
         }
       }
@@ -1128,7 +1128,7 @@ uint32_t OptionalLazyFoo::serializedSizeZC(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field4;
         }
       }
@@ -1265,9 +1265,9 @@ _readField_field2:
       >(iprot,
         2,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field2.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field2 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field2 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field2.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     ::apache::thrift::detail::reset_container_field_for_read(this->__fbthrift_field_field2);
@@ -1290,9 +1290,9 @@ _readField_field3:
       >(iprot,
         3,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field3 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field3 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     ::apache::thrift::detail::reset_container_field_for_read(this->__fbthrift_field_field3);
@@ -1389,13 +1389,13 @@ uint32_t TerseLazyFooNoChecksum::serializedSize(Protocol_ const* prot_) const {
     xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_LIST, 1);
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_field1);
   }
-  if (!(__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       !(::apache::thrift::op::isEmpty<::apache::thrift::type::list<::apache::thrift::type::i32_t>>(this->__fbthrift_field_field2))) {
     xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_LIST, 2);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field2.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field2).computeChainDataLength();
           goto written_lazy_field_field2;
         }
@@ -1405,13 +1405,13 @@ uint32_t TerseLazyFooNoChecksum::serializedSize(Protocol_ const* prot_) const {
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_field2);
     written_lazy_field_field2:;
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       !(::apache::thrift::op::isEmpty<::apache::thrift::type::list<::apache::thrift::type::i32_t>>(this->__fbthrift_field_field3))) {
     xfer += prot_->serializedFieldSize("field3", apache::thrift::protocol::TType::T_LIST, 3);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field3).computeChainDataLength();
           goto written_lazy_field_field3;
         }
@@ -1433,13 +1433,13 @@ uint32_t TerseLazyFooNoChecksum::serializedSizeZC(Protocol_ const* prot_) const 
     xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_LIST, 1);
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_field1);
   }
-  if (!(__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       !(::apache::thrift::op::isEmpty<::apache::thrift::type::list<::apache::thrift::type::i32_t>>(this->__fbthrift_field_field2))) {
     xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_LIST, 2);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field2.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field2;
         }
       }
@@ -1448,13 +1448,13 @@ uint32_t TerseLazyFooNoChecksum::serializedSizeZC(Protocol_ const* prot_) const 
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_field2);
     written_lazy_field_field2:;
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       !(::apache::thrift::op::isEmpty<::apache::thrift::type::list<::apache::thrift::type::i32_t>>(this->__fbthrift_field_field3))) {
     xfer += prot_->serializedFieldSize("field3", apache::thrift::protocol::TType::T_LIST, 3);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field3;
         }
       }
@@ -1479,14 +1479,14 @@ uint32_t TerseLazyFooNoChecksum::write(Protocol_* prot_) const {
   }
   // Reuse the lazy field write decisions for both the index and the fields.
   const bool shouldWriteLazyField_field2 = [&] {
-  if (!(__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       !(::apache::thrift::op::isEmpty<::apache::thrift::type::list<::apache::thrift::type::i32_t>>(this->__fbthrift_field_field2))) {
     return true;
   }
     return false;
   }();
   const bool shouldWriteLazyField_field3 = [&] {
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
       !(::apache::thrift::op::isEmpty<::apache::thrift::type::list<::apache::thrift::type::i32_t>>(this->__fbthrift_field_field3))) {
     return true;
   }
@@ -1623,9 +1623,9 @@ _readField_field3:
       >(iprot,
         3,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field3 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field3 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     auto ptr = ::apache::thrift::detail::make_mutable_smart_ptr<::apache::thrift::detail::boxed_value_ptr<::std::vector<double>>>();
@@ -1649,9 +1649,9 @@ _readField_field4:
       >(iprot,
         4,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field4 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field4 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     auto ptr = ::apache::thrift::detail::make_mutable_smart_ptr<::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>>();
@@ -1763,13 +1763,13 @@ uint32_t OptionalBoxedLazyFoo::serializedSize(Protocol_ const* prot_) const {
     xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_LIST, 2);
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field2);
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field3) {
     xfer += prot_->serializedFieldSize("field3", apache::thrift::protocol::TType::T_LIST, 3);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field3).computeChainDataLength();
           goto written_lazy_field_field3;
         }
@@ -1779,13 +1779,13 @@ uint32_t OptionalBoxedLazyFoo::serializedSize(Protocol_ const* prot_) const {
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::floating_point>, ::std::vector<double>, ::apache::thrift::type::list<::apache::thrift::type::double_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field3);
     written_lazy_field_field3:;
   }
-  if (!(__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field4) {
     xfer += prot_->serializedFieldSize("field4", apache::thrift::protocol::TType::T_LIST, 4);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field4).computeChainDataLength();
           goto written_lazy_field_field4;
         }
@@ -1811,13 +1811,13 @@ uint32_t OptionalBoxedLazyFoo::serializedSizeZC(Protocol_ const* prot_) const {
     xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_LIST, 2);
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field2);
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field3) {
     xfer += prot_->serializedFieldSize("field3", apache::thrift::protocol::TType::T_LIST, 3);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field3;
         }
       }
@@ -1826,13 +1826,13 @@ uint32_t OptionalBoxedLazyFoo::serializedSizeZC(Protocol_ const* prot_) const {
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::floating_point>, ::std::vector<double>, ::apache::thrift::type::list<::apache::thrift::type::double_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field3);
     written_lazy_field_field3:;
   }
-  if (!(__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field4) {
     xfer += prot_->serializedFieldSize("field4", apache::thrift::protocol::TType::T_LIST, 4);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field4;
         }
       }
@@ -1877,7 +1877,7 @@ uint32_t OptionalBoxedLazyFoo::write(Protocol_* prot_) const {
   } else {
     previousFieldHasValue = false;
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field3) {
     constexpr int16_t kPrevFieldId = 2;
     xfer += ::apache::thrift::detail::writeFieldBegin<apache::thrift::protocol::TType::T_LIST, 3, kPrevFieldId>(*prot_, "field3", previousFieldHasValue);
@@ -1894,7 +1894,7 @@ uint32_t OptionalBoxedLazyFoo::write(Protocol_* prot_) const {
   } else {
     previousFieldHasValue = false;
   }
-  if (!(__fbthrift_isDeserialized_.field4 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field4) {
     constexpr int16_t kPrevFieldId = 3;
     xfer += ::apache::thrift::detail::writeFieldBegin<apache::thrift::protocol::TType::T_LIST, 4, kPrevFieldId>(*prot_, "field4", previousFieldHasValue);
@@ -1958,9 +1958,9 @@ _readField_field1:
       >(iprot,
         1,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field1.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field1 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field1 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field1.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     auto ptr = ::apache::thrift::detail::make_mutable_smart_ptr<::std::unique_ptr<::std::vector<::std::int32_t>>>();
@@ -1984,9 +1984,9 @@ _readField_field2:
       >(iprot,
         2,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field2.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field2 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field2 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field2.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     auto ptr = ::apache::thrift::detail::make_mutable_smart_ptr<::std::shared_ptr<::std::vector<::std::int32_t>>>();
@@ -2010,9 +2010,9 @@ _readField_field3:
       >(iprot,
         3,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field3 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field3 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field3.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     auto ptr = ::apache::thrift::detail::make_mutable_smart_ptr<::std::shared_ptr<const ::std::vector<::std::int32_t>>>();
@@ -2036,9 +2036,9 @@ _readField_field4:
       >(iprot,
         4,
         apache::thrift::protocol::TType::T_LIST)) {
-    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load();
+    const auto isDeserialized = __fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed);
     __fbthrift_serializedData_.field4 = std::move(*iobuf);
-    __fbthrift_isDeserialized_.field4 = isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+    __fbthrift_isDeserialized_.field4.store(isDeserialized & ~::apache::thrift::detail::LazyDeserializationState::DESERIALIZED, std::memory_order_relaxed);
   } else {
     _readState.beforeSubobject(iprot);
     auto ptr = ::apache::thrift::detail::make_mutable_smart_ptr<::std::unique_ptr<::std::vector<::std::int32_t>>>();
@@ -2166,13 +2166,13 @@ template <class Protocol_>
 uint32_t LazyCppRef::serializedSize(Protocol_ const* prot_) const {
   uint32_t xfer = 0;
   xfer += prot_->serializedStructSize("LazyCppRef");
-  if (!(__fbthrift_isDeserialized_.field1 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field1.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field1) {
     xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_LIST, 1);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field1.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field1).computeChainDataLength();
           goto written_lazy_field_field1;
         }
@@ -2182,13 +2182,13 @@ uint32_t LazyCppRef::serializedSize(Protocol_ const* prot_) const {
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field1);
     written_lazy_field_field1:;
   }
-  if (!(__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field2) {
     xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_LIST, 2);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field2.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field2).computeChainDataLength();
           goto written_lazy_field_field2;
         }
@@ -2198,13 +2198,13 @@ uint32_t LazyCppRef::serializedSize(Protocol_ const* prot_) const {
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field2);
     written_lazy_field_field2:;
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field3) {
     xfer += prot_->serializedFieldSize("field3", apache::thrift::protocol::TType::T_LIST, 3);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field3).computeChainDataLength();
           goto written_lazy_field_field3;
         }
@@ -2219,7 +2219,7 @@ uint32_t LazyCppRef::serializedSize(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           xfer += (__fbthrift_serializedData_.field4).computeChainDataLength();
           goto written_lazy_field_field4;
         }
@@ -2242,13 +2242,13 @@ template <class Protocol_>
 uint32_t LazyCppRef::serializedSizeZC(Protocol_ const* prot_) const {
   uint32_t xfer = 0;
   xfer += prot_->serializedStructSize("LazyCppRef");
-  if (!(__fbthrift_isDeserialized_.field1 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field1.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field1) {
     xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_LIST, 1);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field1.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field1;
         }
       }
@@ -2257,13 +2257,13 @@ uint32_t LazyCppRef::serializedSizeZC(Protocol_ const* prot_) const {
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field1);
     written_lazy_field_field1:;
   }
-  if (!(__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field2) {
     xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_LIST, 2);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field2.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field2;
         }
       }
@@ -2272,13 +2272,13 @@ uint32_t LazyCppRef::serializedSizeZC(Protocol_ const* prot_) const {
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, *this->__fbthrift_field_field2);
     written_lazy_field_field2:;
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field3) {
     xfer += prot_->serializedFieldSize("field3", apache::thrift::protocol::TType::T_LIST, 3);
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field3.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field3;
         }
       }
@@ -2292,7 +2292,7 @@ uint32_t LazyCppRef::serializedSizeZC(Protocol_ const* prot_) const {
     if constexpr (Protocol_::kHasIndexSupport()) {
       if (prot_->protocolType() == __fbthrift_protocol_) {
         auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
-        if (__fbthrift_isDeserialized_.field4.load() == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
           goto written_lazy_field_field4;
         }
       }
@@ -2324,7 +2324,7 @@ uint32_t LazyCppRef::write(Protocol_* prot_) const {
   xfer += prot_->writeStructBegin("LazyCppRef");
   ::apache::thrift::detail::IndexWriter<Protocol_> indexWriter(prot_, xfer, true);
   bool previousFieldHasValue = true;
-  if (!(__fbthrift_isDeserialized_.field1 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field1.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field1) {
     constexpr int16_t kPrevFieldId = ::apache::thrift::detail::kSizeField.id;
     xfer += ::apache::thrift::detail::writeFieldBegin<apache::thrift::protocol::TType::T_LIST, 1, kPrevFieldId>(*prot_, "field1", previousFieldHasValue);
@@ -2341,7 +2341,7 @@ uint32_t LazyCppRef::write(Protocol_* prot_) const {
   } else {
     previousFieldHasValue = false;
   }
-  if (!(__fbthrift_isDeserialized_.field2 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field2) {
     constexpr int16_t kPrevFieldId = 1;
     xfer += ::apache::thrift::detail::writeFieldBegin<apache::thrift::protocol::TType::T_LIST, 2, kPrevFieldId>(*prot_, "field2", previousFieldHasValue);
@@ -2358,7 +2358,7 @@ uint32_t LazyCppRef::write(Protocol_* prot_) const {
   } else {
     previousFieldHasValue = false;
   }
-  if (!(__fbthrift_isDeserialized_.field3 & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
+  if (!(__fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED) ||
     this->__fbthrift_field_field3) {
     constexpr int16_t kPrevFieldId = 2;
     xfer += ::apache::thrift::detail::writeFieldBegin<apache::thrift::protocol::TType::T_LIST, 3, kPrevFieldId>(*prot_, "field3", previousFieldHasValue);
