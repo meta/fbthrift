@@ -17,12 +17,14 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import pickle
+import tracemalloc
 import types
 import unittest
 from collections.abc import Sequence, Set
-from typing import Any, Iterable, Mapping, Type, TypeVar, Union
+from typing import Any, Callable, Iterable, Mapping, Type, TypeVar, Union
 
 import python_test.containers.thrift_mutable_types as mutable_containers_types
 import python_test.containers.thrift_types as immutable_containers_types
@@ -268,6 +270,76 @@ class SerializerTests(unittest.TestCase):
             self.serializer.deserialize(
                 self.easy, b"\x02\xde\xad\xbe\xef", protocol=Protocol.BINARY
             )
+
+    @parameterized.expand(
+        [
+            (f"{case}_{proto.name}", struct_name, make_kwargs, truncate, proto)
+            for case, struct_name, make_kwargs, truncate in [
+                ("list", "NestedStructContainers", lambda e: {"easy_list": [e]}, True),
+                (
+                    "map_value",
+                    "NestedStructContainers",
+                    lambda e: {"easy_map": {"k": e}},
+                    True,
+                ),
+                ("set", "SortedSets", lambda e: {"easies": {e}}, True),
+                ("map_key", "SortedMaps", lambda e: {"easies": {e: e}}, True),
+                # The key is complete when reading the value fails.
+                (
+                    "map_value_after_key",
+                    "NestedStructContainers",
+                    lambda e: {"easy_map": {e.name: e}},
+                    True,
+                ),
+                # Complete payload: a mutable struct element is unhashable, so
+                # the insert after a successful read fails instead.
+                ("set_insert", "SortedSets", lambda e: {"easies": {e}}, False),
+                # Control: the same truncation outside any container.
+                ("top_level", "easy", lambda e: {"name": e.name}, True),
+            ]
+            for proto in (Protocol.COMPACT, Protocol.JSON)
+        ]
+    )
+    def test_failed_element_read_releases_partial_element(
+        self,
+        _case: str,
+        struct_name: str,
+        make_kwargs: Callable[[easy], dict[str, object]],
+        truncate: bool,
+        proto: Protocol,
+    ) -> None:
+        name = "n" * (1 << 20)
+        struct_cls = getattr(immutable_types, struct_name)
+        payload = immutable_serializer.serialize(
+            struct_cls(**make_kwargs(immutable_types.easy(name=name))), proto
+        )
+        if truncate:
+            # Cut right after the string, past JSON's closing quote.
+            end = payload.index(name.encode()) + len(name)
+            payload = payload[: end + (1 if proto == Protocol.JSON else 0)]
+
+        types_module = mutable_types if self.is_mutable_run else immutable_types
+        struct_type = getattr(types_module, struct_name)
+        if truncate:
+            error: str | None = "^underflow$"
+        elif self.is_mutable_run:
+            error = "unhashable type: 'list'"
+        else:
+            # An immutable element is hashable, so the complete payload reads.
+            error = None
+
+        tracemalloc.start()
+        try:
+            if error is None:
+                self.serializer.deserialize(struct_type, payload, proto)
+            else:
+                with self.assertRaisesRegex(Error, error):
+                    self.serializer.deserialize(struct_type, payload, proto)
+            gc.collect()
+            retained, _ = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertLess(retained, len(name))
 
     def thrift_serialization_round_trip(
         self, control: Union[StructOrUnion, MutableStructOrUnion]

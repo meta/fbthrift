@@ -28,6 +28,7 @@
 
 #include <folly/Indestructible.h>
 #include <folly/Range.h>
+#include <folly/ScopeGuard.h>
 #include <folly/container/F14Map.h>
 #include <folly/io/IOBuf.h>
 #include <folly/lang/New.h>
@@ -1528,6 +1529,21 @@ detail::TypeInfo createMutableStructTypeInfo(
   };
 }
 
+namespace {
+
+// The reader stores the element (a struct, union or container) before reading
+// its contents, so own it even if `reader` throws.
+UniquePyObjectPtr readElement(
+    const void* context, void (*reader)(const void*, void*)) {
+  PyObject* elem = nullptr;
+  auto cleanup_on_failure = folly::makeGuard([&] { Py_XDECREF(elem); });
+  reader(context, &elem);
+  cleanup_on_failure.dismiss();
+  return UniquePyObjectPtr{elem};
+}
+
+} // namespace
+
 void ListTypeInfo::read(
     const void* context,
     void* objectPtr,
@@ -1539,9 +1555,7 @@ void ListTypeInfo::read(
     THRIFT_PY3_CHECK_ERROR();
   }
   for (std::uint32_t i = 0; i < listSize; ++i) {
-    PyObject* elem = nullptr;
-    reader(context, &elem);
-    PyTuple_SET_ITEM(list.get(), i, elem);
+    PyTuple_SET_ITEM(list.get(), i, readElement(context, reader).release());
   }
   setPyObject(objectPtr, std::move(list));
 }
@@ -1564,15 +1578,14 @@ void ListTypeInfo::consumeElem(
     const void* context,
     void* objectPtr,
     void (*reader)(const void* /*context*/, void* /*val*/)) {
-  PyObject* elem = nullptr;
-  reader(context, &elem);
+  UniquePyObjectPtr elem = readElement(context, reader);
   PyObject** pyObjPtr = toPyObjectPtr(objectPtr);
   const Py_ssize_t currentSize = PyTuple_GET_SIZE(*pyObjPtr);
   if (_PyTuple_Resize(pyObjPtr, currentSize + 1) == -1) {
     THRIFT_PY3_CHECK_ERROR();
   }
 
-  PyTuple_SET_ITEM(*pyObjPtr, currentSize, elem);
+  PyTuple_SET_ITEM(*pyObjPtr, currentSize, elem.release());
 }
 
 void MutableListTypeInfo::read(
@@ -1586,9 +1599,7 @@ void MutableListTypeInfo::read(
     THRIFT_PY3_CHECK_ERROR();
   }
   for (std::uint32_t i = 0; i < listSize; ++i) {
-    PyObject* elem = nullptr;
-    reader(context, &elem);
-    PyList_SET_ITEM(list.get(), i, elem);
+    PyList_SET_ITEM(list.get(), i, readElement(context, reader).release());
   }
   setPyObject(objectPtr, std::move(list));
 }
@@ -1611,13 +1622,10 @@ void MutableListTypeInfo::consumeElem(
     const void* context,
     void* objectPtr,
     void (*reader)(const void* /*context*/, void* /*val*/)) {
-  PyObject* elem = nullptr;
-  reader(context, &elem);
+  UniquePyObjectPtr elem = readElement(context, reader);
   DCHECK(elem != nullptr);
   PyObject** pyObjPtr = toPyObjectPtr(objectPtr);
-  const int appendResult = PyList_Append(*pyObjPtr, elem);
-  Py_DECREF(elem);
-  if (appendResult == -1) {
+  if (PyList_Append(*pyObjPtr, elem.get()) == -1) {
     THRIFT_PY3_CHECK_ERROR();
   }
 }
@@ -1637,11 +1645,8 @@ void SetTypeInfoTemplate_read(
     THRIFT_PY3_CHECK_ERROR();
   }
   for (std::uint32_t i = 0; i < setSize; ++i) {
-    PyObject* elem{};
-    reader(context, &elem);
-    const int addResult = PySet_Add(set.get(), elem);
-    Py_DECREF(elem);
-    if (addResult == -1) {
+    UniquePyObjectPtr elem = readElement(context, reader);
+    if (PySet_Add(set.get(), elem.get()) == -1) {
       THRIFT_PY3_CHECK_ERROR();
     }
   }
@@ -1689,15 +1694,13 @@ void SetTypeInfo_consumeElem(
     void (*reader)(const void* /*context*/, void* /*val*/)) {
   PyObject** pyObjPtr = toPyObjectPtr(objectPtr);
   DCHECK(*pyObjPtr);
-  PyObject* elem = nullptr;
-  reader(context, &elem);
+  UniquePyObjectPtr elem = readElement(context, reader);
   DCHECK(elem);
   // This is nasty hack since Cython generated code will incr the refcnt
   // so PySet_Add will fail. Need to temporarily decrref.
   const Py_ssize_t currentRefCnt = Py_REFCNT(*pyObjPtr);
   Py_SET_REFCNT(*pyObjPtr, 1);
-  const int addResult = PySet_Add(*pyObjPtr, elem);
-  Py_DECREF(elem);
+  const int addResult = PySet_Add(*pyObjPtr, elem.get());
   if (addResult == -1) {
     Py_SET_REFCNT(*pyObjPtr, currentRefCnt);
     THRIFT_PY3_CHECK_ERROR();
@@ -1722,20 +1725,15 @@ void ImmutableMapHandler::read(
   if (!map) {
     THRIFT_PY3_CHECK_ERROR();
   }
-  auto read = [=](auto readerFn) {
-    PyObject* obj = nullptr;
-    readerFn(context, &obj);
-    return UniquePyObjectPtr(obj);
-  };
+  auto read = [=](auto readerFn) { return readElement(context, readerFn); };
 
   bool hasUnicodeError = false;
   auto readStr = [=, &hasUnicodeError](auto readerFn) {
-    PyObject* obj = nullptr;
-    readerFn(context, &obj);
-    if (PyUnicode_CheckExact(obj) != 1) {
+    UniquePyObjectPtr obj = readElement(context, readerFn);
+    if (PyUnicode_CheckExact(obj.get()) != 1) {
       hasUnicodeError = true;
     }
-    return UniquePyObjectPtr(obj);
+    return obj;
   };
 
   // Access type information from context
@@ -1819,24 +1817,21 @@ void ImmutableMapHandler::consumeElem(
   const auto* typeInfo = static_cast<const detail::MapFieldTypeInfo*>(context);
   bool hasUnicodeError = false;
 
-  PyObject* mkey = nullptr;
-  keyReader(context, &mkey);
+  UniquePyObjectPtr mkey = readElement(context, keyReader);
   DCHECK(mkey != nullptr);
-  if (isStringType(typeInfo->keyInfo) && PyUnicode_CheckExact(mkey) != 1) {
+  if (isStringType(typeInfo->keyInfo) &&
+      PyUnicode_CheckExact(mkey.get()) != 1) {
     hasUnicodeError = true;
   }
 
-  PyObject* mval = nullptr;
-  valueReader(context, &mval);
+  UniquePyObjectPtr mval = readElement(context, valueReader);
   DCHECK(mval != nullptr);
-  if (isStringType(typeInfo->valInfo) && PyUnicode_CheckExact(mval) != 1) {
+  if (isStringType(typeInfo->valInfo) &&
+      PyUnicode_CheckExact(mval.get()) != 1) {
     hasUnicodeError = true;
   }
 
-  const int setResult = PyDict_SetItem(*pyObjPtr, mkey, mval);
-  Py_DECREF(mkey);
-  Py_DECREF(mval);
-  if (setResult == -1) {
+  if (PyDict_SetItem(*pyObjPtr, mkey.get(), mval.get()) == -1) {
     THRIFT_PY3_CHECK_ERROR();
   }
 
@@ -1857,9 +1852,7 @@ void MutableMapHandler::read(
     THRIFT_PY3_CHECK_ERROR();
   }
   auto read = [context](auto readerFn) {
-    PyObject* obj = nullptr;
-    readerFn(context, &obj);
-    return UniquePyObjectPtr(obj);
+    return readElement(context, readerFn);
   };
   for (std::uint32_t i = 0; i < mapSize; ++i) {
     UniquePyObjectPtr mkey = read(keyReader);
@@ -1894,16 +1887,11 @@ void MutableMapHandler::consumeElem(
     void (*valueReader)(const void* context, void* val)) {
   PyObject** pyObjPtr = toPyObjectPtr(objectPtr);
   DCHECK(*pyObjPtr != nullptr);
-  PyObject* mkey = nullptr;
-  keyReader(context, &mkey);
+  UniquePyObjectPtr mkey = readElement(context, keyReader);
   DCHECK(mkey != nullptr);
-  PyObject* mval = nullptr;
-  valueReader(context, &mval);
+  UniquePyObjectPtr mval = readElement(context, valueReader);
   DCHECK(mval != nullptr);
-  const int setResult = PyDict_SetItem(*pyObjPtr, mkey, mval);
-  Py_DECREF(mkey);
-  Py_DECREF(mval);
-  if (setResult == -1) {
+  if (PyDict_SetItem(*pyObjPtr, mkey.get(), mval.get()) == -1) {
     THRIFT_PY3_CHECK_ERROR();
   }
 }
