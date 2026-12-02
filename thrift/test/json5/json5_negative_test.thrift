@@ -377,6 +377,10 @@ const list<NegativeTestCase> formatValidationNegativeCases = [
     json = "{\"NonExist (30)\": true}",
   },
   NegativeTestCase{
+    name = "FieldNameWithDollarSign",
+    json = "{\"$i64Value\": 1}",
+  },
+  NegativeTestCase{
     name = "FieldIdConflict",
     json = "{\"boolValue (31)\": true}",
   },
