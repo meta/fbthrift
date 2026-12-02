@@ -18,6 +18,7 @@
 
 #include <memory>
 
+#include <folly/ScopeGuard.h>
 #include <folly/io/IOBuf.h>
 
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
@@ -49,7 +50,10 @@ PyObject* deserialize_type(
   reader.setInput(buf);
   detail::ProtocolReaderStructReadState<Reader> readState;
   PyObject* obj = nullptr;
+  // Any struct, union or container is stored before its contents are read.
+  auto cleanup_on_fail = folly::makeGuard([&] { Py_XDECREF(obj); });
   detail::readThriftValue(&reader, typeInfo, readState, &obj);
+  cleanup_on_fail.dismiss();
   return obj;
 }
 

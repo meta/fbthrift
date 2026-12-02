@@ -24,6 +24,7 @@ import tracemalloc
 import types
 import unittest
 from collections.abc import Sequence, Set
+from functools import partial
 from typing import Any, Callable, Iterable, Mapping, Type, TypeVar, Union
 
 import python_test.containers.thrift_mutable_types as mutable_containers_types
@@ -74,6 +75,14 @@ from test_thrift.thrift_types import (
     StrStrMap,
     StructDisabledFieldCache,
     UnionWithEmptyStructField,
+)
+from thrift.python.any.serializer import (
+    deserialize_list,
+    deserialize_map,
+    deserialize_primitive,
+    deserialize_set,
+    serialize_map,
+    serialize_set,
 )
 from thrift.python.exceptions import Error
 from thrift.python.mutable_types import (
@@ -1214,3 +1223,68 @@ class IOBufSerializationTests(unittest.TestCase):
         self.assertEqual(b"".join(deserialized.val_iobuf), test_data)
         self.assertEqual(bytes(deserialized.val_iobuf), test_data)
         self.assertEqual(len(deserialized.val_iobuf), len(test_data))
+
+
+class AnySerializerTest(unittest.TestCase):
+    def test_failed_read_releases_partial_value(self) -> None:
+        name = "x" * 4096
+        # The stub types it for primitives, but a struct takes this path too.
+        deserialize_any: Any = deserialize_primitive
+        reads = 1000
+        for protocol in (Protocol.COMPACT, Protocol.BINARY, Protocol.JSON):
+            encoded = immutable_serializer.serialize(easy(name=name), protocol)
+            cut = encoded.index(name.encode()) + len(name)
+            if protocol == Protocol.JSON:
+                cut += 1  # the closing quote
+            underflow = (IndexError, "^underflow$")
+            # SimpleJSON's reader reports an integer cut off at the end this way,
+            # naming `int64_t` as the platform does: `long long` on macOS.
+            not_a_long = (RuntimeError, '^"" is not a valid long( long)?$')
+            failing_reads: dict[
+                str, tuple[Callable[[], object], tuple[type[Exception], str]]
+            ] = {
+                "set": (partial(deserialize_set, int, b"", protocol), underflow),
+                "map": (partial(deserialize_map, int, int, b"", protocol), underflow),
+                # A struct is stored before its fields are read.
+                "struct": (
+                    partial(deserialize_any, easy, encoded[:cut], protocol),
+                    underflow,
+                ),
+                # Control: nothing is stored before a primitive read fails.
+                "primitive": (
+                    partial(deserialize_primitive, int, b"", protocol),
+                    not_a_long if protocol == Protocol.JSON else underflow,
+                ),
+            }
+            if protocol == Protocol.JSON:
+                # Without a size prefix the list is stored before its elements.
+                # 30 elements: tracemalloc counts freed tuples kept on CPython's
+                # freelist, which only holds tuples shorter than 20.
+                failing_reads["list"] = (
+                    partial(deserialize_list, int, b"[" + b"1," * 30, protocol),
+                    not_a_long,
+                )
+                # Contents already inserted when the next read fails.
+                element = b'"' + name.encode() + b'",'
+                failing_reads["set_after_element"] = (
+                    partial(deserialize_set, str, b"[" + element, protocol),
+                    underflow,
+                )
+                failing_reads["map_after_entry"] = (
+                    partial(deserialize_map, str, str, b'{"k":' + element, protocol),
+                    underflow,
+                )
+            for kind, (read, (error_type, error)) in failing_reads.items():
+                with self.subTest(kind=kind, protocol=protocol.name):
+                    tracemalloc.start()
+                    try:
+                        for _ in range(reads):
+                            with self.assertRaisesRegex(error_type, error):
+                                read()
+                        retained, _ = tracemalloc.get_traced_memory()
+                    finally:
+                        tracemalloc.stop()
+                    # Less than the smallest Python object per read.
+                    self.assertLess(retained, reads * 16)
+        self.assertEqual(deserialize_set(int, serialize_set({1})), {1})
+        self.assertEqual(deserialize_map(int, int, serialize_map({1: 2})), {1: 2})
