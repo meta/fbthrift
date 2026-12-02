@@ -302,6 +302,17 @@ class t_mstch_java_generator : public t_whisker_generator {
  public:
   using t_whisker_generator::t_whisker_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        "deprecated_allow_leagcy_reflection_client",
+        "separate_data_type_from_services",
+        // TODO: Ignored. Remove once build rules stop passing these.
+        "EXTEND_RUNTIME_EXCEPTION",
+        "deprecated_allow_legacy_reflection_client",
+    };
+    return options;
+  }
+
   void generate_program() override;
 
   void fill_validator_visitors(ast_validator& validator) const override {

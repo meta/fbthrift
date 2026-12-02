@@ -54,6 +54,11 @@ class t_starlark_generator : public t_whisker_generator {
  public:
   using t_whisker_generator::t_whisker_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options;
+    return options;
+  }
+
   std::string template_prefix() const override { return "starlark"; }
 
   whisker::source_manager template_source_manager() const final {

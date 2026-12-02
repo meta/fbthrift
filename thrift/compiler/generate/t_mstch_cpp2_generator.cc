@@ -809,6 +809,10 @@ class t_mstch_cpp2_generator : public t_whisker_generator {
  public:
   using t_whisker_generator::t_whisker_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    return cpp2::generator_options();
+  }
+
   std::optional<docblock_style> get_docblock_style() const override {
     return docblock_style::c_style();
   }

@@ -37,6 +37,16 @@ class t_mstch_go_generator : public t_whisker_generator {
  public:
   using t_whisker_generator::t_whisker_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        "gen_metadata",
+        "use_reflect_codec",
+        // TODO: Ignored. Remove once build rules stop passing these.
+        "use_context",
+    };
+    return options;
+  }
+
   std::string template_prefix() const override { return "go"; }
 
   whisker::source_manager template_source_manager() const final {

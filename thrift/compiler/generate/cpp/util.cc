@@ -490,6 +490,35 @@ bool is_stack_arguments(
   return options.count("stack_arguments");
 }
 
+const std::set<std::string_view>& generator_options() {
+  static const std::set<std::string_view> options = {
+      "any",
+      "client_cpp_splits",
+      "deprecated_clear",
+      "deprecated_enforce_required",
+      "deprecated_public_required_fields",
+      "fast_client_stubs",
+      "frozen",
+      "frozen2",
+      "includes",
+      "json",
+      "no_getters_setters",
+      "no_metadata",
+      "py3cpp",
+      "single_file_service",
+      "stack_arguments",
+      "sync_methods_return_try",
+      "tablebased",
+      "types_cpp_splits",
+      // TODO: Ignored. Remove once build rules stop passing these.
+      "deprecated_private_fields_for_cpp_ref",
+      "deprecated_terse_writes",
+      "disable_custom_type_ordering_if_structure_has_uri",
+      "reflection",
+  };
+  return options;
+}
+
 bool is_mixin(const t_field& field) {
   return field.has_structured_annotation(kMixinUri);
 }

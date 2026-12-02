@@ -38,6 +38,11 @@
 #include <filesystem>
 #include <fstream>
 #include <set>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+
+#include <fmt/ranges.h>
 
 #include <folly/Portability.h>
 
@@ -423,9 +428,15 @@ generator_specs parse_generator_specs(const std::string& target) {
   std::string name = target.substr(0, colon_pos);
 
   std::map<std::string, std::string> options;
+  if (colon_pos == std::string::npos) {
+    return {std::move(name), std::move(options)};
+  }
   parse_generator_options(
       target.substr(colon_pos + 1), [&](std::string k, std::string v) {
-        options.emplace(std::move(k), std::move(v));
+        // Skips the empty option in `mstch_java:` or `json:annotate,`.
+        if (!k.empty()) {
+          options.emplace(std::move(k), std::move(v));
+        }
         return parse_control::more;
       });
   return {std::move(name), std::move(options)};
@@ -442,7 +453,8 @@ generator_specs parse_generator_specs(const std::string& target) {
  *
  * @return successfully created generator, or `nullptr` on failure.
  *
- * @throws std::exception if the generator options could not be processed (see
+ * @throws std::exception if the target names an option the generator does not
+ * support, or if the generator options could not be processed (see
  * `t_generator::process_options`).
  */
 std::unique_ptr<t_generator> create_generator(
@@ -459,6 +471,24 @@ std::unique_ptr<t_generator> create_generator(
     fmt::print(stderr, "Error: Invalid generator name: {}\n", generator_name);
     printUsageError();
     return nullptr;
+  }
+  std::vector<std::string_view> unsupported;
+  for (const auto& [name, value] : generator_options) {
+    if (!generator->is_supported_option(name)) {
+      unsupported.push_back(name);
+    }
+  }
+  if (!unsupported.empty()) {
+    const std::set<std::string_view>& supported =
+        generator->supported_options();
+    throw std::invalid_argument(
+        fmt::format(
+            "Unsupported option{} for generator `{}`: {}. Supported options: {}{}.",
+            unsupported.size() == 1 ? "" : "s",
+            generator_name,
+            fmt::join(unsupported, ", "),
+            supported.empty() ? "none" : "",
+            fmt::join(supported, ", ")));
   }
   generator->process_options(
       generator_options, params.out_path, params.add_gen_dir);

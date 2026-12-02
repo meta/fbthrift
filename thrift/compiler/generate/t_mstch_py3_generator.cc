@@ -704,6 +704,27 @@ class t_mstch_py3_generator : public t_whisker_generator {
  public:
   using t_whisker_generator::t_whisker_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = [] {
+      std::set<std::string_view> result = cpp2::generator_options();
+      result.insert({
+          "auto_migrate",
+          "enable_container_pickling_DO_NOT_USE",
+          "gen_legacy_container_converters",
+          "inplace_migrate",
+          "no_stream",
+          "python_capi_converter",
+          // TODO: Ignored. Remove once build rules stop passing these.
+          "intercompatible",
+          "sort_keys",
+          "stream",
+          "utf8strings",
+      });
+      return result;
+    }();
+    return options;
+  }
+
   void generate_program() override {
     generate_root_path_ = package_to_path();
     out_dir_base_ = "gen-py3";

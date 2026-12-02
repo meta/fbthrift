@@ -340,5 +340,28 @@ std::string gen_capi_module_prefix_impl(const t_program* program) {
   std::replace(prefix.begin(), prefix.end(), '-', '_');
   return prefix;
 }
+
+const std::set<std::string_view>& py_deprecated_generator_options() {
+  static const std::set<std::string_view> options = {
+      "asyncio",
+      "compare_t_fields_only",
+      "cpp_transport",
+      "enable_pos_args", // Read by pyi only.
+      "future",
+      "json",
+      "slots",
+      "sort_keys",
+      "thrift_port",
+      "utf8strings",
+      // TODO: Ignored. Remove once build rules stop passing these.
+      "new_style",
+      "policy_common",
+      "provided_language",
+      "purpose_policy_instance",
+      "reflection",
+      "stack_arguments",
+  };
+  return options;
+}
 } // namespace python
 } // namespace apache::thrift::compiler

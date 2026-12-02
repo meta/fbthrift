@@ -1575,6 +1575,32 @@ TEST(CompilerTest, invalid_and_too_many_splits) {
       {"--gen", "mstch_cpp2:types_cpp_splits=3a"});
 }
 
+TEST(CompilerTest, unsupported_generator_options) {
+  check_compile(
+      R"(
+    package "facebook.com/thrift/test"
+    # expected-error@-1: Unsupported option for generator `json`: bogus. Supported options: annotate, include_docs.
+    struct Foo { 1: i32 field }
+)",
+      {"--gen", "json:annotate,bogus"});
+
+  check_compile(
+      R"(
+    package "facebook.com/thrift/test"
+    # expected-error@-1: Unsupported options for generator `typescript`: bogus, other. Supported options: none.
+    struct Foo { 1: i32 field }
+)",
+      {"--gen", "typescript:bogus,other"});
+
+  // The compiler reads `include_prefix` for every generator.
+  check_compile(
+      R"(
+    package "facebook.com/thrift/test"
+    struct Foo { 1: i32 field }
+)",
+      {"--gen", "typescript:include_prefix=foo"});
+}
+
 TEST(CompilerTest, invalid_and_too_many_client_splits) {
   check_compile(
       R"(

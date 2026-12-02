@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -116,6 +117,10 @@ std::string to_python_string_literal(std::string val);
 // can put this back into python_capi when python_capi_converter removed from
 // thrift-py3
 std::string gen_capi_module_prefix_impl(const t_program* program);
+
+// The options of the py-deprecated generator. pyi accepts them as well, since
+// build rules pass the same options to both.
+const std::set<std::string_view>& py_deprecated_generator_options();
 
 } // namespace python
 } // namespace apache::thrift::compiler

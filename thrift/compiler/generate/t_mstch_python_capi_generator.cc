@@ -408,6 +408,30 @@ class t_mstch_python_capi_generator : public t_whisker_generator {
  public:
   using t_whisker_generator::t_whisker_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        "enable_isset_deprecated_unsafe",
+        "marshal_python_capi",
+        "root_module_prefix",
+        "serialize_python_capi",
+        // TODO: Ignored. Remove once build rules stop passing the thrift-python
+        // options here too.
+        "avoid_enum_metadata_circular_reference",
+        "disable_field_cache",
+        "does_not_have_py_deprecated",
+        "does_not_have_py_deprecated_asyncio",
+        "experimental_generate_mutable_types",
+        "is_python_logger",
+        "json",
+        "no_metadata",
+        "no_utf8strings",
+        "python_capi_converter",
+        "use_mutable_types_for_patch",
+        "uthrift_guards",
+    };
+    return options;
+  }
+
   std::string template_prefix() const override { return "python_capi"; }
 
   whisker::source_manager template_source_manager() const final {

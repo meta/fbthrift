@@ -41,6 +41,11 @@ class test_generator : public t_whisker_generator {
 
   std::string template_prefix() const override { return "test"; }
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options;
+    return options;
+  }
+
   whisker::source_manager template_source_manager() const override {
     return whisker::source_manager{
         std::make_unique<in_memory_source_manager_backend>(

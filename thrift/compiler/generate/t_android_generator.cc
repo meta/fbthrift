@@ -30,6 +30,14 @@ class t_android_generator : public t_java_deprecated_generator {
  public:
   using t_java_deprecated_generator::t_java_deprecated_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        // TODO: Ignored. Remove once build rules stop passing these.
+        "annotate",
+    };
+    return options;
+  }
+
   void init_generator() override;
 
   bool has_bit_vector(const t_structured*) override { return false; }

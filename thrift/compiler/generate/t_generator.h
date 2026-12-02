@@ -20,6 +20,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -112,6 +113,20 @@ class t_generator {
    * @throws std::exception if the given options are invalid.
    */
   virtual void process_options(const std::map<std::string, std::string>&) {}
+
+  /**
+   * The options this generator reads, plus any it ignores but accepts because
+   * existing build rules pass them. The compiler rejects every other option,
+   * so that a misspelled, renamed or removed option fails instead of silently
+   * producing default output.
+   */
+  virtual const std::set<std::string_view>& supported_options() const = 0;
+
+  /**
+   * Whether `name` is in `supported_options`, or is `include_prefix`, which the
+   * compiler reads for every generator.
+   */
+  bool is_supported_option(std::string_view name) const;
 
   virtual void fill_validator_visitors(ast_validator&) const {}
 

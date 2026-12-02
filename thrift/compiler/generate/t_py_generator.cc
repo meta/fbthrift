@@ -92,6 +92,10 @@ class t_py_generator : public t_concat_generator {
  public:
   using t_concat_generator::t_concat_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    return python::py_deprecated_generator_options();
+  }
+
   void process_options(
       const std::map<std::string, std::string>& options) override {
     gen_json_ = options.find("json") != options.end();

@@ -695,6 +695,16 @@ class t_mstch_python_prototypes_generator : public t_whisker_generator {
   using t_whisker_generator::t_whisker_generator;
 
  protected:
+  // The options read by the prototypes that python and python_patch share.
+  static std::set<std::string_view> prototype_options() {
+    return {
+        "base_library_package",
+        "disable_field_cache",
+        "enable_isset_deprecated_unsafe",
+        "root_module_prefix",
+    };
+  }
+
   std::shared_ptr<python_generator_context> python_context_;
   /** The `root_module_prefix` compiler option, or "" if unset */
   std::string root_module_prefix_;
@@ -1369,6 +1379,32 @@ class t_mstch_python_generator : public t_mstch_python_prototypes_generator {
   using t_mstch_python_prototypes_generator::
       t_mstch_python_prototypes_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = [] {
+      std::set<std::string_view> result = prototype_options();
+      result.insert({
+          "auto_migrate",
+          "avoid_enum_metadata_circular_reference",
+          "does_not_have_py_deprecated",
+          "does_not_have_py_deprecated_asyncio",
+          "no_metadata",
+          // TODO: Ignored. Remove once build rules stop passing these.
+          "disable_explicit_include_validator",
+          "experimental_generate_mutable_types",
+          "is_python_logger",
+          "json",
+          "marshal_python_capi",
+          "no_utf8strings",
+          "py3_enabled",
+          "python_capi_converter",
+          "serialize_python_capi",
+          "use_mutable_types_for_patch",
+      });
+      return result;
+    }();
+    return options;
+  }
+
   std::optional<docblock_style> get_docblock_style() const override {
     return docblock_style::python_style();
   }
@@ -1576,6 +1612,15 @@ class t_python_patch_generator : public t_mstch_python_prototypes_generator {
  public:
   using t_mstch_python_prototypes_generator::
       t_mstch_python_prototypes_generator;
+
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = [] {
+      std::set<std::string_view> result = prototype_options();
+      result.insert("use_mutable_types_for_patch");
+      return result;
+    }();
+    return options;
+  }
 
   std::string template_prefix() const override { return "patch"; }
 

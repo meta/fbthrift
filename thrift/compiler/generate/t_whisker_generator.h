@@ -51,6 +51,7 @@
 #include <thrift/compiler/ast/t_union.h>
 #include <thrift/compiler/whisker/dsl.h>
 
+#include <cassert>
 #include <concepts>
 #include <filesystem>
 #include <functional>
@@ -581,11 +582,15 @@ class t_whisker_generator : public t_generator {
     };
   }
 
+  // Reading an option that `supported_options` does not list would make the
+  // compiler reject the builds that pass it.
   bool has_compiler_option(std::string_view name) const {
+    assert(is_supported_option(name));
     return compiler_options_.find(name) != compiler_options_.end();
   }
   std::optional<std::string_view> get_compiler_option(
       std::string_view name) const {
+    assert(is_supported_option(name));
     if (auto option = compiler_options_.find(name);
         option != compiler_options_.end()) {
       return std::string_view{option->second};

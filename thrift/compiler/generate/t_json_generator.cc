@@ -41,6 +41,15 @@ class t_json_generator : public t_concat_generator {
  public:
   using t_concat_generator::t_concat_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        "annotate",
+        // TODO: Ignored. Remove once build rules stop passing these.
+        "include_docs",
+    };
+    return options;
+  }
+
   void process_options(
       const std::map<std::string, std::string>& options) override {
     out_dir_base_ = "gen-json";

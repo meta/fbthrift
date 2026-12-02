@@ -388,6 +388,10 @@ void t_generator::process_options(
   process_options(options);
 }
 
+bool t_generator::is_supported_option(std::string_view name) const {
+  return name == "include_prefix" || supported_options().contains(name);
+}
+
 generator_factory::generator_factory(
     std::string name, std::string long_name, std::string_view documentation)
     : name_(std::move(name)),

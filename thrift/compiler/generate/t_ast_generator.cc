@@ -94,6 +94,20 @@ class t_ast_generator : public t_generator {
  public:
   using t_generator::t_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        "include_generated",
+        "no_backcompat",
+        "ordered_container_values",
+        "protocol",
+        "pruned",
+        "root_program_only",
+        "source_ranges",
+        "use_hash",
+    };
+    return options;
+  }
+
   static type::Schema gen_schema(
       schematizer::options& schema_opts,
       source_manager& source_mgr,
@@ -132,7 +146,6 @@ class t_ast_generator : public t_generator {
         schema_opts_.ordered_container_values_ = true;
       } else if (pair.first == "pruned") {
         schema_opts_.pruned_ = true;
-      } else if (pair.first == "ast") {
       } else {
         throw std::runtime_error(
             fmt::format("Unknown option `{}`", pair.first));

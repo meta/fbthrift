@@ -46,6 +46,17 @@ class t_cocoa_generator : public t_concat_generator {
  public:
   using t_concat_generator::t_concat_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        "import_path",
+        "log_unexpected",
+        "nullability",
+        "simple_value_equality",
+        "validate_required",
+    };
+    return options;
+  }
+
   void process_options(
       const std::map<std::string, std::string>& options) override {
     log_unexpected_ = options.find("log_unexpected") != options.end();

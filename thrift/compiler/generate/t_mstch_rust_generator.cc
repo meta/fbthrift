@@ -982,6 +982,35 @@ class t_mstch_rust_generator : public t_whisker_generator {
  public:
   using t_whisker_generator::t_whisker_generator;
 
+  const std::set<std::string_view>& supported_options() const override {
+    static const std::set<std::string_view> options = {
+        "any",
+        "clients_crate",
+        "clients_include_srcs",
+        "crate_name",
+        "cratemap",
+        "default_crate_name",
+        "deprecated_default_enum_min_i32",
+        "deprecated_optional_with_default_is_some",
+        "gen_metadata",
+        "include_docs",
+        "serde",
+        "services_include_srcs",
+        "skip_none_serialization",
+        "types_crate",
+        "types_include_srcs",
+        "types_split_count",
+        "valuable",
+        // TODO: Ignored. Remove once build rules stop passing these.
+        "add_serde_derives",
+        "default_enum_zero",
+        "json",
+        "srclients",
+        "types_extra_srcs",
+    };
+    return options;
+  }
+
   void generate_program() override;
   void fill_validator_visitors(ast_validator&) const override;
   void process_options(const std::map<std::string, std::string>& options) final;

@@ -17,6 +17,7 @@
 #pragma once
 
 #include <map>
+#include <set>
 #include <stack>
 #include <string>
 #include <string_view>
@@ -238,6 +239,12 @@ bool is_stack_arguments(
     const t_function& function);
 
 bool is_mixin(const t_field& field);
+
+/**
+ * The options of the cpp2 generator. py3 accepts them as well, since build
+ * rules pass `thrift_cpp2_options` to both.
+ */
+const std::set<std::string_view>& generator_options();
 
 inline const t_const* packed_isset(const t_structured& s) {
   return s.find_structured_annotation_or_null(kCppPackIssetUri);
