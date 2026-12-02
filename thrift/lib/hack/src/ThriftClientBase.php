@@ -1,4 +1,5 @@
 <?hh
+// (c) Meta Platforms, Inc. and affiliates. Confidential and proprietary.
 /*
  * Copyright (c) Meta Platforms, Inc. and affiliates.
  *
@@ -58,7 +59,7 @@ abstract class ThriftClientBase implements IThriftClient {
     ?IThriftMigrationAsyncChannel $channel = null,
   )[leak_safe] {
     $this->input_ = $input;
-    $this->output_ = $output is nonnull ? $output : $input;
+    $this->output_ = $output ?? $input;
     $this->channel_ = $channel;
     $this->asyncHandler_ = new TClientAsyncHandler();
     $this->eventHandler_ = new TClientEventHandler();
@@ -201,6 +202,7 @@ abstract class ThriftClientBase implements IThriftClient {
     bool $is_return_void,
     ?int $expectedsequenceid,
     shape(?'read_options' => int) $options = shape(),
+    ?KeyedContainer<string, string> $read_headers = null,
   ): Awaitable<TRet> {
     try {
       $this->eventHandler_->preRecv($name, $expectedsequenceid);
@@ -271,21 +273,63 @@ abstract class ThriftClientBase implements IThriftClient {
       throw $exception;
     }
 
-    if ($is_return_void) {
-      $this->eventHandler_
-        ->postRecv($name, $expectedsequenceid, null);
-      return
-        HH\FIXME\UNSAFE_CAST<null, TRet>(null, 'FIXME[4110] TRet is void here');
-    } else {
+    $x = $this->getUnknownDeclaredException($name, $read_headers);
+    if ($x is null) {
+      if ($is_return_void) {
+        $this->eventHandler_
+          ->postRecv($name, $expectedsequenceid, null);
+        return HH\FIXME\UNSAFE_CAST<null, TRet>(
+          null,
+          'FIXME[4110] TRet is void here',
+        );
+      }
       $x = new TApplicationException(
         $name." failed: unknown result",
         TApplicationException::MISSING_RESULT,
       );
-      $this->eventHandler_
-        ->recvError($name, $expectedsequenceid, $x);
-      await $this->genInvokeOnErrorHook($name, $x);
-      throw $x;
     }
+    $this->eventHandler_
+      ->recvError($name, $expectedsequenceid, $x);
+    await $this->genInvokeOnErrorHook($name, $x);
+    throw $x;
+  }
+
+  /**
+   * A server that throws a declared exception sends its name and message in
+   * the `uex`/`uexw` headers (`puex`/`puexw` when proxied). Call this only when
+   * the reply decoded to neither a result nor a known exception: the exception
+   * is one this client's IDL does not declare.
+   */
+  private function getUnknownDeclaredException(
+    string $name,
+    ?KeyedContainer<string, string> $read_headers,
+  ): ?TApplicationException {
+    if ($read_headers is null) {
+      $transport = $this->input_->getTransport();
+      if (!$transport is TTransportSupportsHeaders) {
+        return null;
+      }
+      $read_headers = $transport->getReadHeaders();
+    }
+    $exception_name = $read_headers['uex'] ?? $read_headers['puex'] ?? null;
+    $exception_what = $read_headers['uexw'] ?? $read_headers['puexw'] ?? null;
+    if (
+      ($exception_name is null && $exception_what is null) ||
+      !JustKnobs::eval('www/thrift:client_error_on_unknown_declared_exception')
+    ) {
+      return null;
+    }
+    $message = $name.' failed: unknown declared exception';
+    if ($exception_name is nonnull) {
+      $message .= ' '.$exception_name;
+    }
+    if ($exception_what is nonnull) {
+      $message .= ': '.$exception_what;
+    }
+    return new TApplicationException(
+      $message,
+      TApplicationException::MISSING_RESULT,
+    );
   }
 
   protected async function genAwaitResponse<
@@ -323,6 +367,7 @@ abstract class ThriftClientBase implements IThriftClient {
       $is_return_void,
       $expectedsequenceid,
       $options,
+      $read_headers,
     );
     await $this->asyncHandler_->genAfter<TRet>($name, $response);
     return tuple($response, $read_headers);
@@ -371,10 +416,11 @@ abstract class ThriftClientBase implements IThriftClient {
       $options,
     );
 
+    $read_headers = null;
     if ($channel !== null) {
       $msg = $out_transport->getBuffer();
       $out_transport->resetBuffer();
-      list($result_msg, $_read_headers, $stream) =
+      list($result_msg, $read_headers, $stream) =
         await $channel->genSendRequestStreamResponse($rpc_options, $msg);
       $disable16kblimit = $this->config_?->getStreamDisable16KBLimit() ?? false;
       if ($disable16kblimit) {
@@ -401,6 +447,7 @@ abstract class ThriftClientBase implements IThriftClient {
       $is_first_response_null,
       $expectedsequenceid,
       $options,
+      $read_headers,
     );
 
     await $this->asyncHandler_
@@ -492,10 +539,11 @@ abstract class ThriftClientBase implements IThriftClient {
         $this->input_,
       );
 
+    $read_headers = null;
     if ($channel !== null) {
       $msg = $out_transport->getBuffer();
       $out_transport->resetBuffer();
-      list($result_msg, $_read_headers, $sink) =
+      list($result_msg, $read_headers, $sink) =
         await $channel->genSendRequestSink($rpc_options, $msg);
       $client_sink_func = async function(
         AsyncGenerator<null, TSinkType, void> $pld_generator,
@@ -534,6 +582,7 @@ abstract class ThriftClientBase implements IThriftClient {
       $is_first_response_null,
       $expectedsequenceid,
       $options,
+      $read_headers,
     );
 
     await $this->asyncHandler_
@@ -592,10 +641,11 @@ abstract class ThriftClientBase implements IThriftClient {
         $this->output_,
       );
 
+    $read_headers = null;
     if ($channel !== null) {
       $msg = $out_transport->getBuffer();
       $out_transport->resetBuffer();
-      list($result_msg, $_read_headers, $sink, $stream) =
+      list($result_msg, $read_headers, $sink, $stream) =
         await $channel->genSendRequestBiDiStream($rpc_options, $msg);
 
       $disable16kblimit = $this->config_?->getStreamDisable16KBLimit() ?? false;
@@ -651,6 +701,7 @@ abstract class ThriftClientBase implements IThriftClient {
       $is_first_response_null,
       $expectedsequenceid,
       $options,
+      $read_headers,
     );
 
     await $this->asyncHandler_
