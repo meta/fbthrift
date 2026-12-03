@@ -188,21 +188,29 @@ abstract final class ThriftFloatText {
   }
 
   /**
-   * The decimal `$digits * 10 ** $scale` rounded to the nearest double, or with
-   * `$single` to the nearest binary32 value, widened back to a double.
-   * `$digits` may have leading and trailing zeros; all zeros give a zero with
-   * the sign of `$negative`.
+   * The decimal `$digits * 10 ** $exponent` rounded to the nearest double, or
+   * with `$single` to the nearest binary32 value, widened back to a double.
+   * `$digits` may have a decimal point and leading and trailing zeros, like
+   * `"001.50"`; all zeros give a zero with the sign of `$negative`.
    */
   public static function decimalToFloat(
     bool $negative,
     string $digits,
-    int $scale,
+    int $exponent,
     named bool $single,
   )[]: float {
     // Past 10^15 the value is zero or infinite for any realistic number of
-    // digits; clamping keeps the scale arithmetic from overflowing.
-    $scale = Math\maxva(-self::MAX_SCALE, Math\minva($scale, self::MAX_SCALE));
-    list($digits, $scale) = self::significantDigits($digits, $scale);
+    // digits. Clamping first keeps subtracting the fraction's length from
+    // overflowing, even for an exponent at the int64 limit: unclamped,
+    // `1.25e-9223372036854775807` would wrap around to infinity.
+    $exponent =
+      Math\maxva(-self::MAX_SCALE, Math\minva($exponent, self::MAX_SCALE));
+    $point = Str\search($digits, '.');
+    $fraction = $point is null ? '' : Str\slice($digits, $point + 1);
+    list($digits, $scale) = self::significantDigits(
+      Str\replace($digits, '.', ''),
+      $exponent - Str\length($fraction),
+    );
     $magnitude = (float)($digits === '' ? '0' : $digits.'e'.$scale);
     if ($single) {
       $magnitude = self::decimalToFloat32($digits, $scale, $magnitude);
