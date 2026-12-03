@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 
@@ -78,7 +79,7 @@ TEST(PipelineBindTest, UnboundTailForwardReturnsError) {
   MockHeadHandler head;
   ForwardingTail tail;
   auto source = PipelineBuilder<MockHeadHandler, ForwardingTail>()
-                    .setEventBase(&evb)
+                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -97,7 +98,7 @@ TEST(PipelineBindTest, UnboundHeadForwardReturnsError) {
   ForwardingHead head;
   MockTailHandler tail;
   auto source = PipelineBuilder<ForwardingHead, MockTailHandler>()
-                    .setEventBase(&evb)
+                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -150,7 +151,7 @@ TEST(PipelineRefTest, ErasesDynamicPipeline) {
   RefTail tail(counts);
 
   auto pipeline = PipelineBuilder<RefHead, RefTail>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -158,7 +159,12 @@ TEST(PipelineRefTest, ErasesDynamicPipeline) {
                           pipeline_ref_handler_tag, &counts)
                       .build();
 
+  EXPECT_DEATH_IF_SUPPORTED(
+      (void)PipelineRef(*pipeline).executionDomain<InlineExecution>(),
+      "execution domain type does not match pipeline");
   exerciseRef(*pipeline, counts, eventBase);
+  pipeline.reset();
+  EXPECT_EQ(counts.removed, 1);
 }
 
 TEST(PipelineRefTest, ErasesStaticPipeline) {
@@ -178,6 +184,8 @@ TEST(PipelineRefTest, ErasesStaticPipeline) {
           .build();
 
   exerciseRef(*pipeline, counts, eventBase);
+  pipeline.reset();
+  EXPECT_EQ(counts.removed, 1);
 }
 
 template <typename P>
@@ -197,7 +205,7 @@ TEST(PipelineRefTest, GuardDefersDynamicPipelineDestruction) {
   RefHead head(counts);
   RefTail tail(counts);
   auto pipeline = PipelineBuilder<RefHead, RefTail>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -248,7 +256,7 @@ TEST(PipelineRefTest, OwnerErasesDynamicPipeline) {
   RefHead head(counts);
   RefTail tail(counts);
   auto pipeline = PipelineBuilder<RefHead, RefTail>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)

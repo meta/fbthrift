@@ -131,6 +131,7 @@ PipelineTestResult run_pipeline_test() noexcept {
   using ProductionRustHandler = RustHandler<detail::ContextImpl>;
   auto rustHandler =
       std::make_unique<ProductionRustHandler>(rust_handler_new_counting_test());
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -142,6 +143,7 @@ PipelineTestResult run_pipeline_test() noexcept {
               rust_middle_tag, std::move(rustHandler))
           .addNextDuplex<MockHandler>(normal_after_tag, std::move(after))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   CHECK(pipeline);
   pipeline->activate();
@@ -185,6 +187,7 @@ Result runReadWithHandler(rust::Box<RustHandlerOpaque> handler) {
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -195,6 +198,7 @@ Result runReadWithHandler(rust::Box<RustHandlerOpaque> handler) {
               rust_middle_tag,
               std::make_unique<ProductionRustHandler>(std::move(handler)))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   const auto result = pipeline->fireRead(erase_and_box(makeBytes(1, 0xa5)));
   eventBase.loopOnce(EVLOOP_NONBLOCK);
   pipeline.reset();
@@ -208,6 +212,7 @@ Result runReadBoxWithHandler(
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -218,6 +223,7 @@ Result runReadBoxWithHandler(
               rust_middle_tag,
               std::make_unique<ProductionRustHandler>(std::move(handler)))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   const auto result = pipeline->fireRead(std::move(message));
   pipeline.reset();
   eventBase.loopOnce(EVLOOP_NONBLOCK);
@@ -230,6 +236,7 @@ Result runWriteBoxWithHandler(
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -240,6 +247,7 @@ Result runWriteBoxWithHandler(
               rust_middle_tag,
               std::make_unique<ProductionRustHandler>(std::move(handler)))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   const auto result = pipeline->fireWrite(std::move(message));
   pipeline.reset();
   eventBase.loopOnce(EVLOOP_NONBLOCK);
@@ -261,6 +269,7 @@ DownstreamResultObservation runReadWithDownstreamResult(Result downstream) {
     received = message.get<BytesPtr>().get();
     return downstream;
   });
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -272,6 +281,7 @@ DownstreamResultObservation runReadWithDownstreamResult(Result downstream) {
               std::make_unique<ProductionRustHandler>(
                   rust_handler_new_counting_test()))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   auto bytes = makeBytes(1, 0xa5);
   const auto* original = bytes.get();
   const auto result = pipeline->fireRead(erase_and_box(std::move(bytes)));
@@ -290,6 +300,7 @@ DownstreamResultObservation runWriteWithDownstreamResult(Result downstream) {
     received = message.get<BytesPtr>().get();
     return downstream;
   });
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -301,6 +312,7 @@ DownstreamResultObservation runWriteWithDownstreamResult(Result downstream) {
               std::make_unique<ProductionRustHandler>(
                   rust_handler_new_counting_test()))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   auto bytes = makeBytes(1, 0xa5);
   const auto* original = bytes.get();
   const auto result = pipeline->fireWrite(erase_and_box(std::move(bytes)));
@@ -314,6 +326,7 @@ Result runWriteWithHandler(rust::Box<RustHandlerOpaque> handler) {
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -324,6 +337,7 @@ Result runWriteWithHandler(rust::Box<RustHandlerOpaque> handler) {
               rust_middle_tag,
               std::make_unique<ProductionRustHandler>(std::move(handler)))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   const auto result = pipeline->fireWrite(erase_and_box(makeBytes(1, 0xa5)));
   eventBase.loopOnce(EVLOOP_NONBLOCK);
   pipeline.reset();
@@ -337,6 +351,7 @@ PipelineImpl::Ptr buildSingleRust(
     MockTailHandler& tail,
     TestAllocator& allocator,
     rust::Box<RustHandlerOpaque> handler) {
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
       .setEventBase(&eventBase)
       .setHead(&head)
@@ -346,6 +361,7 @@ PipelineImpl::Ptr buildSingleRust(
           rust_middle_tag,
           std::make_unique<ProductionRustHandler>(std::move(handler)))
       .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 }
 
 } // namespace
@@ -381,6 +397,7 @@ BehaviorTestResult run_behavior_test() noexcept {
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -392,6 +409,7 @@ BehaviorTestResult run_behavior_test() noexcept {
               std::make_unique<ProductionRustHandler>(
                   rust_handler_new_lifecycle_test()))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   pipeline->activate();
   eventBase.loopOnce(EVLOOP_NONBLOCK);
   (void)pipeline->fireRead(erase_and_box(makeBytes(1, 0xa5)));
@@ -447,6 +465,7 @@ PositionTestResult runPositionTest(
   rust_handler_reset_test_counts();
 
   PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator> builder;
+  // NOLINTNEXTLINE(*deprecated-declarations, facebook-hte-Deprecated)
   builder.setEventBase(&eventBase)
       .setHead(&head)
       .setTail(&tail)
@@ -538,6 +557,7 @@ LifecycleOrderResult run_lifecycle_order_test() noexcept {
   MockTailHandler tail;
   TestAllocator allocator;
 
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -553,6 +573,7 @@ LifecycleOrderResult run_lifecycle_order_test() noexcept {
               std::make_unique<ProductionRustHandler>(
                   rust_handler_new_lifecycle_order(2)))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   pipeline->activate();
   (void)pipeline->fireRead(erase_and_box(makeBytes(4, 0xab)));
@@ -675,6 +696,7 @@ RearmResult run_multi_handler_rearm_test() noexcept {
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -690,6 +712,7 @@ RearmResult run_multi_handler_rearm_test() noexcept {
               std::make_unique<ProductionRustHandler>(
                   rust_handler_new_ready_rearm_bench()))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   pipeline->activate();
   pipeline->context(normal_before_tag)->awaitReadReady();
@@ -1035,6 +1058,7 @@ StateMachineResult run_state_machine_test() noexcept {
   MockTailHandler tail;
   TestAllocator allocator;
 
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -1050,6 +1074,7 @@ StateMachineResult run_state_machine_test() noexcept {
               std::make_unique<ProductionRustHandler>(
                   rust_handler_new_state_machine(2)))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   pipeline->activate();
   (void)pipeline->fireRead(erase_and_box(makeBytes(4, 0xa5)));
@@ -1343,6 +1368,7 @@ EventNoopResult run_event_noop_test() noexcept {
     MockHeadHandler head;
     MockTailHandler tail;
     TestAllocator alloc;
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     auto pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
             .setEventBase(&evb)
@@ -1350,6 +1376,7 @@ EventNoopResult run_event_noop_test() noexcept {
             .setTail(&tail)
             .setAllocator(&alloc)
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
     if (!pipeline) {
       std::abort();
     }
@@ -1369,6 +1396,7 @@ EventNoopResult run_event_noop_test() noexcept {
     // Pipeline with only an Alpha subscriber; Beta is outside its
     // subscription set, proving per-event dispatch.
     auto handler = std::make_unique<Phase6AlphaHandler>();
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     auto pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
             .setEventBase(&evb)
@@ -1378,6 +1406,7 @@ EventNoopResult run_event_noop_test() noexcept {
             .addNextDuplex<Phase6AlphaHandler>(
                 normal_before_tag, std::move(handler))
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
     if (!pipeline) {
       std::abort();
     }
@@ -1399,6 +1428,7 @@ EventNoopResult run_event_noop_test() noexcept {
     MockTailHandler tail;
     TestAllocator alloc;
     auto handler = std::make_unique<Phase6AlphaHandler>();
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     auto pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
             .setEventBase(&evb)
@@ -1408,6 +1438,7 @@ EventNoopResult run_event_noop_test() noexcept {
             .addNextDuplex<Phase6AlphaHandler>(
                 normal_before_tag, std::move(handler))
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
     if (!pipeline) {
       std::abort();
     }
@@ -1649,6 +1680,7 @@ ContextHandleSandwichResult run_context_handle_sandwich_test(
   uint32_t endpointCallsBeforeFence = 0;
   const folly::IOBuf* original = nullptr;
   eventBase->runInEventBaseThreadAndWait([&] {
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
             .setEventBase(eventBase)
@@ -1660,6 +1692,7 @@ ContextHandleSandwichResult run_context_handle_sandwich_test(
                 rust_middle_tag, std::move(rustHandler))
             .addNextDuplex<MockHandler>(normal_after_tag, std::move(after))
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline->activate();
 
     auto message = makeBytes(8, 0xa5);
@@ -1743,6 +1776,7 @@ ContextHandleExceptionResult run_context_handle_exception_test(
   uint32_t tailExceptionsBeforeFence = 0;
   uint32_t removedAfterOwnerRelease = 0;
   eventBase->runInEventBaseThreadAndWait([&] {
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
             .setEventBase(eventBase)
@@ -1754,6 +1788,7 @@ ContextHandleExceptionResult run_context_handle_exception_test(
                 rust_middle_tag, std::move(rustHandler))
             .addNextDuplex<MockHandler>(normal_after_tag, std::move(after))
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline->activate();
     (void)pipeline->fireRead(erase_and_box(makeBytes(8, 0xa5)));
     beforeExceptionsBeforeFence = beforeExceptions;
@@ -1806,6 +1841,7 @@ ForwardUnknownResult run_forward_unknown_test() noexcept {
 
   auto rustHandler = std::make_unique<ProductionRustHandler>(
       rust_handler_new_forwarding_test());
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
           .setEventBase(&eventBase)
@@ -1815,6 +1851,7 @@ ForwardUnknownResult run_forward_unknown_test() noexcept {
           .addNextDuplex<ProductionRustHandler>(
               rust_middle_tag, std::move(rustHandler))
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   CHECK(pipeline);
   pipeline->activate();
   eventBase.loopOnce(EVLOOP_NONBLOCK);

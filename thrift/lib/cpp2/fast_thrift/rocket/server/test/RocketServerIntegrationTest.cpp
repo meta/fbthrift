@@ -165,6 +165,7 @@ class RocketServerIntegrationTest : public ::testing::Test {
           exception_ = std::move(e);
         });
 
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline_ =
         StaticPipelineBuilder<
             apache::thrift::fast_thrift::transport::TransportHandlerT<
@@ -198,6 +199,7 @@ class RocketServerIntegrationTest : public ::testing::Test {
             .addNextDuplex<RocketServerRequestResponseHandler>(
                 rocket_server_request_response_handler_tag)
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     appAdapter_->setPipeline(pipeline_.get());
     transportHandler_->setPipeline(pipeline_.get());
@@ -705,6 +707,7 @@ class RocketServerSetupRejectionTest : public ::testing::Test {
     testTransport_ = static_cast<TestAsyncTransport*>(transport.get());
     transportHandler_ = RejectionTransportHandler::create(std::move(transport));
 
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline_ =
         StaticPipelineBuilder<
             RejectionTransportHandler,
@@ -734,6 +737,7 @@ class RocketServerSetupRejectionTest : public ::testing::Test {
             .template addNextDuplex<RocketServerSetupFrameHandler>(
                 rocket_server_setup_handler_tag)
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     appAdapter_->setPipeline(pipeline_.get());
     transportHandler_->setPipeline(pipeline_.get());
@@ -939,6 +943,7 @@ class RocketServerCloseStepTest : public ::testing::Test {
     RejectionTransportHandler::Ptr transportHandler =
         RejectionTransportHandler::create(std::move(transport));
 
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     auto pipeline =
         StaticPipelineBuilder<
             RejectionTransportHandler,
@@ -961,6 +966,7 @@ class RocketServerCloseStepTest : public ::testing::Test {
             .addNextDuplex<RocketServerMessageMarshalHandler>(
                 rocket_server_message_marshal_handler_tag)
             .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     conn_.appAdapter->setPipeline(pipeline.get());
     conn_.appAdapter->setOnWriteReady(

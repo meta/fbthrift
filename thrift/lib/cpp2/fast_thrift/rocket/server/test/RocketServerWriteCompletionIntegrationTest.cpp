@@ -122,6 +122,7 @@ class RocketServerWriteCompletionIntegrationTest : public ::testing::Test {
     transportHandler_ =
         TestTransportHandler::create(std::move(socket), 256, 4096);
 
+    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline_ = cp::StaticPipelineBuilder<
                     TestTransportHandler,
                     EventCapturingAppHandler,
@@ -132,6 +133,7 @@ class RocketServerWriteCompletionIntegrationTest : public ::testing::Test {
                     .setAllocator(&allocator_)
                     .addNextOutbound<TestBatcher>(batching_tag)
                     .build();
+    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     transportHandler_->setPipeline(pipeline_.get());
     transportHandler_->onConnect();

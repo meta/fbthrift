@@ -335,6 +335,7 @@ TEST(ServerKeepAliveTimerTest, MissingProbeTimesOutConnection) {
   cp::test::StaticMockHeadHandler transport;
   cp::test::StaticMockTailHandler app;
   cp::test::TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline = cp::StaticPipelineBuilder<
                       cp::test::StaticMockHeadHandler,
                       cp::test::StaticMockTailHandler,
@@ -346,6 +347,7 @@ TEST(ServerKeepAliveTimerTest, MissingProbeTimesOutConnection) {
                       .addNextDuplex<RocketServerKeepAliveHandler>(
                           server_keepalive_tag, /*enforcePeerLiveness=*/true)
                       .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   pipeline->activate();
   auto setup = frame::write::serialize(
@@ -375,6 +377,7 @@ TEST(ServerKeepAliveTimerTest, DefaultPolicyDoesNotTimeOutConnection) {
   cp::test::StaticMockHeadHandler transport;
   cp::test::StaticMockTailHandler app;
   cp::test::TestAllocator allocator;
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       cp::StaticPipelineBuilder<
           cp::test::StaticMockHeadHandler,
@@ -386,6 +389,7 @@ TEST(ServerKeepAliveTimerTest, DefaultPolicyDoesNotTimeOutConnection) {
           .setAllocator(&allocator)
           .addNextDuplex<RocketServerKeepAliveHandler>(server_keepalive_tag)
           .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   pipeline->activate();
   auto setup = frame::write::serialize(
@@ -426,6 +430,7 @@ TEST(ServerKeepAliveTimerTest, ProbeExtendsLifetimeWithoutRearmingHotPath) {
     ++echoes;
     return Result::Success;
   });
+  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline = cp::StaticPipelineBuilder<
                       cp::test::StaticMockHeadHandler,
                       cp::test::StaticMockTailHandler,
@@ -437,6 +442,7 @@ TEST(ServerKeepAliveTimerTest, ProbeExtendsLifetimeWithoutRearmingHotPath) {
                       .addNextDuplex<RocketServerKeepAliveHandler>(
                           server_keepalive_tag, /*enforcePeerLiveness=*/true)
                       .build();
+  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   pipeline->activate();
   auto setup = frame::write::serialize(

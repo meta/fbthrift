@@ -71,7 +71,6 @@ namespace apache::thrift::fast_thrift::thrift::server {
 
 namespace {
 using channel_pipeline::PipelineBuilder;
-using channel_pipeline::PipelineImpl;
 using channel_pipeline::PipelineOwner;
 using channel_pipeline::SimpleBufferAllocator;
 

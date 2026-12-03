@@ -16,11 +16,14 @@
 
 #include <functional>
 #include <string>
+#include <tuple>
+#include <type_traits>
 
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/TypedContext.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -195,7 +198,7 @@ TEST_F(PipelineStateTest, MultipleStateTypesAreIndependent) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)
@@ -228,7 +231,7 @@ TEST_F(PipelineStateTest, HandlerCanAccessState) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)
@@ -251,7 +254,7 @@ TEST_F(PipelineStateTest, StateModificationsVisibleAcrossHandlers) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)
@@ -276,7 +279,7 @@ TEST_F(PipelineStateTest, StatePersistsAcrossMessages) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)
@@ -303,7 +306,7 @@ TEST_F(PipelineStateTest, StateAccessibleFromWritePath) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)
@@ -321,7 +324,7 @@ TEST_F(PipelineStateTest, EndpointsAccessTheSameState) {
   StateHead head;
   StateTail tail;
   auto pipeline = PipelineBuilder<StateHead, StateTail, TestAllocator>()
-                      .setEventBase(&evb_)
+                      .setExecutionDomain(EvbExecutionDomain(evb_))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator_)
@@ -347,7 +350,7 @@ TEST_F(PipelineStateTest, StateConstructedWithArguments) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)
@@ -384,7 +387,7 @@ TEST_F(PipelineStateTest, StateCleanedUpOnPipelineDestruction) {
     auto handler = std::make_unique<MockHandler>();
     auto pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-            .setEventBase(&evb_)
+            .setExecutionDomain(EvbExecutionDomain(evb_))
             .setHead(&head_)
             .setTail(&tail_)
             .setAllocator(&allocator_)
@@ -404,7 +407,7 @@ TEST_F(PipelineStateTest, PipelineWithoutStateWorks) {
   auto* handlerPtr = handler.get();
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)
@@ -421,7 +424,7 @@ TEST_F(PipelineStateTest, AddStateAfterHandlerThrows) {
   auto handler = std::make_unique<MockHandler>();
   auto interleave = [&] {
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&evb_)
+        .setExecutionDomain(EvbExecutionDomain(evb_))
         .setHead(&head_)
         .setTail(&tail_)
         .setAllocator(&allocator_)
@@ -445,7 +448,7 @@ TEST_F(PipelineStateTest, StateAccessibleInLifecycleCallback) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&head_)
           .setTail(&tail_)
           .setAllocator(&allocator_)

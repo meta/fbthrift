@@ -22,6 +22,7 @@
 // for its wakes, and starts one to three passes. An action makes any handler
 // wait or stop waiting, starts a nested pass or closes the pipeline.
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -339,7 +340,7 @@ class DynamicPipelineDriver : public Driver {
   explicit DynamicPipelineDriver(Scenario scenario)
       : Driver(std::move(scenario)) {
     PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator> builder;
-    builder.setEventBase(&eventBase_)
+    builder.setExecutionDomain(EvbExecutionDomain{eventBase_})
         .setHead(&head_)
         .setTail(&tail_)
         .setAllocator(&allocator_);

@@ -18,11 +18,12 @@
 
 #include <folly/ExceptionWrapper.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/server/Messages.h>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::detail {
 class ContextImpl;
-}
+} // namespace apache::thrift::fast_thrift::channel_pipeline::detail
 
 namespace apache::thrift::fast_thrift::rocket::server {
 

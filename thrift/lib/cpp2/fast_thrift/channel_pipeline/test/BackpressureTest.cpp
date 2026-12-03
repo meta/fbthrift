@@ -556,9 +556,9 @@ TEST_F(BackpressureTest, HandlerWithoutReadyCallbackCannotAwaitIt) {
 TEST_F(BackpressureTest, InboundOnlyHandlerWaitsForWriteReady) {
   std::vector<std::string> events;
   app_.setOnWriteCallback([](TypeErasedBox&&) { return Result::Backpressure; });
-  const PipelineImpl::Ptr pipeline =
+  const auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&app_)
           .setTail(&transport_)
           .setAllocator(&allocator_)
@@ -578,9 +578,9 @@ TEST_F(BackpressureTest, InboundOnlyHandlerWaitsForWriteReady) {
 TEST_F(BackpressureTest, OutboundOnlyHandlerWaitsForReadReady) {
   std::vector<std::string> events;
   transport_.setReadResult(Result::Backpressure);
-  const PipelineImpl::Ptr pipeline =
+  const auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&app_)
           .setTail(&transport_)
           .setAllocator(&allocator_)
