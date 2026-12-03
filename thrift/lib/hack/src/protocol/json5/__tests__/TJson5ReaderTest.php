@@ -21,6 +21,24 @@
 final class TJson5ReaderTest extends WWWTest {
   use ClassLevelTest;
 
+  public static function providerSharedCase(
+  ): dict<string, shape('input' => string, 'output' => ?string)> {
+    return Dict\pull(
+      facebook\thrift\json5\json5_reader_test_CONSTANTS::readerTestCases(),
+      $case ==> shape('input' => $case->input, 'output' => $case->output),
+      $case ==> $case->name,
+    );
+  }
+
+  <<DataProvider('providerSharedCase')>>
+  public function testSharedCase(string $input, ?string $output): void {
+    if ($output is null) {
+      self::expectInvalidData(() ==> self::transcode($input));
+    } else {
+      expect(self::transcode($input))->toEqual($output);
+    }
+  }
+
   // The json5-tests corpus, as `path => (input, whether it must be accepted)`.
   // Its extensions give the verdict, and `todo/` holds cases it has not
   // settled.
@@ -54,7 +72,7 @@ final class TJson5ReaderTest extends WWWTest {
 
   <<DataProvider('providerCorpusAccepted')>>
   public function testCorpusAccepted(string $input): void {
-    expect(() ==> self::readAll($input))->notToThrow();
+    expect(() ==> self::transcode($input))->notToThrow();
   }
 
   public static function providerCorpusRejected(
@@ -65,7 +83,7 @@ final class TJson5ReaderTest extends WWWTest {
 
   <<DataProvider('providerCorpusRejected')>>
   public function testCorpusRejected(string $input): void {
-    self::expectInvalidData(() ==> self::readAll($input));
+    self::expectInvalidData(() ==> self::transcode($input));
   }
 
   public function testPeek(): void {
@@ -434,43 +452,63 @@ final class TJson5ReaderTest extends WWWTest {
     self::expectInvalidData(() ==> (new TJson5Reader('"\\u12'))->readString());
   }
 
-  // Reads one value, which must be all of the input.
-  private static function readAll(string $input): void {
+  // Reads one value, which must be all of the input, and writes it back in the
+  // form of the shared cases' `output`: `{a: 0x10, b: [.5, NaN,],}` gives
+  // `{"a":16,"b":[0.5,NaN]}`.
+  private static function transcode(string $input): string {
     $reader = new TJson5Reader($input);
-    self::readValue($reader);
+    $writer = new TJson5Writer(allowNanInf=true);
+    self::transcodeValue($reader, $writer);
     if (!$reader->isAtEnd()) {
       throw new TProtocolException(
         'unexpected trailing content after JSON value',
         TProtocolException::INVALID_DATA,
       );
     }
+    return $writer->takeOutput();
   }
 
-  private static function readValue(TJson5Reader $reader): void {
+  private static function transcodeValue(
+    TJson5Reader $reader,
+    TJson5Writer $writer,
+  ): void {
     switch ($reader->peek()) {
       case TJson5Token::LIST_BEGIN:
         $reader->readListBegin();
+        $writer->writeListBegin();
         while ($reader->peek() !== TJson5Token::LIST_END) {
-          self::readValue($reader);
+          self::transcodeValue($reader, $writer);
         }
         $reader->readListEnd();
+        $writer->writeListEnd();
         return;
       case TJson5Token::OBJECT_BEGIN:
         $reader->readObjectBegin();
+        $writer->writeObjectBegin();
         while ($reader->peek() !== TJson5Token::OBJECT_END) {
-          $reader->readObjectName();
-          self::readValue($reader);
+          $writer->writeObjectName($reader->readObjectName());
+          self::transcodeValue($reader, $writer);
         }
         $reader->readObjectEnd();
+        $writer->writeObjectEnd();
         return;
       case TJson5Token::STRING:
-        $reader->readString();
+        $writer->writeString($reader->readString());
         return;
       case TJson5Token::NUMBER:
-        $reader->readValue();
+        $value = $reader->readValue();
+        $literal = $value->literal();
+        if ($literal is null) {
+          $writer->writeBool(TJson5Reader::parseBool($value));
+        } else if ($literal['integer']) {
+          $writer->writeInt(TJson5Reader::parseInt($value));
+        } else {
+          $writer->writeDouble(TJson5Reader::parseDouble($value));
+        }
         return;
       case TJson5Token::NULL:
         $reader->readNull();
+        $writer->writeNull();
         return;
       case TJson5Token::LIST_END:
       case TJson5Token::OBJECT_END:
@@ -482,9 +520,12 @@ final class TJson5ReaderTest extends WWWTest {
     }
   }
 
+  // The writer also rejects invalid UTF-8, so if the reader let `"\xC3"`
+  // through, `transcode()` would still throw and the case would pass.
   private static function expectInvalidData((function(): mixed) $read): void {
     $e = expect($read)->toThrow(nameof TProtocolException);
     expect($e->getCode())->toEqual(TProtocolException::INVALID_DATA);
+    expect($e->getMessage())->toNotContainSubstring('TJson5Writer');
   }
 
   private static function float32FromBits(int $bits): float {

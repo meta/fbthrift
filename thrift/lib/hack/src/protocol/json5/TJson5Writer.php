@@ -107,6 +107,13 @@ final class TJson5Writer {
     $this->writeValue(self::quote($value));
   }
 
+  // `writeNull()` isn't for production use: thrift values are never null. It
+  // exists so that the test transcoder can write back what `readNull()` reads.
+  <<__TestsBypassVisibility>>
+  private function writeNull()[write_props]: void {
+    $this->writeValue('null');
+  }
+
   private function writeFloatingPoint(
     float $value,
     named bool $single,
