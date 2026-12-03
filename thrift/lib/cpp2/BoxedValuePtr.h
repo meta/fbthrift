@@ -158,13 +158,15 @@ class boxed_ptr {
 
   FOLLY_ERASE constexpr boxed_ptr() noexcept = default;
   FOLLY_ERASE constexpr boxed_ptr(boxed_ptr&& other) noexcept
-      : ptr_(std::move(other.ptr_)) {
-    other.ptr_.setTag(static_cast<std::uintptr_t>(Mode::ConstUnowned));
+      : ptr_(other.ptr_) {
+    other.dropOwnedValueAfterMove();
   }
   FOLLY_ERASE constexpr boxed_ptr& operator=(boxed_ptr&& other) noexcept {
-    reset();
-    ptr_ = std::move(other.ptr_);
-    other.ptr_.setTag(static_cast<std::uintptr_t>(Mode::ConstUnowned));
+    if (this != &other) {
+      reset();
+      ptr_ = other.ptr_;
+      other.dropOwnedValueAfterMove();
+    }
     return *this;
   }
   FOLLY_ERASE constexpr boxed_ptr(const boxed_ptr& other) = delete;
@@ -269,6 +271,15 @@ class boxed_ptr {
   }
 
   Mode getMode() const { return static_cast<Mode>(ptr_.getTag()); }
+
+  // An owned value now belongs to the move target, so the source must not keep
+  // its address. A `ConstUnowned` pointer refers to a static constant and stays
+  // valid, so the source keeps it.
+  void dropOwnedValueAfterMove() noexcept {
+    if (getMode() == Mode::MutOwned) {
+      ptr_.clear();
+    }
+  }
 
   void destroy() {
     if (getMode() == Mode::MutOwned) {

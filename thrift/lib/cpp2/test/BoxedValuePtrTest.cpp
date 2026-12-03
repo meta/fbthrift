@@ -205,6 +205,43 @@ TEST(BoxedPtrTest, MoveAssignment) {
   }
 }
 
+TEST(BoxedPtrTest, MoveFromOwnedLeavesSourceEmpty) {
+  boxed_ptr<TestStruct> owned{std::make_unique<TestStruct>(6)};
+  boxed_ptr<TestStruct> b(std::move(owned));
+  EXPECT_EQ(*b, 6);
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(owned.get(), nullptr);
+
+  boxed_ptr<TestStruct> owned2{std::make_unique<TestStruct>(7)};
+  b = std::move(owned2);
+  EXPECT_EQ(*b, 7);
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(owned2.get(), nullptr);
+}
+
+TEST(BoxedPtrTest, MoveFromStaticConstantKeepsSource) {
+  const TestStruct t{5};
+  boxed_ptr<TestStruct> unowned = boxed_ptr<TestStruct>::fromStaticConstant(&t);
+  boxed_ptr<TestStruct> b(std::move(unowned));
+  EXPECT_EQ(b.get(), &t);
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(unowned.get(), &t);
+
+  boxed_ptr<TestStruct> c;
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  c = std::move(unowned);
+  EXPECT_EQ(c.get(), &t);
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_EQ(unowned.get(), &t);
+}
+
+TEST(BoxedPtrTest, SelfMoveAssignmentKeepsValue) {
+  boxed_ptr<TestStruct> a{std::make_unique<TestStruct>(6)};
+  auto& alias = a;
+  a = std::move(alias);
+  EXPECT_EQ(*a, 6);
+}
+
 TEST(BoxedPtrTest, Reset) {
   const TestStruct t{5};
   boxed_ptr<TestStruct> a = boxed_ptr<TestStruct>::fromStaticConstant(&t);
@@ -338,6 +375,33 @@ TEST(BoxedValueTest, MoveAssignment) {
   boxed_value<TestStruct> b;
   b = std::move(a);
   EXPECT_EQ(b.value(), 5);
+}
+
+TEST(BoxedValueTest, MoveFromMutatedValueDoesNotAlias) {
+  const TestStruct t{5};
+  auto a = boxed_value<TestStruct>::fromStaticConstant(&t);
+  a.mut().a = 6;
+  {
+    boxed_value<TestStruct> b(std::move(a));
+    EXPECT_EQ(b.value(), 6);
+    b.mut().a = 7;
+    // NOLINTNEXTLINE(bugprone-use-after-move)
+    EXPECT_FALSE(a.has_value());
+  }
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_FALSE(a.has_value());
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  EXPECT_THROW(a.mut(), std::logic_error);
+}
+
+TEST(BoxedValueTest, CopyOfMovedFromValueDoesNotAlias) {
+  boxed_value<TestStruct> a{std::make_unique<TestStruct>(6)};
+  boxed_value<TestStruct> b;
+  b = std::move(a);
+  // NOLINTNEXTLINE(bugprone-use-after-move)
+  boxed_value<TestStruct> copy = a;
+  EXPECT_FALSE(copy.has_value());
+  EXPECT_EQ(b.value(), 6);
 }
 
 TEST(BoxedValueTest, Reset) {

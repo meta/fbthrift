@@ -362,6 +362,25 @@ TEST(References, intern_box_access) {
       std::as_const(a).intern_box_field(), std::as_const(b).intern_box_field());
 }
 
+TEST(References, intern_box_move) {
+  StructuredAnnotation unowned;
+  StructuredAnnotation fromUnowned = std::move(unowned);
+  // A field still holding the shared default stays readable after the move.
+  // NOLINTBEGIN(bugprone-use-after-move)
+  EXPECT_EQ(
+      *std::as_const(unowned).intern_box_field(),
+      *std::as_const(fromUnowned).intern_box_field());
+  // NOLINTEND(bugprone-use-after-move)
+
+  StructuredAnnotation owned;
+  owned.intern_box_field()->field() = 1;
+  const auto* value = &*std::as_const(owned).intern_box_field();
+  {
+    StructuredAnnotation target = std::move(owned);
+    EXPECT_EQ(&*std::as_const(target).intern_box_field(), value);
+  }
+}
+
 TEST(References, intern_box_empty) {
   TerseInternBox obj;
   EXPECT_TRUE(apache::thrift::empty(obj));
