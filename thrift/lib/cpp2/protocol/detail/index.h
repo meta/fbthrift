@@ -17,6 +17,8 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
+#include <limits>
 
 #include <folly/MapUtil.h>
 #include <folly/Optional.h>
@@ -330,6 +332,9 @@ class ProtocolReaderStructReadStateWithIndexImpl
       return;
     }
 
+    if (!indexReader.getCursor().canAdvance(*indexOffset_)) {
+      return;
+    }
     indexReader.skipBytes(*indexOffset_);
     readIndexField(indexReader);
     if (auto p = folly::get_ptr(fieldIdToSize_, kXxh3ChecksumFieldId)) {
@@ -361,13 +366,18 @@ class ProtocolReaderStructReadStateWithIndexImpl
     double indexOffset;
     p.readDouble(indexOffset);
     p.readFieldEnd();
-    if (std::isnan(indexOffset)) {
+    // Also rejects NaN, for which every comparison is false.
+    if (!(indexOffset >= 0 && indexOffset <= kMaxIndexOffset)) {
       return false;
     }
 
     indexOffset_ = folly::to_integral(indexOffset);
     return true;
   }
+
+  // `IndexWriterImpl` writes the offset as a `uint32_t` byte count.
+  static constexpr double kMaxIndexOffset =
+      std::numeric_limits<uint32_t>::max();
 
   using FieldIdToSize = folly::F14FastMap<int16_t, int64_t>;
 
@@ -388,6 +398,25 @@ class ProtocolReaderStructReadStateWithIndexImpl
         fieldIdToSize_.clear();
       }
     }
+
+    if (!fieldSizesFitBeforeIndex()) {
+      fieldIdToSize_.clear();
+    }
+  }
+
+  // Every field the writer indexes lies between the offset field and the
+  // index, so its size is in [0, indexOffset]. The random number and checksum
+  // entries are not sizes.
+  bool fieldSizesFitBeforeIndex() const {
+    for (const auto& [id, size] : fieldIdToSize_) {
+      if (id == kActualRandomNumberFieldId || id == kXxh3ChecksumFieldId) {
+        continue;
+      }
+      if (size < 0 || size > *indexOffset_) {
+        return false;
+      }
+    }
+    return true;
   }
 
   void tryUpdateChecksum(Protocol* iprot, int16_t id) {

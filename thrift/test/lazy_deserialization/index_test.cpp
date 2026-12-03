@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <limits>
+
 #include <gtest/gtest.h>
 #include <folly/Random.h>
 #include <folly/ScopeGuard.h>
@@ -507,5 +509,78 @@ TYPED_TEST(LazyDeserialization, IndexFieldWithOversizedCount) {
   EXPECT_THROW(
       this->template deserialize<LazyStruct>(merge(tokens)),
       TProtocolException);
+}
+
+// Serialized `IndexedStruct` with its random number, offset and index fields
+// renamed to the reserved ids a lazy struct reads them from.
+template <class IndexedStruct, class Serializer>
+std::vector<FieldToken> tokenizeAsIndex(
+    const IndexedStruct& indexedFoo, Serializer ser) {
+  auto tokens = tokenize(indexedFoo, ser);
+  tokens[0].header = genFieldHeader(
+      detail::kExpectedRandomNumberField.type,
+      detail::kExpectedRandomNumberField.id,
+      ser);
+  tokens[1].header =
+      genFieldHeader(detail::kSizeField.type, detail::kSizeField.id, ser);
+  tokens.rbegin()->header =
+      genFieldHeader(detail::kIndexField.type, detail::kIndexField.id, ser);
+  return tokens;
+}
+
+TYPED_TEST(LazyDeserialization, IndexFieldWithOutOfRangeSize) {
+  using Serializer = typename TypeParam::Serializer;
+  using LazyStruct = typename TypeParam::LazyStruct;
+  using IndexedStruct = typename TypeParam::IndexedStruct;
+
+  for (int64_t size :
+       {int64_t{-1}, std::numeric_limits<int64_t>::min(), int64_t{1} << 40}) {
+    SCOPED_TRACE(size);
+    auto indexedFoo = genIndexedStruct<IndexedStruct>(Serializer{});
+    indexedFoo.field_id_to_size_ref()[4] = size;
+    auto tokens = tokenizeAsIndex(indexedFoo, Serializer{});
+
+    auto lazyFoo = this->template deserialize<LazyStruct>(merge(tokens));
+
+    // The index is ignored.
+    EXPECT_EQ(
+        get_field4(lazyFoo).empty(), cheapToSkipListOfDouble(Serializer{}));
+    EXPECT_EQ(lazyFoo.field1_ref(), indexedFoo.field1_ref());
+    EXPECT_EQ(lazyFoo.field2_ref(), indexedFoo.field2_ref());
+    EXPECT_EQ(lazyFoo.field3_ref(), indexedFoo.field3_ref());
+    EXPECT_EQ(lazyFoo.field4_ref(), indexedFoo.field4_ref());
+  }
+}
+
+TYPED_TEST(LazyDeserialization, IndexOffsetOutOfRange) {
+  using Serializer = typename TypeParam::Serializer;
+  using LazyStruct = typename TypeParam::LazyStruct;
+  using IndexedStruct = typename TypeParam::IndexedStruct;
+
+  const auto indexedFoo = genIndexedStruct<IndexedStruct>(Serializer{});
+  for (double offset :
+       {-1.0,
+        -1e15,
+        std::numeric_limits<double>::infinity(),
+        -std::numeric_limits<double>::infinity(),
+        std::numeric_limits<double>::quiet_NaN(),
+        1e19,
+        // Past the end of the input.
+        1e6}) {
+    SCOPED_TRACE(offset);
+    auto tokens = tokenizeAsIndex(indexedFoo, Serializer{});
+    tokens[1].value = serializeWith(
+        [&](auto& writer) { writer.writeDouble(offset); }, Serializer{});
+
+    auto lazyFoo = this->template deserialize<LazyStruct>(merge(tokens));
+
+    // The index is ignored.
+    EXPECT_EQ(
+        get_field4(lazyFoo).empty(), cheapToSkipListOfDouble(Serializer{}));
+    EXPECT_EQ(lazyFoo.field1_ref(), indexedFoo.field1_ref());
+    EXPECT_EQ(lazyFoo.field2_ref(), indexedFoo.field2_ref());
+    EXPECT_EQ(lazyFoo.field3_ref(), indexedFoo.field3_ref());
+    EXPECT_EQ(lazyFoo.field4_ref(), indexedFoo.field4_ref());
+  }
 }
 } // namespace apache::thrift::test
