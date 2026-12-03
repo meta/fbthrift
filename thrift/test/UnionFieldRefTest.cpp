@@ -243,6 +243,102 @@ TEST(UnionFieldTest, move_to_unique_ptr_iobuf) {
   EXPECT_EQ(s.getType(), IOBufPtr::Type::__EMPTY__);
 }
 
+template <typename Ref>
+concept CanAssignFromUniquePtr = requires(Ref ref) {
+  apache::thrift::assign_from_unique_ptr(
+      ref, std::unique_ptr<typename Ref::value_type>());
+};
+
+static_assert(CanAssignFromUniquePtr<decltype(std::declval<Boxed&>().box())>);
+static_assert(
+    CanAssignFromUniquePtr<decltype(std::declval<CppRef&>().cppref())>);
+static_assert(
+    CanAssignFromUniquePtr<decltype(std::declval<IOBufPtr&>().buf())>);
+static_assert(
+    !CanAssignFromUniquePtr<decltype(std::declval<const Boxed&>().box())>);
+static_assert(!CanAssignFromUniquePtr<decltype(std::declval<Boxed&>().str())>);
+static_assert(!CanAssignFromUniquePtr<
+              decltype(std::declval<CppRef&>().shared_mutable())>);
+static_assert(!CanAssignFromUniquePtr<
+              union_field_ref<std::unique_ptr<int, NoopDeleter>&>>);
+
+TEST(UnionFieldTest, assign_from_unique_ptr) {
+  Boxed s;
+  s.str() = "str";
+  auto ptr = std::make_unique<Boxed>();
+  ptr->str() = "box";
+  const Boxed* boxed = ptr.get();
+
+  apache::thrift::assign_from_unique_ptr(s.box(), std::move(ptr));
+
+  EXPECT_EQ(s.getType(), Boxed::Type::box);
+  EXPECT_EQ(&*s.box(), boxed);
+  EXPECT_EQ(s.box()->str(), "box");
+}
+
+TEST(UnionFieldTest, assign_from_unique_ptr_replaces_active_field) {
+  Boxed s;
+  s.box().emplace().int32() = 1;
+  auto ptr = std::make_unique<Boxed>();
+  ptr->int32() = 2;
+  const Boxed* boxed = ptr.get();
+
+  apache::thrift::assign_from_unique_ptr(s.box(), std::move(ptr));
+
+  EXPECT_EQ(&*s.box(), boxed);
+  EXPECT_EQ(s.box()->int32(), 2);
+}
+
+TEST(UnionFieldTest, assign_from_unique_ptr_round_trip) {
+  Boxed s;
+  s.box().emplace().str() = "box";
+  const Boxed* boxed = &*s.box();
+
+  Boxed t;
+  apache::thrift::assign_from_unique_ptr(
+      t.box(), apache::thrift::move_to_unique_ptr(s.box()));
+
+  EXPECT_EQ(&*t.box(), boxed);
+  EXPECT_EQ(s.getType(), Boxed::Type::__EMPTY__);
+}
+
+TEST(UnionFieldTest, assign_from_unique_ptr_null) {
+  Boxed s;
+  s.box().emplace();
+  apache::thrift::assign_from_unique_ptr(s.box(), nullptr);
+  EXPECT_EQ(s.getType(), Boxed::Type::__EMPTY__);
+
+  s.str() = "str";
+  apache::thrift::assign_from_unique_ptr(s.box(), nullptr);
+  EXPECT_EQ(s.str(), "str");
+}
+
+TEST(UnionFieldTest, assign_from_unique_ptr_cpp_ref) {
+  CppRef s;
+  s.str() = "str";
+  auto ptr = std::make_unique<CppRef>();
+  ptr->str() = "ref";
+  const CppRef* ref = ptr.get();
+
+  apache::thrift::assign_from_unique_ptr(s.cppref(), std::move(ptr));
+
+  EXPECT_EQ(s.getType(), CppRef::Type::cppref);
+  EXPECT_EQ(&*s.cppref(), ref);
+  EXPECT_EQ(s.cppref()->str(), "ref");
+}
+
+TEST(UnionFieldTest, assign_from_unique_ptr_iobuf) {
+  IOBufPtr s;
+  auto ptr = folly::IOBuf::copyBuffer("buf");
+  const folly::IOBuf* buf = ptr.get();
+
+  apache::thrift::assign_from_unique_ptr(s.buf(), std::move(ptr));
+
+  EXPECT_EQ(s.getType(), IOBufPtr::Type::buf);
+  EXPECT_EQ(&*s.buf(), buf);
+  EXPECT_EQ(s.buf()->to<std::string>(), "buf");
+}
+
 TEST(UnionFieldTest, operator_assign) {
   Basic a;
   a.int64() = 4;

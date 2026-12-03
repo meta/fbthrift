@@ -1416,6 +1416,15 @@ struct assign_from_unique_ptr_fn {
       const noexcept {
     ref.reset(std::move(ptr));
   }
+
+  template <typename T>
+    requires union_field_ref<T>::kReleasable
+  FOLLY_ERASE void operator()(
+      union_field_ref<T> ref,
+      std::unique_ptr<typename union_field_ref<T>::value_type> ptr)
+      const noexcept {
+    ref.reset(std::move(ptr));
+  }
 };
 
 } // namespace detail
@@ -1458,6 +1467,11 @@ constexpr apache::thrift::detail::move_to_unique_ptr_fn move_to_unique_ptr;
 //  assign_from_unique_ptr
 //
 //  Transfer ownership of std::unique_ptr to underlying boxed field.
+//
+//  Also accepts the union fields move_to_unique_ptr does, and makes the field
+//  active holding the pointer, without a copy. A null pointer leaves the field
+//  inactive: the union is cleared if the field was active and unchanged
+//  otherwise.
 //
 //  Example:
 //
@@ -1732,6 +1746,7 @@ class union_field_ref {
   friend struct detail::union_field_storage_fn;
   friend struct detail::union_emplace_storage_fn;
   friend struct detail::move_to_unique_ptr_fn;
+  friend struct detail::assign_from_unique_ptr_fn;
   friend struct detail::copy_union_shared_ptr_fn;
 
   using is_cpp_ref_or_boxed = std::bool_constant<
@@ -1750,9 +1765,9 @@ class union_field_ref {
   using storage_reference_type = T;
   using storage_value_type = std::remove_reference_t<T>;
 
-  // Whether release() can hand the value over as a
-  // std::unique_ptr<element_type>. A custom deleter is excluded: the result
-  // would have to drop it or change type.
+  // Whether release() and reset() can hand the value over as, or take it
+  // from, a std::unique_ptr<element_type>. A custom deleter is excluded: the
+  // pointer would have to drop it or change type.
   static constexpr bool kReleasable = !std::is_const_v<storage_value_type> &&
       (detail::is_boxed_value_ptr_v<storage_value_type> ||
        std::is_same_v<storage_value_type, std::unique_ptr<element_type>>);
@@ -1997,6 +2012,25 @@ class union_field_ref {
     }
     vtable_.reset(owner_);
     return ptr;
+  }
+
+  FOLLY_ERASE void reset(std::unique_ptr<element_type> ptr) noexcept
+    requires kReleasable
+  {
+    if (ptr == nullptr) {
+      if (has_value()) {
+        vtable_.reset(owner_);
+      }
+      return;
+    }
+    vtable_.reset(owner_);
+    if constexpr (detail::is_boxed_value_ptr_v<storage_value_type>) {
+      ::new (&storage_value_) storage_value_type();
+      storage_value_.reset(ptr.release());
+    } else {
+      ::new (&storage_value_) storage_value_type(std::move(ptr));
+    }
+    type_ = field_type_;
   }
 
   template <class... Args>
