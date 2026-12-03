@@ -23,7 +23,7 @@
 
 #include <gtest/gtest.h>
 
-#if THRIFT_HAS_ARENA_RESOURCE
+#if FOLLY_HAS_MEMORY_RESOURCE
 
 namespace {
 
@@ -90,4 +90,4 @@ TEST(ArenaResourceTest, AllocatorOverloadChecksTheAllocatorResource) {
 
 } // namespace
 
-#endif // THRIFT_HAS_ARENA_RESOURCE
+#endif // FOLLY_HAS_MEMORY_RESOURCE

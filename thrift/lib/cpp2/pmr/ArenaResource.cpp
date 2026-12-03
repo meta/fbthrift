@@ -16,7 +16,7 @@
 
 #include <thrift/lib/cpp2/pmr/ArenaResource.h>
 
-#if THRIFT_HAS_ARENA_RESOURCE
+#if FOLLY_HAS_MEMORY_RESOURCE
 
 #include <typeinfo>
 
@@ -31,4 +31,4 @@ bool isArenaResource(const std::pmr::memory_resource& resource) noexcept {
 
 } // namespace apache::thrift::pmr
 
-#endif // THRIFT_HAS_ARENA_RESOURCE
+#endif // FOLLY_HAS_MEMORY_RESOURCE
