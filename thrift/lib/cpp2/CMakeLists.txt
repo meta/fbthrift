@@ -332,7 +332,6 @@ if (THRIFT_RPC)
     server/RequestDebugLog.cpp
     server/RequestEncryptionState.cpp
     server/RequestPileBase.cpp
-    server/ReactiveToggle.cpp
     server/RequestsRegistry.cpp
     server/ResourcePool.cpp
     server/ResourcePoolSet.cpp
