@@ -77,7 +77,7 @@ fn main(fb: fbinit::FacebookInit) -> Result<()> {
     };
     let thrift_server = srserver::ThriftServerBuilder::new(fb)
         .with_port(args.port)
-        .with_allow_plaintext_on_loopback()
+        .with_ssl_policy(srserver::SSLPolicy::REQUIRED_EXCEPT_LOOPBACK)
         .add_factory(
             runtime.handle().clone(),
             move || service,
