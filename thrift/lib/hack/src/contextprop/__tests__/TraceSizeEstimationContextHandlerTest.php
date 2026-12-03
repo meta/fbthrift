@@ -52,6 +52,7 @@ final class TraceSizeEstimationContextHandlerTest extends WWWTest {
     $budget = strict_mock(nameof TraceSizeBudget);
     $budget->mockReturn('isExceeded', true);
     $budget->mockReturn('getMode', TraceSizeBudgetMode::ENABLED);
+    $budget->mockReturn('publishPendingCounters', null);
     ArtilleryThriftScribeSink::it()->setBudget($budget);
 
     expect(
@@ -66,6 +67,7 @@ final class TraceSizeEstimationContextHandlerTest extends WWWTest {
     $budget = strict_mock(nameof TraceSizeBudget);
     $budget->mockReturn('isExceeded', true);
     $budget->mockReturn('getMode', TraceSizeBudgetMode::SHADOW);
+    $budget->mockReturn('publishPendingCounters', null);
     ArtilleryThriftScribeSink::it()->setBudget($budget);
 
     expect(
@@ -77,6 +79,7 @@ final class TraceSizeEstimationContextHandlerTest extends WWWTest {
   ): Awaitable<void> {
     $budget = strict_mock(nameof TraceSizeBudget);
     $budget->mockReturn('isExceeded', false);
+    $budget->mockReturn('publishPendingCounters', null);
     ArtilleryThriftScribeSink::it()->setBudget($budget);
 
     expect(
