@@ -905,18 +905,21 @@ final class ThriftContextPropState {
     );
   }
 
-  public readonly function getAgentId_DIRECTLY_WITHOUT_LOOKASIDE_DO_NOT_CALL_THIS_UNLESS_YOU_ARE_AGENT_DOT_PHP(
-  )[leak_safe]: ?string {
+  public readonly function getResolvedAgentId()[leak_safe]: ?string {
     if ($this->storage->baggage?->agent_id is null) {
       return null;
     }
     return ($this->storage->baggage?->agent_id as string);
   }
 
+  public readonly function getAgentId_DIRECTLY_WITHOUT_LOOKASIDE_DO_NOT_CALL_THIS_UNLESS_YOU_ARE_AGENT_DOT_PHP(
+  )[leak_safe]: ?string {
+    return $this->getResolvedAgentId();
+  }
+
   // agent_id getter
   public function getAgentId()[leak_safe]: ?string {
-    $private_agent = $this
-      ->getAgentId_DIRECTLY_WITHOUT_LOOKASIDE_DO_NOT_CALL_THIS_UNLESS_YOU_ARE_AGENT_DOT_PHP();
+    $private_agent = $this->getResolvedAgentId();
     if ($private_agent is nonnull) {
       return $private_agent;
     }
