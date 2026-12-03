@@ -17,12 +17,29 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 
 #include <memory>
+#include <stdexcept>
 #include <string>
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <folly/io/IOBuf.h>
 
+using namespace testing;
+
 namespace apache::thrift::fast_thrift::channel_pipeline {
 namespace {
+
+struct ThrowingCopyType {
+  static inline int destructorCount = 0;
+
+  ThrowingCopyType() = default;
+  [[noreturn]] ThrowingCopyType(const ThrowingCopyType&) {
+    throw std::runtime_error("copy failed");
+  }
+  ThrowingCopyType(ThrowingCopyType&&) noexcept = default;
+  ThrowingCopyType& operator=(const ThrowingCopyType&) = default;
+  ThrowingCopyType& operator=(ThrowingCopyType&&) noexcept = default;
+  ~ThrowingCopyType() { ++destructorCount; }
+};
 
 // Test helper to track destructor calls
 struct DestructorTracker {
@@ -290,6 +307,14 @@ TEST(TypeErasedBoxTest, ResetCallsDeleter) {
   box.reset();
 
   EXPECT_EQ(destruct_count, 1);
+}
+
+TEST(TypeErasedBoxTest, ThrowingCopyDestroysNothing) {
+  const ThrowingCopyType value;
+  ThrowingCopyType::destructorCount = 0;
+
+  EXPECT_THAT([&] { TypeErasedBox box(value); }, Throws<std::runtime_error>());
+  EXPECT_THAT(ThrowingCopyType::destructorCount, Eq(0));
 }
 
 // ============================================================================

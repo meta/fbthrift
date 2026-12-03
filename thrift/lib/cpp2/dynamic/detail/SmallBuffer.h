@@ -20,6 +20,7 @@
 #include <cstring>
 #include <type_traits>
 #include <utility>
+#include <glog/logging.h>
 #include <folly/CppAttributes.h>
 
 namespace apache::thrift::dynamic::detail {
@@ -59,14 +60,18 @@ struct SmallBuffer {
   }
 
   // Lifecycle
+
+  // Args must not refer to the held value, because T is built in its place.
+  // With SupportsNonTrivial, empty() is true if T's constructor throws.
   template <typename T, typename... Args>
   T& emplace(Args&&... args) {
     checkInvariants<T>();
     if constexpr (SupportsNonTrivial) {
-      destroy(); // Clean up any existing value first
-      setOps<T>();
+      reset();
     }
-    return *new (inline_) T(std::forward<Args>(args)...);
+    T& value = *new (inline_) T(std::forward<Args>(args)...);
+    setOps<T>();
+    return value;
   }
 
   // Reset to empty state, destroying any held value
@@ -98,17 +103,9 @@ struct SmallBuffer {
     requires(!MoveOnly)
   {
     if constexpr (SupportsNonTrivial) {
-      ops_ = other.ops_;
-      if (ops_ == &kEmptyOps) {
-        // Empty - nothing to copy
-      } else if (ops_->copy) {
-        ops_->copy(inline_, other.inline_);
-      } else {
-        std::memcpy(inline_, other.inline_, InlineSize);
-      }
-    } else {
-      std::memcpy(inline_, other.inline_, InlineSize);
+      ops_ = &kEmptyOps;
     }
+    copyFrom(other);
   }
 
   SmallBuffer(SmallBuffer&& other) noexcept {
@@ -127,23 +124,15 @@ struct SmallBuffer {
     }
   }
 
+  // If the copy of other's value throws, empty() is true afterwards.
   SmallBuffer& operator=(SmallBuffer const& other)
     requires(!MoveOnly)
   {
     if (this != &other) {
       if constexpr (SupportsNonTrivial) {
-        destroy();
-        ops_ = other.ops_;
-        if (ops_ == &kEmptyOps) {
-          // Empty - nothing to copy
-        } else if (ops_->copy) {
-          ops_->copy(inline_, other.inline_);
-        } else {
-          std::memcpy(inline_, other.inline_, InlineSize);
-        }
-      } else {
-        std::memcpy(inline_, other.inline_, InlineSize);
+        reset();
       }
+      copyFrom(other);
     }
     return *this;
   }
@@ -197,6 +186,25 @@ struct SmallBuffer {
       if (ops_ != &kEmptyOps && ops_->destroy) {
         ops_->destroy(inline_);
       }
+    }
+  }
+
+  // Does not destroy the value that this buffer holds.
+  // If the copy throws, ops_ keeps its old value.
+  void copyFrom(SmallBuffer const& other) {
+    if constexpr (SupportsNonTrivial) {
+      // Both callers make this buffer empty first.
+      DCHECK(empty());
+      if (other.ops_ == &kEmptyOps) {
+        // Empty - nothing to copy
+      } else if (other.ops_->copy) {
+        other.ops_->copy(inline_, other.inline_);
+      } else {
+        std::memcpy(inline_, other.inline_, InlineSize);
+      }
+      ops_ = other.ops_;
+    } else {
+      std::memcpy(inline_, other.inline_, InlineSize);
     }
   }
 

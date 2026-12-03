@@ -14,13 +14,17 @@
  * limitations under the License.
  */
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <thrift/lib/cpp2/dynamic/detail/SmallBuffer.h>
 
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
+
+using namespace testing;
 
 namespace apache::thrift::dynamic::detail {
 
@@ -45,6 +49,17 @@ struct NonTrivialType {
   ~NonTrivialType() = default;
 };
 static_assert(!std::is_trivially_copyable_v<NonTrivialType>);
+
+struct ThrowingCopyType {
+  static inline int destructorCount = 0;
+
+  ThrowingCopyType() = default;
+  [[noreturn]] ThrowingCopyType(const ThrowingCopyType&) {
+    throw std::runtime_error("copy failed");
+  }
+  ThrowingCopyType& operator=(const ThrowingCopyType&) = default;
+  ~ThrowingCopyType() { ++destructorCount; }
+};
 
 // Test SmallBuffer with SupportsNonTrivial = false (only trivial types)
 class SmallBufferTrivialOnlyTest : public ::testing::Test {
@@ -258,6 +273,23 @@ TEST_F(
   }
   // Both buffers destroyed
   EXPECT_EQ(destructorCount, 3);
+}
+
+TEST_F(
+    SmallBufferNonTrivialSupportWithNonTrivialTypesTest,
+    ThrowingCopyAssignLeavesBufferEmpty) {
+  ThrowingCopyType::destructorCount = 0;
+  {
+    Buffer source;
+    source.emplace<ThrowingCopyType>();
+    Buffer target;
+    target.emplace<ThrowingCopyType>();
+
+    EXPECT_THAT([&] { target = source; }, Throws<std::runtime_error>());
+    EXPECT_THAT(target.empty(), IsTrue());
+  }
+  // Only the two emplaced values were ever built, and each was destroyed once.
+  EXPECT_THAT(ThrowingCopyType::destructorCount, Eq(2));
 }
 
 // ============================================================================
@@ -518,6 +550,22 @@ TEST_F(SmallBufferEmplaceDestroyTest, EmplaceAfterResetWorks) {
   buf.emplace<NonTrivialType>("second");
   EXPECT_FALSE(buf.empty());
   EXPECT_EQ(buf.as<NonTrivialType>().value, "second");
+}
+
+TEST_F(SmallBufferEmplaceDestroyTest, ThrowingConstructorLeavesBufferEmpty) {
+  const ThrowingCopyType source;
+  ThrowingCopyType::destructorCount = 0;
+  {
+    Buffer buf;
+    buf.emplace<ThrowingCopyType>();
+
+    EXPECT_THAT(
+        [&] { buf.emplace<ThrowingCopyType>(source); },
+        Throws<std::runtime_error>());
+    EXPECT_THAT(buf.empty(), IsTrue());
+  }
+  // Only the value that buf held was destroyed.
+  EXPECT_THAT(ThrowingCopyType::destructorCount, Eq(1));
 }
 
 // Test copy of empty buffer
