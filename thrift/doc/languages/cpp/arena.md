@@ -72,7 +72,9 @@ that supports it. On a field, it is an error if the field doesn't support it:
 * fields with a default value
 
 `@cpp.Arena` on a typedef is an error, and a type with `@cpp.Arena` fields
-can't use `cpp.allocator` or `cpp.allocator_via`.
+can't use `cpp.allocator` or `cpp.allocator_via`. Thrift Frozen doesn't support
+types with `@cpp.Arena` fields: with the `frozen2` option, they need
+`@cpp.Frozen2Exclude`.
 
 ## Using the generated types
 

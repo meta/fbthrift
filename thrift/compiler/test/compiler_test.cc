@@ -4059,6 +4059,33 @@ TEST(CompilerTest, cpp_arena_with_tablebased_serialization) {
       {"--gen", "mstch_cpp2:json,tablebased"});
 }
 
+TEST(CompilerTest, cpp_arena_with_frozen2) {
+  check_compile(
+      R"(
+    package "facebook.com/thrift/test"
+    include "thrift/annotation/cpp.thrift"
+
+    struct Arena {
+      @cpp.Arena
+      1: string name;
+    }
+      # expected-error@-4: Allocator-aware type `Arena` is not supported with the `frozen2` option unless it has `@cpp.Frozen2Exclude`.  [frozen2-allocator-rule]
+
+    @cpp.Arena
+    union WholeUnion {
+      1: string name;
+    }
+      # expected-error@-4: Allocator-aware type `WholeUnion` is not supported with the `frozen2` option unless it has `@cpp.Frozen2Exclude`.  [frozen2-allocator-rule]
+
+    @cpp.Frozen2Exclude
+    struct Excluded {
+      @cpp.Arena
+      1: string name;
+    }
+  )",
+      {"--gen", "mstch_cpp2:frozen2"});
+}
+
 TEST(CompilerTest, cpp_use_allocator_ref_fields) {
   check_compile(R"(
     package "facebook.com/thrift/test"
