@@ -293,7 +293,7 @@ class alignas(detail::ContextImpl) PipelineImpl
    *
    *   Inactive  initial state; also re-entered after deactivate()
    *   Active    after activate() ran the onPipelineActive cascade
-   *   Closed    handlers removed; head/tail pointers may dangle; terminal
+   *   Closed    handler removal begun; head/tail pointers may dangle; terminal
    *
    * Transitions:
    *   Inactive  --activate()-->   Active
@@ -335,17 +335,20 @@ class alignas(detail::ContextImpl) PipelineImpl
   void deactivate() noexcept;
 
   /**
-   * Fire a read event starting from the read-entry handler.
+   * Fire a read event starting from the read-entry handler. Returns Error after
+   * close(). Takes no guard, so the caller must keep the pipeline alive.
    */
   Result fireRead(TypeErasedBox&& msg) noexcept;
 
   /**
-   * Fire a write event starting from the write-entry handler.
+   * Fire a write event starting from the write-entry handler. Returns Error
+   * after close(). Takes no guard, so the caller must keep the pipeline alive.
    */
   Result fireWrite(TypeErasedBox&& msg) noexcept;
 
   /**
-   * Fire an exception event starting from the read-entry handler.
+   * Fire an exception event starting from the read-entry handler. Does nothing
+   * after close(). Takes no guard, so the caller must keep the pipeline alive.
    */
   void fireException(folly::exception_wrapper&& e) noexcept;
 
@@ -367,17 +370,20 @@ class alignas(detail::ContextImpl) PipelineImpl
   // === Fire to specific handler ===
 
   /**
-   * Fire a read event to a specific handler by ID.
+   * Fire a read event to a specific handler by ID. Holds a guard during the
+   * call. Does not check for close, so do not call it after close().
    */
   Result sendRead(HandlerId handlerId, TypeErasedBox&& msg) noexcept;
 
   /**
-   * Fire a write event to a specific handler by ID.
+   * Fire a write event to a specific handler by ID. Holds a guard during the
+   * call. Does not check for close, so do not call it after close().
    */
   Result sendWrite(HandlerId handlerId, TypeErasedBox&& msg) noexcept;
 
   /**
-   * Fire an exception to a specific handler by ID.
+   * Fire an exception to a specific handler by ID. Holds a guard during the
+   * call. Does not check for close, so do not call it after close().
    */
   void sendException(
       HandlerId handlerId, folly::exception_wrapper&& e) noexcept;
@@ -401,20 +407,23 @@ class alignas(detail::ContextImpl) PipelineImpl
   // === Internal methods (used by ContextImpl) ===
 
   /**
-   * Fire read starting from a specific index.
-   * Called by ContextImpl::fireRead().
+   * Starts the read at the handler at `index`, or at the tail endpoint if
+   * `index` is at or past the handler count. A handler that is not inbound
+   * passes it on. Takes no guard and does not check for close.
    */
   Result fireReadFromIndex(size_t index, TypeErasedBox&& msg) noexcept;
 
   /**
-   * Fire write starting from a specific index.
-   * Called by ContextImpl::fireWrite().
+   * Starts the write at the handler at `index`, which must be less than the
+   * handler count. A handler that is not outbound passes it on. Takes no
+   * guard and does not check for close.
    */
   Result fireWriteFromIndex(size_t index, TypeErasedBox&& msg) noexcept;
 
   /**
-   * Fire exception starting from a specific index.
-   * Called by ContextImpl::fireException().
+   * Starts the exception at the handler at `index`, or at the tail endpoint
+   * if `index` is at or past the handler count. A handler that is not
+   * inbound passes it on. Takes no guard and does not check for close.
    */
   void fireExceptionFromIndex(
       size_t index, folly::exception_wrapper&& e) noexcept;
@@ -459,7 +468,7 @@ class alignas(detail::ContextImpl) PipelineImpl
    */
   BytesPtr takeOwnership(OwnedBuffer buffer) noexcept;
 
-  /** Return whether the pipeline has completed handler removal. */
+  /** True from the start of handler removal, so also in handlerRemoved(). */
   bool isClosed() const noexcept { return state_ == State::Closed; }
 
   /**

@@ -32,7 +32,7 @@ function pointers stored alongside type-erased handler objects. When
 `addNextInbound<H>()`/`addNextOutbound<H>()`/`addNextDuplex<H>()` is called,
 the compiler generates type-specific function pointers that bridge between
 type-erased storage and the concrete handler's methods. Each method enforces
-the corresponding handler concept at compile time via `static_assert`.
+the corresponding handler concept at compile time.
 
 This enables:
 - Compile-time dispatch (no vtable lookups)
@@ -58,13 +58,13 @@ class MyCodec {
   FOLLY_ALWAYS_INLINE Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
     auto& bytes = msg.get<BytesPtr>();
     auto decoded = decode(bytes);
-    return ctx.fireRead(eraseAndBox(std::move(decoded)));
+    return ctx.fireRead(erase_and_box(std::move(decoded)));
   }
 
   FOLLY_ALWAYS_INLINE Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
     auto& message = msg.get<Message>();
     auto encoded = encode(message);
-    return ctx.fireWrite(eraseAndBox(std::move(encoded)));
+    return ctx.fireWrite(erase_and_box(std::move(encoded)));
   }
 };
 ```
@@ -172,7 +172,7 @@ Back-pressure is a first-class feature for reliability:
 
 Object lifecycle is explicit and well-understood:
 - Objects tied to a context
-- Clear ownership model (Pipeline → Context → Handler)
+- Clear ownership model (the pipeline owns its handlers and contexts)
 - `DelayedDestruction` for safe async cleanup
 
 ### Exceptions as Messages
@@ -193,7 +193,7 @@ Channel Pipeline is built on top of **folly**, Meta's foundational C++ library:
 |-----------|-------|
 | `folly::EventBase` | Event loop for async I/O — accessed via `ctx.eventBase()` |
 | `folly::IOBuf` | Zero-copy buffer chains — `BytesPtr = std::unique_ptr<folly::IOBuf>` |
-| `folly::DelayedDestructionBase` | Keeps Pipeline/Contexts alive during callbacks and ContextHandle handoffs |
+| `folly::DelayedDestructionBase` | Keeps Pipeline/Contexts alive while a `DestructorGuard` is held. `ContextHandle` and pipeline calls such as `sendRead()` hold one. The pipeline's and the context's `fireRead()`, `fireWrite()` and `fireException()` hold none |
 | `folly::exception_wrapper` | Type-erased exception propagation |
 
 Future transport integration will use:
@@ -253,7 +253,7 @@ All data-path methods return `Result`. Callers must handle all three cases:
 
 ```cpp
 void TransportAdapter::onDataReceived(BytesPtr bytes) {
-    Result result = pipeline_->fireRead(eraseAndBox(std::move(bytes)));
+    Result result = pipeline_->fireRead(erase_and_box(std::move(bytes)));
 
     switch (result) {
         case Result::Success:
@@ -281,7 +281,7 @@ Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
     auto processed = process(std::move(msg));
 
     // Propagate to next handler and return its result
-    Result result = ctx.fireRead(eraseAndBox(std::move(processed)));
+    Result result = ctx.fireRead(erase_and_box(std::move(processed)));
 
     // Optionally react to downstream backpressure
     // Note: Backpressure means the message was accepted, but we should slow down.
@@ -360,7 +360,7 @@ public:
     Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
         auto& bytes = msg.get<BytesPtr>();
         auto decoded = decode(bytes);
-        return ctx.fireRead(eraseAndBox(std::move(decoded)));
+        return ctx.fireRead(erase_and_box(std::move(decoded)));
     }
 
     void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
@@ -368,13 +368,14 @@ public:
     }
 
     void onPipelineActive(Context& ctx) noexcept {}
+    void onReadReady(Context& ctx) noexcept {}
 
     // === Outbound (application → transport) ===
 
     Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
         auto& message = msg.get<Message>();
         auto encoded = encode(message);
-        return ctx.fireWrite(eraseAndBox(std::move(encoded)));
+        return ctx.fireWrite(erase_and_box(std::move(encoded)));
     }
 
     void onWriteReady(Context& ctx) noexcept {}
@@ -399,14 +400,16 @@ auto pipeline = PipelineBuilder()
 ### 4. Process Messages
 
 ```cpp
+// Each call returns a Result. Handle it as "Handling Result at Transport Layer" shows.
+
 // Inbound: data from transport
-pipeline->fireRead(eraseAndBox(std::move(bytes)));
+Result readResult = pipeline->fireRead(erase_and_box(std::move(bytes)));
 
 // Outbound: data to transport
-pipeline->fireWrite(eraseAndBox(std::move(response)));
+Result writeResult = pipeline->fireWrite(erase_and_box(std::move(response)));
 
 // Fire to specific handler
-pipeline->sendRead(codec_tag, eraseAndBox(data));
+Result sendResult = pipeline->sendRead(codec_tag, erase_and_box(data));
 ```
 
 ---
@@ -417,7 +420,6 @@ pipeline->sendRead(codec_tag, eraseAndBox(data));
 
 The container that owns all handlers and contexts.
 
-- Satisfies `Pipeline<P, Ctx>` concept
 - Requires `folly::DelayedDestructionBase`
 - Static after construction (no dynamic add/remove)
 - To change pipeline, rebuild entirely
@@ -436,8 +438,6 @@ The container that owns all handlers and contexts.
 
 A handler's view into the pipeline.
 
-- Satisfies `ContextApi<Ctx, P>` concept
-- Requires `folly::DelayedDestructionBase`
 - One context per handler
 
 | Method | Description |
@@ -457,7 +457,7 @@ A handler's view into the pipeline.
 
 | Concept | Direction | Methods |
 |---------|-----------|--------|
-| `InboundHandler` | Transport → App | `onRead`, `onException`, `onPipelineActive` |
+| `InboundHandler` | Transport → App | `onRead`, `onException`, `onPipelineActive`, `onReadReady` |
 | `OutboundHandler` | App → Transport | `onWrite`, `onPipelineInactive`, `onWriteReady` |
 | `HandlerLifecycle` | Setup/Teardown | `handlerAdded`, `handlerRemoved` |
 
@@ -473,16 +473,15 @@ auto* ctx = pipeline->context(decoder_tag);  // Fast integer lookup
 
 ### Channel
 
-The top-level abstraction that ties together a transport and pipeline.
+The `Channel<C, P>` concept in `Channel.h` describes the top-level abstraction that ties together a transport and pipeline.
 
-- Satisfies `Channel<C, P>` concept
 - Requires `folly::DelayedDestructionBase`
 - Hides transport details from handlers
 
 | Method | Description |
 |--------|-------------|
 | `pipeline()` | Access the pipeline |
-| `isActive()` | Check if connection is active |
+| `is_active()` | Check if connection is active |
 | `close()` | Close the connection |
 
 ### Transport Adapters
@@ -491,7 +490,7 @@ Concepts for data flow between transport and pipeline:
 
 | Concept | Direction | Purpose |
 |---------|-----------|---------|
-| `InboundTransportHandler` | Network → Pipeline | Receives bytes from transport (`onRead`, `onError`, `onClose`) |
+| `InboundTransportHandler` | Network → Pipeline | Receives bytes from transport (`onRead`, `onClose`) |
 | `OutboundTransportHandler` | Pipeline → Network | Sends bytes and controls backpressure (`pauseRead`, `resumeRead`) |
 
 ### App Adapters
@@ -501,7 +500,7 @@ Concepts for data flow between pipeline and application:
 | Concept | Direction | Purpose |
 |---------|-----------|---------|
 | `ClientInboundAppAdapter` | Pipeline → App | Receives decoded messages (`onRead`) |
-| `ClientOutboundAppAdapter` | App → Pipeline | Sends messages to pipeline (`write`) |
+| `ClientOutboundAppAdapter` | App → Pipeline | Sends requests to pipeline (`sendRequestResponse`) |
 
 ### Endpoint Handlers
 
@@ -509,8 +508,8 @@ The pipeline endpoints use specialized handler concepts with fixed data flow dir
 
 | Concept | Method | Direction | Purpose |
 |---------|--------|-----------|---------|
-| `HeadEndpointHandler` | `onWrite()`, optional `onWriteReady(ctx)` | Outbound | Transport-side endpoint |
-| `TailEndpointHandler` | `onRead()` | Inbound | Application-side endpoint, receives data from pipeline |
+| `HeadEndpointHandler` | `onWrite(ctx, msg)`, `onReadReady()`, optional `onWriteReady(detail::ContextImpl&)` | Outbound | Transport-side endpoint |
+| `TailEndpointHandler` | `onRead(ctx, msg)`, `onException(e)`, `onWriteReady()` | Inbound | Application-side endpoint, receives data from pipeline |
 
 **Pipeline Structure:**
 ```
@@ -531,6 +530,7 @@ The pipeline endpoints use specialized handler concepts with fixed data flow dir
 template <typename H, typename Ctx = detail::ContextImpl>
 concept HeadEndpointHandler = requires(H& h, Ctx& ctx, TypeErasedBox&& msg) {
   { h.onWrite(ctx, std::move(msg)) } noexcept -> std::same_as<Result>;
+  { h.onReadReady() } noexcept;
   // Lifecycle methods
   { h.handlerAdded() } noexcept;
   { h.handlerRemoved() } noexcept;
@@ -546,6 +546,7 @@ concept TailEndpointHandler = requires(T& t, Ctx& ctx,
                                        TypeErasedBox&& msg, folly::exception_wrapper&& e) {
   { t.onRead(ctx, std::move(msg)) } noexcept -> std::same_as<Result>;
   { t.onException(std::move(e)) } noexcept -> std::same_as<void>;
+  { t.onWriteReady() } noexcept;
   // Lifecycle methods
   { t.handlerAdded() } noexcept;
   { t.handlerRemoved() } noexcept;
@@ -594,10 +595,10 @@ auto& msg = box.get<MyMessage>();
 Handlers allocate buffers through the context, not directly:
 
 ```cpp
-Result on_write(Context& ctx, TypeErasedBox&& msg) noexcept {
+Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
     auto buffer = ctx.allocate(1024);  // Uses pipeline's allocator
     encode_into(msg, buffer);
-    return ctx.fire_write(erase_and_box(std::move(buffer)));
+    return ctx.fireWrite(erase_and_box(std::move(buffer)));
 }
 ```
 
@@ -637,12 +638,13 @@ control blocks and for buffers up to `EvbAllocator::kMaxObjectSize`.
 ## Ownership Model
 
 ```
-Pipeline (owns) ──► Context (owns) ──► Handler
+Pipeline (owns) ──► handler nodes (each owns its Handler)
+         (owns) ──► Contexts (one per handler)
 ```
 
 - Pipeline owns all Contexts
-- Contexts own their Handlers
-- Handlers accessed only through Contexts
+- Each handler node of the pipeline owns its Handler
+- The pipeline calls each Handler with that handler's Context
 - `DelayedDestruction` ensures safe async cleanup
 - Static pipelines: immutable after construction, rebuild to change
 
@@ -658,22 +660,22 @@ Pipeline (owns) ──► Context (owns) ──► Handler
 └─────────────┘    └─────────────────────────────────────┘    └─────────────┘
        │                         │                                   │
        │   InboundTransportHandler                    TailEndpointHandler
-       │   (on_read, on_error)                        (onRead)
+       │   (onRead, onClose)                          (onRead)
        │                         │                                   │
        │   HeadEndpointHandler                        ClientOutboundAppAdapter
-       │   (onWrite)                                  (write)
+       │   (onWrite)                                  (sendRequestResponse)
 ```
 
 **Inbound flow** (Network → Application):
 1. Transport receives bytes from socket
-2. Calls `InboundTransportHandler.on_read(bytes)`
+2. Calls `InboundTransportHandler.onRead(bytes)`
 3. Pipeline handlers decode, transform, pass through
-4. Pipeline tail receives via `TailEndpointHandler.onRead(msg)`
+4. Pipeline tail receives via `TailEndpointHandler.onRead(ctx, msg)`
 
 **Outbound flow** (Application → Network):
-1. Application calls `ClientOutboundAppAdapter.write(msg)`
+1. Application calls `ClientOutboundAppAdapter.sendRequestResponse(...)`
 2. Pipeline handlers encode, transform, pass through
-3. Pipeline head calls `HeadEndpointHandler.onWrite(bytes)`
+3. Pipeline head calls `HeadEndpointHandler.onWrite(ctx, bytes)`
 4. Transport sends bytes to socket
 
 ---
@@ -706,9 +708,8 @@ Handler methods return `Result` to signal the outcome of an operation:
 |---------|--------|--------|
 | `InboundHandler` | `onRead(ctx, msg)` | `Result` |
 | `OutboundHandler` | `onWrite(ctx, msg)` | `Result` |
-| `HeadEndpointHandler` | `onWrite(msg)` | `Result` |
-| `TailEndpointHandler` | `onRead(msg)` | `Result` |
-| `ClientOutboundAppAdapter` | `write(msg)` | `Result` |
+| `HeadEndpointHandler` | `onWrite(ctx, msg)` | `Result` |
+| `TailEndpointHandler` | `onRead(ctx, msg)` | `Result` |
 
 ### Methods That Return void
 
@@ -850,6 +851,10 @@ class WriteBufferingHandler {
 
       Result result = ctx.fireWrite(std::move(msg));
 
+      if (result == Result::Error) {
+        ctx.close();  // Stop processing and close the connection
+        return;
+      }
       if (result == Result::Backpressure) {
         // Message accepted but still signaling to slow down — wait before sending more
         return;  // Stay registered for next callback
@@ -869,6 +874,8 @@ class WriteBufferingHandler {
   void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
     ctx.fireException(std::move(e));
   }
+  void onPipelineActive(Context&) noexcept {}
+  void onReadReady(Context&) noexcept {}
   void onPipelineInactive(Context&) noexcept {}
 
  private:
@@ -913,12 +920,12 @@ class WriteBufferingHandler {
 | `awaitWriteReady()` | O(1) |
 | `cancelAwaitWriteReady()` | O(1) |
 | `onWriteReady()` notification | O(m) where m = registered handlers: each wake-up finds the next armed handler toward the tail with one bit scan |
-| Handler lookup by ID (`sendRead`, `sendWrite`) | O(1) average |
+| Handler lookup by ID (`sendRead`, `sendWrite`) | O(log n) |
 
-The O(1) operations are achieved through:
+These costs come from:
 - **Bit masks**: Registering or unregistering a handler sets or clears one bit in a 64-bit word inside the pipeline, so registration never allocates. The write mask also has a bit for the head, so a pipeline holds at most 63 handlers
 - **Handler index in contexts**: Each context stores its handler's index, which is the handler's bit
-- **Hash table for IDs**: Handler IDs map to indices via open-addressing hash table
+- **Sorted table for IDs**: Handler IDs map to indices by binary search over a sorted table
 
 ### Design Principles
 
@@ -926,7 +933,7 @@ The O(1) operations are achieved through:
 |-----------|----------------|
 | **Explicit over implicit** | Handlers choose their backpressure strategy |
 | **Zero allocation** | Bit masks inside the pipeline, no heap allocation on register |
-| **O(1) operations** | Hash table lookups, bit set/clear |
+| **O(1) operations** | Bit set/clear |
 | **Compile-time detection** | A handler can wait if it has `onWriteReady()` or `onReadReady()`, whatever its direction |
 | **Handler autonomy** | Each handler decides: drop, error, or buffer |
 
@@ -1057,14 +1064,16 @@ may also cache the reference — e.g. in `handlerAdded` for use from a deferred
 ### Cost When Unused
 
 Pipeline-level state is fully opt-in. A pipeline that never calls `addState`
-registers nothing, allocates nothing for state, and every handler receives the
-bare `ContextImpl` exactly as before — the dispatch path and per-message cost are
-unchanged. The one fixed cost is on `ContextImpl` itself: it unconditionally
-carries a state pointer plus a pointer-sized slot for the typed view (~16 bytes
-per context), whether or not a pipeline uses state. These fields sit off the hot
-read/write dispatch fields and stay untouched (null / unused) for stateless
-pipelines; keeping them unconditional avoids splitting `ContextImpl` into a
-polymorphic hierarchy, which would reintroduce the indirection this framework
+registers nothing and allocates nothing for state. On the default
+`EvbExecutionDomain`, each handler of such a pipeline gets the bare
+`ContextImpl`, with no typed view in between. On another execution domain, each
+handler gets a `TypedContext` view, also without state.
+
+`ContextImpl` always carries a state pointer and a pointer-sized slot for the
+typed view (~16 bytes per context), whether or not the pipeline uses them. The
+view slot shares the first cache line with the read and write dispatch fields.
+Both fields stay in every context, because a split of `ContextImpl` into a
+polymorphic hierarchy would bring back the indirection that this framework
 exists to avoid.
 
 | Method | Description |
@@ -1123,7 +1132,7 @@ class MyHandler {
 | `ctx.pipeline()` | Never null between added/removed |
 | `pipeline->context(id)` | Returns nullptr if handler not found |
 | Firing during `handlerRemoved()` | Undefined behavior |
-| DelayedDestruction | Objects survive until call stack unwinds |
+| DelayedDestruction | The pipeline and its contexts stay alive while a `DestructorGuard` is held. The pipeline's and the context's `fireRead()`, `fireWrite()` and `fireException()` take none |
 
 ---
 
@@ -1186,6 +1195,9 @@ class AuthHandler {
   void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
     ctx.fireException(std::move(e));
   }
+
+  void onPipelineActive(Context& ctx) noexcept {}
+  void onReadReady(Context& ctx) noexcept {}
 
   Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
     return ctx.fireWrite(std::move(msg));
@@ -1285,6 +1297,9 @@ class SetupHandler {
     ctx.fireException(std::move(e));
   }
 
+  void onPipelineActive(Context& ctx) noexcept {}
+  void onReadReady(Context& ctx) noexcept {}
+
   Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
     return ctx.fireWrite(std::move(msg));
   }
@@ -1331,6 +1346,9 @@ class RSocketHandler {
   void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
     ctx.fireException(std::move(e));
   }
+
+  void onPipelineActive(Context& ctx) noexcept {}
+  void onReadReady(Context& ctx) noexcept {}
 
   Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
     // Writes may also need phase-aware handling

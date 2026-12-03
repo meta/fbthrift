@@ -36,18 +36,11 @@ class PipelineImpl;
 namespace detail {
 
 /**
- * ContextImpl is the concrete implementation of the Context API.
+ * ContextImpl is a handler's view into its pipeline.
  *
- * Each handler in the pipeline gets its own ContextImpl instance.
- * The context provides:
- * - Fire methods to propagate messages to next handlers
- * - Access to the owning pipeline
- * - Buffer allocation
- * - Shared pipeline access
+ * Each handler and each endpoint of the pipeline gets its own ContextImpl.
  *
  * Contexts are strictly owned by PipelineImpl and share its lifetime.
- * They do not need independent delayed destruction - the pipeline's
- * DestructorGuard protects all contexts during callback execution.
  */
 class alignas(64) ContextImpl {
  public:
@@ -58,14 +51,6 @@ class alignas(64) ContextImpl {
   ContextImpl& impl() noexcept { return *this; }
   const ContextImpl& impl() const noexcept { return *this; }
 
-  /**
-   * Constructs a context for a handler at the given index.
-   *
-   * @param pipeline The owning pipeline
-   * @param allocator The buffer allocator to use
-   * @param handler_index The index of this handler in the pipeline
-   * @param handler_id The unique ID for this handler
-   */
   ContextImpl(
       PipelineImpl* pipeline,
       void* allocator,
@@ -98,7 +83,8 @@ class alignas(64) ContextImpl {
    * Fire a read event to the next inbound handler.
    * Direction: head → tail (increasing index)
    *
-   * Uses cached next-handler pointer — no PipelineImpl round-trip.
+   * Takes no pipeline guard and does not check for close. The pipeline must be
+   * open when this is called and must stay alive until it returns.
    *
    * @param msg The message to propagate
    * @return Result from the next handler, or from the tail endpoint for the
@@ -112,7 +98,8 @@ class alignas(64) ContextImpl {
    * Fire a write event to the next outbound handler.
    * Direction: tail → head (decreasing index)
    *
-   * Uses cached prev-handler pointer — no PipelineImpl round-trip.
+   * Takes no pipeline guard and does not check for close. The pipeline must be
+   * open when this is called and must stay alive until it returns.
    *
    * @param msg The message to propagate
    * @return Result from the next handler, or from the head endpoint for
@@ -126,7 +113,9 @@ class alignas(64) ContextImpl {
    * Fire an exception event to the next inbound handler.
    * Direction: head → tail (increasing index)
    *
-   * Uses cached next-handler pointer — no PipelineImpl round-trip.
+   * Takes no pipeline guard and does not check for close. The pipeline must be
+   * open when this is called and must stay alive until it returns. The tail
+   * endpoint must not call it, because its context has no exception target.
    *
    * @param e The exception to propagate
    */
@@ -170,7 +159,7 @@ class alignas(64) ContextImpl {
 
   /**
    * Returns a pointer to the owning pipeline.
-   * Guaranteed non-null between handler_added() and handler_removed().
+   * Guaranteed non-null between handlerAdded() and handlerRemoved().
    */
   PipelineImpl* pipeline() const noexcept { return pipeline_; }
 
@@ -275,7 +264,7 @@ class alignas(64) ContextImpl {
    */
   bool isAwaitingReadReady() const noexcept;
 
-  // === Internal (used by PipelineImpl) ===
+  // === Internal ===
 
   /**
    * Returns the handler index for this context.
