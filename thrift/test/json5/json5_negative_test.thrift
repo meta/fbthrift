@@ -39,6 +39,7 @@ const list<NegativeTestCase> enumValidationNegativeCases = [
     name = "InvalidIdentifier",
     json = "{\"enumValue\": \"$ONE\"}",
   },
+  NegativeTestCase{name = "EnumBareName", json = "{\"enumValue\": ONE}"},
   NegativeTestCase{
     name = "InvalidName",
     json = "{\"enumValue\": \"INVALID_ENUM\"}",
