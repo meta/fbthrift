@@ -304,6 +304,7 @@ if (THRIFT_RPC)
     logging/ThriftStreamLog.cpp
     security/AsyncStopTLS.cpp
     security/FizzPeeker.cpp
+    security/SecurityPolicyFlags.cpp
     security/SSLUtil.cpp
     security/extensions/ThriftParametersClientExtension.cpp
     security/extensions/ThriftParametersServerExtension.cpp

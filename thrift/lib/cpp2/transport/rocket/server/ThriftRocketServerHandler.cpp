@@ -34,6 +34,7 @@
 #include <thrift/lib/cpp2/IOBufChainCursor.h>
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <thrift/lib/cpp2/logging/ThriftConnectionLog.h>
+#include <thrift/lib/cpp2/security/SecurityPolicyFlags.h>
 #include <thrift/lib/cpp2/server/Cpp2ConnContext.h>
 #include <thrift/lib/cpp2/server/Cpp2Worker.h>
 #include <thrift/lib/cpp2/server/LoggingEvent.h>
@@ -66,7 +67,6 @@ const int64_t kRocketServerMinVersion = 8;
 
 THRIFT_FLAG_DEFINE_bool(rocket_server_legacy_protocol_key, true);
 THRIFT_FLAG_DEFINE_int64(rocket_server_max_version, kRocketServerMaxVersion);
-THRIFT_FLAG_DEFINE_bool(client_authwall_server_enabled, false);
 THRIFT_FLAG_DEFINE_bool(client_authwall_server_enabled_logging, false);
 
 namespace apache::thrift::rocket {
