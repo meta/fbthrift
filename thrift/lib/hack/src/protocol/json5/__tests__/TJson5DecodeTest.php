@@ -193,6 +193,14 @@ final class TJson5DecodeTest extends WWWTest {
     }
   }
 
+  // Checked directly: reading a value this long takes about a minute.
+  public function testLongBase64(): void {
+    $data = Str\repeat('QUJD', 70000);
+    expect(TJson5Protocol::isValidBase64($data))->toBeTrue();
+    expect(TJson5Protocol::isValidBase64($data.'QQ=='))->toBeTrue();
+    expect(TJson5Protocol::isValidBase64($data.'Q'))->toBeFalse();
+  }
+
   private static function decode(string $input): facebook\thrift\json5\Example {
     return TJson5Serializer::deserialize(
       $input,

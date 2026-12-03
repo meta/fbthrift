@@ -761,16 +761,17 @@ final class TJson5Protocol extends TProtocol {
    * `"QQ==QQ"` are not. Nonzero bits after the last whole byte are ignored.
    *
    * `base64_decode($data, true)` is not enough: it decodes `"Q"`, `"QQ="`,
-   * `"QUJD===="` and `"QQ Q"`, which the spec rejects.
+   * `"QUJD===="` and `"QQ Q"`, which the spec rejects. Nor is one regex over
+   * the groups: it exhausts PCRE's JIT stack on a 192 KiB binary.
    */
+  <<__TestsBypassVisibility>>
   private static function isValidBase64(string $data)[]: bool {
-    return Regex\matches(
-      $data,
-      re"/^
-        (?: [A-Za-z0-9+\/]{4} )*
-        (?: [A-Za-z0-9+\/]{2} (?: == )? | [A-Za-z0-9+\/]{3} =? )?
-      \z/x",
-    );
+    $unpadded = Str\trim_right($data, '=');
+    $length = Str\length($unpadded);
+    $padding = Str\length($data) - $length;
+    return !Regex\matches($unpadded, re"/[^A-Za-z0-9+\/]/") &&
+      $length % 4 !== 1 &&
+      ($padding === 0 || ($padding <= 2 && ($length + $padding) % 4 === 0));
   }
 
   // `"ONE"` gives `('ONE', null)`, `"ONE (1)"` gives `('ONE', 1)`, and `"(1)"`
