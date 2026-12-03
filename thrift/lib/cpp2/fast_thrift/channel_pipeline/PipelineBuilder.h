@@ -20,6 +20,7 @@
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EndpointAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
@@ -30,6 +31,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
@@ -49,19 +51,19 @@ struct HandlerStorage;
 
 template <>
 struct HandlerStorage<pipeline_storage::Large> {
-  using type = std::vector<HandlerNode>;
+  using type = std::vector<HandlerNodeBase>;
 };
 
 template <>
 struct HandlerStorage<pipeline_storage::Automatic> {
-  using type =
-      folly::small_vector<HandlerNode, pipeline_storage::Medium::maxHandlers>;
+  using type = folly::
+      small_vector<HandlerNodeBase, pipeline_storage::Medium::maxHandlers>;
 };
 
 template <std::size_t MaxHandlers>
 struct HandlerStorage<pipeline_storage::Inline<MaxHandlers>> {
   using type = folly::small_vector<
-      HandlerNode,
+      HandlerNodeBase,
       MaxHandlers,
       folly::small_vector_policy::policy_in_situ_only<true>>;
 };
@@ -80,6 +82,7 @@ using HandlerStorageT = typename HandlerStorage<Storage>::type;
  * - Storage: Per-handler storage flavor. Large is heap-backed; Small and
  *   Medium inline up to their limits; Custom<N> supplies another limit;
  *   Automatic selects Small, Medium, or Large from the final handler count.
+ * - Domain: The execution domain stored by value in the pipeline.
  *
  * The pipeline has a fixed flow direction:
  * - fireRead() propagates and exits at head's onRead()
@@ -99,7 +102,7 @@ using HandlerStorageT = typename HandlerStorage<Storage>::type;
  *
  *   auto pipeline = PipelineBuilder<MyApp, MyTransport,
  *     SimpleBufferAllocator>()
- *       .setEventBase(&evb)
+ *       .setExecutionDomain(EvbExecutionDomain(evb))
  *       .setHead(&app)
  *       .setTail(&transport)
  *       .setAllocator(&allocator)
@@ -112,10 +115,14 @@ template <
     typename TailHandler,
     typename Allocator = SimpleBufferAllocator,
     typename Storage = pipeline_storage::Large,
-    typename StateTuple = std::tuple<>>
+    typename StateTuple = std::tuple<>,
+    ExecutionDomain Domain = EvbExecutionDomain>
 class PipelineBuilder {
   static_assert(
-      ValidEndpointPair<HeadHandler, TailHandler>,
+      ValidEndpointPair<
+          HeadHandler,
+          TailHandler,
+          detail::ContextFor<StateTuple, Domain>>,
       "Pipeline requires Head to satisfy HeadEndpointHandler (onWrite) "
       "and Tail to satisfy TailEndpointHandler (onRead + onException)");
   static_assert(
@@ -129,29 +136,48 @@ class PipelineBuilder {
   // pipeline, otherwise a TypedContext<StateTuple>. Handler concepts are
   // checked against this type so a handler that uses ctx.state<T>() is
   // validated against the compile-time-typed context.
-  using Ctx = detail::ContextFor<StateTuple>;
+  using Ctx = detail::ContextFor<StateTuple, Domain>;
 
   // Sibling instantiations (produced by addState) construct one another
   // through the private rebind constructor.
-  template <typename, typename, typename, typename, typename>
+  template <typename, typename, typename, typename, typename, ExecutionDomain>
   friend class PipelineBuilder;
 
  public:
+  using ExecutionDomainType = Domain;
+
   PipelineBuilder() = default;
   ~PipelineBuilder() = default;
 
   // Non-copyable, move-only
   PipelineBuilder(const PipelineBuilder&) = delete;
   PipelineBuilder& operator=(const PipelineBuilder&) = delete;
-  PipelineBuilder(PipelineBuilder&&) noexcept = default;
-  PipelineBuilder& operator=(PipelineBuilder&&) noexcept = default;
+  PipelineBuilder(PipelineBuilder&&) noexcept(
+      std::is_nothrow_move_constructible_v<Domain> &&
+      std::is_nothrow_move_constructible_v<StateTuple>) = default;
+  PipelineBuilder& operator=(PipelineBuilder&&) noexcept(
+      std::is_nothrow_move_constructible_v<Domain> &&
+      std::is_nothrow_move_assignable_v<Domain> &&
+      std::is_nothrow_move_assignable_v<StateTuple>) = default;
 
   /**
-   * Set the EventBase this pipeline will run on.
+   * Set the execution domain this pipeline will run on.
    * Required before build().
    */
-  PipelineBuilder& setEventBase(folly::EventBase* eventBase) noexcept {
-    eventBase_ = eventBase;
+  PipelineBuilder& setExecutionDomain(Domain domain) noexcept(
+      std::is_nothrow_move_constructible_v<Domain>) {
+    domain_.emplace(std::move(domain));
+    return *this;
+  }
+
+  PipelineBuilder& setEventBase(folly::EventBase* eventBase) noexcept
+    requires std::same_as<Domain, EvbExecutionDomain>
+  {
+    if (eventBase) {
+      domain_.emplace(*eventBase);
+    } else {
+      domain_.reset();
+    }
     return *this;
   }
 
@@ -228,17 +254,15 @@ class PipelineBuilder {
    * @return Reference to this builder for chaining
    */
   template <typename H, HandlerId Id, typename... Args>
+    requires InboundHandler<H, Ctx>
   PipelineBuilder& addNextInbound(HandlerTag<Id> tag, Args&&... args) {
-    static_assert(
-        InboundHandler<H, Ctx>, "Handler must satisfy InboundHandler concept");
     return addHandler<H>(tag.id, std::forward<Args>(args)...);
   }
 
   /** Add the next inbound handler with an id selected at runtime. */
   template <typename H, typename... Args>
+    requires InboundHandler<H, Ctx>
   PipelineBuilder& addNextInbound(HandlerId id, Args&&... args) {
-    static_assert(
-        InboundHandler<H, Ctx>, "Handler must satisfy InboundHandler concept");
     return addHandler<H>(id, std::forward<Args>(args)...);
   }
 
@@ -251,17 +275,15 @@ class PipelineBuilder {
    * @return Reference to this builder for chaining
    */
   template <typename H, HandlerId Id>
+    requires InboundHandler<H, Ctx>
   PipelineBuilder& addNextInbound(
       HandlerTag<Id> tag, std::unique_ptr<H> handler) {
-    static_assert(
-        InboundHandler<H, Ctx>, "Handler must satisfy InboundHandler concept");
     return addHandler<H>(tag.id, std::move(handler));
   }
 
   template <typename H>
+    requires InboundHandler<H, Ctx>
   PipelineBuilder& addNextInbound(HandlerId id, std::unique_ptr<H> handler) {
-    static_assert(
-        InboundHandler<H, Ctx>, "Handler must satisfy InboundHandler concept");
     return addHandler<H>(id, std::move(handler));
   }
 
@@ -274,19 +296,15 @@ class PipelineBuilder {
    * @return Reference to this builder for chaining
    */
   template <typename H, HandlerId Id, typename... Args>
+    requires OutboundHandler<H, Ctx>
   PipelineBuilder& addNextOutbound(HandlerTag<Id> tag, Args&&... args) {
-    static_assert(
-        OutboundHandler<H, Ctx>,
-        "Handler must satisfy OutboundHandler concept");
     return addHandler<H>(tag.id, std::forward<Args>(args)...);
   }
 
   /** Add the next outbound handler with an id selected at runtime. */
   template <typename H, typename... Args>
+    requires OutboundHandler<H, Ctx>
   PipelineBuilder& addNextOutbound(HandlerId id, Args&&... args) {
-    static_assert(
-        OutboundHandler<H, Ctx>,
-        "Handler must satisfy OutboundHandler concept");
     return addHandler<H>(id, std::forward<Args>(args)...);
   }
 
@@ -299,19 +317,15 @@ class PipelineBuilder {
    * @return Reference to this builder for chaining
    */
   template <typename H, HandlerId Id>
+    requires OutboundHandler<H, Ctx>
   PipelineBuilder& addNextOutbound(
       HandlerTag<Id> tag, std::unique_ptr<H> handler) {
-    static_assert(
-        OutboundHandler<H, Ctx>,
-        "Handler must satisfy OutboundHandler concept");
     return addHandler<H>(tag.id, std::move(handler));
   }
 
   template <typename H>
+    requires OutboundHandler<H, Ctx>
   PipelineBuilder& addNextOutbound(HandlerId id, std::unique_ptr<H> handler) {
-    static_assert(
-        OutboundHandler<H, Ctx>,
-        "Handler must satisfy OutboundHandler concept");
     return addHandler<H>(id, std::move(handler));
   }
 
@@ -324,9 +338,8 @@ class PipelineBuilder {
    * @return Reference to this builder for chaining
    */
   template <typename H, HandlerId Id, typename... Args>
+    requires DuplexHandler<H, Ctx>
   PipelineBuilder& addNextDuplex(HandlerTag<Id> tag, Args&&... args) {
-    static_assert(
-        DuplexHandler<H, Ctx>, "Handler must satisfy DuplexHandler concept");
     return addHandler<H>(tag.id, std::forward<Args>(args)...);
   }
 
@@ -338,9 +351,8 @@ class PipelineBuilder {
    * only the id used for `PipelineImpl::context()` lookup is dynamic.
    */
   template <typename H, typename... Args>
+    requires DuplexHandler<H, Ctx>
   PipelineBuilder& addNextDuplex(HandlerId id, Args&&... args) {
-    static_assert(
-        DuplexHandler<H, Ctx>, "Handler must satisfy DuplexHandler concept");
     return addHandler<H>(id, std::forward<Args>(args)...);
   }
 
@@ -353,17 +365,15 @@ class PipelineBuilder {
    * @return Reference to this builder for chaining
    */
   template <typename H, HandlerId Id>
+    requires DuplexHandler<H, Ctx>
   PipelineBuilder& addNextDuplex(
       HandlerTag<Id> tag, std::unique_ptr<H> handler) {
-    static_assert(
-        DuplexHandler<H, Ctx>, "Handler must satisfy DuplexHandler concept");
     return addHandler<H>(tag.id, std::move(handler));
   }
 
   template <typename H>
+    requires DuplexHandler<H, Ctx>
   PipelineBuilder& addNextDuplex(HandlerId id, std::unique_ptr<H> handler) {
-    static_assert(
-        DuplexHandler<H, Ctx>, "Handler must satisfy DuplexHandler concept");
     return addHandler<H>(id, std::move(handler));
   }
 
@@ -417,9 +427,10 @@ class PipelineBuilder {
         TailHandler,
         Allocator,
         Storage,
-        NewStateTuple>(
+        NewStateTuple,
+        Domain>(
         detail::PipelineBuilderRebindTag{},
-        eventBase_,
+        std::move(domain_),
         std::move(headSource_),
         std::move(tailSource_),
         std::move(allocatorSource_),
@@ -444,7 +455,7 @@ class PipelineBuilder {
    * @param node A HandlerNode produced by detail::makeHandlerNode
    * @return Reference to this builder for chaining
    */
-  PipelineBuilder& addErasedHandler(detail::HandlerNode node) {
+  PipelineBuilder& addErasedHandler(detail::HandlerNodeT<Domain> node) {
     ensureHandlerCapacity();
     handlers_.push_back(std::move(node));
     return *this;
@@ -463,8 +474,8 @@ class PipelineBuilder {
   PipelineImpl::Ptr build() {
     validateRequired();
 
-    auto pipeline = PipelineImpl::create<Storage>(
-        eventBase_,
+    PipelineImpl::Ptr pipeline = PipelineImpl::createImpl<Storage>(
+        detail::executionDomainSource<Domain>(std::move(*domain_)),
         std::move(handlers_),
         std::move(headSource_),
         std::move(tailSource_),
@@ -490,9 +501,7 @@ class PipelineBuilder {
 
     pipeline->linkTypeEventLists();
 
-    // Wire pipeline-level state. A stateless pipeline (empty tuple) does none
-    // of this: it allocates nothing, leaves each context's state pointer at its
-    // null default, and passes the bare ContextImpl through unchanged.
+    // A stateless pipeline leaves each context's state pointer null.
     if constexpr (std::tuple_size_v<StateTuple> > 0) {
       // Move the accumulated state tuple into a pipeline-owned, type-erased
       // allocation and propagate the pointer to all handler contexts.
@@ -501,26 +510,22 @@ class PipelineBuilder {
         delete static_cast<StateTuple*>(p);
       };
       pipeline->propagatePipelineState();
-
-      // Construct each context's persistent typed view now that contexts are
-      // finalized (the same stability point nextCtx_/prevCtx_ rely on).
-      // Handlers then receive a stable TypedContext<StateTuple>& in every
-      // callback, including lifecycle.
-      detail::initTypedView<StateTuple>(pipeline->headCtx_);
-      for (auto& ctx : pipeline->contexts_) {
-        detail::initTypedView<StateTuple>(ctx);
-      }
-      detail::initTypedView<StateTuple>(pipeline->tailCtx_);
     }
 
+    pipeline->initializeTypedViews<StateTuple, Domain>();
     pipeline->callHandlerAdded();
     return pipeline;
   }
 
  private:
   void validateRequired() {
-    if (!eventBase_) {
-      throw std::runtime_error("PipelineBuilder: EventBase is required");
+    if (!domain_) {
+      if constexpr (std::same_as<Domain, EvbExecutionDomain>) {
+        throw std::runtime_error("PipelineBuilder: EventBase is required");
+      } else {
+        throw std::runtime_error(
+            "PipelineBuilder: execution domain is required");
+      }
     }
     if (!headSource_.present()) {
       throw std::runtime_error("PipelineBuilder: Head handler is required");
@@ -538,18 +543,15 @@ class PipelineBuilder {
                                   detail::ContextImpl& ctx,
                                   TypeErasedBox&& msg) noexcept -> Result {
       return static_cast<HeadHandler*>(h)->onWrite(
-          detail::contextFor<StateTuple>(ctx), std::move(msg));
+          detail::contextFor<StateTuple, Domain>(ctx), std::move(msg));
     };
-    // In a pipeline with state, onWrite() above gets the typed context, but
-    // onWriteReady() still gets the bare ContextImpl. A head whose
-    // onWriteReady() takes only the typed context fails this check, and the
-    // pipeline never calls it.
-    if constexpr (requires(HeadHandler& h, detail::ContextImpl& ctx) {
+    if constexpr (requires(HeadHandler& h, Ctx& ctx) {
                     { h.onWriteReady(ctx) } noexcept -> std::same_as<void>;
                   }) {
       pipeline->headOnWriteReadyFn_ = [](void* h,
                                          detail::ContextImpl& ctx) noexcept {
-        static_cast<HeadHandler*>(h)->onWriteReady(ctx);
+        static_cast<HeadHandler*>(h)->onWriteReady(
+            detail::contextFor<StateTuple, Domain>(ctx));
       };
     }
     pipeline->headOnReadReadyFn_ = [](void* h) noexcept {
@@ -576,12 +578,16 @@ class PipelineBuilder {
         pipeline->headTypeSubscriptions_ =
             detail::kHandlerTypeSubscriptions<
                 HeadHandler,
-                /*Endpoint=*/true>
+                /*Endpoint=*/true,
+                std::tuple<>,
+                Domain>
                 .data();
         pipeline->headTypeSubscriptionCount_ =
             detail::kHandlerTypeSubscriptions<
                 HeadHandler,
-                /*Endpoint=*/true>
+                /*Endpoint=*/true,
+                std::tuple<>,
+                Domain>
                 .size();
       }
     }
@@ -606,7 +612,7 @@ class PipelineBuilder {
                                  detail::ContextImpl& ctx,
                                  TypeErasedBox&& msg) noexcept -> Result {
       return static_cast<TailHandler*>(h)->onRead(
-          detail::contextFor<StateTuple>(ctx), std::move(msg));
+          detail::contextFor<StateTuple, Domain>(ctx), std::move(msg));
     };
     pipeline->tailOnExceptionFn_ = [](void* h,
                                       folly::exception_wrapper&& e) noexcept {
@@ -636,12 +642,16 @@ class PipelineBuilder {
         pipeline->tailTypeSubscriptions_ =
             detail::kHandlerTypeSubscriptions<
                 TailHandler,
-                /*Endpoint=*/true>
+                /*Endpoint=*/true,
+                std::tuple<>,
+                Domain>
                 .data();
         pipeline->tailTypeSubscriptionCount_ =
             detail::kHandlerTypeSubscriptions<
                 TailHandler,
-                /*Endpoint=*/true>
+                /*Endpoint=*/true,
+                std::tuple<>,
+                Domain>
                 .size();
       }
     }
@@ -668,12 +678,13 @@ class PipelineBuilder {
         pipeline_storage::kIsInline<Storage> ||
         std::same_as<Storage, pipeline_storage::Automatic>) {
       handlers_.push_back(
-          detail::makeInlineHandlerNode<H, StateTuple>(
+          detail::makeInlineHandlerNodeT<Domain, H, StateTuple>(
               id, std::forward<Args>(args)...));
     } else {
       auto handler = std::make_unique<H>(std::forward<Args>(args)...);
       handlers_.push_back(
-          detail::makeHandlerNode<H, StateTuple>(id, std::move(handler)));
+          detail::makeHandlerNode<H, StateTuple, Domain>(
+              id, std::move(handler)));
     }
     return *this;
   }
@@ -682,7 +693,7 @@ class PipelineBuilder {
   PipelineBuilder& addHandler(HandlerId id, std::unique_ptr<H> handler) {
     ensureHandlerCapacity();
     handlers_.push_back(
-        detail::makeHandlerNode<H, StateTuple>(id, std::move(handler)));
+        detail::makeHandlerNode<H, StateTuple, Domain>(id, std::move(handler)));
     return *this;
   }
 
@@ -701,21 +712,21 @@ class PipelineBuilder {
   // build state into a sibling instantiation with an extended state type list.
   PipelineBuilder(
       detail::PipelineBuilderRebindTag,
-      folly::EventBase* eventBase,
+      std::optional<Domain>&& domain,
       detail::EndpointSource&& headSource,
       detail::EndpointSource&& tailSource,
       detail::EndpointSource&& allocatorSource,
       detail::HandlerStorageT<Storage>&& handlers,
       StateTuple&&
-          stateTuple) noexcept(std::is_nothrow_move_constructible_v<StateTuple>)
-      : eventBase_(eventBase),
+          stateTuple) noexcept(std::is_nothrow_move_constructible_v<Domain> && std::is_nothrow_move_constructible_v<StateTuple>)
+      : domain_(std::move(domain)),
         headSource_(std::move(headSource)),
         tailSource_(std::move(tailSource)),
         allocatorSource_(std::move(allocatorSource)),
         handlers_(std::move(handlers)),
         stateTuple_(std::move(stateTuple)) {}
 
-  folly::EventBase* eventBase_{nullptr};
+  std::optional<Domain> domain_;
   detail::EndpointSource headSource_;
   detail::EndpointSource tailSource_;
   detail::EndpointSource allocatorSource_;

@@ -50,6 +50,15 @@
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
 
+template <
+    typename HeadHandler,
+    typename TailHandler,
+    typename Allocator,
+    typename Storage,
+    typename StateTuple,
+    ExecutionDomain Domain>
+class PipelineBuilder;
+
 template <typename EventSet>
 class EventPublisherHandle;
 
@@ -767,7 +776,8 @@ class alignas(detail::ContextImpl) PipelineImpl
       typename TailHandler,
       typename Allocator,
       typename Storage,
-      typename StateTuple>
+      typename StateTuple,
+      ExecutionDomain Domain>
   friend class PipelineBuilder;
   friend class detail::HeapPipelineImpl;
   template <std::size_t>

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineStorage.h>
@@ -29,6 +30,9 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
@@ -212,7 +216,7 @@ class PipelineBuilderTest : public ::testing::Test {
 TEST_F(PipelineBuilderTest, BuildEmptyPipeline) {
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -223,7 +227,7 @@ TEST_F(PipelineBuilderTest, BuildEmptyPipeline) {
     return;
   }
   EXPECT_EQ(pipeline->handlerCount(), 0);
-  EXPECT_EQ(pipeline->eventBase(), &evb_);
+  EXPECT_EQ(pipeline->executionDomain().getExecutor(), &evb_);
 }
 
 TEST_F(PipelineBuilderTest, BuildSingleHandlerPipeline) {
@@ -232,7 +236,7 @@ TEST_F(PipelineBuilderTest, BuildSingleHandlerPipeline) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -258,7 +262,7 @@ TEST_F(PipelineBuilderTest, BuildMultiHandlerPipeline) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -290,7 +294,7 @@ TEST_F(PipelineBuilderTest, HandlerAddedCalledInOrder) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -310,7 +314,7 @@ TEST_F(PipelineBuilderTest, ContextLookupByTag) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -343,7 +347,7 @@ TEST_F(PipelineBuilderTest, ContextLookupByRuntimeId) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -396,7 +400,7 @@ TEST_F(PipelineBuilderTest, BuildThrowsWithoutHead) {
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>;
   EXPECT_THROW(
       Builder()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setTail(&app_)
           .setAllocator(&allocator_)
           .build(),
@@ -408,7 +412,7 @@ TEST_F(PipelineBuilderTest, BuildThrowsWithoutTail) {
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>;
   EXPECT_THROW(
       Builder()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setAllocator(&allocator_)
           .build(),
@@ -419,7 +423,11 @@ TEST_F(PipelineBuilderTest, BuildThrowsWithoutAllocator) {
   using Builder =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>;
   EXPECT_THROW(
-      Builder().setEventBase(&evb_).setHead(&transport_).setTail(&app_).build(),
+      Builder()
+          .setExecutionDomain(EvbExecutionDomain(evb_))
+          .setHead(&transport_)
+          .setTail(&app_)
+          .build(),
       std::runtime_error);
 }
 
@@ -431,7 +439,7 @@ TEST_F(PipelineBuilderTest, AddErasedHandlerAppendsPrebuiltNode) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -457,7 +465,7 @@ TEST_F(PipelineBuilderTest, AddErasedHandlerPreservesRegistrationOrder) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -504,7 +512,7 @@ TEST_F(PipelineBuilderTest, AddNextDuplexWithInPlaceConstruction) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -527,8 +535,10 @@ PipelineImpl::Ptr buildPipelineWithHandlers(
     std::size_t handlerCount) {
   PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator, Storage>
       builder;
-  builder.setEventBase(&evb).setHead(&head).setTail(&tail).setAllocator(
-      &allocator);
+  builder.setExecutionDomain(EvbExecutionDomain(evb))
+      .setHead(&head)
+      .setTail(&tail)
+      .setAllocator(&allocator);
   for (std::size_t i = 0; i < handlerCount; ++i) {
     builder.template addNextDuplex<MockHandler>(static_cast<HandlerId>(i + 1));
   }
@@ -562,7 +572,7 @@ TEST_F(PipelineBuilderTest, SmallStorageRejectsOverflowWhenAdded) {
       TestAllocator,
       pipeline_storage::Small>
       builder;
-  builder.setEventBase(&evb_)
+  builder.setExecutionDomain(EvbExecutionDomain(evb_))
       .setHead(&transport_)
       .setTail(&app_)
       .setAllocator(&allocator_);
@@ -633,7 +643,7 @@ TEST_F(PipelineBuilderTest, AddErasedHandlerRejectsThe64thHandler) {
       TestAllocator,
       pipeline_storage::Large>
       builder;
-  builder.setEventBase(&evb_)
+  builder.setExecutionDomain(EvbExecutionDomain(evb_))
       .setHead(&transport_)
       .setTail(&app_)
       .setAllocator(&allocator_);
@@ -658,7 +668,7 @@ TEST_F(
                         MockTailHandler,
                         TestAllocator,
                         pipeline_storage::Small>()
-                        .setEventBase(&evb_)
+                        .setExecutionDomain(EvbExecutionDomain(evb_))
                         .setHead(&transport_)
                         .setTail(&app_)
                         .setAllocator(&allocator_)
@@ -683,7 +693,7 @@ TEST_F(PipelineBuilderTest, InlineStorageOwnsDeferredConstructorArguments) {
       TestAllocator,
       pipeline_storage::Small>
       builder;
-  builder.setEventBase(&evb_)
+  builder.setExecutionDomain(EvbExecutionDomain(evb_))
       .setHead(&transport_)
       .setTail(&app_)
       .setAllocator(&allocator_);
@@ -708,7 +718,7 @@ TEST_F(PipelineBuilderTest, AutomaticStorageUsesMediumThenLarge) {
         TestAllocator,
         pipeline_storage::Automatic>
         builder;
-    builder.setEventBase(&evb_)
+    builder.setExecutionDomain(EvbExecutionDomain(evb_))
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_);
@@ -741,7 +751,7 @@ TEST_F(PipelineBuilderTest, EmplacedHeadIsOwnedAndDestroyedWithPipeline) {
   {
     auto pipeline =
         PipelineBuilder<OwnedHeadEndpoint, MockTailHandler, TestAllocator>()
-            .setEventBase(&evb_)
+            .setExecutionDomain(EvbExecutionDomain(evb_))
             .emplaceHead()
             .setTail(&app_)
             .setAllocator(&allocator_)
@@ -758,7 +768,7 @@ TEST_F(PipelineBuilderTest, EmplacedTailIsOwnedAndDestroyedWithPipeline) {
   {
     auto pipeline =
         PipelineBuilder<MockHeadHandler, OwnedTailEndpoint, TestAllocator>()
-            .setEventBase(&evb_)
+            .setExecutionDomain(EvbExecutionDomain(evb_))
             .setHead(&transport_)
             .emplaceTail()
             .setAllocator(&allocator_)
@@ -775,7 +785,7 @@ TEST_F(PipelineBuilderTest, EmplacedAllocatorIsOwnedAndDestroyedWithPipeline) {
   {
     auto pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, OwnedAllocator>()
-            .setEventBase(&evb_)
+            .setExecutionDomain(EvbExecutionDomain(evb_))
             .setHead(&transport_)
             .setTail(&app_)
             .emplaceAllocator()
@@ -790,7 +800,7 @@ TEST_F(PipelineBuilderTest, EmplacedAllocatorIsOwnedAndDestroyedWithPipeline) {
 TEST_F(PipelineBuilderTest, EmplaceForwardsConstructorArguments) {
   auto pipeline =
       PipelineBuilder<OwnedHeadEndpoint, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .emplaceHead(42, std::string("codec"))
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -805,7 +815,7 @@ TEST_F(PipelineBuilderTest, EmplaceForwardsConstructorArguments) {
 TEST_F(PipelineBuilderTest, EmplaceForwardsMoveOnlyConstructorArgument) {
   auto pipeline =
       PipelineBuilder<OwnedHeadEndpoint, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .emplaceHead(std::make_unique<int>(7))
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -818,7 +828,9 @@ TEST_F(PipelineBuilderTest, EmplaceForwardsMoveOnlyConstructorArgument) {
 
 TEST_F(PipelineBuilderTest, EmplaceDecayCopiesDeferredArguments) {
   PipelineBuilder<OwnedHeadEndpoint, MockTailHandler, TestAllocator> builder;
-  builder.setEventBase(&evb_).setTail(&app_).setAllocator(&allocator_);
+  builder.setExecutionDomain(EvbExecutionDomain(evb_))
+      .setTail(&app_)
+      .setAllocator(&allocator_);
   {
     std::string value{"owned"};
     builder.emplaceHead(1, value);
@@ -834,7 +846,7 @@ TEST_F(PipelineBuilderTest, OwnedAllocatorDestroyedAfterHandlersAndEndpoints) {
   {
     auto pipeline =
         PipelineBuilder<OwnedHeadEndpoint, OwnedTailEndpoint, OwnedAllocator>()
-            .setEventBase(&evb_)
+            .setExecutionDomain(EvbExecutionDomain(evb_))
             .emplaceHead()
             .emplaceTail()
             .emplaceAllocator()
@@ -858,7 +870,7 @@ TEST_F(PipelineBuilderTest, MixedOwnedAndExternalComponents) {
   {
     auto pipeline =
         PipelineBuilder<OwnedHeadEndpoint, MockTailHandler, OwnedAllocator>()
-            .setEventBase(&evb_)
+            .setExecutionDomain(EvbExecutionDomain(evb_))
             .emplaceHead()
             .setTail(&app_)
             .setAllocator(&externalAllocator)
@@ -878,7 +890,7 @@ TEST_F(PipelineBuilderTest, SetterAfterEmplaceDropsDeferredConstruction) {
 
   auto pipeline =
       PipelineBuilder<OwnedHeadEndpoint, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain(evb_))
           .emplaceHead(99, std::string("dropped"))
           .setHead(&externalHead)
           .setTail(&app_)
@@ -900,7 +912,7 @@ void runEmplacedHeadLifetimeTest(folly::EventBase& evb, MockTailHandler& tail) {
                         MockTailHandler,
                         TestAllocator,
                         Storage>()
-                        .setEventBase(&evb)
+                        .setExecutionDomain(EvbExecutionDomain(evb))
                         .emplaceHead()
                         .setTail(&tail)
                         .setAllocator(&allocator)
@@ -926,7 +938,7 @@ TEST_F(PipelineBuilderTest, InlineStorageConstructsAllocatorWithoutHeap) {
                         MockTailHandler,
                         OwnedAllocator,
                         pipeline_storage::Small>()
-                        .setEventBase(&evb_)
+                        .setExecutionDomain(EvbExecutionDomain(evb_))
                         .setHead(&transport_)
                         .setTail(&app_)
                         .emplaceAllocator()
