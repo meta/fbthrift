@@ -26,11 +26,111 @@ final class TJson5DecodeTest extends WWWTest {
     'class' => facebook\thrift\json5\Example::class,
   );
 
+  // Shared cases whose expected value Hack cannot hold.
+  const dict<string, string> SKIPPED_SHARED_CASES = dict[
+    'UnqualifiedFieldsWithDefaultValues' =>
+      'the expected constant leaves unset unqualified struct and enum fields '.
+      'null, while the decoded value holds the defaults the text spells out',
+  ];
+
+  public static function providerSharedCase(): dict<string, shape(
+    'input' => string,
+    'expected' => ?facebook\thrift\json5\Example,
+  )> {
+    $cases = dict[];
+    foreach (facebook\thrift\json5\json5_test_CONSTANTS::testCases() as $case) {
+      if (C\contains_key(self::SKIPPED_SHARED_CASES, $case->name)) {
+        continue;
+      }
+      // A generated constant spells a `float` in its shortest form, like
+      // `-1.0000001` in `FloatNegativeNearBinary32Midpoint`, while the decoder
+      // gives the binary32 value, `-1.00000011920928955078125`; Compact rounds
+      // the constant the same way. Cases with unnamed enum values, like
+      // `EnumUnregistered`, hold null there, and cases without an example, like
+      // `NaN`, check only that their inputs are accepted.
+      $example = $case->example;
+      $expected = $example is null
+        ? null
+        : TCompactSerializer::deserialize(
+            TCompactSerializer::serialize($example),
+            facebook\thrift\json5\Example::withDefaultValues(),
+          );
+      $inputs =
+        Vec\concat(vec[$case->json, $case->json5], $case->additionalInputs);
+      foreach ($inputs as $i => $input) {
+        $cases[$case->name.' '.$i] =
+          shape('input' => $input, 'expected' => $expected);
+      }
+    }
+    return $cases;
+  }
+
+  // Every input of every shared case decodes, to its example if it has one.
+  <<DataProvider('providerSharedCase')>>
+  public function testSharedCase(
+    string $input,
+    ?facebook\thrift\json5\Example $expected,
+  ): void {
+    $actual = self::decode($input);
+    if ($expected is nonnull) {
+      self::expectSameExample($actual, $expected);
+    }
+  }
+
+  // Shared negative cases that Hack accepts: like its other protocols, Hack
+  // skips unknown union members without counting them, so
+  // `{"unionValue": {"intValue": 1, "unknown": 2}}` reads as `intValue` 1.
+  const keyset<string> ACCEPTED_NEGATIVE_CASES = keyset[
+    'EmptyUnionMultipleFields',
+    'UnionKnownThenUnknownField',
+    'UnionUnknownThenKnownField',
+  ];
+
+  public static function providerRejected(
+  ): dict<string, shape('input' => string)> {
+    $lists = dict[
+      'enum' =>
+        facebook\thrift\json5\json5_negative_test_CONSTANTS::enumValidationNegativeCases(),
+      'type' =>
+        facebook\thrift\json5\json5_negative_test_CONSTANTS::typeValidationNegativeCases(),
+      'type mismatch' =>
+        facebook\thrift\json5\json5_negative_test_CONSTANTS::typeMismatchNegativeCases(),
+      'format' =>
+        facebook\thrift\json5\json5_negative_test_CONSTANTS::formatValidationNegativeCases(),
+      'overflow' =>
+        facebook\thrift\json5\json5_negative_test_CONSTANTS::overflowValidationNegativeCases(),
+      'utf8' =>
+        facebook\thrift\json5\json5_negative_test_CONSTANTS::invalidUtf8NegativeCases(),
+    ];
+    $cases = dict[];
+    foreach ($lists as $list => $list_cases) {
+      foreach ($list_cases as $case) {
+        if (!C\contains_key(self::ACCEPTED_NEGATIVE_CASES, $case->name)) {
+          $cases[$list.': '.$case->name] = shape('input' => $case->json);
+        }
+      }
+    }
+    return $cases;
+  }
+
+  <<DataProvider('providerRejected')>>
+  public function testRejected(string $input): void {
+    expect(() ==> self::decode($input))->toThrow(nameof TProtocolException);
+  }
+
   public static function providerHackLocalCase(): dict<
     string,
     shape('input' => string, 'expected' => facebook\thrift\json5\Example),
   > {
     return dict[
+      // As `ACCEPTED_NEGATIVE_CASES` says.
+      'unknown union member' => shape(
+        'input' => '{"unionValue": {"intValue": 1, "unknown": 2}}',
+        'expected' => facebook\thrift\json5\Example::fromShape(shape(
+          'unionValue' =>
+            (new facebook\thrift\json5\ExampleUnion())->set_intValue(1),
+        )),
+      ),
       'repeated member replaces' => shape(
         'input' =>
           '{"listValue": [{"nested": "a"}], "listValue": [{"nested": "b"}]}',

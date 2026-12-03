@@ -21,6 +21,51 @@
 final class TJson5RoundTripTest extends WWWTest {
   use ClassLevelTest;
 
+  // Shared cases with enum values without a name, which Hack coerces to null
+  // and does not write: `{"enumValue": "(-5)"}` writes back as `{}`.
+  const keyset<string> SKIPPED_SHARED_CASES = keyset[
+    'EnumUnregistered',
+    'EnumI32Max',
+    'EnumI32Min',
+    'EnumKeyI32Limits',
+  ];
+
+  public static function providerSharedCase(): dict<
+    string,
+    shape('input' => string, 'json' => string, 'json5' => string),
+  > {
+    $cases = dict[];
+    foreach (facebook\thrift\json5\json5_test_CONSTANTS::testCases() as $case) {
+      if (C\contains_key(self::SKIPPED_SHARED_CASES, $case->name)) {
+        continue;
+      }
+      $inputs =
+        Vec\concat(vec[$case->json, $case->json5], $case->additionalInputs);
+      foreach ($inputs as $i => $input) {
+        $cases[$case->name.' '.$i] = shape(
+          'input' => $input,
+          'json' => $case->json,
+          'json5' => $case->json5,
+        );
+      }
+    }
+    return $cases;
+  }
+
+  // Every input decodes, then writes back as the case's text in both modes.
+  <<DataProvider('providerSharedCase')>>
+  public function testSharedCase(
+    string $input,
+    string $json,
+    string $json5,
+  ): void {
+    $example = self::decode($input);
+    expect(TJson5Serializer::serialize($example, TJson5Mode::BASIC_JSON))
+      ->toEqual($json);
+    expect(TJson5Serializer::serialize($example, TJson5Mode::JSON5))
+      ->toEqual($json5);
+  }
+
   // Not shared: thrift-python orders NaN keys differently.
   public static function providerNanAndInfinityKeys(
   ): dict<string, shape('input' => string)> {
