@@ -42,7 +42,9 @@
 #include <thrift/lib/cpp2/pmr/Teardown.h>
 #include <thrift/lib/cpp2/protocol/DebugProtocol.h>
 #include <thrift/lib/cpp2/protocol/Json5Protocol.h>
+#include <thrift/lib/cpp2/protocol/Object.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
+#include <thrift/lib/cpp2/type/Any.h>
 #include <thrift/test/gen-cpp2/CppArenaPmrTest_types.h>
 #include <thrift/test/gen-cpp2/CppArenaPmrTest_types_custom_protocol.h>
 
@@ -774,6 +776,66 @@ TEST(CppArenaPmrTest, DeserializationLandsOnTheResource) {
   expectDeserializationLandsOnTheResource<MemberUnion>();
 }
 
+template <class T>
+void expectObjectRoundTripLandsOnTheDefaultResource() {
+  using Tag = t::infer_tag<T>;
+  Arena arena;
+  T in{&arena};
+  fill(in);
+  const protocol::Object obj = protocol::asValueStruct<Tag>(in).as_object();
+  Arena other;
+  ScopedDefaultResource defaultResource(&other);
+  const T out = protocol::fromObjectStruct<Tag>(obj);
+  EXPECT_EQ(out, in);
+  expectOn(out, &other);
+}
+
+TEST(CppArenaPmrTest, ObjectRoundTripLandsOnTheDefaultResource) {
+  expectObjectRoundTripLandsOnTheDefaultResource<Strings>();
+  expectObjectRoundTripLandsOnTheDefaultResource<Containers>();
+  expectObjectRoundTripLandsOnTheDefaultResource<StructElements>();
+  expectObjectRoundTripLandsOnTheDefaultResource<WholeStruct>();
+  expectObjectRoundTripLandsOnTheDefaultResource<ArenaUnion>();
+  expectObjectRoundTripLandsOnTheDefaultResource<WholeUnion>();
+  expectObjectRoundTripLandsOnTheDefaultResource<HoldsUnions>();
+  expectObjectRoundTripLandsOnTheDefaultResource<ArenaError>();
+  expectObjectRoundTripLandsOnTheDefaultResource<CustomTypes>();
+  expectObjectRoundTripLandsOnTheDefaultResource<Members>();
+  expectObjectRoundTripLandsOnTheDefaultResource<WholeMembers>();
+  expectObjectRoundTripLandsOnTheDefaultResource<MemberUnion>();
+}
+
+template <class T>
+void expectAnyRoundTripLandsOnTheResource() {
+  Arena arena;
+  T in{&arena};
+  fill(in);
+  const type::AnyData any = type::AnyData::toAny(in);
+  Arena other;
+  T out{&other};
+  {
+    NoDefaultResource noDefault;
+    any.get(out);
+  }
+  EXPECT_EQ(out, in);
+  expectOn(out, &other);
+}
+
+TEST(CppArenaPmrTest, AnyRoundTripLandsOnTheResource) {
+  expectAnyRoundTripLandsOnTheResource<Strings>();
+  expectAnyRoundTripLandsOnTheResource<Containers>();
+  expectAnyRoundTripLandsOnTheResource<StructElements>();
+  expectAnyRoundTripLandsOnTheResource<WholeStruct>();
+  expectAnyRoundTripLandsOnTheResource<ArenaUnion>();
+  expectAnyRoundTripLandsOnTheResource<WholeUnion>();
+  expectAnyRoundTripLandsOnTheResource<HoldsUnions>();
+  expectAnyRoundTripLandsOnTheResource<ArenaError>();
+  expectAnyRoundTripLandsOnTheResource<CustomTypes>();
+  expectAnyRoundTripLandsOnTheResource<Members>();
+  expectAnyRoundTripLandsOnTheResource<WholeMembers>();
+  expectAnyRoundTripLandsOnTheResource<MemberUnion>();
+}
+
 TEST(CppArenaPmrTest, CopyGoesToTheDefaultResource) {
   Arena arena;
   Containers src{&arena};
@@ -1006,6 +1068,33 @@ TEST(CppArenaPmrTest, OpFunctions) {
   using GroupsTag = op::get_type_tag<Containers, ident::groups>;
   EXPECT_TRUE(op::equal<GroupsTag>(*a.groups(), *b.groups()));
   EXPECT_EQ(op::hash<GroupsTag>(*a.groups()), op::hash<GroupsTag>(*b.groups()));
+}
+
+template <class T>
+void expectCopyingEachFieldLandsOnTheResource() {
+  T src;
+  fill(src);
+  Arena arena;
+  T dst{&arena};
+  {
+    NoDefaultResource noDefault;
+    op::for_each_field_id<T>([&](auto id) {
+      op::get<decltype(id)>(dst).copy_from(op::get<decltype(id)>(src));
+    });
+  }
+  EXPECT_EQ(dst, src);
+  expectOn(dst, &arena);
+}
+
+TEST(CppArenaPmrTest, CopyingEachFieldLandsOnTheResource) {
+  expectCopyingEachFieldLandsOnTheResource<Strings>();
+  expectCopyingEachFieldLandsOnTheResource<Containers>();
+  expectCopyingEachFieldLandsOnTheResource<StructElements>();
+  expectCopyingEachFieldLandsOnTheResource<WholeStruct>();
+  expectCopyingEachFieldLandsOnTheResource<ArenaError>();
+  expectCopyingEachFieldLandsOnTheResource<CustomTypes>();
+  expectCopyingEachFieldLandsOnTheResource<Members>();
+  expectCopyingEachFieldLandsOnTheResource<WholeMembers>();
 }
 
 Orderable makeOrderable(const char* key) {
