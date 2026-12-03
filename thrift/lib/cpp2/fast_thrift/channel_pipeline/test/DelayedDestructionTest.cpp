@@ -21,6 +21,7 @@
 
 #include <folly/io/async/DelayedDestruction.h>
 #include <folly/io/async/EventBase.h>
+#include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
 
 #include <memory>
@@ -36,9 +37,11 @@ HANDLER_TAG(handler3);
  *
  * These tests verify that:
  * 1. The pipeline uses DelayedDestruction pattern correctly
- * 2. Destruction is deferred when callbacks are executing
- * 3. Handlers can safely trigger close() during callbacks
- * 4. Nested callbacks are safe from use-after-free
+ * 2. Destruction is deferred while a DestructorGuard is live
+ * 3. A release inside fireRead(), fireWrite() or fireException() destroys
+ *    the pipeline at once, because these calls take no DestructorGuard
+ * 4. Handlers can safely trigger close() during callbacks
+ * 5. Nested callbacks are safe from use-after-free
  */
 class DelayedDestructionTest : public ::testing::Test {
  protected:
@@ -522,6 +525,50 @@ TEST_F(DelayedDestructionTest, RecursiveFireReadDuringCloseIsSafe) {
   // Both should have handlerRemoved called
   EXPECT_EQ(handler1_ptr_->handlerRemovedCount(), 1);
   EXPECT_EQ(handler2_ptr_->handlerRemovedCount(), 1);
+}
+
+using namespace testing;
+
+TEST_F(DelayedDestructionTest, ReleaseInsideTopLevelFireDestroysAtOnce) {
+  int removedCount = 0;
+  int removedAtRelease = -1;
+  PipelineImpl::Ptr pipeline;
+  const auto buildPipeline = [&] {
+    removedCount = 0;
+    removedAtRelease = -1;
+    auto handler = std::make_unique<MockHandler>();
+    handler->setHandlerRemoved([&](detail::ContextImpl&) { ++removedCount; });
+    pipeline = buildSingleHandlerPipeline(std::move(handler));
+  };
+  // Each fire below reaches the endpoint through tail calls, so nothing
+  // touches the pipeline after the endpoint releases it.
+  const auto release = [&] {
+    pipeline.reset();
+    removedAtRelease = removedCount;
+  };
+  app_.setOnReadCallback([&](TypeErasedBox&&) {
+    release();
+    return Result::Success;
+  });
+  transport_.setOnWriteCallback([&](TypeErasedBox&&) {
+    release();
+    return Result::Success;
+  });
+  app_.setOnExceptionCallback([&](folly::exception_wrapper&&) { release(); });
+
+  buildPipeline();
+  (void)pipeline->fireRead(TypeErasedBox(42));
+  EXPECT_THAT(removedAtRelease, Eq(1));
+
+  buildPipeline();
+  auto bytes = folly::IOBuf::copyBuffer("test");
+  (void)pipeline->fireWrite(TypeErasedBox(std::move(bytes)));
+  EXPECT_THAT(removedAtRelease, Eq(1));
+
+  buildPipeline();
+  pipeline->fireException(
+      folly::make_exception_wrapper<std::runtime_error>("test"));
+  EXPECT_THAT(removedAtRelease, Eq(1));
 }
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::test
