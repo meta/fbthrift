@@ -107,6 +107,29 @@ Like other allocator-aware C++ types:
 * Move assignment and swap keep each value's resource. Across different
   resources, they copy the fields.
 
+## Converting to and from plain types
+
+A `std::pmr` string or container doesn't convert to its `std` counterpart, or
+back. To pass a field to code that takes the plain type, or to assign a plain
+value to a field, copy it with `apache::thrift::pmr::copyRange`
+(`thrift/lib/cpp2/pmr/CopyRange.h`):
+
+```cpp
+#include <thrift/lib/cpp2/pmr/CopyRange.h>
+
+using apache::thrift::pmr::copyRange;
+
+std::vector<std::string> items = copyRange(*order.items());
+print(copyRange(*order.items()));  // void print(const std::vector<std::string>&)
+order.items() = copyRange(items);  // allocates from order's resource
+
+std::map<std::string, std::int64_t> counts = copyRange(*batch.countByItem());
+```
+
+`copyRange` converts nested strings and containers, and map keys and values,
+at every level. Spell out the target type: `auto copy = copyRange(...)` doesn't
+convert, and refers to the source rather than copying it.
+
 ## Destruction
 
 When a value's resource is a `std::pmr::monotonic_buffer_resource` (exactly,

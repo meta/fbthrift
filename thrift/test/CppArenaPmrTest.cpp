@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <algorithm>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -21,6 +22,7 @@
 #include <limits>
 #include <map>
 #include <memory_resource>
+#include <numeric>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -38,6 +40,7 @@
 #include <thrift/lib/cpp2/op/Get.h>
 #include <thrift/lib/cpp2/op/Hash.h>
 #include <thrift/lib/cpp2/pmr/ArenaResource.h>
+#include <thrift/lib/cpp2/pmr/CopyRange.h>
 #include <thrift/lib/cpp2/pmr/Rebind.h>
 #include <thrift/lib/cpp2/pmr/Teardown.h>
 #include <thrift/lib/cpp2/protocol/DebugProtocol.h>
@@ -1139,6 +1142,90 @@ TEST(CppArenaPmrTest, DebugStringAndJson5) {
   std::ostringstream os;
   PrintTo(e, &os); // apache::thrift::PrintTo
   EXPECT_NE(os.str().find(kLong), std::string::npos);
+}
+
+using pmr::copyRange;
+
+double sum(const std::vector<double>& values) {
+  return std::accumulate(values.begin(), values.end(), 0.0);
+}
+
+TEST(CppArenaPmrTest, CopyRangeConvertsFieldsToPlainTypesAndBack) {
+  using Groups = std::map<std::string, std::set<std::int32_t>>;
+  using Nested = std::vector<std::map<std::int32_t, std::set<std::string>>>;
+  Arena arena;
+  Containers c{&arena};
+  fill(c);
+
+  std::vector<double> values = copyRange(*c.values());
+  Groups groups = copyRange(*c.groups());
+  Nested nested = copyRange(*c.nested());
+
+  EXPECT_EQ(values, (std::vector<double>{2.5}));
+  EXPECT_EQ(sum(copyRange(*c.values())), 2.5);
+  EXPECT_EQ(groups, (Groups{{kLong, {3}}}));
+  EXPECT_EQ(nested, (Nested{{{7, {kLong}}}}));
+
+  values.push_back(0.5);
+  groups[kOther].insert(4);
+  nested.front()[8].insert(kOther);
+  c.values() = copyRange(values);
+  c.groups() = copyRange(groups);
+  c.nested() = copyRange(nested);
+
+  EXPECT_EQ(std::vector<double>(copyRange(*c.values())), values);
+  EXPECT_EQ(Groups(copyRange(*c.groups())), groups);
+  EXPECT_EQ(Nested(copyRange(*c.nested())), nested);
+  expectOn(c, &arena);
+  EXPECT_EQ(resource(*c.nested()->front().at(8).begin()), &arena);
+}
+
+TEST(CppArenaPmrTest, CopyRangeAssignsThroughEveryKindOfFieldRef) {
+  Arena arena;
+  Strings s{&arena};
+  const std::string name = kLong;
+  s.name() = copyRange(name);
+  s.nickname() = copyRange(name);
+  s.terse_name() = copyRange(name);
+  EXPECT_EQ(*s.name(), kLong);
+  EXPECT_EQ(*s.nickname(), kLong);
+  EXPECT_EQ(*s.terse_name(), kLong);
+  EXPECT_EQ(resource(*s.name()), &arena);
+  EXPECT_EQ(resource(*s.nickname()), &arena);
+  EXPECT_EQ(resource(*s.terse_name()), &arena);
+
+  ArenaUnion u{&arena};
+  const std::vector<std::string> names{kLong, kOther};
+  u.names() = copyRange(names);
+  EXPECT_EQ(std::vector<std::string>(copyRange(*u.names())), names);
+  const std::vector<std::string> other{kOther};
+  u.names() = copyRange(other);
+  EXPECT_EQ(std::vector<std::string>(copyRange(*u.names())), other);
+  expectOn(u, &arena);
+}
+
+TEST(CppArenaPmrTest, CopyRangeCopiesContainersOfStructs) {
+  using ByName = std::map<std::string, ArenaInner>;
+  Arena arena;
+  StructElements e{&arena};
+  fill(e);
+
+  std::vector<ArenaInner> arenas = copyRange(*e.arenas());
+  ByName byName = copyRange(*e.arena_by_name());
+
+  EXPECT_TRUE(std::ranges::equal(arenas, *e.arenas()));
+  EXPECT_EQ(byName.at(kLong), e.arena_by_name()->begin()->second);
+
+  arenas.emplace_back().name() = kOther;
+  byName[kOther].tags()->emplace_back(kLong);
+  e.arenas() = copyRange(arenas);
+  e.arena_by_name() = copyRange(byName);
+
+  EXPECT_TRUE(std::ranges::equal(*e.arenas(), arenas));
+  EXPECT_EQ(ByName(copyRange(*e.arena_by_name())), byName);
+  expectOn(e, &arena);
+  EXPECT_EQ(resource(*e.arenas()->back().name()), &arena);
+  EXPECT_EQ(resource(e.arena_by_name()->at(kOther).tags()->front()), &arena);
 }
 
 } // namespace
