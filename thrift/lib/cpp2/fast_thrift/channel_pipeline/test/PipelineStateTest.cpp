@@ -462,3 +462,31 @@ TEST_F(PipelineStateTest, StateAccessibleInLifecycleCallback) {
   (void)pipeline->fireRead(erase_and_box(folly::IOBuf::create(0)));
   EXPECT_EQ(seen, 123);
 }
+
+TEST_F(PipelineStateTest, NativeTypedContextSharesPipelineDomain) {
+  auto handler = std::make_unique<StateHandler<CounterState>>();
+  handler->onReadHook = [](CounterState& state) { ++state.value; };
+  auto pipeline =
+      PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
+          .setExecutionDomain(EvbExecutionDomain(evb_))
+          .setHead(&head_)
+          .setTail(&tail_)
+          .setAllocator(&allocator_)
+          .addState<CounterState>()
+          .addNextDuplex<StateHandler<CounterState>>(
+              handler_a_tag, std::move(handler))
+          .build();
+
+  auto* context = pipeline->context(handler_a_tag.id);
+  ASSERT_NE(context, nullptr);
+  auto& typedContext = detail::contextFor<std::tuple<CounterState>>(*context);
+  static_assert(std::same_as<
+                typename std::remove_reference_t<
+                    decltype(typedContext)>::ExecutionDomainType,
+                EvbExecutionDomain>);
+  EXPECT_EQ(&typedContext.executionDomain(), &pipeline->executionDomain());
+  EXPECT_EQ(typedContext.executionDomain().getExecutor(), &evb_);
+  EXPECT_EQ(&typedContext.impl(), context);
+  (void)pipeline->fireRead(erase_and_box(folly::IOBuf::create(0)));
+  EXPECT_EQ(typedContext.state<CounterState>().value, 1);
+}

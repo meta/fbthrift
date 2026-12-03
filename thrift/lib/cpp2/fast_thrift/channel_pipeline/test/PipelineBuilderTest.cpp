@@ -949,4 +949,311 @@ TEST_F(PipelineBuilderTest, InlineStorageConstructsAllocatorWithoutHeap) {
   EXPECT_EQ(OwnedAllocator::destructions, 1);
 }
 
+namespace {
+
+class alignas(128) PrivateEventBaseDomain {
+ public:
+  explicit PrivateEventBaseDomain(folly::EventBase& eventBase) noexcept
+      : domain_(eventBase) {}
+
+  bool operator==(const PrivateEventBaseDomain&) const noexcept = default;
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
+
+  template <typename Function>
+  void post(Function&& function) {
+    domain_.post(std::forward<Function>(function));
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+};
+
+static_assert(ExecutionDomain<PrivateEventBaseDomain>);
+static_assert(!std::same_as<PrivateEventBaseDomain, EvbExecutionDomain>);
+static_assert(
+    sizeof(detail::TypedContext<std::tuple<>, PrivateEventBaseDomain>) ==
+    sizeof(detail::TypedContext<std::tuple<>, EvbExecutionDomain>));
+static_assert(
+    sizeof(detail::HandlerNodeT<PrivateEventBaseDomain>) ==
+    sizeof(detail::HandlerNode));
+static_assert(
+    sizeof(detail::TypedContext<std::tuple<>, PrivateEventBaseDomain>) ==
+    sizeof(void*));
+static_assert(
+    alignof(detail::TypedContext<std::tuple<>, PrivateEventBaseDomain>) ==
+    alignof(void*));
+static_assert(
+    sizeof(detail::HandlerNodeT<PrivateEventBaseDomain>) ==
+    sizeof(detail::HandlerNodeBase));
+static_assert(alignof(detail::ContextImpl) == 64);
+static_assert(sizeof(detail::ContextImpl) <= 2 * 64);
+
+struct DomainSignal : EventTag<> {};
+struct DomainCounter {
+  int value{7};
+};
+
+struct DomainTrace {
+  PrivateEventBaseDomain* domain{nullptr};
+  DomainCounter* state{nullptr};
+  const void* context{nullptr};
+  int reads{0};
+  int writes{0};
+  int signals{0};
+  int readReady{0};
+  int writeReady{0};
+  int removed{0};
+};
+
+struct DomainHead {
+  using ReadyContext =
+      detail::TypedContext<std::tuple<DomainCounter>, PrivateEventBaseDomain>;
+
+  PrivateEventBaseDomain* domain{nullptr};
+  DomainCounter* state{nullptr};
+  int writeReady{0};
+  template <typename Ctx>
+  Result onWrite(Ctx& ctx, TypeErasedBox&&) noexcept {
+    domain = &ctx.executionDomain();
+    state = &ctx.template state<DomainCounter>();
+    ctx.awaitWriteReady();
+    return Result::Backpressure;
+  }
+  void onWriteReady(ReadyContext& ctx) noexcept {
+    EXPECT_EQ(domain, &ctx.executionDomain());
+    EXPECT_EQ(state, &ctx.template state<DomainCounter>());
+    ++writeReady;
+    ctx.cancelAwaitWriteReady();
+  }
+  void onReadReady() noexcept {}
+  void handlerAdded() noexcept {}
+  void handlerRemoved() noexcept {}
+  void onPipelineActive() noexcept {}
+  void onPipelineInactive() noexcept {}
+};
+
+struct DomainTail {
+  PrivateEventBaseDomain* domain{nullptr};
+  DomainCounter* state{nullptr};
+  template <typename Ctx>
+  Result onRead(Ctx& ctx, TypeErasedBox&&) noexcept {
+    domain = &ctx.executionDomain();
+    state = &ctx.template state<DomainCounter>();
+    return Result::Success;
+  }
+  void onException(folly::exception_wrapper&&) noexcept {}
+  void onWriteReady() noexcept {}
+  void handlerAdded() noexcept {}
+  void handlerRemoved() noexcept {}
+  void onPipelineActive() noexcept {}
+  void onPipelineInactive() noexcept {}
+};
+
+class DomainTraceHandler {
+ public:
+  using PublishedEvents = Events<DomainSignal>;
+  using SubscribedEvents = Events<DomainSignal>;
+
+  explicit DomainTraceHandler(DomainTrace* trace) noexcept : trace_(trace) {}
+
+  template <typename Ctx>
+  void handlerAdded(Ctx& ctx) noexcept {
+    static_assert(
+        std::
+            same_as<typename Ctx::ExecutionDomainType, PrivateEventBaseDomain>);
+    trace_->domain = &ctx.executionDomain();
+    trace_->context = &ctx;
+    trace_->state = &ctx.template state<DomainCounter>();
+  }
+  template <typename Ctx>
+  void handlerRemoved(Ctx&) noexcept {
+    ++trace_->removed;
+  }
+  template <typename Ctx>
+  void onPipelineActive(Ctx&) noexcept {}
+  template <typename Ctx>
+  void onPipelineInactive(Ctx&) noexcept {}
+  template <typename Ctx>
+  Result onRead(Ctx& ctx, TypeErasedBox&& message) noexcept {
+    EXPECT_EQ(trace_->context, &ctx);
+    EXPECT_EQ(trace_->domain, &ctx.executionDomain());
+    EXPECT_EQ(trace_->state, &ctx.template state<DomainCounter>());
+    ++trace_->reads;
+    ++ctx.template state<DomainCounter>().value;
+    ctx.template firePublishedEvent<DomainSignal, 0>();
+    ctx.awaitReadReady();
+    return ctx.fireRead(std::move(message));
+  }
+  template <typename Ctx>
+  Result onWrite(Ctx& ctx, TypeErasedBox&& message) noexcept {
+    EXPECT_EQ(trace_->domain, &ctx.executionDomain());
+    ++trace_->writes;
+    ctx.awaitWriteReady();
+    return ctx.fireWrite(std::move(message));
+  }
+  template <typename Ctx>
+  void onException(Ctx& ctx, folly::exception_wrapper&& error) noexcept {
+    ctx.fireException(std::move(error));
+  }
+  template <typename Ctx>
+  void onReadReady(Ctx& ctx) noexcept {
+    EXPECT_EQ(trace_->domain, &ctx.executionDomain());
+    ++trace_->readReady;
+    ctx.cancelAwaitReadReady();
+  }
+  template <typename Ctx>
+  void onWriteReady(Ctx& ctx) noexcept {
+    EXPECT_EQ(trace_->domain, &ctx.executionDomain());
+    ++trace_->writeReady;
+    ctx.cancelAwaitWriteReady();
+  }
+  template <typename E, typename Ctx>
+  void on(Ctx& ctx) noexcept {
+    static_assert(std::same_as<E, DomainSignal>);
+    EXPECT_EQ(trace_->domain, &ctx.executionDomain());
+    EXPECT_EQ(trace_->state, &ctx.template state<DomainCounter>());
+    ++trace_->signals;
+  }
+
+ private:
+  DomainTrace* trace_;
+};
+
+template <typename Storage>
+void checkCustomDomain(folly::EventBase& eventBase) {
+  DomainHead head;
+  DomainTail tail;
+  TestAllocator allocator;
+  DomainTrace trace;
+  auto pipeline = [&] {
+    PipelineBuilder<
+        DomainHead,
+        DomainTail,
+        TestAllocator,
+        Storage,
+        std::tuple<>,
+        PrivateEventBaseDomain>
+        builder;
+    builder.setExecutionDomain(PrivateEventBaseDomain(eventBase))
+        .setHead(&head)
+        .setTail(&tail)
+        .setAllocator(&allocator);
+    auto stateBuilder = builder.template addState<DomainCounter>();
+    stateBuilder.template addNextDuplex<DomainTraceHandler>(
+        fnv1a_hash("domain_trace"), &trace);
+    return stateBuilder.build();
+  }();
+
+  static_assert(std::same_as<decltype(pipeline), PipelineImpl::Ptr>);
+  EXPECT_EQ(
+      reinterpret_cast<std::uintptr_t>(pipeline.get()) %
+          alignof(PrivateEventBaseDomain),
+      0);
+  auto& domain = pipeline->template executionDomain<PrivateEventBaseDomain>();
+  EXPECT_EQ(
+      reinterpret_cast<std::uintptr_t>(&domain) %
+          alignof(PrivateEventBaseDomain),
+      0);
+  EXPECT_EQ(&domain, trace.domain);
+  bool scheduled = false;
+  domain.post([&] { scheduled = true; });
+  EXPECT_FALSE(scheduled);
+  loopUntilIdle(eventBase);
+  EXPECT_TRUE(scheduled);
+  auto* context = pipeline->context(fnv1a_hash("domain_trace"));
+  ASSERT_NE(context, nullptr);
+  EXPECT_EQ(
+      &context->template executionDomain<PrivateEventBaseDomain>(),
+      trace.domain);
+  auto& typedContext =
+      detail::contextFor<std::tuple<DomainCounter>, PrivateEventBaseDomain>(
+          *context);
+  EXPECT_EQ(&typedContext.executionDomain(), trace.domain);
+  EXPECT_EQ(&typedContext.impl(), context);
+
+  PipelineRef reference(*pipeline);
+  EXPECT_EQ(&reference.executionDomain<PrivateEventBaseDomain>(), trace.domain);
+  EXPECT_EQ(
+      reference.fireRead(erase_and_box(folly::IOBuf::create(0))),
+      Result::Success);
+  EXPECT_EQ(
+      reference.fireWrite(erase_and_box(folly::IOBuf::create(0))),
+      Result::Backpressure);
+  EXPECT_TRUE(pipeline->isHeadWriteBackpressured());
+  EXPECT_EQ(head.writeReady, 0);
+  EXPECT_EQ(head.domain, trace.domain);
+  EXPECT_EQ(tail.domain, trace.domain);
+  EXPECT_EQ(head.state, trace.state);
+  EXPECT_EQ(tail.state, trace.state);
+  EXPECT_EQ(trace.state->value, 8);
+  EXPECT_EQ(trace.reads, 1);
+  EXPECT_EQ(trace.writes, 1);
+
+  auto events = pipeline->template bindEvents<Events<DomainSignal>>();
+  static_assert(std::same_as<
+                decltype(events),
+                EventPublisherHandle<Events<DomainSignal>>>);
+  events.template fire<DomainSignal>();
+  auto erasedEvents = reference.template bindEvents<Events<DomainSignal>>();
+  erasedEvents.template fire<DomainSignal>();
+  EXPECT_EQ(trace.signals, 3);
+
+  pipeline->onReadReady();
+  pipeline->onWriteReady();
+  EXPECT_EQ(head.writeReady, 1);
+  EXPECT_FALSE(pipeline->isHeadWriteBackpressured());
+  EXPECT_EQ(trace.readReady, 1);
+  EXPECT_EQ(trace.writeReady, 1);
+  EXPECT_FALSE(context->isAwaitingReadReady());
+  EXPECT_FALSE(context->isAwaitingWriteReady());
+  pipeline.reset();
+  EXPECT_EQ(trace.removed, 1);
+}
+
+} // namespace
+
+TEST_F(
+    PipelineBuilderTest, CustomDomainSurvivesBuilderMovesAcrossStorageFlavors) {
+  checkCustomDomain<pipeline_storage::Large>(evb_);
+  checkCustomDomain<pipeline_storage::Small>(evb_);
+  checkCustomDomain<pipeline_storage::Automatic>(evb_);
+}
+
+TEST_F(
+    PipelineBuilderTest, NativeStatefulHeadReadinessKeepsBareContextCallback) {
+  auto pipeline =
+      PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
+          .setExecutionDomain(EvbExecutionDomain(evb_))
+          .setHead(&transport_)
+          .setTail(&app_)
+          .setAllocator(&allocator_)
+          .addState<DomainCounter>()
+          .build();
+
+  detail::ContextImpl* headContext = nullptr;
+  transport_.setOnWriteWithContextCallback(
+      [&](detail::ContextImpl& ctx, TypeErasedBox&&) {
+        headContext = &ctx;
+        ctx.awaitWriteReady();
+        return Result::Backpressure;
+      });
+  transport_.setOnWriteReadyCallback([&](detail::ContextImpl& ctx) {
+    EXPECT_EQ(&ctx, headContext);
+    EXPECT_EQ(&ctx.executionDomain(), &pipeline->executionDomain());
+    ctx.cancelAwaitWriteReady();
+  });
+
+  EXPECT_EQ(
+      pipeline->fireWrite(erase_and_box(folly::IOBuf::create(0))),
+      Result::Backpressure);
+  EXPECT_TRUE(pipeline->isHeadWriteBackpressured());
+  pipeline->onWriteReady();
+  EXPECT_EQ(transport_.onWriteReadyCount(), 1);
+  EXPECT_EQ(app_.onWriteReadyCount(), 1);
+  EXPECT_FALSE(pipeline->hasPendingWriteReady());
+}
+
 } // namespace apache::thrift::fast_thrift::channel_pipeline::test
