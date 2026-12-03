@@ -537,7 +537,7 @@ class Cpp2ConnContext : public apache::thrift::server::TConnectionContext {
   friend class apache::thrift::rocket::RefactoredThriftRocketServerHandler;
   friend class rocket::RocketSetupProcessor;
   friend class HTTP2RoutingHandler;
-  friend class SingleRpcChannel;
+  friend class H2Channel;
   friend class detail::Cpp2ConnContextInternalAPI;
 
   /**

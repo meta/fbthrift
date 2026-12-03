@@ -23,18 +23,9 @@
 
 #include <proxygen/lib/http/session/HTTPTransaction.h>
 #include <thrift/lib/cpp/protocol/TProtocolTypes.h>
-#include <thrift/lib/cpp2/PluggableFunction.h>
 #include <thrift/lib/cpp2/transport/http2/common/H2Channel.h>
 
 namespace apache::thrift {
-
-namespace detail {
-THRIFT_PLUGGABLE_FUNC_DECLARE(
-    void,
-    handleFrameworkMetadataHTTPHeader,
-    const transport::THeader::StringToStringMap&,
-    RequestRpcMetadata*);
-}
 
 class Cpp2Worker;
 
@@ -79,16 +70,11 @@ class SingleRpcChannel : public H2Channel {
   void setNotYetStable() noexcept;
 
  private:
-  static proxygen::HTTPMessage makeResponseMessage(
-      ResponseRpcMetadata&& metadata) noexcept;
-
   // The server side handling code for onH2StreamEnd().
   virtual void onThriftRequest() noexcept;
 
   // The client side handling code for onH2StreamEnd().
   void onThriftResponse() noexcept;
-
-  void extractHeaderInfo(RequestRpcMetadata* metadata);
 
   // Called from onThriftRequest() to send an error response.
   void sendThriftErrorResponse(

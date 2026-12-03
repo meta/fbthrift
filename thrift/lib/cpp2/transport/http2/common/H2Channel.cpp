@@ -16,12 +16,27 @@
 
 #include <thrift/lib/cpp2/transport/http2/common/H2Channel.h>
 
+#include <exception>
+#include <stdexcept>
+
+#include <glog/logging.h>
+
+#include <folly/Conv.h>
 #include <folly/Range.h>
 #include <folly/String.h>
 #include <folly/base64.h>
 #include <proxygen/lib/http/codec/CodecUtil.h>
+#include <proxygen/lib/http/session/HTTPTransaction.h>
 #include <proxygen/lib/utils/UtilInl.h>
+#include <thrift/lib/cpp/TApplicationException.h>
+#include <thrift/lib/cpp/protocol/TProtocolException.h>
 #include <thrift/lib/cpp/transport/THeader.h>
+#include <thrift/lib/cpp2/protocol/Serializer.h>
+#include <thrift/lib/cpp2/server/Cpp2ConnContext.h>
+#include <thrift/lib/cpp2/server/Cpp2Worker.h>
+#include <thrift/lib/cpp2/server/ThriftServer.h>
+#include <thrift/lib/cpp2/transport/core/EnvelopeUtil.h>
+#include <thrift/lib/cpp2/transport/core/RpcMetadataUtil.h>
 
 #include <string_view>
 
@@ -45,8 +60,80 @@ constexpr std::string_view kThriftPriority{"thrift_priority"};
 
 namespace apache::thrift {
 
+namespace detail {
+THRIFT_PLUGGABLE_FUNC_REGISTER(
+    void,
+    handleFrameworkMetadataHTTPHeader,
+    const transport::THeader::StringToStringMap&,
+    RequestRpcMetadata*) {}
+} // namespace detail
+
 using proxygen::HTTPMessage;
 using std::string;
+using namespace std::string_view_literals;
+
+namespace {
+
+bool renameHeader(
+    transport::THeader::StringToStringMap& headers,
+    std::string_view from,
+    std::string_view to) {
+  std::string value;
+  if (!headers.eraseInto(
+          from, [&](auto&& /* key */, auto&& v) { value = std::move(v); })) {
+    return false;
+  }
+  headers.try_emplace(to, std::move(value));
+  return true;
+}
+
+void preprocessExceptionHeaders(ResponseRpcMetadata& metadata) {
+  auto otherMetadataRef = metadata.otherMetadata();
+  if (!otherMetadataRef) {
+    return;
+  }
+  auto& otherMetadata = *otherMetadataRef;
+  const bool isProxied = (bool)metadata.proxiedPayloadMetadata();
+
+  if (auto typeIt =
+          otherMetadata.find(apache::thrift::detail::kHeaderAnyexType);
+      typeIt != otherMetadata.end() &&
+      typeIt->second == "facebook.com/servicerouter/ServiceRouterError") {
+    std::string anyex;
+    if (otherMetadata.eraseInto(
+            apache::thrift::detail::kHeaderAnyex,
+            [&](auto&& /* key */, auto&& value) {
+              anyex = std::move(value);
+            })) {
+      otherMetadata.erase(apache::thrift::detail::kHeaderAnyexType);
+      otherMetadata.try_emplace(
+          isProxied ? "servicerouter:sr_error"sv
+                    : "servicerouter:sr_internal_error"sv,
+          std::move(anyex));
+    }
+  }
+
+  if (!isProxied) {
+    return;
+  }
+
+  if (renameHeader(
+          otherMetadata,
+          apache::thrift::detail::kHeaderUex,
+          apache::thrift::detail::kHeaderProxiedUex)) {
+    renameHeader(
+        otherMetadata,
+        apache::thrift::detail::kHeaderUexw,
+        apache::thrift::detail::kHeaderProxiedUexw);
+  }
+
+  renameHeader(
+      otherMetadata,
+      apache::thrift::detail::kHeaderEx,
+      apache::thrift::detail::kHeaderProxiedEx);
+}
+
+} // namespace
 
 void H2Channel::encodeHeaders(
     const transport::THeader::StringToStringMap& source,
@@ -176,6 +263,193 @@ bool H2Channel::handleThriftMetadata(
     return true;
   }
   return false;
+}
+
+folly::Expected<H2Channel::DecodedRequest, H2Channel::RequestError>
+H2Channel::decodeRequest(
+    const HTTPMessage& headers, std::unique_ptr<folly::IOBuf> body) noexcept {
+  if (!body) {
+    return folly::makeUnexpected(RequestError{"Proxygen stream has no body"});
+  }
+  DecodedRequest request;
+  auto& metadata = request.metadata;
+  {
+    auto envelopeAndRequest =
+        EnvelopeUtil::stripRequestEnvelope(std::move(body));
+    if (!envelopeAndRequest) {
+      return folly::makeUnexpected(
+          RequestError{"Invalid envelope: see logs for error"});
+    }
+    metadata.name() = envelopeAndRequest->first.methodName;
+    const auto protocolId = envelopeAndRequest->first.protocolId;
+    if (protocolId == protocol::T_BINARY_PROTOCOL) {
+      metadata.protocol() = ProtocolId::BINARY;
+    } else if (protocolId == protocol::T_COMPACT_PROTOCOL) {
+      metadata.protocol() = ProtocolId::COMPACT;
+    } else {
+      return folly::makeUnexpected(
+          RequestError{
+              folly::to<std::string>(
+                  "Unsupported protocol: ", static_cast<int>(protocolId)),
+              ProtocolId::COMPACT,
+              envelopeAndRequest->first.methodName});
+    }
+    request.payload = std::move(envelopeAndRequest->second);
+  }
+  // Default Single Request Single Response
+  metadata.kind() = RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE;
+  try {
+    extractHeaderInfo(headers, &metadata);
+  } catch (const std::exception& ex) {
+    return folly::makeUnexpected(
+        RequestError{
+            folly::to<std::string>("Invalid request headers: ", ex.what()),
+            *metadata.protocol(),
+            std::string(metadata.name()->view())});
+  }
+  return request;
+}
+
+void H2Channel::extractHeaderInfo(
+    const HTTPMessage& message, RequestRpcMetadata* metadata) {
+  transport::THeader::StringToStringMap headers;
+  decodeHeaders(message, headers, metadata);
+  detail::handleFrameworkMetadataHTTPHeader(headers, metadata);
+  // Request processing reads the buffer whenever the field is set.
+  if (auto frameworkMetadata = metadata->frameworkMetadata();
+      frameworkMetadata &&
+      (!*frameworkMetadata || (*frameworkMetadata)->empty())) {
+    throw std::invalid_argument("Empty framework metadata");
+  }
+
+  if (const auto& loadIt = headers.find(transport::THeader::QUERY_LOAD_HEADER);
+      loadIt != headers.end()) {
+    metadata->loadMetric() = loadIt->second;
+  }
+
+  if (const auto& secLoadIt =
+          headers.find(transport::THeader::QUERY_SECONDARY_LOAD_HEADER);
+      secLoadIt != headers.end()) {
+    metadata->secondaryLoadMetric() = secLoadIt->second;
+  }
+
+  if (const auto& grLoadIt =
+          headers.find(transport::THeader::QUERY_GLOBAL_ROUTING_LOAD_HEADER);
+      grLoadIt != headers.end()) {
+    metadata->grLoadMetric() = grLoadIt->second;
+  }
+
+  if (const auto& grSecondaryLoadIt = headers.find(
+          transport::THeader::QUERY_GLOBAL_ROUTING_SECONDARY_LOAD_HEADER);
+      grSecondaryLoadIt != headers.end()) {
+    metadata->grSecondaryLoadMetric() = grSecondaryLoadIt->second;
+  }
+
+  if (const auto& grHealthIt =
+          headers.find(transport::THeader::QUERY_GLOBAL_ROUTING_HEALTH_HEADER);
+      grHealthIt != headers.end()) {
+    metadata->grHealthMetric() = grHealthIt->second;
+  }
+
+  if (!headers.empty()) {
+    metadata->otherMetadata() = std::move(headers);
+  }
+}
+
+std::unique_ptr<Cpp2ConnContext> H2Channel::makeConnContext(
+    const HTTPMessage& headers,
+    proxygen::HTTPTransaction* txn,
+    Cpp2Worker& worker) {
+  const folly::AsyncTransport* transport =
+      txn ? txn->getTransport().getUnderlyingTransport() : nullptr;
+  DCHECK(worker.getEventBase()->inRunningEventBaseThread());
+  auto connContext = std::make_unique<Cpp2ConnContext>(
+      &headers.getClientAddress(),
+      transport,
+      nullptr,
+      nullptr,
+      nullptr,
+      &worker,
+      worker.getServer()->getServiceInterceptors().size());
+  connContext->setTransportType(Cpp2ConnContext::TransportType::HTTP2);
+  return connContext;
+}
+
+std::unique_ptr<folly::IOBuf> H2Channel::serializeErrorResponse(
+    const string& message, ProtocolId protoId, const string& name) noexcept {
+  TApplicationException tae(message);
+  auto proto = static_cast<int16_t>(protoId);
+  try {
+    return serializeError</*includeEnvelope=*/true>(proto, tae, name, 0);
+  } catch (const TProtocolException& pe) {
+    // Should never happen.  Log an error and return an empty
+    // payload.
+    LOG(ERROR) << "serializeError failed. type=" << pe.getType()
+               << " what()=" << pe.what();
+    return nullptr;
+  }
+}
+
+HTTPMessage H2Channel::makeResponseMessage(
+    ResponseRpcMetadata&& metadata) noexcept {
+  preprocessExceptionHeaders(metadata);
+  HTTPMessage msg;
+  msg.setStatusCode(200);
+
+  if (auto load = metadata.load()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_LOAD_HEADER, folly::to<std::string>(*load));
+  }
+
+  if (auto load = metadata.secondaryLoad()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_SECONDARY_LOAD_HEADER,
+        folly::to<std::string>(*load));
+  }
+
+  if (auto grLoad = metadata.grLoad()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_GLOBAL_ROUTING_LOAD_HEADER,
+        folly::to<std::string>(*grLoad));
+  }
+
+  if (auto grSecondaryLoad = metadata.grSecondaryLoad()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_GLOBAL_ROUTING_SECONDARY_LOAD_HEADER,
+        folly::to<std::string>(*grSecondaryLoad));
+  }
+
+  if (auto grHealth = metadata.grHealth()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::QUERY_GLOBAL_ROUTING_HEALTH_HEADER,
+        folly::to<std::string>(*grHealth));
+  }
+
+  if (auto firstRequestServedUnixTimeSec =
+          metadata.firstRequestServedUnixTimeSec()) {
+    metadata.otherMetadata().ensure().emplace(
+        transport::THeader::FIRST_REQUEST_SERVED_UNIX_TIME_SEC_HEADER,
+        folly::to<std::string>(*firstRequestServedUnixTimeSec));
+  }
+
+  if (auto otherMetadata = metadata.otherMetadata()) {
+    encodeHeaders(*otherMetadata, msg);
+  }
+  return msg;
+}
+
+void H2Channel::sendResponse(
+    proxygen::HTTPTransaction& txn,
+    ResponseRpcMetadata&& metadata,
+    std::unique_ptr<folly::IOBuf> payload) noexcept {
+  auto msg = makeResponseMessage(std::move(metadata));
+  if (payload) {
+    txn.sendHeaders(msg);
+    txn.sendBody(std::move(payload));
+    txn.sendEOM();
+  } else {
+    txn.sendHeadersWithEOM(msg);
+  }
 }
 
 } // namespace apache::thrift

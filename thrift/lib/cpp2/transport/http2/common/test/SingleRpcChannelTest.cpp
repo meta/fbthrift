@@ -417,4 +417,47 @@ TEST(H2ChannelTest, decodeHeaders) {
       RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE);
 }
 
+// A ServiceRouter error and, on a proxied response, the exception headers are
+// renamed.
+TEST(H2ChannelTest, makeResponseMessageRenamesExceptionHeaders) {
+  class FakeChannel : public H2Channel {
+   public:
+    using H2Channel::decodeHeaders;
+    using H2Channel::makeResponseMessage;
+  };
+  // The headers of the response message, decoded.
+  auto headersOf = [](ResponseRpcMetadata metadata) {
+    const auto message = FakeChannel::makeResponseMessage(std::move(metadata));
+    RequestRpcMetadata unused;
+    transport::THeader::StringToStringMap headers;
+    FakeChannel::decodeHeaders(message, headers, &unused);
+    return headers;
+  };
+  const std::string srError = "facebook.com/servicerouter/ServiceRouterError";
+
+  ResponseRpcMetadata direct;
+  direct.otherMetadata() = transport::THeader::StringToStringMap{
+      {"anyex", "error"}, {"anyext", srError}, {"uex", "Uex"}};
+  EXPECT_EQ(
+      headersOf(std::move(direct)),
+      (transport::THeader::StringToStringMap{
+          {"servicerouter:sr_internal_error", "error"}, {"uex", "Uex"}}));
+
+  ResponseRpcMetadata proxied;
+  proxied.proxiedPayloadMetadata() = ProxiedPayloadMetadata();
+  proxied.otherMetadata() = transport::THeader::StringToStringMap{
+      {"anyex", "error"},
+      {"anyext", srError},
+      {"uex", "Uex"},
+      {"uexw", "what"},
+      {"ex", "1"}};
+  EXPECT_EQ(
+      headersOf(std::move(proxied)),
+      (transport::THeader::StringToStringMap{
+          {"servicerouter:sr_error", "error"},
+          {"puex", "Uex"},
+          {"puexw", "what"},
+          {"pex", "1"}}));
+}
+
 } // namespace apache::thrift

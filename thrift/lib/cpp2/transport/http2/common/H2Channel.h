@@ -17,15 +17,32 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
+#include <folly/Expected.h>
 #include <folly/io/IOBuf.h>
 #include <proxygen/lib/http/HTTPMessage.h>
 #include <proxygen/lib/http/ProxygenErrorEnum.h>
 #include <thrift/lib/cpp/transport/THeader.h>
+#include <thrift/lib/cpp2/PluggableFunction.h>
 #include <thrift/lib/cpp2/transport/core/ThriftChannelIf.h>
+
+namespace proxygen {
+class HTTPTransaction;
+} // namespace proxygen
 
 namespace apache::thrift {
 
+namespace detail {
+THRIFT_PLUGGABLE_FUNC_DECLARE(
+    void,
+    handleFrameworkMetadataHTTPHeader,
+    const transport::THeader::StringToStringMap&,
+    RequestRpcMetadata*);
+} // namespace detail
+
+class Cpp2ConnContext;
+class Cpp2Worker;
 class H2ClientConnection;
 class ThriftProcessor;
 
@@ -106,6 +123,51 @@ class H2Channel : public ThriftChannelIf {
       proxygen::HTTPHeaderCode code,
       const std::string& name,
       const std::string& value) noexcept;
+
+  struct DecodedRequest {
+    RequestRpcMetadata metadata;
+    std::unique_ptr<folly::IOBuf> payload;
+  };
+
+  // Why a server request could not be decoded, with the protocol and method
+  // name to answer it in, once read.
+  struct RequestError {
+    std::string message;
+    ProtocolId protocol{ProtocolId::COMPACT};
+    std::string methodName{"process"};
+  };
+
+  // Decodes a server request: strips the envelope from `body` and reads the
+  // HTTP headers into the metadata.
+  static folly::Expected<DecodedRequest, RequestError> decodeRequest(
+      const proxygen::HTTPMessage& headers,
+      std::unique_ptr<folly::IOBuf> body) noexcept;
+
+  // `txn` may be null.
+  static std::unique_ptr<Cpp2ConnContext> makeConnContext(
+      const proxygen::HTTPMessage& headers,
+      proxygen::HTTPTransaction* txn,
+      Cpp2Worker& worker);
+
+  // A TApplicationException with `message`, serialized as the reply to
+  // `methodName`; null if it cannot be serialized.
+  static std::unique_ptr<folly::IOBuf> serializeErrorResponse(
+      const std::string& message,
+      ProtocolId protocol,
+      const std::string& methodName) noexcept;
+
+  static proxygen::HTTPMessage makeResponseMessage(
+      ResponseRpcMetadata&& metadata) noexcept;
+
+  // Sends a single response: its headers, then `payload` if any, and EOM.
+  static void sendResponse(
+      proxygen::HTTPTransaction& txn,
+      ResponseRpcMetadata&& metadata,
+      std::unique_ptr<folly::IOBuf> payload) noexcept;
+
+ private:
+  static void extractHeaderInfo(
+      const proxygen::HTTPMessage& headers, RequestRpcMetadata* metadata);
 };
 
 } // namespace apache::thrift
