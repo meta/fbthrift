@@ -1694,6 +1694,14 @@ TEST(DynamicPatch, DynamicSafePatch) {
   EXPECT_EQ(obj.s().value(), "hello world");
 }
 
+TEST(DynamicPatch, StaticSafePatchMissingDataIsRejected) {
+  MyStructSafePatch safePatch;
+  safePatch.version() = 1;
+
+  EXPECT_THROW(
+      (void)MyStructPatch::fromSafePatch(safePatch), std::runtime_error);
+}
+
 TEST(DynamicPatch, DynamicSafePatchInvalid) {
   MyUnionPatch patch;
   patch.patchIfSet<ident::s>() = "hello";

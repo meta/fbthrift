@@ -54,7 +54,7 @@ SafePatch toSafePatchImpl(const Patch& patch) {
 
 template <typename Patch, typename SafePatch>
 Patch fromSafePatchImpl(const SafePatch& safePatch) {
-  if (safePatch.version() == 0) {
+  if (safePatch.version() == 0 || !*safePatch.data()) {
     throw std::runtime_error("Invalid Safe Patch");
   }
   if (safePatch.version() > detail::kThriftStaticPatchVersion) {
