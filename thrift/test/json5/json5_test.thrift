@@ -65,6 +65,9 @@ enum Enum {
   ONE = 1,
   TWO = 2,
   MANY = 3,
+  // Named like a JSON5 number, so `{"enumValue": NaN}` must still be rejected:
+  // a bare enum is its value, never its name.
+  NaN = 4,
 }
 
 struct Example {
