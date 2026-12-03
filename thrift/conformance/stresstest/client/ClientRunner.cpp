@@ -257,7 +257,7 @@ class RocketClientThread final : public ClientThread {
             fmt::format("client-runner-thread-{}", index)) {}
 
   ~RocketClientThread() override {
-    thread_.getEventBase()->runInEventBaseThreadAndWait([this] {
+    thread_.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([this] {
       clients_.clear();
       warmupDoneTimeout_.reset();
       testDoneTimeout_.reset();
