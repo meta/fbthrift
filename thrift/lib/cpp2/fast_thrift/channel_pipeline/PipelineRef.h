@@ -18,8 +18,10 @@
 
 #include <glog/logging.h>
 #include <folly/ExceptionWrapper.h>
+#include <folly/Executor.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 
@@ -28,38 +30,66 @@
 #include <cstddef>
 #include <memory>
 #include <type_traits>
+#include <typeinfo>
 #include <utility>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
+class PipelineImpl;
 class PipelineOwner;
-
 class PipelineGuard;
 
 template <typename EventSet>
 class PipelineEventPublisherRef;
 
+namespace detail {
+
 template <typename P>
-concept PipelineRefTarget = requires(
-    P& pipeline,
-    TypeErasedBox&& message,
-    folly::exception_wrapper&& exception,
-    EventKey eventKey,
-    BoundEventRoute route,
-    const void* payload) {
-  typename P::Guard;
-  { pipeline.fireRead(std::move(message)) } noexcept -> std::same_as<Result>;
-  { pipeline.fireWrite(std::move(message)) } noexcept -> std::same_as<Result>;
-  {
-    pipeline.fireException(std::move(exception))
-  } noexcept -> std::same_as<void>;
-  { pipeline.activate() } noexcept -> std::same_as<void>;
-  { pipeline.deactivate() } noexcept -> std::same_as<void>;
-  { pipeline.close() } noexcept -> std::same_as<void>;
-  { pipeline.onReadReady() } noexcept -> std::same_as<void>;
-  { pipeline.onWriteReady() } noexcept -> std::same_as<void>;
-  { pipeline.bindEvent(eventKey) } noexcept -> std::same_as<BoundEventRoute>;
-  { pipeline.fireBoundEvent(route, payload) } noexcept -> std::same_as<void>;
-};
+using NativePipelineDomainType =
+    std::remove_reference_t<decltype(std::declval<P&>().executionDomain())>;
+
+template <typename P, typename D>
+concept NativePipelineDomain = ExecutionDomain<D> &&
+    std::same_as<D, std::remove_cvref_t<D>> && requires(P& pipeline) {
+      { pipeline.executionDomain() } noexcept -> std::same_as<D&>;
+    };
+
+} // namespace detail
+
+template <typename P, typename D = EvbExecutionDomain>
+concept PipelineRefTarget =
+    (std::same_as<P, PipelineImpl> ||
+     detail::NativePipelineDomain<P, detail::NativePipelineDomainType<P>>) &&
+    (std::same_as<D, void> || detail::NativePipelineDomain<P, D> ||
+     (std::same_as<P, PipelineImpl> && ExecutionDomain<D>)) &&
+    requires(
+        P& pipeline,
+        TypeErasedBox&& message,
+        folly::exception_wrapper&& exception,
+        EventKey eventKey,
+        BoundEventRoute route,
+        const void* payload) {
+      typename P::Guard;
+      {
+        pipeline.fireRead(std::move(message))
+      } noexcept -> std::same_as<Result>;
+      {
+        pipeline.fireWrite(std::move(message))
+      } noexcept -> std::same_as<Result>;
+      {
+        pipeline.fireException(std::move(exception))
+      } noexcept -> std::same_as<void>;
+      { pipeline.activate() } noexcept -> std::same_as<void>;
+      { pipeline.deactivate() } noexcept -> std::same_as<void>;
+      { pipeline.close() } noexcept -> std::same_as<void>;
+      { pipeline.onReadReady() } noexcept -> std::same_as<void>;
+      { pipeline.onWriteReady() } noexcept -> std::same_as<void>;
+      {
+        pipeline.bindEvent(eventKey)
+      } noexcept -> std::same_as<BoundEventRoute>;
+      {
+        pipeline.fireBoundEvent(route, payload)
+      } noexcept -> std::same_as<void>;
+    };
 
 /**
  * Non-owning reference to a pipeline. A default-constructed or reset reference
@@ -69,9 +99,10 @@ class PipelineRef {
  public:
   PipelineRef() noexcept = default;
 
-  template <PipelineRefTarget P>
+  template <typename P>
+    requires PipelineRefTarget<P, void>
   explicit PipelineRef(P& pipeline) noexcept
-      : instance_(&pipeline), ops_(&opsFor<P>()) {}
+      : instance_(std::addressof(pipeline)), ops_(&opsFor<P>()) {}
 
   explicit operator bool() const noexcept { return instance_ != nullptr; }
   friend bool operator==(PipelineRef, PipelineRef) noexcept = default;
@@ -146,6 +177,12 @@ class PipelineRef {
     return ops_->eventBase(instance_);
   }
 
+  // The pipeline owns the domain. A mismatched domain type fails with CHECK.
+  template <ExecutionDomain D>
+  D& executionDomain() const noexcept {
+    return *static_cast<D*>(ops_->executionDomain(instance_, typeid(D)));
+  }
+
   PipelineGuard guard() const noexcept;
 
   template <typename EventSet>
@@ -165,6 +202,7 @@ class PipelineRef {
     void (*onReadReady)(void*) noexcept;
     void (*onWriteReady)(void*) noexcept;
     BytesPtr (*allocate)(void*, std::size_t) noexcept;
+    void* (*executionDomain)(void*, const std::type_info&) noexcept;
     folly::EventBase* (*eventBase)(void*) noexcept;
     BoundEventRoute (*bindEvent)(void*, EventKey) noexcept;
     void (*fireBoundEvent)(void*, BoundEventRoute, const void*) noexcept;
@@ -173,7 +211,25 @@ class PipelineRef {
     void (*destroyGuard)(void*) noexcept;
   };
 
-  template <PipelineRefTarget P>
+  BoundEventRoute bindEvent(EventKey key) const noexcept {
+    return ops_->bindEvent(instance_, key);
+  }
+
+  void fireBoundEvent(
+      BoundEventRoute route, const void* payload) const noexcept {
+    ops_->fireBoundEvent(instance_, route, payload);
+  }
+
+  void* instance_{nullptr};
+  const Ops* ops_{nullptr};
+
+  friend class PipelineGuard;
+  friend class PipelineOwner;
+  template <typename>
+  friend class PipelineEventPublisherRef;
+
+  template <typename P>
+    requires PipelineRefTarget<P, void>
   static const Ops& opsFor() noexcept {
     using Guard = typename P::Guard;
     static_assert(sizeof(Guard) <= sizeof(void*));
@@ -234,15 +290,29 @@ class PipelineRef {
                 return BytesPtr{};
               }
             },
-        .eventBase = +[](void* p) noexcept -> folly::EventBase* {
-          if constexpr (requires(P& pipeline) {
-                          {
-                            pipeline.eventBase()
-                          } noexcept -> std::same_as<folly::EventBase*>;
-                        }) {
-            return static_cast<P*>(p)->eventBase();
+        .executionDomain =
+            +[](void* p, const std::type_info& type) noexcept -> void* {
+          auto& pipeline = *static_cast<P*>(p);
+          if constexpr (std::same_as<P, PipelineImpl>) {
+            return pipeline.contextExecutionDomain(type);
+          } else {
+            using Domain = detail::NativePipelineDomainType<P>;
+            CHECK(type == typeid(Domain))
+                << "Requested execution domain type does not match pipeline";
+            return std::addressof(pipeline.executionDomain());
           }
-          return nullptr;
+        },
+        .eventBase = +[](void* p) noexcept -> folly::EventBase* {
+          auto& pipeline = *static_cast<P*>(p);
+          if constexpr (std::same_as<P, PipelineImpl>) {
+            return pipeline.eventBase();
+          } else if constexpr (detail::NativePipelineDomain<
+                                   P,
+                                   EvbExecutionDomain>) {
+            return pipeline.executionDomain().getExecutor();
+          } else {
+            return nullptr;
+          }
         },
         .bindEvent =
             +[](void* p, EventKey key) noexcept {
@@ -270,23 +340,6 @@ class PipelineRef {
     };
     return ops;
   }
-
-  BoundEventRoute bindEvent(EventKey key) const noexcept {
-    return ops_->bindEvent(instance_, key);
-  }
-
-  void fireBoundEvent(
-      BoundEventRoute route, const void* payload) const noexcept {
-    ops_->fireBoundEvent(instance_, route, payload);
-  }
-
-  void* instance_{nullptr};
-  const Ops* ops_{nullptr};
-
-  friend class PipelineGuard;
-  friend class PipelineOwner;
-  template <typename>
-  friend class PipelineEventPublisherRef;
 };
 
 class PipelineOwner {
@@ -295,18 +348,20 @@ class PipelineOwner {
   PipelineOwner(const PipelineOwner&) = delete;
   PipelineOwner& operator=(const PipelineOwner&) = delete;
 
-  template <PipelineRefTarget P, typename D>
-    requires std::is_empty_v<D> && std::default_initializable<D>
-  explicit PipelineOwner(std::unique_ptr<P, D> pipeline) noexcept {
+  template <typename P, typename Deleter>
+    requires PipelineRefTarget<P, void> && std::is_empty_v<Deleter> &&
+      std::default_initializable<Deleter>
+  explicit PipelineOwner(std::unique_ptr<P, Deleter> pipeline) noexcept {
     if (auto* instance = pipeline.release()) {
       pipeline_ = PipelineRef(*instance);
-      destroy_ = +[](void* p) noexcept { D{}(static_cast<P*>(p)); };
+      destroy_ = +[](void* p) noexcept { Deleter{}(static_cast<P*>(p)); };
     }
   }
 
-  template <PipelineRefTarget P, typename D>
-    requires std::is_empty_v<D> && std::default_initializable<D>
-  PipelineOwner& operator=(std::unique_ptr<P, D> pipeline) noexcept {
+  template <typename P, typename Deleter>
+    requires PipelineRefTarget<P, void> && std::is_empty_v<Deleter> &&
+      std::default_initializable<Deleter>
+  PipelineOwner& operator=(std::unique_ptr<P, Deleter> pipeline) noexcept {
     PipelineOwner replacement(std::move(pipeline));
     *this = std::move(replacement);
     return *this;

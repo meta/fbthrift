@@ -255,11 +255,12 @@ HANDLER_TAG(tail);
 
 template <typename T>
 constexpr bool kHasAllocator = requires(T& value) { value.allocate(0); };
-template <typename T>
-constexpr bool kHasEventBase = requires(T& value) { value.eventBase(); };
 
 static_assert(kHasAllocator<PipelineRef>);
-static_assert(kHasEventBase<PipelineRef>);
+static_assert(std::same_as<
+              decltype(std::declval<PipelineRef>()
+                           .executionDomain<InlineExecution>()),
+              InlineExecution&>);
 
 template <typename Spec>
 constexpr bool kCanConfigureState =
@@ -344,10 +345,9 @@ TEST(PipelineSpecTest, BuildYieldsErasedOwner) {
   EXPECT_TRUE(static_cast<bool>(pipeline));
 }
 
-TEST(PipelineSpecTest, InlinePipelineHasNoResourceCapabilities) {
+TEST(PipelineSpecTest, InlinePipelineHasNoAllocator) {
   Counters counters;
   auto pipeline = makePipeline(counters);
-  EXPECT_EQ(pipeline->eventBase(), nullptr);
   EXPECT_DEATH(
       static_cast<void>(pipeline->allocate(1)),
       "pipeline has no allocation capability");
@@ -523,10 +523,13 @@ TEST(PipelineSpecTest, BuildSelectsExecutionDomainPerPipeline) {
   auto first = spec.build(ConfiguredDomain{7});
   auto second = spec.build<ConfiguredDomain>(ConfiguredDomain{21});
   auto third = spec.build<DefaultConfiguredDomain>();
-  for (auto* pipeline : {&first, &second, &third}) {
-    (*pipeline)->activate();
-    EXPECT_EQ((*pipeline)->fireRead(TypeErasedBox{}), Result::Success);
-  }
+  auto run = [](auto& pipeline) {
+    pipeline->activate();
+    EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Success);
+  };
+  run(first);
+  run(second);
+  run(third);
   EXPECT_EQ(observed, (std::vector<int>{1, 8, 1, 22, 1, 31}));
 }
 

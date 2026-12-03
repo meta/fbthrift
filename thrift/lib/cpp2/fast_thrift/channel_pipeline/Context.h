@@ -19,6 +19,7 @@
 #include <folly/io/async/DelayedDestruction.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
 
@@ -31,7 +32,7 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
  * - Fire down the line: fireRead/fireWrite/fireException to next handler
  * - Pipeline access: pipeline() to look up other handlers
  * - Buffer allocation: allocate() to get buffers from pipeline's allocator
- * - Event loop: eventBase() to access the EventBase this pipeline runs on
+ * - Execution domain: executionDomain() to schedule work on this pipeline
  * - Lifecycle: close() to shutdown
  *
  * Requires folly::DelayedDestructionBase for safe lifecycle management.
@@ -58,8 +59,11 @@ concept ContextApi = std::derived_from<Ctx, folly::DelayedDestructionBase> &&
       // Buffer allocation using pipeline's allocator
       { ctx.allocate(size) } noexcept -> std::same_as<BytesPtr>;
 
-      // Event loop this pipeline runs on
-      { ctx.eventBase() } noexcept -> std::same_as<folly::EventBase*>;
+      typename Ctx::ExecutionDomainType;
+      requires ExecutionDomain<typename Ctx::ExecutionDomainType>;
+      {
+        ctx.executionDomain()
+      } noexcept -> std::same_as<typename Ctx::ExecutionDomainType&>;
 
       // Lifecycle
       { ctx.close() } noexcept -> std::same_as<void>;

@@ -17,6 +17,7 @@
 #pragma once
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EndpointAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
@@ -40,10 +41,6 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
-
-namespace apache::thrift::fast_thrift::channel_pipeline {
-class PipelineRef;
-}
 
 namespace apache::thrift::fast_thrift::channel_pipeline::detail {
 
@@ -391,13 +388,15 @@ template <
     typename StateTuple,
     typename Policy>
 struct StaticPipelineEndpointResources {
+  using ExecutionDomainType = EvbExecutionDomain;
+
   StaticPipelineEndpointResources(
       folly::EventBase* eventBase,
       const EndpointSource& headSource,
       const EndpointSource& tailSource,
       const EndpointSource& allocatorSource,
       StateTuple&& state)
-      : eventBase_(eventBase),
+      : domain_(*eventBase),
         headHandler_(static_cast<HeadHandler*>(headSource.external)),
         tailHandler_(static_cast<TailHandler*>(tailSource.external)),
         allocator_(static_cast<Allocator*>(allocatorSource.external)),
@@ -410,7 +409,7 @@ struct StaticPipelineEndpointResources {
       Allocator,
       Policy::ownAllocator,
       StaticEndpointRole::Allocator> ownedAllocator_;
-  folly::EventBase* eventBase_;
+  EvbExecutionDomain domain_;
   HeadHandler* headHandler_;
   TailHandler* tailHandler_;
   Allocator* allocator_;
@@ -437,6 +436,8 @@ template <
     ExecutionDomain Domain,
     typename Allocator = NoSpecAllocator>
 struct SpecPipelineResources {
+  using ExecutionDomainType = Domain;
+
   SpecPipelineResources(
       TaskState state, Domain domain, Allocator allocator = {})
       : allocator_(std::move(allocator)),
@@ -494,6 +495,7 @@ class StaticPipelineImpl final {
           Policy>>;
   using Readiness =
       std::conditional_t<kUniformHandlers, IntrusiveReadyWaiters, ReadyWaiters>;
+  using ExecutionDomainType = typename Resources::ExecutionDomainType;
   static constexpr std::size_t kHandlerCount = sizeof...(Specs);
   static constexpr bool kHasStaticHandlers = StaticHandlerConfig::enabled;
   static_assert(
@@ -856,10 +858,20 @@ class StaticPipelineImpl final {
     return !readReadyWaiters_.empty();
   }
 
+  ExecutionDomainType& executionDomain() noexcept
+    requires(!kUniformHandlers)
+  {
+    return resources_.domain_;
+  }
+  const ExecutionDomainType& executionDomain() const noexcept
+    requires(!kUniformHandlers)
+  {
+    return resources_.domain_;
+  }
   folly::EventBase* eventBase() const noexcept
     requires(!kUniformHandlers)
   {
-    return resources_.eventBase_;
+    return resources_.domain_.getExecutor();
   }
   BytesPtr allocate(std::size_t size) noexcept
     requires(
@@ -2116,6 +2128,9 @@ class StaticPipelineImpl final {
             +[](void* p, const void* data, std::size_t size) noexcept {
               return static_cast<Self*>(p)->copyBuffer(data, size);
             },
+        .executionDomain = +[](void* p) noexcept -> EvbExecutionDomain& {
+          return static_cast<Self*>(p)->executionDomain();
+        },
         .eventBase =
             +[](void* p) noexcept {
               return static_cast<Self*>(p)->eventBase();

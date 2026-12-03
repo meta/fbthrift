@@ -1377,7 +1377,7 @@ struct PublishingAdapter {
   Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
   template <typename E>
   void on() noexcept {
-    destination.template fire<AdapterPayload>(payload);
+    destination.fire<AdapterPayload>(payload);
   }
 };
 
@@ -1392,7 +1392,7 @@ TYPED_TEST(
   auto sourceRef = TypeParam::ref(source);
   auto destinationRef = TypeParam::ref(destination);
   PublishingAdapter bridge{
-      destinationRef.template bindEvents<PublishingAdapter::PublishedEvents>()};
+      destinationRef.template bindEvents<Events<AdapterPayload>>()};
   ASSERT_TRUE(sourceRef.adaptRead(bridge));
   ASSERT_TRUE(sourceRef.adaptWrite(sourceSink));
   ASSERT_TRUE(destinationRef.adaptRead(destinationSink));

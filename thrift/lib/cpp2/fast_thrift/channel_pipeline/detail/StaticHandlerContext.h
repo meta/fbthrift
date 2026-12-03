@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+
 #include <folly/CPortability.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/async/EventBase.h>
@@ -45,6 +47,7 @@ struct StaticHandlerContextOps {
   void (*fireEvent)(void*, EventKey, const void*) noexcept;
   BytesPtr (*allocate)(void*, std::size_t) noexcept;
   BytesPtr (*copyBuffer)(void*, const void*, std::size_t) noexcept;
+  EvbExecutionDomain& (*executionDomain)(void*) noexcept;
   folly::EventBase* (*eventBase)(void*) noexcept;
   PipelineRef (*pipeline)(void*) noexcept;
   void (*close)(void*) noexcept;
@@ -58,6 +61,8 @@ struct StaticHandlerContextOps {
 
 class StaticHandlerContext {
  public:
+  using ExecutionDomainType = EvbExecutionDomain;
+
   StaticHandlerContext() noexcept = default;
 
   HandlerId handlerId() const noexcept {
@@ -103,6 +108,9 @@ class StaticHandlerContext {
   }
   BytesPtr copyBuffer(const void* data, std::size_t size) noexcept {
     return ops_->copyBuffer(pipeline_, data, size);
+  }
+  ExecutionDomainType& executionDomain() const noexcept {
+    return ops_->executionDomain(pipeline_);
   }
   folly::EventBase* eventBase() const noexcept {
     return ops_->eventBase(pipeline_);

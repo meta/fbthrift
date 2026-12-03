@@ -54,7 +54,8 @@ class ConcurrencyControlHandler final {
         std::max(state_->maxOutstandingSeen, maxOutstanding_);
     subscriber_ =
         state_->idle.insert(state_->idle.end(), [this, &ctx]() noexcept {
-          auto guard = channel_pipeline::PipelineRef(*ctx.pipeline()).guard();
+          typename std::remove_pointer_t<decltype(ctx.pipeline())>::Guard guard(
+              ctx.pipeline());
           onCapacityAvailable(ctx);
         });
   }

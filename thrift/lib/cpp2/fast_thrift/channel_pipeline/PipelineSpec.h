@@ -145,7 +145,7 @@ class PipelineSpec {
   template <ExecutionDomain Domain = InlineExecution>
     requires(sizeof...(Entry) >= 1)
   PipelineOwner build(Domain domain = {}) && {
-    using ImplT = detail::StaticPipelineImpl<
+    using Impl = detail::StaticPipelineImpl<
         detail::NoStaticPipelineEndpoint,
         detail::NoStaticPipelineEndpoint,
         detail::NoStaticPipelineEndpoint,
@@ -153,8 +153,8 @@ class PipelineSpec {
         detail::NoErasedStaticHandlers,
         detail::SpecPipelinePolicy<TaskState, Domain, Allocator, Order>,
         typename Entry::Spec...>;
-    typename ImplT::Ptr pipeline(new ImplT(
-        typename ImplT::Resources(
+    typename Impl::Ptr pipeline(new Impl(
+        typename Impl::Resources(
             std::move(taskState_), std::move(domain), std::move(allocator_)),
         factories_));
     pipeline->finishBuild();

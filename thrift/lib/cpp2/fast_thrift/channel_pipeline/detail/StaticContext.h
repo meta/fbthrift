@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+
 #include <folly/CPortability.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/async/EventBase.h>
@@ -57,6 +59,8 @@ template <
     bool IsEndpoint = false>
 class StaticContext {
  public:
+  using ExecutionDomainType = EvbExecutionDomain;
+
   explicit StaticContext(Pipeline* pipeline) noexcept : pipeline_(pipeline) {}
 
   static constexpr HandlerId handlerId() noexcept { return Id; }

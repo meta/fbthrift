@@ -775,6 +775,7 @@ class alignas(detail::ContextImpl) PipelineImpl
 
   // ContextImpl needs access to ready waiters for registration
   friend class detail::ContextImpl;
+  friend class PipelineRef;
 };
 
 namespace detail {
