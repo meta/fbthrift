@@ -33,6 +33,8 @@ struct ValueEvent : EventTag<int> {};
 struct SignalEvent : EventTag<> {};
 
 HANDLER_TAG(segment_recorder);
+HANDLER_TAG(typed_recorder);
+HANDLER_TAG(erased_recorder);
 
 // Records each event it gets as "<name>.signal" or "<name>.value <payload>".
 class EventRecorder {
@@ -101,6 +103,31 @@ TEST(StaticPipelineEventTest, TypedSegmentHandlerGetsEachSubscribedEventOnce) {
   publisher.fire<ValueEvent>(7);
 
   EXPECT_THAT(trace, ElementsAre("segment.signal", "segment.value 7"));
+}
+
+TEST(StaticPipelineEventTest, ErasedHandlersAtTheHeadEndGetEventsLast) {
+  folly::EventBase eventBase;
+  SimpleBufferAllocator allocator;
+  std::vector<std::string> trace;
+  std::vector<detail::ErasedStaticHandler> erasedHandlers;
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<EventRecorder>(
+          erased_recorder_tag.id, &trace, "erased"));
+
+  auto pipeline =
+      StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>()
+          .setEventBase(&eventBase)
+          .setAllocator(&allocator)
+          .addStaticHandlers(std::move(erasedHandlers))
+          .addNextInbound<EventRecorder>(typed_recorder_tag, &trace, "typed")
+          .build();
+
+  // Events go from the tail to the head, and the erased handlers sit before
+  // the first typed handler.
+  auto publisher = pipeline->bindEvents<Events<SignalEvent>>();
+  publisher.fire<SignalEvent>();
+
+  EXPECT_THAT(trace, ElementsAre("typed.signal", "erased.signal"));
 }
 
 } // namespace

@@ -962,12 +962,11 @@ class StaticPipelineImpl final {
         key,
         payload,
         [key, payload](auto& endpoint) noexcept {
-          dispatchEndpointEventByKey(endpoint, key, payload);
+          deliverEndpointEventByKey(endpoint, key, payload);
         },
-        [key, payload]<std::size_t Index>(Self& pipeline) noexcept {
-          pipeline.template dispatchHandlerEventByKey<Index>(key, payload);
-        },
-        std::make_index_sequence<kHandlerCount>{});
+        [key, payload](auto& slot) noexcept {
+          deliverHandlerEventByKey(slot, key, payload);
+        });
   }
   template <PipelineEvent E>
     requires std::is_void_v<typename E::Payload>
@@ -1664,109 +1663,52 @@ class StaticPipelineImpl final {
         eventKey<E>(),
         payload,
         [payload](auto& endpoint) noexcept {
-          dispatchEndpointEvent<E>(endpoint, payload);
+          deliverEndpointEvent<E>(endpoint, payload);
         },
-        [payload]<std::size_t Index>(Self& pipeline) noexcept {
-          pipeline.template dispatchTypedHandlerEvent<E, Index>(payload);
-        },
-        std::make_index_sequence<kHandlerCount>{});
+        [payload](auto& slot) noexcept {
+          deliverHandlerEvent<E>(slot, payload);
+        });
   }
 
-  template <
-      typename DispatchEndpoint,
-      typename DispatchHandler,
-      std::size_t... Index>
+  template <typename DispatchEndpoint, typename DispatchHandler>
   void dispatchEvent(
       EventKey key,
       const void* payload,
       DispatchEndpoint dispatchEndpoint,
-      DispatchHandler dispatchHandler,
-      std::index_sequence<Index...>) noexcept {
+      DispatchHandler dispatchHandler) noexcept {
     fireReadAdapterEvent(key, payload);
     if (isClosed()) {
       return;
     }
 
-    constexpr bool headToTail = Policy::eventOrder == EventOrder::HeadToTail;
-    if constexpr (headToTail && kHasHeadEndpoint) {
-      dispatchEndpoint(*resources_.headHandler_);
-    } else if constexpr (!headToTail && kHasTailEndpoint) {
-      dispatchEndpoint(*resources_.tailHandler_);
-    }
+    visitInEventOrder<Policy::eventOrder, kHandlerCount, kStaticHandlerIndex>(
+        EventVisitors{
+            .visitHead =
+                [&]() noexcept {
+                  if constexpr (kHasHeadEndpoint) {
+                    dispatchEndpoint(*resources_.headHandler_);
+                  }
+                },
+            .visitHandler =
+                [&]<std::size_t Index>() noexcept {
+                  dispatchHandler(handlerAt<Index>());
+                },
+            .visitRun =
+                [&]() noexcept {
+                  if constexpr (kHasStaticHandlers) {
+                    dispatchStaticHandlerEvents(key, payload);
+                  }
+                },
+            .visitTail =
+                [&]() noexcept {
+                  if constexpr (kHasTailEndpoint) {
+                    dispatchEndpoint(*resources_.tailHandler_);
+                  }
+                },
+        });
 
-    const auto dispatch = [&]<std::size_t HandlerIndex>() noexcept {
-      // The erased handlers sit at the boundary before typed handler I.
-      // Enter them from the other side when traversing tail-to-head.
-      constexpr auto boundary = headToTail ? HandlerIndex : HandlerIndex + 1;
-      if constexpr (kHasStaticHandlers && boundary == kStaticHandlerIndex) {
-        dispatchStaticHandlerEvents(key, payload);
-      }
-      dispatchHandler.template operator()<HandlerIndex>(*this);
-    };
-    (dispatch
-         .template operator()<headToTail ? Index : kHandlerCount - 1 - Index>(),
-     ...);
-    if constexpr (
-        kHasStaticHandlers &&
-        kStaticHandlerIndex == (headToTail ? kHandlerCount : 0)) {
-      dispatchStaticHandlerEvents(key, payload);
-    }
-
-    if constexpr (headToTail && kHasTailEndpoint) {
-      dispatchEndpoint(*resources_.tailHandler_);
-    } else if constexpr (!headToTail && kHasHeadEndpoint) {
-      dispatchEndpoint(*resources_.headHandler_);
-    }
     if (!isClosed()) {
       fireWriteAdapterEvent(key, payload);
-    }
-  }
-
-  template <PipelineEvent E, typename H>
-  static void dispatchEndpointEvent(H& handler, const void* payload) noexcept {
-    if constexpr (requires { typename H::SubscribedEvents; }) {
-      if constexpr (kStaticEventSetContains<typename H::SubscribedEvents, E>) {
-        static_assert(EndpointTypeEventSubscriber<H>);
-        deliverEvent<E>(handler, payload);
-      }
-    }
-  }
-  template <PipelineEvent E, std::size_t Index>
-  void dispatchTypedHandlerEvent(const void* payload) noexcept {
-    auto& slot = handlerAt<Index>();
-    using Slot = std::remove_reference_t<decltype(slot)>;
-    using H = typename Slot::Handler;
-    using Context = typename Slot::Context;
-    if constexpr (requires { typename H::SubscribedEvents; }) {
-      if constexpr (kStaticEventSetContains<typename H::SubscribedEvents, E>) {
-        static_assert(TypeEventSubscriber<H, Context>);
-        deliverEvent<E>(slot.handler(), payload, slot.context());
-      }
-    }
-  }
-
-  template <typename H>
-  static void dispatchEndpointEventByKey(
-      H& handler, EventKey key, const void* payload) noexcept {
-    if constexpr (requires { typename H::SubscribedEvents; }) {
-      forEventKey(
-          typename H::SubscribedEvents{},
-          key,
-          [&handler, payload]<PipelineEvent E>() noexcept {
-            dispatchEndpointEvent<E>(handler, payload);
-          });
-    }
-  }
-
-  template <std::size_t Index>
-  void dispatchHandlerEventByKey(EventKey key, const void* payload) noexcept {
-    auto& slot = handlerAt<Index>();
-    using H = typename std::remove_reference_t<decltype(slot)>::Handler;
-    if constexpr (requires { typename H::SubscribedEvents; }) {
-      forEventKey(
-          typename H::SubscribedEvents{}, key, [&]<PipelineEvent E>() noexcept {
-            dispatchTypedHandlerEvent<E, Index>(payload);
-          });
     }
   }
 
