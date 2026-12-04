@@ -379,7 +379,9 @@ TYPED_TEST(MultiProtocolTest, ReadingUnqualifiedFieldShouldSetIsset) {
   auto obj = makeStructALike<tablebased::StructA>();
   auto deserialized = TypeParam::template deserialize<tablebased::StructA>(
       TypeParam::template serialize<std::string>(obj));
-  EXPECT_TRUE(deserialized.str_field_ref().is_set());
+  EXPECT_TRUE(
+      apache::thrift::is_non_optional_field_set_manually_or_by_serializer(
+          deserialized.str_field_ref()));
   EXPECT_EQ(deserialized.str_field_ref(), "unqualified");
 }
 
