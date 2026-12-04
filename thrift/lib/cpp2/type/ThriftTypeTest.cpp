@@ -239,13 +239,16 @@ static_assert(is_a_v<exception_c, struct_except_c>);
 static_assert(is_a_v<exception_t<int>, struct_except_c>);
 static_assert(is_a_v<service_t<int>, service_c>);
 
-// Uncomment to produce expected compile time errors.
-// static_assert(is_a_v<int, int>);
-// static_assert(is_a_v<int, i32_t>);
-// static_assert(is_a_v<i32_t, int>);
-// static_assert(is_a_v<list<int>, list_c>);
-// static_assert(is_a_v<adapted<int, int>, i32_t>);
-// static_assert(is_a_v<cpp_type<int, int>, i32_t>);
+template <typename Tag, typename CTag>
+concept CanCheckIsA = requires { is_a_v<Tag, CTag>; };
+
+static_assert(CanCheckIsA<i32_t, integral_c>);
+static_assert(!CanCheckIsA<int, int>);
+static_assert(!CanCheckIsA<int, i32_t>);
+static_assert(!CanCheckIsA<i32_t, int>);
+static_assert(!CanCheckIsA<list<int>, list_c>);
+static_assert(!CanCheckIsA<adapted<int, int>, i32_t>);
+static_assert(!CanCheckIsA<cpp_type<int, int>, i32_t>);
 static_assert(is_a_v<integral_c, integral_c>);
 static_assert(is_a_v<i32_t, i32_t>);
 static_assert(!is_a_v<integral_c, i32_t>);
@@ -316,8 +319,11 @@ constexpr bool isConcrete() {
   return false;
 }
 
-// Uncomment to produce expected compile time error.
-// static_assert(isConcrete<int>());
+template <typename T>
+concept CanCheckConcrete = requires { isConcrete<T>(); };
+
+static_assert(CanCheckConcrete<void_t>);
+static_assert(!CanCheckConcrete<int>);
 static_assert(isConcrete<void_t>());
 static_assert(!isConcrete<enum_c>());
 
