@@ -507,7 +507,6 @@ final class TJson5Reader {
     );
   }
 
-  // @oss-disable: // `Str::utf8Chr()` can't be used since it is not open source.
   // Ported from C++ `folly::unicode_code_point_to_utf8()` in
   // `folly/Unicode.cpp`.
   private static function codePointToUtf8(int $code_point)[]: string {
