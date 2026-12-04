@@ -574,6 +574,7 @@ impl ::fbthrift::metadata::ThriftAnnotations for Vehicle {
                 let matches_type = type_id == ::std::any::TypeId::of::<thrift__types::AllowUnsafeOptionalCustomDefaultValue>();
                 if matches_type {
                     let mut tmp = ::std::option::Option::Some(thrift__types::AllowUnsafeOptionalCustomDefaultValue {
+                        honor_deprecated_py3_custom_default: false,
                         ..::std::default::Default::default()
                     });
                     let r: &mut dyn ::std::any::Any = &mut tmp;
