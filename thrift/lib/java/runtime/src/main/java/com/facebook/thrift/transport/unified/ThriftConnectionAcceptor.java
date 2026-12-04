@@ -24,7 +24,6 @@ import static org.apache.thrift.RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE;
 import com.facebook.nifty.core.NiftyConnectionContext;
 import com.facebook.nifty.core.RequestContext;
 import com.facebook.thrift.legacy.codec.ThriftFrame;
-import com.facebook.thrift.loadbalancing.LoadHeaderRpcServerHandler;
 import com.facebook.thrift.payload.RequestData;
 import com.facebook.thrift.payload.ServerRequestPayload;
 import com.facebook.thrift.payload.ServerResponsePayload;
@@ -525,8 +524,6 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
       if (otherMetadata != null && !otherMetadata.isEmpty()) {
         responseHeaders.putAll(otherMetadata);
       }
-      LoadHeaderRpcServerHandler.stampResponseHeaders(
-          responseHeaders, serverResponsePayload.getResponseRpcMetadata());
       HeaderOverloadError.stampResponseHeaders(
           responseHeaders, serverResponsePayload.getApplicationException());
 

@@ -29,7 +29,6 @@ import com.facebook.thrift.legacy.codec.FrameInfo;
 import com.facebook.thrift.legacy.codec.LegacyTransportType;
 import com.facebook.thrift.legacy.codec.ThriftFrame;
 import com.facebook.thrift.legacy.exceptions.FrameTooLargeException;
-import com.facebook.thrift.loadbalancing.LoadHeaderRpcServerHandler;
 import com.facebook.thrift.payload.RequestData;
 import com.facebook.thrift.payload.ServerRequestPayload;
 import com.facebook.thrift.payload.ServerResponsePayload;
@@ -425,8 +424,6 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
       if (otherMetadata != null && !otherMetadata.isEmpty()) {
         responseHeaders.putAll(otherMetadata);
       }
-      LoadHeaderRpcServerHandler.stampResponseHeaders(
-          responseHeaders, serverResponsePayload.getResponseRpcMetadata());
       HeaderOverloadError.stampResponseHeaders(
           responseHeaders, serverResponsePayload.getApplicationException());
 
