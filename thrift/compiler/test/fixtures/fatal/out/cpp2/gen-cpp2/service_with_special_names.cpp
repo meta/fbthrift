@@ -98,6 +98,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_get.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -168,8 +169,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'get'
@@ -244,6 +246,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_getter.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -314,8 +317,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'getter'
@@ -390,6 +394,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_lists.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -460,8 +465,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'lists'
@@ -536,6 +542,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_maps.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -606,8 +613,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'maps'
@@ -682,6 +690,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_name.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -752,8 +761,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'name'
@@ -828,6 +838,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_name_to_value.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -898,8 +909,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'name_to_value'
@@ -974,6 +986,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_names.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -1044,8 +1057,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'names'
@@ -1120,6 +1134,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_prefix_tree.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -1190,8 +1205,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'prefix_tree'
@@ -1266,6 +1282,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_sets.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -1336,8 +1353,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'sets'
@@ -1412,6 +1430,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_setter.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -1482,8 +1501,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'setter'
@@ -1558,6 +1578,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_str.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -1628,8 +1649,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'str'
@@ -1704,6 +1726,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_strings.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -1774,8 +1797,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'strings'
@@ -1850,6 +1874,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_type.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -1920,8 +1945,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'type'
@@ -1996,6 +2022,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_value.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -2066,8 +2093,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'value'
@@ -2142,6 +2170,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_value_to_name.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -2212,8 +2241,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'value_to_name'
@@ -2288,6 +2318,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_values.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -2358,8 +2389,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'values'
@@ -2434,6 +2466,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_id.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -2504,8 +2537,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'id'
@@ -2580,6 +2614,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_ids.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -2650,8 +2685,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'ids'
@@ -2726,6 +2762,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_descriptor.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -2796,8 +2833,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'descriptor'
@@ -2872,6 +2910,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_descriptors.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -2942,8 +2981,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'descriptors'
@@ -3018,6 +3058,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_key.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -3088,8 +3129,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'key'
@@ -3164,6 +3206,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_keys.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -3234,8 +3277,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'keys'
@@ -3310,6 +3354,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_annotation.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -3380,8 +3425,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'annotation'
@@ -3456,6 +3502,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_annotations.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -3526,8 +3573,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'annotations'
@@ -3602,6 +3650,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_member.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -3672,8 +3721,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'member'
@@ -3748,6 +3798,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_members.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -3818,8 +3869,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'members'
@@ -3894,6 +3946,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_field.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -3964,8 +4017,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'field'
@@ -4040,6 +4094,7 @@ determineInvocationType:
 #endif // FOLLY_HAS_COROUTINES
   auto invocationType =
       __fbthrift_invocation_fields.load(std::memory_order_relaxed);
+  folly::exception_wrapper ew;
   try {
     switch (invocationType) {
       case apache::thrift::detail::si::InvocationType::AsyncTm: {
@@ -4110,8 +4165,9 @@ determineInvocationType:
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
-    callback->exception(std::current_exception());
+    ew = folly::exception_wrapper(std::current_exception());
   }
+  callback->exception(std::move(ew));
 }
 //
 // End of Method 'fields'
