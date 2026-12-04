@@ -21,6 +21,13 @@
 namespace apache::thrift::conformance {
 namespace {
 
+template <typename T>
+concept ComparableWithAnyRef = requires(any_ref ref, T value) { ref == value; };
+
+static_assert(ComparableWithAnyRef<bool>);
+static_assert(!ComparableWithAnyRef<std::nullopt_t>);
+static_assert(!ComparableWithAnyRef<std::nullptr_t>);
+
 TEST(AnyRefTest, DocExample1) {
   std::any a;
   any_ref ra = a;
@@ -114,9 +121,6 @@ TEST(AnyRefTest, Empty) {
   EXPECT_THROW(any_cast<const int&>(empty), std::bad_any_cast);
   EXPECT_THROW(any_cast_exact<const int&>(empty), std::bad_any_cast);
   EXPECT_THROW(any_cast<void*>(empty), std::bad_any_cast);
-
-  // Uncomment to get epxected compiler error.
-  // EXPECT_EQ(ref, std::nullopt);
 }
 
 TEST(AnyRefTest, Const) {
@@ -302,9 +306,6 @@ TEST(AnyRefTest, Pointer) {
   EXPECT_EQ(any_cast<int*>(ref), &i);
   EXPECT_EQ(&any_cast<int*&>(ref), &pi);
   EXPECT_EQ(&any_cast_exact<int*&>(ref), &pi);
-
-  // Uncomment to get epxected compiler error.
-  // EXPECT_NE(ref, nullptr);
 }
 
 TEST(AnyRefTest, AnyTransparency_Empty) {
