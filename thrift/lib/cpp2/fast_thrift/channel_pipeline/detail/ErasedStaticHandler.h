@@ -141,31 +141,17 @@ class ErasedStaticHandler {
     }
   }
 
-  template <typename E, typename H, typename Context>
-  static void dispatchEvent(
-      H& handler,
-      Context& context,
-      EventKey key,
-      const void* payload) noexcept {
-    if (key != eventKey<E>()) {
-      return;
-    }
-    if constexpr (std::is_void_v<typename E::Payload>) {
-      handler.template on<E>(context);
-    } else {
-      handler.template on<E>(
-          context, *static_cast<const typename E::Payload*>(payload));
-    }
-  }
-
   template <typename H, typename Context, PipelineEvent... Evs>
   static void dispatchEvents(
       H& handler,
       Context& context,
       EventKey key,
       const void* payload,
-      Events<Evs...>) noexcept {
-    (dispatchEvent<Evs>(handler, context, key, payload), ...);
+      Events<Evs...> events) noexcept {
+    forEventKey(
+        events, key, [&handler, &context, payload]<PipelineEvent E>() noexcept {
+          deliverEvent<E>(handler, payload, context);
+        });
   }
 
   template <typename Slot, typename H>

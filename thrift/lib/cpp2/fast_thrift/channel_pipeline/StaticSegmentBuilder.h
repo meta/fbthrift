@@ -438,21 +438,13 @@ class TypedStaticSegmentImpl<std::index_sequence<Index...>, IdStorage, Entry...>
 
   template <typename S, PipelineEvent... E>
   static void dispatchEvents(
-      S& slot, EventKey key, const void* payload, Events<E...>) noexcept {
-    (dispatchEvent<E>(slot, key, payload), ...);
-  }
-  template <PipelineEvent E, typename S>
-  static void dispatchEvent(
-      S& slot, EventKey key, const void* payload) noexcept {
-    if (key != eventKey<E>()) {
-      return;
-    }
-    if constexpr (std::is_void_v<typename E::Payload>) {
-      slot.handler().template on<E>(slot.context());
-    } else {
-      slot.handler().template on<E>(
-          slot.context(), *static_cast<const typename E::Payload*>(payload));
-    }
+      S& slot,
+      EventKey key,
+      const void* payload,
+      Events<E...> events) noexcept {
+    forEventKey(events, key, [&slot, payload]<PipelineEvent Ev>() noexcept {
+      deliverEvent<Ev>(slot.handler(), payload, slot.context());
+    });
   }
 
   IdStorage ids_;

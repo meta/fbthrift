@@ -233,20 +233,10 @@ template <
 inline constexpr TypeEventDispatchFnT<D> kTypeSubThunk =
     +[](void* h, ContextImpl* ctx, const void* payload) noexcept {
       if constexpr (Endpoint) {
-        if constexpr (std::is_void_v<typename E::Payload>) {
-          static_cast<H*>(h)->template on<E>();
-        } else {
-          static_cast<H*>(h)->template on<E>(
-              *static_cast<const typename E::Payload*>(payload));
-        }
+        deliverEvent<E>(*static_cast<H*>(h), payload);
       } else {
         decltype(auto) c = contextFor<StateTuple, D>(*ctx);
-        if constexpr (std::is_void_v<typename E::Payload>) {
-          static_cast<H*>(h)->template on<E>(c);
-        } else {
-          static_cast<H*>(h)->template on<E>(
-              c, *static_cast<const typename E::Payload*>(payload));
-        }
+        deliverEvent<E>(*static_cast<H*>(h), payload, c);
       }
     };
 

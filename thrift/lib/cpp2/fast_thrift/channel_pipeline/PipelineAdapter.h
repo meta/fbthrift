@@ -160,26 +160,15 @@ class AdapterStorage {
     return *const_cast<A*>(static_cast<const A*>(object));
   }
 
-  template <typename A, PipelineEvent E>
-  static void dispatchEvent(A& adapter, const void* payload) noexcept {
-    if constexpr (std::is_void_v<typename E::Payload>) {
-      adapter.template on<E>();
-    } else {
-      adapter.template on<E>(*static_cast<const typename E::Payload*>(payload));
-    }
-  }
-
   template <typename A, PipelineEvent... Evs>
   static void dispatchEvents(
       const void* object,
       EventKey key,
       const void* payload,
-      Events<Evs...>) noexcept {
-    static_cast<void>(
-        ((key == eventKey<Evs>()
-              ? (dispatchEvent<A, Evs>(get<A>(object), payload), true)
-              : false) ||
-         ...));
+      Events<Evs...> events) noexcept {
+    forEventKey(events, key, [object, payload]<PipelineEvent E>() noexcept {
+      deliverEvent<E>(get<A>(object), payload);
+    });
   }
 
   template <typename A, bool Read, bool Owned>

@@ -28,6 +28,13 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
 
 namespace detail {
 class ContextImpl;
+
+template <typename... Ts>
+inline constexpr bool kDistinctTypes = true;
+
+template <typename T, typename... Ts>
+inline constexpr bool kDistinctTypes<T, Ts...> =
+    (!std::same_as<T, Ts> && ...) && kDistinctTypes<Ts...>;
 } // namespace detail
 
 enum class EventOrder : std::uint8_t { TailToHead, HeadToTail };
@@ -55,6 +62,7 @@ concept PipelineEvent = requires { typename E::Payload; } &&
  * and context. The event's position in this set selects its cached route.
  */
 template <PipelineEvent... Evs>
+  requires detail::kDistinctTypes<Evs...>
 struct Events {
  private:
   template <PipelineEvent E>
@@ -113,6 +121,32 @@ inline constexpr EventTypeToken kEventTypeToken{};
 template <PipelineEvent E>
 constexpr EventKey eventKey() noexcept {
   return &kEventTypeToken<E>;
+}
+
+/**
+ * Calls handler.on<E>(context..., payload), or handler.on<E>(context...) when
+ * E has a void payload. A non-void payload must point to an E::Payload.
+ */
+template <PipelineEvent E, typename H, typename... Context>
+void deliverEvent(
+    H& handler, const void* payload, Context&... context) noexcept {
+  if constexpr (std::is_void_v<typename E::Payload>) {
+    handler.template on<E>(context...);
+  } else {
+    handler.template on<E>(
+        context..., *static_cast<const typename E::Payload*>(payload));
+  }
+}
+
+/**
+ * Calls f.template operator()<E>() for the event E of the set whose key is
+ * `key`. Does nothing when no event of the set has that key.
+ */
+template <PipelineEvent... Evs, typename F>
+void forEventKey(Events<Evs...>, EventKey key, F&& f) noexcept {
+  static_cast<void>((
+      (key == eventKey<Evs>() ? (f.template operator()<Evs>(), true) : false) ||
+      ...));
 }
 
 using TypeEventDispatchFn = void (*)(

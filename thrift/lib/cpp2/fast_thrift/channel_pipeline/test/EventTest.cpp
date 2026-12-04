@@ -20,6 +20,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 
 #include <folly/io/async/EventBase.h>
+#include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
 
 #include <memory>
@@ -28,6 +29,8 @@
 #include <vector>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
+
+using namespace testing;
 
 namespace {
 
@@ -266,6 +269,27 @@ TEST(EventTest, TypeEventsVisitSubscribersTailToHead) {
   TypeEventHead::PublishedEvents::fire<SignalEvent>(*pipeline);
 
   EXPECT_EQ(order, (std::vector<std::string>{"tail", "b", "a", "head"}));
+}
+
+template <typename... Evs>
+concept ValidEventSet = requires { typename Events<Evs...>; };
+
+static_assert(ValidEventSet<ValueEvent, SignalEvent>);
+static_assert(!ValidEventSet<ValueEvent, ValueEvent>);
+static_assert(!ValidEventSet<ValueEvent, SignalEvent, ValueEvent>);
+
+TEST(EventTest, ForEventKeyCallsOnlyTheEventWithTheKey) {
+  std::vector<EventKey> calls;
+  const auto record = [&calls]<PipelineEvent E>() noexcept {
+    calls.push_back(eventKey<E>());
+  };
+
+  forEventKey(
+      Events<ValueEvent, SignalEvent>{}, eventKey<SignalEvent>(), record);
+  forEventKey(
+      Events<ValueEvent, SignalEvent>{}, eventKey<UnobservedEvent>(), record);
+
+  EXPECT_THAT(calls, Eq(std::vector<EventKey>{eventKey<SignalEvent>()}));
 }
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::test

@@ -1727,12 +1727,7 @@ class StaticPipelineImpl final {
     if constexpr (requires { typename H::SubscribedEvents; }) {
       if constexpr (kStaticEventSetContains<typename H::SubscribedEvents, E>) {
         static_assert(EndpointTypeEventSubscriber<H>);
-        if constexpr (std::is_void_v<typename E::Payload>) {
-          handler.template on<E>();
-        } else {
-          handler.template on<E>(
-              *static_cast<const typename E::Payload*>(payload));
-        }
+        deliverEvent<E>(handler, payload);
       }
     }
   }
@@ -1745,43 +1740,22 @@ class StaticPipelineImpl final {
     if constexpr (requires { typename H::SubscribedEvents; }) {
       if constexpr (kStaticEventSetContains<typename H::SubscribedEvents, E>) {
         static_assert(TypeEventSubscriber<H, Context>);
-        if constexpr (std::is_void_v<typename E::Payload>) {
-          slot.handler().template on<E>(slot.context());
-        } else {
-          slot.handler().template on<E>(
-              slot.context(),
-              *static_cast<const typename E::Payload*>(payload));
-        }
+        deliverEvent<E>(slot.handler(), payload, slot.context());
       }
     }
-  }
-  template <typename H, PipelineEvent... Evs>
-  static void dispatchEndpointEventSetByKey(
-      H& handler, EventKey key, const void* payload, Events<Evs...>) noexcept {
-    static_cast<void>(
-        ((key == eventKey<Evs>()
-              ? (dispatchEndpointEvent<Evs>(handler, payload), true)
-              : false) ||
-         ...));
   }
 
   template <typename H>
   static void dispatchEndpointEventByKey(
       H& handler, EventKey key, const void* payload) noexcept {
     if constexpr (requires { typename H::SubscribedEvents; }) {
-      dispatchEndpointEventSetByKey(
-          handler, key, payload, typename H::SubscribedEvents{});
+      forEventKey(
+          typename H::SubscribedEvents{},
+          key,
+          [&handler, payload]<PipelineEvent E>() noexcept {
+            dispatchEndpointEvent<E>(handler, payload);
+          });
     }
-  }
-
-  template <std::size_t Index, PipelineEvent... Evs>
-  void dispatchHandlerEventSetByKey(
-      EventKey key, const void* payload, Events<Evs...>) noexcept {
-    static_cast<void>(
-        ((key == eventKey<Evs>()
-              ? (dispatchTypedHandlerEvent<Evs, Index>(payload), true)
-              : false) ||
-         ...));
   }
 
   template <std::size_t Index>
@@ -1789,8 +1763,10 @@ class StaticPipelineImpl final {
     auto& slot = handlerAt<Index>();
     using H = typename std::remove_reference_t<decltype(slot)>::Handler;
     if constexpr (requires { typename H::SubscribedEvents; }) {
-      dispatchHandlerEventSetByKey<Index>(
-          key, payload, typename H::SubscribedEvents{});
+      forEventKey(
+          typename H::SubscribedEvents{}, key, [&]<PipelineEvent E>() noexcept {
+            dispatchTypedHandlerEvent<E, Index>(payload);
+          });
     }
   }
 
