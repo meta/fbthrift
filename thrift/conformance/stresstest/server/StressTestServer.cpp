@@ -87,15 +87,15 @@ DEFINE_bool(
     "Enable TokenBucketConcurrencyController.");
 DEFINE_string(
     certPath,
-    "folly/io/async/test/certs/tests-cert.pem",
+    "folly/io/async/testing/certs/tests-cert.pem",
     "Path to client certificate file");
 DEFINE_string(
     keyPath,
-    "folly/io/async/test/certs/tests-key.pem",
+    "folly/io/async/testing/certs/tests-key.pem",
     "Path to client key file");
 DEFINE_string(
     caPath,
-    "folly/io/async/test/certs/ca-cert.pem",
+    "folly/io/async/testing/certs/ca-cert.pem",
     "Path to client trusted CA file");
 DEFINE_bool(enable_overload_checker, false, "Enable overload checker");
 DEFINE_bool(enable_resource_pools, false, "Enable resource pools");

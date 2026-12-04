@@ -33,15 +33,15 @@ DEFINE_string(
     "Set to 'FIZZ' or 'TLS' to enable security (requires certPath, keyPath and caPath to be specified)");
 DEFINE_string(
     client_cert_path,
-    "folly/io/async/test/certs/tests-cert.pem",
+    "folly/io/async/testing/certs/tests-cert.pem",
     "Path to client certificate file");
 DEFINE_string(
     client_key_path,
-    "folly/io/async/test/certs/tests-key.pem",
+    "folly/io/async/testing/certs/tests-key.pem",
     "Path to client key file");
 DEFINE_string(
     client_ca_path,
-    "folly/io/async/test/certs/ca-cert.pem",
+    "folly/io/async/testing/certs/ca-cert.pem",
     "Path to client trusted CA file");
 DEFINE_bool(stopTLSv1, false, "Enable stopTLS v1");
 DEFINE_bool(stopTLSv2, false, "Enable stopTLS v2");
