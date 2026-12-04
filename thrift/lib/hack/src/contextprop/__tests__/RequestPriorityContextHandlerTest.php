@@ -26,6 +26,7 @@ final class RequestPriorityContextHandlerTest extends WWWTest {
 
   <<__Override>>
   public async function beforeEach(): Awaitable<void> {
+    clear_class_memoization(nameof ThriftContextPropHandlers);
     MockJustKnobs::overrideKnob<bool>(
       self::KNOB,
       false,
@@ -177,6 +178,56 @@ final class RequestPriorityContextHandlerTest extends WWWTest {
     self::mockEffectivePriority(RequestPriority::SHEDDABLE_PLUS);
 
     expect(self::sendThroughInstalledHandlers())->toBeNull();
+  }
+
+  public static function provideConstantHandlerKnobCases(): dict<
+    string,
+    shape('experiment' => bool, 'knobs' => bool, 'expected_calls' => int),
+  > {
+    return dict[
+      'control, knobs on' =>
+        shape('experiment' => false, 'knobs' => true, 'expected_calls' => 1),
+      'control, knobs off' =>
+        shape('experiment' => false, 'knobs' => false, 'expected_calls' => 0),
+      'experiment, knobs on' =>
+        shape('experiment' => true, 'knobs' => true, 'expected_calls' => 1),
+      'experiment, knobs off' =>
+        shape('experiment' => true, 'knobs' => false, 'expected_calls' => 1),
+    ];
+  }
+
+  <<DataProvider('provideConstantHandlerKnobCases')>>
+  public async function testUniverseAndTraceSizeHandlersInstalled(
+    bool $experiment,
+    bool $knobs,
+    int $expected_calls,
+  ): Awaitable<void> {
+    MockIsItFaster::set(
+      'matrix_pre_thrift_contextprop_constant_handler_knobs',
+      $experiment,
+    );
+    MockJustKnobs::setBool(
+      'privacy_infra/xsu:thrift_context_prop_update_universe_handler',
+      $knobs,
+    );
+    MockJustKnobs::setBool(
+      'artillery/sdk_www:enable_trace_size_propagation',
+      $knobs,
+    );
+    $universe_handler = self::mockFunction(
+      meth_caller(UpdateUniverseContextHandler::class, 'onOutgoingDownstream'),
+    );
+    $trace_size_handler = self::mockFunction(
+      meth_caller(
+        TraceSizeEstimationContextHandler::class,
+        'onOutgoingDownstream',
+      ),
+    );
+
+    self::sendThroughInstalledHandlers();
+
+    expect($universe_handler)->wasCalledNTimes($expected_calls);
+    expect($trace_size_handler)->wasCalledNTimes($expected_calls);
   }
 
   private static function sendThroughInstalledHandlers(): ?RequestPriority {

@@ -134,7 +134,10 @@ final class ThriftContextPropHandlers {
         $instrumentation_params,
       );
 
+      $add_constant_handlers_without_knobs =
+        self::shouldAddConstantContextHandlersWithoutKnobs();
       if (
+        $add_constant_handlers_without_knobs ||
         JustKnobs::eval(
           'privacy_infra/xsu:thrift_context_prop_update_universe_handler',
         )
@@ -150,7 +153,10 @@ final class ThriftContextPropHandlers {
       ) {
         $client_handler->addHandler(new RequestPriorityContextHandler());
       }
-      if (JustKnobs::eval('artillery/sdk_www:enable_trace_size_propagation')) {
+      if (
+        $add_constant_handlers_without_knobs ||
+        JustKnobs::eval('artillery/sdk_www:enable_trace_size_propagation')
+      ) {
         $client_handler->addHandler(
           TraceSizeEstimationContextHandler::getInstance(),
         );
@@ -167,5 +173,13 @@ final class ThriftContextPropHandlers {
         $client_handler,
       );
     }
+  }
+
+  <<__Memoize(#MakeICInaccessible)>>
+  private static function shouldAddConstantContextHandlersWithoutKnobs(): bool {
+    return IsItFaster::shouldExperiment(
+      'matrix_pre_thrift_contextprop_constant_handler_knobs',
+      OncallShortName\professional_mode,
+    );
   }
 }
