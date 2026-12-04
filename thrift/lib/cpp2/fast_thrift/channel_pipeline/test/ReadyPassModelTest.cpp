@@ -219,14 +219,10 @@ class Driver {
 // The documented passes, on plain flags.
 class Model : public Driver {
  public:
-  // The dynamic pipeline drops a pass asked for during a pass that stopped
-  // early, and the static pipeline runs it.
-  Model(Scenario scenario, bool runsPassAskedForDuringAStoppedPass)
+  explicit Model(Scenario scenario)
       : Driver(std::move(scenario)),
         writeWaits_(handlers() + 1, false),
-        readWaits_(handlers(), false),
-        runsPassAskedForDuringAStoppedPass_(
-            runsPassAskedForDuringAStoppedPass) {}
+        readWaits_(handlers(), false) {}
 
  protected:
   void act(const Action& action) override {
@@ -294,7 +290,9 @@ class Model : public Driver {
 
       if (!stopped) {
         notifyTail();
-      } else if (!runsPassAskedForDuringAStoppedPass_) {
+      } else {
+        // Both pipelines drop a pass asked for during a pass that stopped
+        // early.
         break;
       }
     } while (writePassAskedFor_ && !closed_);
@@ -327,7 +325,6 @@ class Model : public Driver {
 
   std::vector<bool> writeWaits_;
   std::vector<bool> readWaits_;
-  const bool runsPassAskedForDuringAStoppedPass_;
   bool closed_{false};
   bool writePassRunning_{false};
   bool writePassAskedFor_{false};
@@ -605,7 +602,7 @@ TEST(ReadyPassModelTest, DynamicPipelineMatchesTheModel) {
   for (std::uint64_t seed = 1; seed <= kScenarios; ++seed) {
     for (const int handlers : {1, 3, 6}) {
       const std::vector<std::string> expected =
-          Model(makeScenario(seed, handlers), false).run();
+          Model(makeScenario(seed, handlers)).run();
       ASSERT_THAT(
           std::tuple(
               seed,
@@ -624,7 +621,7 @@ TEST(ReadyPassModelTest, StaticPipelineMatchesTheModel) {
   int scenariosThatClose = 0;
   for (std::uint64_t seed = 1; seed <= kScenarios; ++seed) {
     const std::vector<std::string> expected =
-        Model(makeScenario(seed, 6), true).run();
+        Model(makeScenario(seed, 6)).run();
 
     StaticPipelineDriver driver(makeScenario(seed, 6));
     folly::EventBase eventBase;

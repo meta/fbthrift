@@ -1086,7 +1086,7 @@ class StaticPipelineImpl final {
   // clears.
   //
   // While the pipeline is open, a call made during a pass runs as one more pass
-  // after it.
+  // after it, unless the pass ended early.
   void onWriteReady() noexcept {
     Guard guard(this);
     if (isClosed()) {
@@ -1099,6 +1099,7 @@ class StaticPipelineImpl final {
 
     writeReadyDispatching_ = true;
 
+    bool blocked = false;
     do {
       writeReadyDispatchPending_ = false;
       if constexpr (kUniformHandlers) {
@@ -1110,7 +1111,6 @@ class StaticPipelineImpl final {
         }
       } else {
         const std::size_t headIndex = handlerCount();
-        bool blocked = false;
 
         // Write capacity originates at the head endpoint. Let it consume the
         // edge before upstream handlers retry so they observe the updated
@@ -1145,7 +1145,7 @@ class StaticPipelineImpl final {
           notifyReadAdapter<&AdapterStorage::onWriteReady>();
         }
       }
-    } while (writeReadyDispatchPending_ && !isClosed());
+    } while (!blocked && writeReadyDispatchPending_ && !isClosed());
     writeReadyDispatching_ = false;
   }
 

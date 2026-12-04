@@ -3252,7 +3252,7 @@ TEST(StaticPipelineTest, PassStopsWhenAHandlerMakesTheHeadWaitAgain) {
           std::size_t{0})));
 }
 
-TEST(StaticPipelineTest, WriteReadyRequestedDuringAPassThatStopsRunsAfterIt) {
+TEST(StaticPipelineTest, WriteReadyRequestedDuringAPassThatStopsIsDropped) {
   folly::EventBase eventBase;
   std::vector<std::string> readiness;
   BlockingStaticHead head(&readiness);
@@ -3276,14 +3276,13 @@ TEST(StaticPipelineTest, WriteReadyRequestedDuringAPassThatStopsRunsAfterIt) {
       Eq(Result::Backpressure));
   pipeline->onWriteReady();
 
-  // The handler's write makes the head wait again, which stops the first
-  // pass. The pass that the handler asked for runs after it, wakes the head
-  // again and notifies the tail.
+  // The handler's write makes the head wait again, which stops the pass. The
+  // pass that the handler asked for is dropped, so the head keeps waiting for
+  // the next transport call and the tail hears nothing.
   EXPECT_THAT(
       std::tuple(
           readiness, tail.writeReadyCount(), pipeline->hasPendingWriteReady()),
-      Eq(std::tuple(
-          std::vector<std::string>{"head", "head"}, std::size_t{1}, false)));
+      Eq(std::tuple(std::vector<std::string>{"head"}, std::size_t{0}, true)));
 }
 
 TEST(StaticPipelineTest, WriteReadyCallbackThatClosesPipelineSkipsTail) {
