@@ -1,0 +1,84 @@
+{{! Copyright (c) Meta Platforms, Inc. and affiliates.
+  Licensed under the Apache License, Version 2.0.
+}}
+{{> Autogen}}
+#pragma once
+
+{{#if service.is_fast_server?}}
+
+#include <thrift/lib/cpp2/gen/fast_service_server_pipeline_handlers_h.h>
+
+#include "{{service.program.include_prefix}}{{service.name}}Messages.h"
+#include "{{service.program.include_prefix}}{{service.program.name}}_types.tcc"
+
+namespace {{service.cpp_qualified_namespace}} {
+
+struct {{service.cpp_name}}_RequestCodec {
+  template <typename ProtocolReader>
+  static {{service.cpp_name}}ServerAppMessage::Payload decode(
+      ::apache::thrift::fast_thrift::thrift::application::SerializedRpcMessage&
+          serialized);
+};
+
+using {{service.cpp_name}}RequestDeserializer =
+    ::apache::thrift::fast_thrift::thrift::application::ServerRequestDeserializer<
+        {{service.cpp_name}}ServerAppMessage,
+        {{service.cpp_name}}_RequestCodec>;
+
+} // namespace {{service.cpp_qualified_namespace}}
+
+namespace apache::thrift::fast_thrift::thrift::application {
+template <>
+struct ServerSerdeTraits<{{service.qualified_name}}> {
+  using Message = {{service.qualified_name}}ServerAppMessage;
+  using RequestCodec = {{service.qualified_name}}_RequestCodec;
+};
+} // namespace apache::thrift::fast_thrift::thrift::application
+
+namespace {{service.cpp_qualified_namespace}} {
+
+template <typename ProtocolReader>
+{{service.cpp_name}}ServerAppMessage::Payload
+{{service.cpp_name}}_RequestCodec::decode(
+    ::apache::thrift::fast_thrift::thrift::application::SerializedRpcMessage&
+        serialized) {
+  [[maybe_unused]] const auto& method = serialized.rpc.context->getMethodName();
+{{#each service.serde_functions as |function|}}
+  if (method == "{{function.name}}") {
+    ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+        {{service.cpp_name}}_{{function.cpp_name}}_Args> decoded;
+{{#if function.params.fields?}}
+    auto& args = decoded.getPayload();
+{{/if function.params.fields?}}
+    using Pargs = ::apache::thrift::ThriftPresult<false{{#each function.params.fields as |field|}},
+        ::apache::thrift::FieldData<{{field.id}}, {{field.type.type_class}},
+            {{field.cpp_type}}*{{#if field.type.use_op_encode?}}, {{field.type_tag}}{{/if field.type.use_op_encode?}}>{{/each}}>;
+    Pargs pargs;
+{{#each (array.enumerate function.params.fields) as |i field|}}
+    pargs.template get<{{i}}>().value = &args.{{field.cpp_name}};
+{{/each}}
+    ProtocolReader reader;
+    folly::io::Cursor cursor(serialized.data.get());
+    reader.setInput(cursor);
+    try {
+      ::apache::thrift::detail::deserializeRequestBodySimple(&reader, &pargs);
+    } catch (const std::exception& error) {
+      throw ::apache::thrift::TApplicationException(
+          ::apache::thrift::TApplicationException::PROTOCOL_ERROR,
+          error.what());
+    } catch (...) {
+      throw ::apache::thrift::TApplicationException(
+          ::apache::thrift::TApplicationException::PROTOCOL_ERROR,
+          folly::exceptionStr(std::current_exception()).toStdString());
+    }
+    decoded.rpc = std::move(serialized.rpc);
+    return decoded;
+  }
+{{/each}}
+  throw ::apache::thrift::TApplicationException(
+      ::apache::thrift::TApplicationException::UNKNOWN_METHOD,
+      "Unknown or unsupported RPC method");
+}
+
+} // namespace {{service.cpp_qualified_namespace}}
+{{/if service.is_fast_server?}}

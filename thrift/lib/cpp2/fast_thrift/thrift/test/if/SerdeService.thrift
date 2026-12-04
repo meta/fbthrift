@@ -56,3 +56,8 @@ service SerdeService {
   string lookup(1: i32 id) throws (3: Missing missing);
   string secureLookup(1: i32 id) throws (2: Missing missing, 7: Denied denied);
 }
+
+@cpp.FastServer
+service NoUnarySerdeService {
+  stream<i32> streamValues();
+}

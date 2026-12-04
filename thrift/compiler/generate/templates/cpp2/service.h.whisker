@@ -51,6 +51,7 @@
   {{#if service.is_fast_server?}}
 #include <thrift/lib/cpp2/gen/fast_service_h.h>
 #include "{{service.program.include_prefix}}{{service.name}}Messages.h"
+#include "{{service.program.include_prefix}}{{service.name}}ServerPipelineHandlers.h"
   {{/if service.is_fast_server?}}
 
 namespace folly {

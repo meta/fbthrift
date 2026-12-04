@@ -2528,6 +2528,10 @@ void t_mstch_cpp2_generator::generate_out_of_line_service(
       has_compiler_option("fast_server_stubs")) {
     render_whisker_service_file(
         *service, "ServiceMessages.h", fmt::format("{}Messages.h", name));
+    render_whisker_service_file(
+        *service,
+        "ServiceServerPipelineHandlers.h",
+        fmt::format("{}ServerPipelineHandlers.h", name));
   }
   render_whisker_service_file(
       *service, "ServiceAsyncClient.h", fmt::format("{}AsyncClient.h", name));
@@ -3253,7 +3257,7 @@ fast_client_stubs
   Emit empty FastClient files for unannotated services, for build systems
   that require statically declared outputs. Does not enable FastClient symbols.
 fast_server_stubs
-  Emit empty Messages headers for unannotated services,
+  Emit empty Messages and ServerPipelineHandlers headers for unannotated services,
   for build systems that require statically declared outputs.
 frozen[=packed]
   Enable frozen structs. If the packed parameter is given, structure members

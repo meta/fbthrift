@@ -13,6 +13,7 @@
 #include <thrift/lib/cpp2/async/ServerStream.h>
 #include <thrift/lib/cpp2/gen/fast_service_h.h>
 #include "thrift/compiler/test/fixtures/fast_server/gen-cpp2/BasicServiceMessages.h"
+#include "thrift/compiler/test/fixtures/fast_server/gen-cpp2/BasicServiceServerPipelineHandlers.h"
 
 namespace folly {
   class IOBuf;
