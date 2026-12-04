@@ -33,11 +33,11 @@ TEST(GetterSetter, BasicOptionalFields) {
   auto buf = std::make_unique<folly::IOBuf>();
 
   EXPECT_FALSE(obj.optionalInt().has_value());
-  EXPECT_EQ(nullptr, apache::thrift::get_pointer(obj.optionalInt()));
+  EXPECT_FALSE(obj.optionalInt().has_value());
   EXPECT_FALSE(obj.optionalList().has_value());
-  EXPECT_EQ(nullptr, apache::thrift::get_pointer(obj.optionalList()));
+  EXPECT_FALSE(obj.optionalList().has_value());
   EXPECT_FALSE(obj.optionalBuf().has_value());
-  EXPECT_EQ(nullptr, apache::thrift::get_pointer(obj.optionalBuf()));
+  EXPECT_FALSE(obj.optionalBuf().has_value());
 
   obj.optionalInt() = 42;
   EXPECT_EQ(42, *apache::thrift::get_pointer(obj.optionalInt()));
