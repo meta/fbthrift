@@ -120,7 +120,8 @@ void perCall(unsigned iters, std::size_t threads) {
 }
 
 // Models a worker thread that resumes `live` in-flight requests in turn, each
-// with its own resource.
+// with its own resource. SynchronizedMonotonicBufferResource caches 4
+// resources per thread, so with more, every allocation misses the cache.
 template <class Candidate>
 unsigned interleaved(unsigned iters, std::size_t live) {
   std::vector<std::optional<Candidate>> candidates(live);
