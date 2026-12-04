@@ -21,6 +21,7 @@ import com.google.common.annotations.VisibleForTesting;
 import io.netty.util.Timeout;
 import io.netty.util.Timer;
 import java.util.Objects;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -29,13 +30,17 @@ import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.MonoSink;
+import reactor.core.publisher.Operators;
 import reactor.core.scheduler.Scheduler;
+import reactor.util.context.Context;
 
 /**
  * Switches a stream to a fallback when it sends no first element in time, like the task timeout of
  * a request-response call. The time starts when the source sends onSubscribe and stops at the first
  * element, at a terminal or at a cancel, because a stream can be idle after its first response. The
- * given scheduler runs the expiry; the timer thread runs it only when the scheduler rejects it.
+ * given scheduler runs the expiry; the common pool runs it when the scheduler rejects it. A
+ * common-pool rejection is reported through {@code Operators.onErrorDropped}, leaving the timer
+ * thread alone.
  *
  * @param <T> the element type
  */
@@ -90,14 +95,23 @@ public final class FluxFirstResponseTimeoutTransformer<T> implements Function<Fl
   }
 
   /**
-   * A scheduler that rejects the expiry leaves it on the timer thread. The handler already ran, so
-   * the call must end with the timeout and not with an overload.
+   * A scheduler that rejects the expiry hands it to the common pool, keeping it off the timer
+   * thread. A common-pool rejection is reported through {@code Operators.onErrorDropped}, leaving
+   * the timer thread alone.
    */
   private void offload(MonoSink<Void> sink) {
     try {
       scheduler.schedule(sink::success);
     } catch (RejectedExecutionException e) {
-      sink.success();
+      runOnCommonPool(sink);
+    }
+  }
+
+  private static void runOnCommonPool(MonoSink<Void> sink) {
+    try {
+      ForkJoinPool.commonPool().execute(sink::success);
+    } catch (RuntimeException e) {
+      Operators.onErrorDropped(e, Context.of(sink.contextView()));
     }
   }
 }

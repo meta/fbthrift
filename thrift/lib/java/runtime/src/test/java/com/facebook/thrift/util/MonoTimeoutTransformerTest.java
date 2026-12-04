@@ -16,6 +16,7 @@
 
 package com.facebook.thrift.util;
 
+import com.facebook.thrift.exceptions.RpcTimeoutException;
 import com.facebook.thrift.util.resources.RpcResources;
 import io.netty.util.Timeout;
 import io.netty.util.Timer;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -1864,6 +1866,130 @@ public class MonoTimeoutTransformerTest {
   }
 
   // ===================================================================================
+  // Rejected Scheduler Tests
+  // ===================================================================================
+
+  @Test
+  public void testRejectedSchedulerRunsExpiryOffTimerThread() throws InterruptedException {
+    ControllableTimer controllableTimer = new ControllableTimer();
+
+    AtomicReference<Thread> expiryThread = new AtomicReference<>();
+    AtomicReference<Throwable> error = new AtomicReference<>();
+    CountDownLatch done = new CountDownLatch(1);
+
+    Mono<String> transform =
+        Mono.<String>never()
+            .transform(
+                new MonoTimeoutTransformer<>(
+                    createThrowingScheduler(new RejectedExecutionException("rejected")),
+                    1,
+                    TimeUnit.HOURS,
+                    null,
+                    () -> controllableTimer));
+
+    transform.subscribe(
+        v -> {},
+        e -> {
+          expiryThread.set(Thread.currentThread());
+          error.set(e);
+          done.countDown();
+        },
+        () -> {});
+
+    Thread timerThread = Thread.currentThread();
+
+    controllableTimer.fireAllTimeouts();
+
+    Assertions.assertTrue(done.await(5, TimeUnit.SECONDS), "expiry should still fire");
+    Assertions.assertTrue(
+        error.get() instanceof RpcTimeoutException, "expiry should end with a timeout");
+    Assertions.assertNotSame(timerThread, expiryThread.get(), "expiry must leave the timer");
+  }
+
+  @Test
+  public void testRejectedSchedulerRunsFallbackOffTimerThread() throws InterruptedException {
+    ControllableTimer controllableTimer = new ControllableTimer();
+
+    AtomicReference<Thread> fallbackThread = new AtomicReference<>();
+    AtomicReference<String> value = new AtomicReference<>();
+    CountDownLatch done = new CountDownLatch(1);
+
+    Mono<String> fallback =
+        Mono.defer(
+            () -> {
+              fallbackThread.set(Thread.currentThread());
+
+              return Mono.just("fallback");
+            });
+
+    Mono<String> transform =
+        Mono.<String>never()
+            .transform(
+                new MonoTimeoutTransformer<>(
+                    createThrowingScheduler(new RejectedExecutionException("rejected")),
+                    1,
+                    TimeUnit.HOURS,
+                    fallback,
+                    () -> controllableTimer));
+
+    transform.subscribe(
+        v -> {
+          value.set(v);
+          done.countDown();
+        },
+        e -> {},
+        () -> {});
+
+    Thread timerThread = Thread.currentThread();
+
+    controllableTimer.fireAllTimeouts();
+
+    Assertions.assertTrue(done.await(5, TimeUnit.SECONDS), "fallback should still run");
+    Assertions.assertEquals("fallback", value.get());
+    Assertions.assertNotSame(timerThread, fallbackThread.get(), "fallback must leave the timer");
+  }
+
+  @Test
+  public void testNonRejectionSchedulerThrowableWrapsInRpcTimeout() throws InterruptedException {
+    ControllableTimer controllableTimer = new ControllableTimer();
+    IllegalStateException failure = new IllegalStateException("scheduler failure");
+
+    AtomicReference<Thread> expiryThread = new AtomicReference<>();
+    AtomicReference<Throwable> error = new AtomicReference<>();
+    CountDownLatch done = new CountDownLatch(1);
+
+    Mono<String> transform =
+        Mono.<String>never()
+            .transform(
+                new MonoTimeoutTransformer<>(
+                    createThrowingScheduler(failure),
+                    1,
+                    TimeUnit.HOURS,
+                    null,
+                    () -> controllableTimer));
+
+    transform.subscribe(
+        v -> {},
+        e -> {
+          expiryThread.set(Thread.currentThread());
+          error.set(e);
+          done.countDown();
+        },
+        () -> {});
+
+    Thread timerThread = Thread.currentThread();
+
+    controllableTimer.fireAllTimeouts();
+
+    Assertions.assertTrue(done.await(5, TimeUnit.SECONDS), "expiry should still fire");
+    Assertions.assertTrue(error.get() instanceof RpcTimeoutException);
+    Assertions.assertEquals(1, error.get().getSuppressed().length);
+    Assertions.assertSame(failure, error.get().getSuppressed()[0]);
+    Assertions.assertNotSame(
+        timerThread, expiryThread.get(), "non-rejection failure must also leave the timer");
+  }
+
+  // ===================================================================================
   // Helper methods and classes are grouped together at the very end of the file.
   // They are declared private static.
   // ===================================================================================
@@ -1908,6 +2034,38 @@ public class MonoTimeoutTransformerTest {
             scheduledRunnable.set(task);
             runScheduled.countDown();
             return () -> {};
+          }
+
+          @Override
+          public void dispose() {}
+        };
+      }
+
+      @Override
+      public void dispose() {}
+    };
+  }
+
+  /**
+   * Creates a scheduler that throws the given failure from every schedule call, simulating a
+   * rejecting or broken scheduler when the timer fires.
+   *
+   * @param failure the failure to throw
+   * @return a Scheduler whose schedule methods throw the given failure
+   */
+  private static Scheduler createThrowingScheduler(RuntimeException failure) {
+    return new Scheduler() {
+      @Override
+      public Disposable schedule(Runnable task) {
+        throw failure;
+      }
+
+      @Override
+      public Worker createWorker() {
+        return new Worker() {
+          @Override
+          public Disposable schedule(Runnable task) {
+            throw failure;
           }
 
           @Override

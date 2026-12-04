@@ -23,6 +23,8 @@ import io.netty.util.Timeout;
 import io.netty.util.Timer;
 import io.netty.util.TimerTask;
 import java.util.Objects;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
 import java.util.concurrent.atomic.AtomicReferenceFieldUpdater;
@@ -40,7 +42,9 @@ import reactor.util.context.Context;
  * A generic Mono transformer that enforces a timeout using the shared {@link
  * RpcResources#getHashedWheelTimer()}. If the timeout occurs, it signals a {@link TimeoutException}
  * or switches to a fallback Mono. The timeout execution (error emission or fallback subscription)
- * is offloaded to the provided {@link Scheduler}.
+ * is offloaded to the provided {@link Scheduler}; a rejection hops to the common pool so the
+ * timeout still fires off the timer thread. A common-pool rejection is reported through {@code
+ * Operators.onErrorDropped}, leaving the timer thread alone.
  *
  * @param <T> the value type
  *     <h2>Architecture Overview</h2>
@@ -518,14 +522,32 @@ public final class MonoTimeoutTransformer<T> implements Function<Mono<T>, Mono<T
           current.cancel();
         }
 
-        // 2. Offload the timeout signal/fallback execution to the Reactor Scheduler
+        // 2. Offload the timeout signal/fallback execution to the Reactor Scheduler.
         try {
           scheduler.schedule(this);
+        } catch (RejectedExecutionException e) {
+          runOnCommonPool(this);
         } catch (Throwable t) {
-          actual.onError(
+          RpcTimeoutException timeoutException =
               new RpcTimeoutException(
-                  "Timeout occurred but Scheduler rejected execution: " + t.getMessage()));
+                  "Timeout occurred and Scheduler failed to schedule expiry: " + t.getMessage());
+          timeoutException.addSuppressed(t);
+
+          runOnCommonPool(
+              () -> {
+                if (s != Operators.cancelledSubscription()) {
+                  actual.onError(timeoutException);
+                }
+              });
         }
+      }
+    }
+
+    private void runOnCommonPool(Runnable task) {
+      try {
+        ForkJoinPool.commonPool().execute(task);
+      } catch (RuntimeException e) {
+        Operators.onErrorDropped(e, actual.currentContext());
       }
     }
 

@@ -17,12 +17,14 @@
 package com.facebook.thrift.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.util.Timeout;
 import io.netty.util.Timer;
 import io.netty.util.TimerTask;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -32,6 +34,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -78,14 +81,33 @@ public class FluxFirstResponseTimeoutTransformerTest {
 
   @Test
   public void rejectedExpiryStillEndsWithTheFallback() {
+    AtomicReference<Thread> expiryThread = new AtomicReference<>();
+
+    Mono<String> fallback =
+        Mono.error(
+            () -> {
+              expiryThread.set(Thread.currentThread());
+              expiries.incrementAndGet();
+
+              return new IllegalStateException("expired");
+            });
+
     Scheduler disposed = Schedulers.newSingle("disposed");
     disposed.dispose();
 
-    StepVerifier.create(Flux.<String>never().transform(transformer(disposed)))
+    FluxFirstResponseTimeoutTransformer<String> rejectingTransformer =
+        new FluxFirstResponseTimeoutTransformer<>(
+            disposed, 1, TimeUnit.SECONDS, fallback, () -> timer);
+
+    Thread timerThread = Thread.currentThread();
+
+    StepVerifier.create(Flux.<String>never().transform(rejectingTransformer))
         .then(timer::expire)
-        .verifyErrorMessage("expired");
+        .expectErrorMessage("expired")
+        .verify(Duration.ofSeconds(5));
 
     assertEquals(1, expiries.get());
+    assertNotSame(timerThread, expiryThread.get());
   }
 
   @Test
