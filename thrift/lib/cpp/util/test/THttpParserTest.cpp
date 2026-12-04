@@ -72,3 +72,19 @@ TEST_F(THttpClientParserTest, read_encapsulated_status_line) {
   write(parser, "HTTP/1.1 200 OK\r\n");
   SUCCEED() << "did not crash";
 }
+
+TEST_F(THttpClientParserTest, framing_header_name_must_match_in_full) {
+  apache::thrift::util::THttpClientParser parser;
+  apache::thrift::transport::TMemoryBuffer body;
+  parser.setDataBuffer(&body);
+  // Content-Length-Extra is a header of its own, so it must not replace the
+  // Content-Length that frames the body.
+  write(
+      parser,
+      "HTTP/1.1 200 OK\r\n"
+      "Content-Length: 5\r\n"
+      "Content-Length-Extra: 0\r\n"
+      "\r\n"
+      "hello");
+  EXPECT_EQ(body.getBufferAsString(), "hello");
+}
