@@ -30,6 +30,7 @@
 #include <type_traits>
 #include <vector>
 #include <gtest/gtest.h>
+#include <folly/concurrency/ConcurrentHashMap.h>
 #include <folly/container/range_traits.h>
 #include <folly/sorted_vector_types.h>
 #include <thrift/conformance/cpp2/internal/AnyStructSerializer.h>
@@ -533,6 +534,25 @@ TEST(EncodeTest, MapAlternativeKeyForm) {
       type::enum_t<StandardProtocol>,
       StandardProtocol>(true);
   testMapAlternativeKeyForm<type_class::integral, type::i32_t, int32_t>(false);
+}
+
+// Sorting copies iterators, which folly::ConcurrentHashMap does not allow.
+// Compact never asks for sorted keys, so it writes the map.
+TEST(EncodeTest, MapWithUncopyableIteratorsForProtocolThatDoesNotSort) {
+  using Tag = type::map<type::string_t, type::string_t>;
+  folly::ConcurrentHashMap<std::string, std::string> map;
+  map.insert("key", "value");
+  folly::IOBufQueue queue;
+  CompactProtocolWriter writer;
+  writer.setOutput(&queue);
+  op::encode<Tag>(writer, map);
+
+  folly::IOBufQueue expectedQueue;
+  CompactProtocolWriter expectedWriter;
+  expectedWriter.setOutput(&expectedQueue);
+  op::encode<Tag>(
+      expectedWriter, std::map<std::string, std::string>{{"key", "value"}});
+  EXPECT_TRUE(folly::IOBufEqualTo{}(*queue.move(), *expectedQueue.move()));
 }
 
 template <

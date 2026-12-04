@@ -434,6 +434,21 @@ inline constexpr bool should_process_as_arithmetic_vector_v =
       prot.readArithmeticVector(list.data(), list.size());
     });
 
+// Whether `Protocol` may ask for sorted set elements and map keys. A protocol
+// whose keyOrder() is a constant Unspecified never does, so the sorting code,
+// which copies iterators and compares elements, is not instantiated for it.
+template <typename Protocol>
+constexpr bool mayAskForSortedKeys() {
+  using P = std::remove_cvref_t<Protocol>;
+  if constexpr (requires {
+                  std::integral_constant<KeyOrder, P::keyOrder()>{};
+                }) {
+    return P::keyOrder() != KeyOrder::Unspecified;
+  } else {
+    return true;
+  }
+}
+
 /*
  * Common helper that iterates over a set-like container in the order required
  * by `Protocol`, invoking `writeElem(elem)` for each element. Used by both
@@ -443,34 +458,35 @@ inline constexpr bool should_process_as_arithmetic_vector_v =
 template <typename Tag, typename Protocol, typename Container, typename WriteFn>
 void encodeSetElements(
     Protocol& protocol, const Container& set, WriteFn writeElem) {
-  const KeyOrder keyOrder = protocol.keyOrder();
-  const bool shouldSort =
-      (keyOrder == KeyOrder::StableAscending &&
-       !iterates_in_stable_ascending_order<Tag, Container>) ||
-      (keyOrder == KeyOrder::NativeAscending &&
-       !iterates_in_native_ascending_order<Container>);
-
-  if (shouldSort) {
-    std::vector<typename Container::const_iterator> iters;
-    iters.reserve(set.size());
-    for (auto it = set.begin(); it != set.end(); ++it) {
-      iters.push_back(it);
-    }
-    auto compare = [&](auto a, auto b) {
-      if (keyOrder == KeyOrder::StableAscending) {
-        return StableLessThan<Tag>{}(*a, *b);
+  if constexpr (mayAskForSortedKeys<Protocol>()) {
+    const KeyOrder keyOrder = protocol.keyOrder();
+    const bool shouldSort =
+        (keyOrder == KeyOrder::StableAscending &&
+         !iterates_in_stable_ascending_order<Tag, Container>) ||
+        (keyOrder == KeyOrder::NativeAscending &&
+         !iterates_in_native_ascending_order<Container>);
+    if (shouldSort) {
+      std::vector<typename Container::const_iterator> iters;
+      iters.reserve(set.size());
+      for (auto it = set.begin(); it != set.end(); ++it) {
+        iters.push_back(it);
       }
-      return *a < *b;
-    };
-    std::sort(iters.begin(), iters.end(), compare);
-    for (auto it : iters) {
-      writeElem(*it);
+      auto compare = [&](auto a, auto b) {
+        if (keyOrder == KeyOrder::StableAscending) {
+          return StableLessThan<Tag>{}(*a, *b);
+        }
+        return *a < *b;
+      };
+      std::sort(iters.begin(), iters.end(), compare);
+      for (auto it : iters) {
+        writeElem(*it);
+      }
+      return;
     }
-  } else {
-    for (const auto& elem :
-         folly::order_preserving_reinsertion_view_or_default(set)) {
-      writeElem(elem);
-    }
+  }
+  for (const auto& elem :
+       folly::order_preserving_reinsertion_view_or_default(set)) {
+    writeElem(elem);
   }
 }
 
@@ -486,34 +502,35 @@ template <
     typename WriteFn>
 void encodeMapElements(
     Protocol& protocol, const Container& map, WriteFn writeEntry) {
-  const KeyOrder keyOrder = protocol.keyOrder();
-  const bool shouldSort =
-      (keyOrder == KeyOrder::StableAscending &&
-       !iterates_in_stable_ascending_order<KeyTag, Container>) ||
-      (keyOrder == KeyOrder::NativeAscending &&
-       !iterates_in_native_ascending_order<Container>);
-
-  if (shouldSort) {
-    std::vector<typename Container::const_iterator> iters;
-    iters.reserve(map.size());
-    for (auto it = map.begin(); it != map.end(); ++it) {
-      iters.push_back(it);
-    }
-    auto compare = [&](auto a, auto b) {
-      if (keyOrder == KeyOrder::StableAscending) {
-        return StableLessThan<KeyTag>{}((*a).first, (*b).first);
+  if constexpr (mayAskForSortedKeys<Protocol>()) {
+    const KeyOrder keyOrder = protocol.keyOrder();
+    const bool shouldSort =
+        (keyOrder == KeyOrder::StableAscending &&
+         !iterates_in_stable_ascending_order<KeyTag, Container>) ||
+        (keyOrder == KeyOrder::NativeAscending &&
+         !iterates_in_native_ascending_order<Container>);
+    if (shouldSort) {
+      std::vector<typename Container::const_iterator> iters;
+      iters.reserve(map.size());
+      for (auto it = map.begin(); it != map.end(); ++it) {
+        iters.push_back(it);
       }
-      return (*a).first < (*b).first;
-    };
-    std::sort(iters.begin(), iters.end(), compare);
-    for (auto it : iters) {
-      writeEntry((*it).first, (*it).second);
+      auto compare = [&](auto a, auto b) {
+        if (keyOrder == KeyOrder::StableAscending) {
+          return StableLessThan<KeyTag>{}((*a).first, (*b).first);
+        }
+        return (*a).first < (*b).first;
+      };
+      std::sort(iters.begin(), iters.end(), compare);
+      for (auto it : iters) {
+        writeEntry((*it).first, (*it).second);
+      }
+      return;
     }
-  } else {
-    for (const auto& elem :
-         folly::order_preserving_reinsertion_view_or_default(map)) {
-      writeEntry(elem.first, elem.second);
-    }
+  }
+  for (const auto& elem :
+       folly::order_preserving_reinsertion_view_or_default(map)) {
+    writeEntry(elem.first, elem.second);
   }
 }
 
