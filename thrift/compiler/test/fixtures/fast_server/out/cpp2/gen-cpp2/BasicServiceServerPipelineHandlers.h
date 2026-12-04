@@ -26,6 +26,71 @@ using BasicServiceRequestDeserializer =
         BasicServiceServerAppMessage,
         BasicService_RequestCodec>;
 
+struct BasicService_ResponseCodec {
+  template <typename Visitor>
+  static void visitResponse(
+      BasicServiceServerAppMessage::Payload& payload, Visitor&& visitor);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_ping_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_check_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_add_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_subtract_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_large_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_buildItem_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_lookup_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_secureLookup_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      BasicService_ebLookup_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+};
+
+using BasicServiceResponseSerializer =
+    ::apache::thrift::fast_thrift::thrift::application::ServerResponseSerializer<
+        BasicServiceServerAppMessage,
+        BasicService_ResponseCodec>;
+
 } // namespace cpp2::test
 
 namespace apache::thrift::fast_thrift::thrift::application {
@@ -33,6 +98,7 @@ template <>
 struct ServerSerdeTraits<::cpp2::test::BasicService> {
   using Message = ::cpp2::test::BasicServiceServerAppMessage;
   using RequestCodec = ::cpp2::test::BasicService_RequestCodec;
+  using ResponseCodec = ::cpp2::test::BasicService_ResponseCodec;
 };
 } // namespace apache::thrift::fast_thrift::thrift::application
 
@@ -49,6 +115,32 @@ BasicService_RequestCodec::decode(
         BasicService_ping_Args> decoded;
     using Pargs = ::apache::thrift::ThriftPresult<false>;
     Pargs pargs;
+    ProtocolReader reader;
+    folly::io::Cursor cursor(serialized.data.get());
+    reader.setInput(cursor);
+    try {
+      ::apache::thrift::detail::deserializeRequestBodySimple(&reader, &pargs);
+    } catch (const std::exception& error) {
+      throw ::apache::thrift::TApplicationException(
+          ::apache::thrift::TApplicationException::PROTOCOL_ERROR,
+          error.what());
+    } catch (...) {
+      throw ::apache::thrift::TApplicationException(
+          ::apache::thrift::TApplicationException::PROTOCOL_ERROR,
+          folly::exceptionStr(std::current_exception()).toStdString());
+    }
+    decoded.rpc = std::move(serialized.rpc);
+    return decoded;
+  }
+  if (method == "check") {
+    ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+        BasicService_check_Args> decoded;
+    auto& args = decoded.getPayload();
+    using Pargs = ::apache::thrift::ThriftPresult<false,
+        ::apache::thrift::FieldData<1, ::apache::thrift::type_class::integral,
+            ::std::int32_t*>>;
+    Pargs pargs;
+    pargs.template get<0>().value = &args.id;
     ProtocolReader reader;
     folly::io::Cursor cursor(serialized.data.get());
     reader.setInput(cursor);
@@ -264,5 +356,371 @@ BasicService_RequestCodec::decode(
       ::apache::thrift::TApplicationException::UNKNOWN_METHOD,
       "Unknown or unsupported RPC method");
 }
+
+template <typename Visitor>
+void BasicService_ResponseCodec::visitResponse(
+    [[maybe_unused]] BasicServiceServerAppMessage::Payload& payload,
+    [[maybe_unused]] Visitor&& visitor) {
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_ping_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_ping_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_check_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_check_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_add_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_add_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_subtract_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_subtract_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_large_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_large_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_buildItem_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_buildItem_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_lookup_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_lookup_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_secureLookup_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_secureLookup_Response>>());
+    return;
+  }
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              BasicService_ebLookup_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_ebLookup_Response>>());
+    return;
+  }
+}
+
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_ping_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_ping_Success>()) {
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_check_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<5, ::apache::thrift::type_class::structure,
+          ::cpp2::test::NotFoundException*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_check_Success>()) {
+  } else if (
+      response.payload.template is<BasicService_check_Declared_ex>()) {
+    auto& declared =
+        response.payload.template get<BasicService_check_Declared_ex>();
+    auto& exception = declared.value;
+    result.template get<0>().value = &exception;
+    result.setIsSet(0, true);
+    declaredException = std::move(declared.metadata);
+    if (!declaredException) {
+      declaredException = std::make_unique<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>(
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata{
+              .name = std::string(
+                  ::apache::thrift::detail::st::struct_private_access::
+                      class_name_v<::cpp2::test::NotFoundException>),
+              .what = exception.what(),
+              .classification =
+                  ::apache::thrift::fast_thrift::thrift::
+                      getDeclaredExceptionClassification<::cpp2::test::NotFoundException>({})});
+    }
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_add_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<0, ::apache::thrift::type_class::integral,
+          ::std::int32_t*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_add_Success>()) {
+    result.template get<0>().value =
+        &response.payload.template get<BasicService_add_Success>().value;
+    result.setIsSet(0, true);
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_subtract_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<0, ::apache::thrift::type_class::integral,
+          ::std::int32_t*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_subtract_Success>()) {
+    result.template get<0>().value =
+        &response.payload.template get<BasicService_subtract_Success>().value;
+    result.setIsSet(0, true);
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_large_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<0, ::apache::thrift::type_class::structure,
+          ::cpp2::test::LargePayload*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_large_Success>()) {
+    result.template get<0>().value =
+        &response.payload.template get<BasicService_large_Success>().value;
+    result.setIsSet(0, true);
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_buildItem_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<0, ::apache::thrift::type_class::structure,
+          ::cpp2::test::DataItem*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_buildItem_Success>()) {
+    result.template get<0>().value =
+        &response.payload.template get<BasicService_buildItem_Success>().value;
+    result.setIsSet(0, true);
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_lookup_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<0, ::apache::thrift::type_class::structure,
+          ::cpp2::test::DataItem*>,
+      ::apache::thrift::FieldData<1, ::apache::thrift::type_class::structure,
+          ::cpp2::test::NotFoundException*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_lookup_Success>()) {
+    result.template get<0>().value =
+        &response.payload.template get<BasicService_lookup_Success>().value;
+    result.setIsSet(0, true);
+  } else if (
+      response.payload.template is<BasicService_lookup_Declared_ex>()) {
+    auto& declared =
+        response.payload.template get<BasicService_lookup_Declared_ex>();
+    auto& exception = declared.value;
+    result.template get<1>().value = &exception;
+    result.setIsSet(1, true);
+    declaredException = std::move(declared.metadata);
+    if (!declaredException) {
+      declaredException = std::make_unique<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>(
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata{
+              .name = std::string(
+                  ::apache::thrift::detail::st::struct_private_access::
+                      class_name_v<::cpp2::test::NotFoundException>),
+              .what = exception.what(),
+              .classification =
+                  ::apache::thrift::fast_thrift::thrift::
+                      getDeclaredExceptionClassification<::cpp2::test::NotFoundException>({})});
+    }
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_secureLookup_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<0, ::apache::thrift::type_class::structure,
+          ::cpp2::test::DataItem*>,
+      ::apache::thrift::FieldData<1, ::apache::thrift::type_class::structure,
+          ::cpp2::test::NotFoundException*>,
+      ::apache::thrift::FieldData<2, ::apache::thrift::type_class::structure,
+          ::cpp2::test::PermissionDeniedException*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_secureLookup_Success>()) {
+    result.template get<0>().value =
+        &response.payload.template get<BasicService_secureLookup_Success>().value;
+    result.setIsSet(0, true);
+  } else if (
+      response.payload.template is<BasicService_secureLookup_Declared_notFound>()) {
+    auto& declared =
+        response.payload.template get<BasicService_secureLookup_Declared_notFound>();
+    auto& exception = declared.value;
+    result.template get<1>().value = &exception;
+    result.setIsSet(1, true);
+    declaredException = std::move(declared.metadata);
+    if (!declaredException) {
+      declaredException = std::make_unique<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>(
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata{
+              .name = std::string(
+                  ::apache::thrift::detail::st::struct_private_access::
+                      class_name_v<::cpp2::test::NotFoundException>),
+              .what = exception.what(),
+              .classification =
+                  ::apache::thrift::fast_thrift::thrift::
+                      getDeclaredExceptionClassification<::cpp2::test::NotFoundException>({})});
+    }
+  } else if (
+      response.payload.template is<BasicService_secureLookup_Declared_denied>()) {
+    auto& declared =
+        response.payload.template get<BasicService_secureLookup_Declared_denied>();
+    auto& exception = declared.value;
+    result.template get<2>().value = &exception;
+    result.setIsSet(2, true);
+    declaredException = std::move(declared.metadata);
+    if (!declaredException) {
+      declaredException = std::make_unique<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>(
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata{
+              .name = std::string(
+                  ::apache::thrift::detail::st::struct_private_access::
+                      class_name_v<::cpp2::test::PermissionDeniedException>),
+              .what = exception.what(),
+              .classification =
+                  ::apache::thrift::fast_thrift::thrift::
+                      getDeclaredExceptionClassification<::cpp2::test::PermissionDeniedException>({})});
+    }
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+BasicService_ResponseCodec::encode(
+    BasicService_ebLookup_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true,
+      ::apache::thrift::FieldData<0, ::apache::thrift::type_class::structure,
+          ::cpp2::test::DataItem*>>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<BasicService_ebLookup_Success>()) {
+    result.template get<0>().value =
+        &response.payload.template get<BasicService_ebLookup_Success>().value;
+    result.setIsSet(0, true);
+  } else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+
+
 
 } // namespace cpp2::test

@@ -25,6 +25,25 @@ using {{service.cpp_name}}RequestDeserializer =
         {{service.cpp_name}}ServerAppMessage,
         {{service.cpp_name}}_RequestCodec>;
 
+struct {{service.cpp_name}}_ResponseCodec {
+  template <typename Visitor>
+  static void visitResponse(
+      {{service.cpp_name}}ServerAppMessage::Payload& payload, Visitor&& visitor);
+{{#each service.serde_functions as |function|}}
+  template <typename ProtocolWriter>
+  static std::unique_ptr<folly::IOBuf> encode(
+      {{service.cpp_name}}_{{function.cpp_name}}_Response& response,
+      std::unique_ptr<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+          declaredException);
+{{/each}}
+};
+
+using {{service.cpp_name}}ResponseSerializer =
+    ::apache::thrift::fast_thrift::thrift::application::ServerResponseSerializer<
+        {{service.cpp_name}}ServerAppMessage,
+        {{service.cpp_name}}_ResponseCodec>;
+
 } // namespace {{service.cpp_qualified_namespace}}
 
 namespace apache::thrift::fast_thrift::thrift::application {
@@ -32,6 +51,7 @@ template <>
 struct ServerSerdeTraits<{{service.qualified_name}}> {
   using Message = {{service.qualified_name}}ServerAppMessage;
   using RequestCodec = {{service.qualified_name}}_RequestCodec;
+  using ResponseCodec = {{service.qualified_name}}_ResponseCodec;
 };
 } // namespace apache::thrift::fast_thrift::thrift::application
 
@@ -79,6 +99,74 @@ template <typename ProtocolReader>
       ::apache::thrift::TApplicationException::UNKNOWN_METHOD,
       "Unknown or unsupported RPC method");
 }
+
+template <typename Visitor>
+void {{service.cpp_name}}_ResponseCodec::visitResponse(
+    [[maybe_unused]] {{service.cpp_name}}ServerAppMessage::Payload& payload,
+    [[maybe_unused]] Visitor&& visitor) {
+{{#each service.serde_functions as |function|}}
+  if (payload.template is<
+          ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+              {{service.cpp_name}}_{{function.cpp_name}}_Response>>()) {
+    visitor(payload.template get<
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            {{service.cpp_name}}_{{function.cpp_name}}_Response>>());
+    return;
+  }
+{{/each}}
+}
+
+{{#each service.serde_functions as |function|}}
+template <typename ProtocolWriter>
+std::unique_ptr<folly::IOBuf>
+{{service.cpp_name}}_ResponseCodec::encode(
+    {{service.cpp_name}}_{{function.cpp_name}}_Response& response,
+    std::unique_ptr<
+        ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>&
+        declaredException) {
+  using Presult = ::apache::thrift::ThriftPresult<true{{#if (not function.return_type.void?)}},
+      ::apache::thrift::FieldData<0, {{function.return_type.type_class}},
+          {{function.return_type.cpp_type}}*{{#if function.return_type.use_op_encode?}}, {{function.return_type.type_tag}}{{/if function.return_type.use_op_encode?}}>{{/if (not function.return_type.void?)}}{{#each function.exceptions as |field|}},
+      ::apache::thrift::FieldData<{{field.id}}, {{field.type.type_class}},
+          {{field.type.cpp_type}}*{{#if field.type.use_op_encode?}}, {{field.type.type_tag}}{{/if field.type.use_op_encode?}}>{{/each}}>;
+  Presult result;
+  declaredException.reset();
+  if (response.payload.template is<{{service.cpp_name}}_{{function.cpp_name}}_Success>()) {
+{{#if (not function.return_type.void?)}}
+    result.template get<0>().value =
+        &response.payload.template get<{{service.cpp_name}}_{{function.cpp_name}}_Success>().value;
+    result.setIsSet(0, true);
+{{/if (not function.return_type.void?)}}
+  }{{#each (array.enumerate function.exceptions) as |i field|}}{{#let slot=(if function.return_type.void? i (int.add i 1))}} else if (
+      response.payload.template is<{{service.cpp_name}}_{{function.cpp_name}}_Declared_{{field.cpp_name}}>()) {
+    auto& declared =
+        response.payload.template get<{{service.cpp_name}}_{{function.cpp_name}}_Declared_{{field.cpp_name}}>();
+    auto& exception = declared.value;
+    result.template get<{{slot}}>().value = &exception;
+    result.setIsSet({{slot}}, true);
+    declaredException = std::move(declared.metadata);
+    if (!declaredException) {
+      declaredException = std::make_unique<
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata>(
+          ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionMetadata{
+              .name = std::string(
+                  ::apache::thrift::detail::st::struct_private_access::
+                      class_name_v<{{field.type.cpp_type}}>),
+              .what = exception.what(),
+              .classification =
+                  ::apache::thrift::fast_thrift::thrift::
+                      getDeclaredExceptionClassification<{{field.type.cpp_type}}>({})});
+    }
+  }{{/each}} else {
+    throw std::invalid_argument("Empty RPC response");
+  }
+  return ::apache::thrift::fast_thrift::thrift::serializeResponse<ProtocolWriter>(
+      [&](ProtocolWriter& writer) { result.write(&writer); },
+      [&](ProtocolWriter& writer) { return result.serializedSizeZC(&writer); });
+}
+{{/each}}
+
+
 
 } // namespace {{service.cpp_qualified_namespace}}
 {{/if service.is_fast_server?}}

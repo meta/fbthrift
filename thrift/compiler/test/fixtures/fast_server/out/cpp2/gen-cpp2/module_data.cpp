@@ -150,28 +150,28 @@ THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int, 16> TStructDataStorage<
 namespace detail {
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::DataItem, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_6289ff59c121def8_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::NotFoundException, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_6289ff59c121def8_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::PermissionDeniedException, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_6289ff59c121def8_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::LargePayload, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_6289ff59c121def8_includes();
 }
 
 template <> struct TSchemaAssociation<::cpp2::test::BasicService, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -4148573646630037970;
-  static constexpr ::std::string_view definitionKey = {"\x7b\x9c\xef\xb3\x79\xb2\xd7\x1f\xa3\x8c\xe6\x91\x1d\x82\x5f\x3f", 16};
+  static constexpr int64_t programId = 7100487048483692280;
+  static constexpr ::std::string_view definitionKey = {"\x76\xc6\x8a\x99\x96\xbb\x03\x0c\x07\x93\x21\xc1\x35\x62\x9a\x8b", 16};
 };
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::BasicService, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_6289ff59c121def8_includes();
 }
 } // namespace detail
 } // namespace apache::thrift

@@ -61,7 +61,7 @@ struct CaptureTail {
 
 HANDLER_TAG(service_decode);
 
-inline auto decoderPipeline(
+inline auto decoderPipelineBuilder(
     folly::EventBase& evb, CaptureHead& head, CaptureTail& tail) {
   return channel_pipeline::StaticPipelineBuilder<CaptureHead, CaptureTail>()
       .setEventBase(&evb)
@@ -69,8 +69,41 @@ inline auto decoderPipeline(
       .setTail(&tail)
       .setAllocator(&head.allocator)
       .addNextInbound<app::ServerDeserializationHandler<SerdeService>>(
-          service_decode_tag)
-      .build();
+          service_decode_tag);
+}
+
+inline auto decoderPipeline(
+    folly::EventBase& evb, CaptureHead& head, CaptureTail& tail) {
+  return decoderPipelineBuilder(evb, head, tail).build();
+}
+
+HANDLER_TAG(service_encode);
+
+inline auto serdePipelineBuilder(
+    folly::EventBase& evb, CaptureHead& head, CaptureTail& tail) {
+  return decoderPipelineBuilder(evb, head, tail)
+      .addNextOutbound<app::ServerSerializationHandler<SerdeService>>(
+          service_encode_tag);
+}
+
+template <typename Presult>
+void decodeResult(const app::SerializedRpcMessage& message, Presult& result) {
+  folly::io::Cursor cursor(message.data.get());
+  if (message.rpc.protocol == ProtocolId::BINARY) {
+    BinaryProtocolReader reader;
+    reader.setInput(cursor);
+    result.read(&reader);
+  } else {
+    CompactProtocolReader reader;
+    reader.setInput(cursor);
+    result.read(&reader);
+  }
+}
+
+template <typename Response>
+TypeErasedBox responseBox(app::RpcState rpc, Response response) {
+  return TypeErasedBox{SerdeServiceServerAppMessage{
+      app::makeRpcMessage(std::move(rpc), std::move(response))}};
 }
 
 inline app::RpcState rpcState(

@@ -33,9 +33,9 @@ struct ServiceMethodTypesFootprint<::cpp2::test::BasicService> {
   using TypesInMethods = folly::tag_t<
   void,
   ::std::int32_t,
+  ::cpp2::test::NotFoundException,
   ::cpp2::test::LargePayload,
   ::cpp2::test::DataItem,
-  ::cpp2::test::NotFoundException,
   ::std::string,
   ::cpp2::test::PermissionDeniedException>;
 };
@@ -177,6 +177,129 @@ class Client<::cpp2::test::BasicService> : public apache::thrift::GeneratedAsync
   std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::thrift::transport::THeader>> pingCtx(apache::thrift::RpcOptions* rpcOptions);
   template <typename CallbackType>
   folly::SemiFuture<folly::Unit> fbthrift_semifuture_ping(apache::thrift::RpcOptions& rpcOptions);
+ public:
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual void check(std::unique_ptr<apache::thrift::RequestCallback> callback, ::std::int32_t p_id);
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual void check(apache::thrift::RpcOptions& rpcOptions, std::unique_ptr<apache::thrift::RequestCallback> callback, ::std::int32_t p_id);
+ protected:
+  void fbthrift_serialize_and_send_check(apache::thrift::RpcOptions& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::ContextStack* contextStack, apache::thrift::RequestClientCallback::Ptr callback, ::std::int32_t p_id, bool stealRpcOptions = false);
+ public:
+
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual void sync_check(::std::int32_t p_id);
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual void sync_check(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_id);
+
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual folly::Future<folly::Unit> future_check(::std::int32_t p_id);
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual folly::SemiFuture<folly::Unit> semifuture_check(::std::int32_t p_id);
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual folly::Future<folly::Unit> future_check(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_id);
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual folly::SemiFuture<folly::Unit> semifuture_check(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_id);
+
+#if FOLLY_HAS_COROUTINES
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  template <int = 0>
+  folly::coro::Task<void> co_check(::std::int32_t p_id) {
+    return co_check<false>(nullptr, p_id);
+  }
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  template <int = 0>
+  folly::coro::Task<void> co_check(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_id) {
+    return co_check<true>(&rpcOptions, p_id);
+  }
+ private:
+  template <bool hasRpcOptions>
+  folly::coro::Task<void> co_check(apache::thrift::RpcOptions* rpcOptions, ::std::int32_t p_id) {
+    const folly::CancellationToken& cancelToken =
+        co_await folly::coro::co_current_cancellation_token;
+    const bool cancellable = cancelToken.canBeCancelled();
+    apache::thrift::ClientReceiveState returnState;
+    apache::thrift::ClientCoroCallback<false> callback(&returnState, co_await folly::coro::co_current_executor);
+    auto channelShared = apache::thrift::GeneratedAsyncClient::getChannelShared();
+    auto protocolId = channelShared->getProtocolId();
+    std::weak_ptr<apache::thrift::RequestChannel> channelWeak = std::move(channelShared);
+    auto [ctx, header] = checkCtx(rpcOptions);
+    using CancellableCallback = apache::thrift::CancellableRequestClientCallback<false>;
+    auto cancellableCallback = cancellable ? CancellableCallback::create(&callback, channel_) : nullptr;
+    static apache::thrift::RpcOptions* defaultRpcOptions = new apache::thrift::RpcOptions();
+    auto wrappedCallback = apache::thrift::RequestClientCallback::Ptr(cancellableCallback ? (apache::thrift::RequestClientCallback*)cancellableCallback.get() : &callback);
+    if (ctx != nullptr) {
+      auto argsAsRefs = std::tie(p_id);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      if (interceptorTry.hasException()) {
+        co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
+      }
+    }
+    if constexpr (hasRpcOptions) {
+      fbthrift_serialize_and_send_check(*rpcOptions, header, ctx.get(), std::move(wrappedCallback), p_id);
+    } else {
+      fbthrift_serialize_and_send_check(*defaultRpcOptions, header, ctx.get(), std::move(wrappedCallback), p_id);
+    }
+    if (cancellable) {
+      folly::CancellationCallback cb(cancelToken, [&] { CancellableCallback::cancel(std::move(cancellableCallback)); });
+      co_await callback.co_waitUntilDone();
+    } else {
+      co_await callback.co_waitUntilDone();
+    }
+    if (returnState.isException()) {
+      co_yield folly::coro::co_error(std::move(returnState.exception()));
+    }
+    returnState.resetProtocolId(protocolId);
+    returnState.resetCtx(std::move(ctx));
+    SCOPE_EXIT {
+      if (hasRpcOptions && returnState.header()) {
+        auto* rheader = returnState.header();
+        if (!rheader->getHeaders().empty()) {
+          rpcOptions->setReadHeaders(rheader->releaseHeaders());
+        }
+        rpcOptions->setRoutingData(rheader->releaseRoutingData());
+      }
+    };
+    if (auto channel = channelWeak.lock()) {
+      channel->decompressResponse(returnState);
+    }
+    auto ew = recv_wrapped_check(returnState);
+    if (returnState.ctx()) {
+      auto interceptorResult = returnState.ctx()->processClientInterceptorsOnResponse(returnState.header(), ew);
+      folly::Try<void> interceptorTry;
+      if (!apache::thrift::ContextStack::tryResolveInterceptorResultSync(interceptorResult, interceptorTry)) {
+        interceptorTry = co_await std::get<folly::coro::Task<folly::Try<void>>>(std::move(interceptorResult));
+      }
+      if (interceptorTry.hasException()) {
+        ew = std::move(interceptorTry.exception());
+      }
+    }
+    if (ew) {
+      co_yield folly::coro::co_error(std::move(ew));
+    }
+  }
+ public:
+#endif // FOLLY_HAS_COROUTINES
+
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual void check(folly::Function<void (::apache::thrift::ClientReceiveState&&)> callback, ::std::int32_t p_id);
+
+
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  static folly::exception_wrapper recv_wrapped_check(::apache::thrift::ClientReceiveState& state);
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  static void recv_check(::apache::thrift::ClientReceiveState& state);
+  // Mock friendly virtual instance method
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual void recv_instance_check(::apache::thrift::ClientReceiveState& state);
+  /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "check"} */
+  virtual folly::exception_wrapper recv_instance_wrapped_check(::apache::thrift::ClientReceiveState& state);
+ private:
+  apache::thrift::SerializedRequest fbthrift_serialize_check(const RpcOptions& rpcOptions, apache::thrift::transport::THeader& header, apache::thrift::ContextStack* contextStack, ::std::int32_t p_id);
+  template <typename RpcOptions>
+  void fbthrift_send_check(apache::thrift::SerializedRequest&& request, RpcOptions&& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::RequestClientCallback::Ptr callback, std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata);
+  std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::thrift::transport::THeader>> checkCtx(apache::thrift::RpcOptions* rpcOptions);
+  template <typename CallbackType>
+  folly::SemiFuture<folly::Unit> fbthrift_semifuture_check(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_id);
  public:
   /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "service": "BasicService", "function": "add"} */
   virtual void add(std::unique_ptr<apache::thrift::RequestCallback> callback, ::std::int32_t p_a, ::std::int32_t p_b);

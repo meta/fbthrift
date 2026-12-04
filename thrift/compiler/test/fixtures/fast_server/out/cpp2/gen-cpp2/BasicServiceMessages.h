@@ -21,6 +21,7 @@ namespace apache::thrift {
 template <>
 struct MethodTags<::cpp2::test::BasicService> {
   struct ping {};
+  struct check {};
   struct add {};
   struct subtract {};
   struct large {};
@@ -49,6 +50,23 @@ struct BasicService_ping_Success {
 struct BasicService_ping_Response
     : ::apache::thrift::fast_thrift::thrift::application::RpcResult<
           BasicService_ping_Success> {};
+struct BasicService_check_Args {
+  ::std::int32_t id{};
+};
+
+struct BasicService_check_Success {
+};
+struct BasicService_check_Declared_ex
+    : ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionPayload<
+          ::cpp2::test::NotFoundException> {
+  using DeclaredExceptionPayload<::cpp2::test::NotFoundException>::DeclaredExceptionPayload;
+  static constexpr int16_t kFieldId = 5;
+};
+
+struct BasicService_check_Response
+    : ::apache::thrift::fast_thrift::thrift::application::RpcResult<
+          BasicService_check_Success,
+          BasicService_check_Declared_ex> {};
 struct BasicService_add_Args {
   ::std::int32_t a{};
   ::std::int32_t b{};
@@ -158,6 +176,10 @@ using BasicServiceServerAppMessage =
             BasicService_ping_Args>,
         ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
             BasicService_ping_Response>,
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_check_Args>,
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            BasicService_check_Response>,
         ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
             BasicService_add_Args>,
         ::apache::thrift::fast_thrift::thrift::application::RpcMessage<

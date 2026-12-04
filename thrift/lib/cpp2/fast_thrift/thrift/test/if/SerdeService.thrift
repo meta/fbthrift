@@ -49,6 +49,7 @@ exception Denied {
 @cpp.FastServer
 service SerdeService {
   void ping();
+  void check(1: i32 id) throws (5: Missing missing);
   i64 add(1: i64 a, 2: i64 b);
   i64 subtract(1: i64 a, 2: i64 b);
   string echo(1: string value);

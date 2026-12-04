@@ -14,13 +14,13 @@ namespace cpp2::test {
 namespace module_constants {
 
 
-::std::string_view _fbthrift_schema_c66d4e3f9c11d62e() {
+::std::string_view _fbthrift_schema_6289ff59c121def8() {
   return "";
 }
-::folly::Range<const ::std::string_view*> _fbthrift_schema_c66d4e3f9c11d62e_includes() {
+::folly::Range<const ::std::string_view*> _fbthrift_schema_6289ff59c121def8_includes() {
   return {};
 }
-::folly::Range<const ::std::string_view*> _fbthrift_schema_c66d4e3f9c11d62e_uris() {
+::folly::Range<const ::std::string_view*> _fbthrift_schema_6289ff59c121def8_uris() {
   return {};
 }
 

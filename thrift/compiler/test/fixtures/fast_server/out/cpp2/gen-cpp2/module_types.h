@@ -1710,22 +1710,22 @@ unsigned long LargePayload::read(Protocol_* iprot) {
 namespace apache::thrift::detail {
 template <> struct TSchemaAssociation<::cpp2::test::DataItem, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -4148573646630037970;
-  static constexpr ::std::string_view definitionKey = {"\xcd\x51\x61\x53\xda\x64\xba\xd9\x62\xdd\xec\x23\x79\x80\x17\x88", 16};
+  static constexpr int64_t programId = 7100487048483692280;
+  static constexpr ::std::string_view definitionKey = {"\xed\xd2\xe1\x78\x2e\xa1\x4f\xeb\x56\x44\x82\x22\x5e\xb2\xe8\x4f", 16};
 };
 template <> struct TSchemaAssociation<::cpp2::test::NotFoundException, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -4148573646630037970;
-  static constexpr ::std::string_view definitionKey = {"\xd0\x7e\xa2\xc1\x60\x95\x14\x72\x17\xb9\x19\xc3\x5d\x99\x11\xfc", 16};
+  static constexpr int64_t programId = 7100487048483692280;
+  static constexpr ::std::string_view definitionKey = {"\x52\x03\xe0\xb5\x27\xbf\xc5\x48\x4b\x38\x3c\xa6\x69\xf2\x4e\x15", 16};
 };
 template <> struct TSchemaAssociation<::cpp2::test::PermissionDeniedException, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -4148573646630037970;
-  static constexpr ::std::string_view definitionKey = {"\x9a\x40\xd0\x0b\xcd\xcf\xff\x9e\x9f\x72\xe8\xf2\xcb\x60\xde\x38", 16};
+  static constexpr int64_t programId = 7100487048483692280;
+  static constexpr ::std::string_view definitionKey = {"\x75\xd1\x09\x17\x8e\xce\x30\x15\x64\x44\x2d\x94\x2f\xf9\x0a\x26", 16};
 };
 template <> struct TSchemaAssociation<::cpp2::test::LargePayload, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -4148573646630037970;
-  static constexpr ::std::string_view definitionKey = {"\x14\x64\x4d\xe8\x31\xdc\x4f\x0a\xe1\x57\x0f\x5c\x93\xa0\x0f\x0d", 16};
+  static constexpr int64_t programId = 7100487048483692280;
+  static constexpr ::std::string_view definitionKey = {"\x53\x61\xe8\x30\xba\x71\x6b\xbc\x25\xd2\x80\x5a\x03\xb5\xfe\xbe", 16};
 };
 } // namespace apache::thrift::detail

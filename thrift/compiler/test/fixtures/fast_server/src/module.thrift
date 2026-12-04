@@ -59,6 +59,7 @@ struct LargePayload {
 service BasicService {
   // void return, no args
   void ping();
+  void check(1: i32 id) throws (5: NotFoundException ex);
 
   // primitive args + primitive return
   i32 add(1: i32 a, 2: i32 b);

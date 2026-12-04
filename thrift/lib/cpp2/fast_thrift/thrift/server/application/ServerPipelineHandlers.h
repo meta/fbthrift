@@ -17,6 +17,7 @@
 #pragma once
 
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/application/RequestDeserializer.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/application/ResponseSerializer.h>
 
 namespace apache::thrift::fast_thrift::thrift::application {
 
@@ -27,5 +28,10 @@ template <typename Service>
 using ServerDeserializationHandler = ServerRequestDeserializer<
     typename ServerSerdeTraits<Service>::Message,
     typename ServerSerdeTraits<Service>::RequestCodec>;
+
+template <typename Service>
+using ServerSerializationHandler = ServerResponseSerializer<
+    typename ServerSerdeTraits<Service>::Message,
+    typename ServerSerdeTraits<Service>::ResponseCodec>;
 
 } // namespace apache::thrift::fast_thrift::thrift::application
