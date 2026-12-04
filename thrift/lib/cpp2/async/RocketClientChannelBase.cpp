@@ -1055,7 +1055,7 @@ RequestSetupMetadata RocketClientChannelBase::populateSetupMetadata(
     clientMetadata.hostname().from_optional(hostMetadata->hostname);
     // no otherMetadata provided in populateSetupMetadata override, copy
     // hostMetadata.otherMetadata directly instead of doing inserts
-    if (!apache::thrift::get_pointer(clientMetadata.otherMetadata())) {
+    if (!clientMetadata.otherMetadata().has_value()) {
       clientMetadata.otherMetadata().from_optional(hostMetadata->otherMetadata);
     } else if (hostMetadata->otherMetadata) {
       DCHECK(clientMetadata.otherMetadata());
