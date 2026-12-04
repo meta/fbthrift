@@ -34,7 +34,7 @@ void Freezer<::test::fixtures::frozen_isset::Foo, void>::freezeImpl(
     [[maybe_unused]] Freezer<::test::fixtures::frozen_isset::Foo, void>::FrozenType& dst,
     [[maybe_unused]] byte*& buffer) {
   freeze(src.unqualified_ref().value(), dst.unqualified, buffer);
-  dst.__isset.unqualified = src.unqualified_ref().has_value();
+  dst.__isset.unqualified = ::apache::thrift::is_non_optional_field_set_manually_or_by_serializer(src.unqualified_ref());
   freeze(src.opt_ref().value_unchecked(), dst.opt, buffer);
   dst.__isset.opt = src.opt_ref().has_value();
 }

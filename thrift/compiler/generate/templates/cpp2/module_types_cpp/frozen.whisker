@@ -40,7 +40,11 @@ void Freezer<{{struct.cpp_fullname}}, void>::freezeImpl(
   freeze(src.{{#partial module_types.field_value_ref field=field}}, dst.{{field.cpp_name}}, buffer);
         {{/if field.type.bool?}}
         {{#if (and (not field.required?) (not field.cpp_ref?))}}
+          {{#if field.optional?}}
   dst.__isset.{{field.cpp_name}} = src.{{field.cpp_name}}_ref().has_value();
+          {{#else}}
+  dst.__isset.{{field.cpp_name}} = ::apache::thrift::is_non_optional_field_set_manually_or_by_serializer(src.{{field.cpp_name}}_ref());
+          {{/if field.optional?}}
         {{/if (and (not field.required?) (not field.cpp_ref?))}}
     {{/each}}
 }
