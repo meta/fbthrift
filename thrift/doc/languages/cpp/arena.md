@@ -109,6 +109,9 @@ Like other allocator-aware C++ types:
 * Move assignment and swap keep each value's resource. Across different
   resources, they copy the fields.
 
+Thrift Patch doesn't support types with `@cpp.Arena` fields: generating patches
+for one fails the build.
+
 ## Converting to and from plain types
 
 A `std::pmr` string or container doesn't convert to its `std` counterpart, or
