@@ -179,6 +179,7 @@ struct ExecutionDomainOps {
   std::size_t alignment;
   void (*construct)(void* storage, void* source);
   void (*destroy)(void*) noexcept;
+  bool (*inRunningDomainThread)(const void*) noexcept;
 };
 
 struct ExecutionDomainSource {
@@ -197,7 +198,10 @@ ExecutionDomainSource executionDomainSource(
         std::construct_at(
             static_cast<D*>(storage), std::move(*static_cast<D*>(source)));
       },
-      [](void* domain) noexcept { std::destroy_at(static_cast<D*>(domain)); }};
+      [](void* domain) noexcept { std::destroy_at(static_cast<D*>(domain)); },
+      [](const void* domain) noexcept {
+        return static_cast<const D*>(domain)->inRunningDomainThread();
+      }};
   return {ops, std::addressof(domain)};
 }
 
@@ -226,6 +230,10 @@ class OwnedExecutionDomain {
     CHECK(type == ops_->type)
         << "Context execution domain type does not match pipeline";
     return storage_;
+  }
+
+  bool inRunningDomainThread() const noexcept {
+    return ops_->inRunningDomainThread(storage_);
   }
 
  private:
@@ -479,6 +487,10 @@ class alignas(detail::ContextImpl) PipelineImpl
 
   /** True from the start of handler removal, so also in handlerRemoved(). */
   bool isClosed() const noexcept { return state_ == State::Closed; }
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
 
   /**
    * Get the number of handlers in the pipeline.

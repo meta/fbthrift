@@ -873,6 +873,7 @@ class StaticPipelineImpl final {
   {
     return resources_.domain_.getExecutor();
   }
+
   BytesPtr allocate(std::size_t size) noexcept
     requires(
         !kUniformHandlers ||

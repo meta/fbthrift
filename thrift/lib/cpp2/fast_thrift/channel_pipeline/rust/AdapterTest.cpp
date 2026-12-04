@@ -35,6 +35,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 
@@ -296,6 +297,25 @@ TEST(LocalPipelineContextTest, DetachedOperationsAreNoOps) {
         context.fireWriteBox(erase_and_box(BytesPtr{folly::IOBuf::create(1)})),
         static_cast<int32_t>(Result::Error));
     EXPECT_EQ(fixture.head.writeCount(), 0);
+  });
+}
+
+TEST(LocalPipelineContextTest, MissingPipelineIsTreatedAsClosed) {
+  TestWatchdog watchdog{"LocalPipelineContext without a pipeline"};
+  ContextFixture fixture;
+  fixture.eventBase->runInEventBaseThreadAndWait([&] {
+    ContextImpl nativeContext{fixture.pipeline.get(), &fixture.allocator, 0, 0};
+    LocalPipelineContext context{nativeContext};
+    ASSERT_FALSE(context.isClosed());
+
+    // Model detachment while the native context record is still live.
+    nativeContext = ContextImpl{nullptr, nullptr, 0, 0};
+    EXPECT_TRUE(context.isClosed());
+    EXPECT_EQ(
+        context.fireWriteBox(erase_and_box(BytesPtr{folly::IOBuf::create(1)})),
+        static_cast<int32_t>(Result::Error));
+    context.close();
+    EXPECT_FALSE(fixture.pipeline->isClosed());
   });
 }
 

@@ -21,6 +21,9 @@
 
 #include <folly/portability/GTest.h>
 
+#include <thread>
+#include <utility>
+
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
 namespace {
 
@@ -122,25 +125,48 @@ template <typename P>
 void exerciseRef(P& pipeline, Counts& counts, folly::EventBase& eventBase) {
   PipelineRef ref(pipeline);
   EXPECT_TRUE(ref);
-  EXPECT_EQ(ref.eventBase(), &eventBase);
-  EXPECT_EQ(ref.fireRead(TypeErasedBox{1}), Result::Success);
-  EXPECT_EQ(ref.fireWrite(TypeErasedBox{2}), Result::Success);
-  ref.fireException({});
-  ref.activate();
-  ref.deactivate();
-  ref.onReadReady();
-  ref.onWriteReady();
-  EXPECT_GE(ref.allocate(8)->capacity(), 8);
+  EXPECT_EQ(
+      ref.executionDomain<EvbExecutionDomain>().getExecutor(), &eventBase);
+  EXPECT_EQ(
+      &ref.executionDomain<EvbExecutionDomain>(), &pipeline.executionDomain());
+  EXPECT_FALSE(ref.inRunningDomainThread());
+  ref.executionDomain<EvbExecutionDomain>().post(
+      [&] { EXPECT_TRUE(ref.inRunningDomainThread()); });
+  eventBase.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_FALSE(ref.inRunningDomainThread());
 
-  auto publisher = ref.bindEvents<Events<ValueEvent>>();
-  publisher.fire<ValueEvent>(42);
+  bool submittedRan = false;
+  ref.executionDomain<EvbExecutionDomain>().post([&] {
+    EXPECT_TRUE(ref.inRunningDomainThread());
+    EXPECT_EQ(ref.fireRead(TypeErasedBox{1}), Result::Success);
+    EXPECT_EQ(ref.fireWrite(TypeErasedBox{2}), Result::Success);
+    ref.fireException({});
+    ref.activate();
+    ref.deactivate();
+    ref.onReadReady();
+    ref.onWriteReady();
+    EXPECT_GE(ref.allocate(8)->capacity(), 8);
 
+    auto publisher = ref.bindEvents<Events<ValueEvent>>();
+    publisher.fire<ValueEvent>(42);
+    submittedRan = true;
+  });
+  EXPECT_FALSE(submittedRan);
+  EXPECT_EQ(counts.reads, 0);
+  std::thread nextTurn([&] { eventBase.loopOnce(EVLOOP_NONBLOCK); });
+  nextTurn.join();
+  EXPECT_TRUE(submittedRan);
+  EXPECT_FALSE(ref.inRunningDomainThread());
+
+  EXPECT_EQ(eventBase.getNotificationQueueSize(), 0);
   EXPECT_EQ(counts.reads, 1);
   EXPECT_EQ(counts.writes, 1);
   EXPECT_EQ(counts.exceptions, 1);
   EXPECT_EQ(counts.active, 1);
   EXPECT_EQ(counts.inactive, 1);
   EXPECT_EQ(counts.eventValue, 42);
+  ref.close();
+  EXPECT_EQ(counts.removed, 1);
 }
 
 TEST(PipelineRefTest, ErasesDynamicPipeline) {

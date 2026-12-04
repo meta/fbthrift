@@ -177,6 +177,10 @@ class PipelineRef {
     return ops_->eventBase(instance_);
   }
 
+  bool inRunningDomainThread() const noexcept {
+    return ops_->inRunningDomainThread(instance_);
+  }
+
   // The pipeline owns the domain. A mismatched domain type fails with CHECK.
   template <ExecutionDomain D>
   D& executionDomain() const noexcept {
@@ -203,6 +207,7 @@ class PipelineRef {
     void (*onWriteReady)(void*) noexcept;
     BytesPtr (*allocate)(void*, std::size_t) noexcept;
     void* (*executionDomain)(void*, const std::type_info&) noexcept;
+    bool (*inRunningDomainThread)(void*) noexcept;
     folly::EventBase* (*eventBase)(void*) noexcept;
     BoundEventRoute (*bindEvent)(void*, EventKey) noexcept;
     void (*fireBoundEvent)(void*, BoundEventRoute, const void*) noexcept;
@@ -302,6 +307,16 @@ class PipelineRef {
             return std::addressof(pipeline.executionDomain());
           }
         },
+        .inRunningDomainThread =
+            +[](void* p) noexcept {
+              auto& pipeline = *static_cast<P*>(p);
+              if constexpr (std::same_as<P, PipelineImpl>) {
+                return std::as_const(pipeline).inRunningDomainThread();
+              } else {
+                return std::as_const(pipeline.executionDomain())
+                    .inRunningDomainThread();
+              }
+            },
         .eventBase = +[](void* p) noexcept -> folly::EventBase* {
           auto& pipeline = *static_cast<P*>(p);
           if constexpr (std::same_as<P, PipelineImpl>) {
