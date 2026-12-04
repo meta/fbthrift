@@ -11,5 +11,6 @@ namespace cpp2::test {
 class DataItem;
 class NotFoundException;
 class PermissionDeniedException;
+class LargePayload;
 } // namespace cpp2::test
 // END forward_declare

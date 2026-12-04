@@ -20,6 +20,8 @@ template void TccStructTraits<::cpp2::test::NotFoundException>::translateFieldNa
     std::string_view, int16_t&, apache::thrift::protocol::TType&);
 template void TccStructTraits<::cpp2::test::PermissionDeniedException>::translateFieldName(
     std::string_view, int16_t&, apache::thrift::protocol::TType&);
+template void TccStructTraits<::cpp2::test::LargePayload>::translateFieldName(
+    std::string_view, int16_t&, apache::thrift::protocol::TType&);
 } // namespace apache::thrift::detail
 
 
@@ -239,6 +241,247 @@ void swap([[maybe_unused]] PermissionDeniedException& a, [[maybe_unused]] Permis
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_user, b.__fbthrift_field_user);
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_reason, b.__fbthrift_field_reason);
+  swap(a.__isset, b.__isset);
+}
+
+
+} // namespace cpp2::test
+
+
+namespace cpp2::test {
+
+
+LargePayload::LargePayload(apache::thrift::FragileConstructor, ::std::int64_t field0__arg, ::std::int64_t field1__arg, ::std::int64_t field2__arg, ::std::int64_t field3__arg, ::std::int64_t field4__arg, ::std::int64_t field5__arg, ::std::int64_t field6__arg, ::std::int64_t field7__arg, ::std::int64_t field8__arg, ::std::int64_t field9__arg, ::std::int64_t field10__arg, ::std::int64_t field11__arg, ::std::int64_t field12__arg, ::std::int64_t field13__arg, ::std::int64_t field14__arg, ::std::int64_t field15__arg) :
+    __fbthrift_field_field0(std::move(field0__arg)),
+    __fbthrift_field_field1(std::move(field1__arg)),
+    __fbthrift_field_field2(std::move(field2__arg)),
+    __fbthrift_field_field3(std::move(field3__arg)),
+    __fbthrift_field_field4(std::move(field4__arg)),
+    __fbthrift_field_field5(std::move(field5__arg)),
+    __fbthrift_field_field6(std::move(field6__arg)),
+    __fbthrift_field_field7(std::move(field7__arg)),
+    __fbthrift_field_field8(std::move(field8__arg)),
+    __fbthrift_field_field9(std::move(field9__arg)),
+    __fbthrift_field_field10(std::move(field10__arg)),
+    __fbthrift_field_field11(std::move(field11__arg)),
+    __fbthrift_field_field12(std::move(field12__arg)),
+    __fbthrift_field_field13(std::move(field13__arg)),
+    __fbthrift_field_field14(std::move(field14__arg)),
+    __fbthrift_field_field15(std::move(field15__arg)) { 
+  __isset.set(folly::index_constant<0>(), true);
+  __isset.set(folly::index_constant<1>(), true);
+  __isset.set(folly::index_constant<2>(), true);
+  __isset.set(folly::index_constant<3>(), true);
+  __isset.set(folly::index_constant<4>(), true);
+  __isset.set(folly::index_constant<5>(), true);
+  __isset.set(folly::index_constant<6>(), true);
+  __isset.set(folly::index_constant<7>(), true);
+  __isset.set(folly::index_constant<8>(), true);
+  __isset.set(folly::index_constant<9>(), true);
+  __isset.set(folly::index_constant<10>(), true);
+  __isset.set(folly::index_constant<11>(), true);
+  __isset.set(folly::index_constant<12>(), true);
+  __isset.set(folly::index_constant<13>(), true);
+  __isset.set(folly::index_constant<14>(), true);
+  __isset.set(folly::index_constant<15>(), true);
+}
+
+void LargePayload::__fbthrift_clear() {
+  // clear all fields
+  this->__fbthrift_field_field0 = ::std::int64_t();
+  this->__fbthrift_field_field1 = ::std::int64_t();
+  this->__fbthrift_field_field2 = ::std::int64_t();
+  this->__fbthrift_field_field3 = ::std::int64_t();
+  this->__fbthrift_field_field4 = ::std::int64_t();
+  this->__fbthrift_field_field5 = ::std::int64_t();
+  this->__fbthrift_field_field6 = ::std::int64_t();
+  this->__fbthrift_field_field7 = ::std::int64_t();
+  this->__fbthrift_field_field8 = ::std::int64_t();
+  this->__fbthrift_field_field9 = ::std::int64_t();
+  this->__fbthrift_field_field10 = ::std::int64_t();
+  this->__fbthrift_field_field11 = ::std::int64_t();
+  this->__fbthrift_field_field12 = ::std::int64_t();
+  this->__fbthrift_field_field13 = ::std::int64_t();
+  this->__fbthrift_field_field14 = ::std::int64_t();
+  this->__fbthrift_field_field15 = ::std::int64_t();
+  __isset = {};
+}
+
+bool LargePayload::__fbthrift_is_empty() const {
+  return false;
+}
+
+bool LargePayload::operator==([[maybe_unused]] const LargePayload& rhs) const {
+  return ::apache::thrift::op::detail::StructEquality{}(*this, rhs);
+}
+
+std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayload& rhs) const {
+  return ::apache::thrift::op::compare<LargePayload>(*this, rhs);
+}
+
+
+::std::int64_t LargePayload::get_field0() const {
+  return __fbthrift_field_field0;
+}
+
+::std::int64_t& LargePayload::set_field0(::std::int64_t field0_) {
+  field0_ref() = field0_;
+  return __fbthrift_field_field0;
+}
+
+::std::int64_t LargePayload::get_field1() const {
+  return __fbthrift_field_field1;
+}
+
+::std::int64_t& LargePayload::set_field1(::std::int64_t field1_) {
+  field1_ref() = field1_;
+  return __fbthrift_field_field1;
+}
+
+::std::int64_t LargePayload::get_field2() const {
+  return __fbthrift_field_field2;
+}
+
+::std::int64_t& LargePayload::set_field2(::std::int64_t field2_) {
+  field2_ref() = field2_;
+  return __fbthrift_field_field2;
+}
+
+::std::int64_t LargePayload::get_field3() const {
+  return __fbthrift_field_field3;
+}
+
+::std::int64_t& LargePayload::set_field3(::std::int64_t field3_) {
+  field3_ref() = field3_;
+  return __fbthrift_field_field3;
+}
+
+::std::int64_t LargePayload::get_field4() const {
+  return __fbthrift_field_field4;
+}
+
+::std::int64_t& LargePayload::set_field4(::std::int64_t field4_) {
+  field4_ref() = field4_;
+  return __fbthrift_field_field4;
+}
+
+::std::int64_t LargePayload::get_field5() const {
+  return __fbthrift_field_field5;
+}
+
+::std::int64_t& LargePayload::set_field5(::std::int64_t field5_) {
+  field5_ref() = field5_;
+  return __fbthrift_field_field5;
+}
+
+::std::int64_t LargePayload::get_field6() const {
+  return __fbthrift_field_field6;
+}
+
+::std::int64_t& LargePayload::set_field6(::std::int64_t field6_) {
+  field6_ref() = field6_;
+  return __fbthrift_field_field6;
+}
+
+::std::int64_t LargePayload::get_field7() const {
+  return __fbthrift_field_field7;
+}
+
+::std::int64_t& LargePayload::set_field7(::std::int64_t field7_) {
+  field7_ref() = field7_;
+  return __fbthrift_field_field7;
+}
+
+::std::int64_t LargePayload::get_field8() const {
+  return __fbthrift_field_field8;
+}
+
+::std::int64_t& LargePayload::set_field8(::std::int64_t field8_) {
+  field8_ref() = field8_;
+  return __fbthrift_field_field8;
+}
+
+::std::int64_t LargePayload::get_field9() const {
+  return __fbthrift_field_field9;
+}
+
+::std::int64_t& LargePayload::set_field9(::std::int64_t field9_) {
+  field9_ref() = field9_;
+  return __fbthrift_field_field9;
+}
+
+::std::int64_t LargePayload::get_field10() const {
+  return __fbthrift_field_field10;
+}
+
+::std::int64_t& LargePayload::set_field10(::std::int64_t field10_) {
+  field10_ref() = field10_;
+  return __fbthrift_field_field10;
+}
+
+::std::int64_t LargePayload::get_field11() const {
+  return __fbthrift_field_field11;
+}
+
+::std::int64_t& LargePayload::set_field11(::std::int64_t field11_) {
+  field11_ref() = field11_;
+  return __fbthrift_field_field11;
+}
+
+::std::int64_t LargePayload::get_field12() const {
+  return __fbthrift_field_field12;
+}
+
+::std::int64_t& LargePayload::set_field12(::std::int64_t field12_) {
+  field12_ref() = field12_;
+  return __fbthrift_field_field12;
+}
+
+::std::int64_t LargePayload::get_field13() const {
+  return __fbthrift_field_field13;
+}
+
+::std::int64_t& LargePayload::set_field13(::std::int64_t field13_) {
+  field13_ref() = field13_;
+  return __fbthrift_field_field13;
+}
+
+::std::int64_t LargePayload::get_field14() const {
+  return __fbthrift_field_field14;
+}
+
+::std::int64_t& LargePayload::set_field14(::std::int64_t field14_) {
+  field14_ref() = field14_;
+  return __fbthrift_field_field14;
+}
+
+::std::int64_t LargePayload::get_field15() const {
+  return __fbthrift_field_field15;
+}
+
+::std::int64_t& LargePayload::set_field15(::std::int64_t field15_) {
+  field15_ref() = field15_;
+  return __fbthrift_field_field15;
+}
+
+void swap([[maybe_unused]] LargePayload& a, [[maybe_unused]] LargePayload& b) {
+  using ::std::swap;
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field0, b.__fbthrift_field_field0);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field1, b.__fbthrift_field_field1);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field2, b.__fbthrift_field_field2);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field3, b.__fbthrift_field_field3);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field4, b.__fbthrift_field_field4);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field5, b.__fbthrift_field_field5);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field6, b.__fbthrift_field_field6);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field7, b.__fbthrift_field_field7);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field8, b.__fbthrift_field_field8);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field9, b.__fbthrift_field_field9);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field10, b.__fbthrift_field_field10);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field11, b.__fbthrift_field_field11);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field12, b.__fbthrift_field_field12);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field13, b.__fbthrift_field_field13);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field14, b.__fbthrift_field_field14);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_field15, b.__fbthrift_field_field15);
   swap(a.__isset, b.__isset);
 }
 

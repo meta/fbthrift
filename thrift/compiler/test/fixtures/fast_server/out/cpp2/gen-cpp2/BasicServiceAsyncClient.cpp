@@ -14,6 +14,10 @@ typedef apache::thrift::ThriftPresult<false> BasicService_ping_pargs;
 typedef apache::thrift::ThriftPresult<true> BasicService_ping_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::integral, ::std::int32_t*>, apache::thrift::FieldData<2, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_add_pargs;
 typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_add_presult;
+typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::integral, ::std::int32_t*>, apache::thrift::FieldData<2, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_subtract_pargs;
+typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_subtract_presult;
+typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::structure, ::cpp2::test::LargePayload*>> BasicService_large_pargs;
+typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::structure, ::cpp2::test::LargePayload*>> BasicService_large_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::structure, ::cpp2::test::DataItem*>, apache::thrift::FieldData<2, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_buildItem_pargs;
 typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::structure, ::cpp2::test::DataItem*>> BasicService_buildItem_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_lookup_pargs;
@@ -56,6 +60,28 @@ void apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_send_add(apach
   static ::apache::thrift::MethodMetadata::Data* methodMetadata =
         new ::apache::thrift::MethodMetadata::Data(
                 "add",
+                ::apache::thrift::FunctionQualifier::Unspecified,
+                "meta.com/thrift/test/fixtures/fast_server/BasicService");
+  apache::thrift::clientSendT<apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE>(std::move(request), std::forward<RpcOptions>(rpcOptions), std::move(callback), std::move(header), channel_.get(), ::apache::thrift::MethodMetadata::from_static(methodMetadata), std::move(interceptorFrameworkMetadata));
+}
+
+template <typename RpcOptions>
+void apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_send_subtract(apache::thrift::SerializedRequest&& request, RpcOptions&& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::RequestClientCallback::Ptr callback, std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata) {
+
+  static ::apache::thrift::MethodMetadata::Data* methodMetadata =
+        new ::apache::thrift::MethodMetadata::Data(
+                "subtract",
+                ::apache::thrift::FunctionQualifier::Unspecified,
+                "meta.com/thrift/test/fixtures/fast_server/BasicService");
+  apache::thrift::clientSendT<apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE>(std::move(request), std::forward<RpcOptions>(rpcOptions), std::move(callback), std::move(header), channel_.get(), ::apache::thrift::MethodMetadata::from_static(methodMetadata), std::move(interceptorFrameworkMetadata));
+}
+
+template <typename RpcOptions>
+void apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_send_large(apache::thrift::SerializedRequest&& request, RpcOptions&& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::RequestClientCallback::Ptr callback, std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata) {
+
+  static ::apache::thrift::MethodMetadata::Data* methodMetadata =
+        new ::apache::thrift::MethodMetadata::Data(
+                "large",
                 ::apache::thrift::FunctionQualifier::Unspecified,
                 "meta.com/thrift/test/fixtures/fast_server/BasicService");
   apache::thrift::clientSendT<apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE>(std::move(request), std::forward<RpcOptions>(rpcOptions), std::move(callback), std::move(header), channel_.get(), ::apache::thrift::MethodMetadata::from_static(methodMetadata), std::move(interceptorFrameworkMetadata));
@@ -537,6 +563,395 @@ folly::exception_wrapper apache::thrift::Client<::cpp2::test::BasicService>::rec
 
 folly::exception_wrapper apache::thrift::Client<::cpp2::test::BasicService>::recv_instance_wrapped_add(::std::int32_t& _return, ::apache::thrift::ClientReceiveState& state) {
   return recv_wrapped_add(_return, state);
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::subtract(std::unique_ptr<apache::thrift::RequestCallback> callback, ::std::int32_t p_a, ::std::int32_t p_b) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  subtract(rpcOptions, std::move(callback), p_a, p_b);
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::subtract(apache::thrift::RpcOptions& rpcOptions, std::unique_ptr<apache::thrift::RequestCallback> callback, ::std::int32_t p_a, ::std::int32_t p_b) {
+  auto [ctx, header] = subtractCtx(&rpcOptions);
+  if (ctx != nullptr) {
+    auto argsAsRefs = std::tie(p_a, p_b);
+    ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), rpcOptions).throwUnlessValue();
+  }
+  auto [wrappedCallback, contextStack] = apache::thrift::GeneratedAsyncClient::template prepareRequestClientCallback<false /* kIsOneWay */>(std::move(callback), std::move(ctx));
+  fbthrift_serialize_and_send_subtract(rpcOptions, std::move(header), contextStack, std::move(wrappedCallback), p_a, p_b);
+}
+
+apache::thrift::SerializedRequest apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_serialize_subtract(const RpcOptions& rpcOptions, apache::thrift::transport::THeader& header, apache::thrift::ContextStack* contextStack, ::std::int32_t p_a, ::std::int32_t p_b) {
+  return apache::thrift::detail::ac::withProtocolWriter(apache::thrift::GeneratedAsyncClient::getChannel()->getProtocolId(), [&](auto&& prot) {
+    using ProtocolWriter = std::decay_t<decltype(prot)>;
+    ::cpp2::test::BasicService_subtract_pargs args;
+    args.get<0>().value = &p_a;
+    args.get<1>().value = &p_b;
+    const auto sizer = [&](ProtocolWriter* p) { return args.serializedSizeZC(p); };
+    const auto writer = [&](ProtocolWriter* p) { args.write(p); };
+    return apache::thrift::preprocessSendT<ProtocolWriter>(
+        &prot,
+        rpcOptions,
+        contextStack,
+        header,
+        "subtract",
+        writer,
+        sizer,
+        channel_->getChecksumSamplingRate(),
+        getIOBufFactory());
+  });
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_serialize_and_send_subtract(apache::thrift::RpcOptions& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::ContextStack* contextStack, apache::thrift::RequestClientCallback::Ptr callback, ::std::int32_t p_a, ::std::int32_t p_b, bool stealRpcOptions) {
+  apache::thrift::SerializedRequest request = fbthrift_serialize_subtract(rpcOptions, *header, contextStack, p_a, p_b);
+  channel_->compressRequest(request, rpcOptions, *header);
+  std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata = nullptr;
+  if (contextStack != nullptr) {
+    interceptorFrameworkMetadata = detail::ContextStackUnsafeAPI(*contextStack).getInterceptorFrameworkMetadata(rpcOptions);
+  }
+  if (stealRpcOptions) {
+    fbthrift_send_subtract(std::move(request), std::move(rpcOptions), std::move(header), std::move(callback), std::move(interceptorFrameworkMetadata));
+  } else {
+    fbthrift_send_subtract(std::move(request), rpcOptions, std::move(header), std::move(callback), std::move(interceptorFrameworkMetadata));
+  }
+}
+
+std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::thrift::transport::THeader>> apache::thrift::Client<::cpp2::test::BasicService>::subtractCtx(apache::thrift::RpcOptions* rpcOptions) {
+  auto header = std::make_shared<apache::thrift::transport::THeader>(
+      apache::thrift::transport::THeader::ALLOW_BIG_FRAMES);
+  header->setProtocolId(channel_->getProtocolId());
+  if (rpcOptions) {
+    // Use getWriteHeaders() (non-destructive copy) instead of
+    // releaseWriteHeaders() so that RpcOptions retains headers across retries.
+    auto writeHeaders = rpcOptions->getWriteHeaders();
+    header->setHeaders(std::move(writeHeaders));
+  }
+
+  auto ctx = apache::thrift::ContextStack::createWithClientContext(
+      handlers_,
+      interceptors_,
+      getServiceName(),
+      "BasicService.subtract",
+      *header);
+
+  return {std::move(ctx), std::move(header)};
+}
+
+::std::int32_t apache::thrift::Client<::cpp2::test::BasicService>::sync_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  return sync_subtract(rpcOptions, p_a, p_b);
+}
+
+::std::int32_t apache::thrift::Client<::cpp2::test::BasicService>::sync_subtract(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_a, ::std::int32_t p_b) {
+  apache::thrift::ClientReceiveState returnState;
+  apache::thrift::ClientSyncCallback<false> callback(&returnState);
+  auto channel = apache::thrift::GeneratedAsyncClient::getChannelShared();
+  auto protocolId = channel->getProtocolId();
+  auto evb = apache::thrift::GeneratedAsyncClient::getChannel()->getEventBase();
+  auto ctxAndHeader = subtractCtx(&rpcOptions);
+  auto wrappedCallback = apache::thrift::RequestClientCallback::Ptr(&callback);
+  auto* contextStack  = ctxAndHeader.first.get();
+  if (contextStack != nullptr) {
+    auto argsAsRefs = std::tie(p_a, p_b);
+    contextStack->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), ctxAndHeader.second.get(), rpcOptions).throwUnlessValue();
+  }
+  callback.waitUntilDone(
+    evb,
+    [&] {
+      fbthrift_serialize_and_send_subtract(rpcOptions, ctxAndHeader.second, ctxAndHeader.first.get(), std::move(wrappedCallback), p_a, p_b);
+    });
+  returnState.resetProtocolId(protocolId);
+  returnState.resetCtx(std::move(ctxAndHeader.first));
+  SCOPE_EXIT {
+    if (returnState.header() && !returnState.header()->getHeaders().empty()) {
+      rpcOptions.setReadHeaders(returnState.header()->releaseHeaders());
+    }
+  };
+  return folly::fibers::runInMainContext([&] {
+    channel->decompressResponse(returnState);
+    ::std::int32_t _return;
+    folly::exception_wrapper ew = recv_wrapped_subtract(_return, returnState);
+    if (contextStack != nullptr) {
+      apache::thrift::ContextStack::blockingWaitInterceptorResult(contextStack->processClientInterceptorsOnResponse(returnState.header(), ew, _return)).throwUnlessValue();
+    }
+    if (ew) {
+      ew.throw_exception();
+    }
+    return _return;
+  });
+}
+
+
+template <typename CallbackType>
+folly::SemiFuture<::std::int32_t> apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_semifuture_subtract(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_a, ::std::int32_t p_b) {
+  using CallbackHelper = apache::thrift::detail::FutureCallbackHelper<::std::int32_t>;
+  folly::Promise<CallbackHelper::PromiseResult> promise;
+  auto semifuture = promise.getSemiFuture();
+  auto ctxAndHeader = subtractCtx(&rpcOptions);
+  auto wrappedCallbackAndContextStack = apache::thrift::GeneratedAsyncClient::template prepareRequestClientCallback<false /* kIsOneWay */>(
+    std::make_unique<CallbackType>(std::move(promise), recv_wrapped_subtract, channel_),
+    std::move(ctxAndHeader.first));
+  auto header = std::move(ctxAndHeader.second);
+  auto* contextStack = wrappedCallbackAndContextStack.second;
+  auto wrappedCallback = std::move(wrappedCallbackAndContextStack.first);
+  std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata = nullptr;
+  if (contextStack != nullptr) {
+    auto argsAsRefs = std::tie(p_a, p_b);
+    if (auto exTry = contextStack->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), rpcOptions);
+        exTry.hasException()) {
+      return folly::makeSemiFuture<::std::int32_t>(std::move(exTry).exception());
+    }
+    interceptorFrameworkMetadata = detail::ContextStackUnsafeAPI(*contextStack).getInterceptorFrameworkMetadata(rpcOptions);
+  }
+  apache::thrift::SerializedRequest request = fbthrift_serialize_subtract(rpcOptions, *header, contextStack, p_a, p_b);
+  fbthrift_send_subtract(std::move(request), rpcOptions, std::move(header), std::move(wrappedCallback), std::move(interceptorFrameworkMetadata));
+  return std::move(semifuture).deferValue(CallbackHelper::processClientInterceptorsAndExtractResult);
+}
+
+folly::Future<::std::int32_t> apache::thrift::Client<::cpp2::test::BasicService>::future_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  return future_subtract(rpcOptions, p_a, p_b);
+}
+
+folly::Future<::std::int32_t> apache::thrift::Client<::cpp2::test::BasicService>::future_subtract(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_a, ::std::int32_t p_b) {
+  using CallbackType = apache::thrift::FutureCallback<::std::int32_t>;
+  return fbthrift_semifuture_subtract<CallbackType>(rpcOptions, p_a, p_b).toUnsafeFuture();
+}
+
+folly::SemiFuture<::std::int32_t> apache::thrift::Client<::cpp2::test::BasicService>::semifuture_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  return semifuture_subtract(rpcOptions, p_a, p_b);
+}
+
+folly::SemiFuture<::std::int32_t> apache::thrift::Client<::cpp2::test::BasicService>::semifuture_subtract(apache::thrift::RpcOptions& rpcOptions, ::std::int32_t p_a, ::std::int32_t p_b) {
+  using CallbackType = apache::thrift::SemiFutureCallback<::std::int32_t>;
+  return fbthrift_semifuture_subtract<CallbackType>(rpcOptions, p_a, p_b);
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::subtract(folly::Function<void (::apache::thrift::ClientReceiveState&&)> callback, ::std::int32_t p_a, ::std::int32_t p_b) {
+  subtract(std::make_unique<apache::thrift::FunctionReplyCallback>(std::move(callback)), p_a, p_b);
+}
+
+#if FOLLY_HAS_COROUTINES
+#endif // FOLLY_HAS_COROUTINES
+folly::exception_wrapper apache::thrift::Client<::cpp2::test::BasicService>::recv_wrapped_subtract(::std::int32_t& _return, ::apache::thrift::ClientReceiveState& state) {
+    if (auto ew = apache::thrift::detail::ac::check_recv_state(state)) {
+    return ew;
+  }
+
+  using result = ::cpp2::test::BasicService_subtract_presult;
+  return apache::thrift::detail::ac::withProtocolReader(state.protocolId(), [&](auto&& reader) {
+    return apache::thrift::detail::ac::recv_wrapped<result>(
+        &reader, state, _return);
+  });
+}
+
+::std::int32_t apache::thrift::Client<::cpp2::test::BasicService>::recv_subtract(::apache::thrift::ClientReceiveState& state) {
+  ::std::int32_t _return;
+  auto ew = recv_wrapped_subtract(_return, state);
+  if (ew) {
+    ew.throw_exception();
+  }
+  return _return;
+}
+
+::std::int32_t apache::thrift::Client<::cpp2::test::BasicService>::recv_instance_subtract(::apache::thrift::ClientReceiveState& state) {
+  return recv_subtract(state);
+}
+
+folly::exception_wrapper apache::thrift::Client<::cpp2::test::BasicService>::recv_instance_wrapped_subtract(::std::int32_t& _return, ::apache::thrift::ClientReceiveState& state) {
+  return recv_wrapped_subtract(_return, state);
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::large(std::unique_ptr<apache::thrift::RequestCallback> callback, const ::cpp2::test::LargePayload& p_value) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  large(rpcOptions, std::move(callback), p_value);
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::large(apache::thrift::RpcOptions& rpcOptions, std::unique_ptr<apache::thrift::RequestCallback> callback, const ::cpp2::test::LargePayload& p_value) {
+  auto [ctx, header] = largeCtx(&rpcOptions);
+  if (ctx != nullptr) {
+    auto argsAsRefs = std::tie(p_value);
+    ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), rpcOptions).throwUnlessValue();
+  }
+  auto [wrappedCallback, contextStack] = apache::thrift::GeneratedAsyncClient::template prepareRequestClientCallback<false /* kIsOneWay */>(std::move(callback), std::move(ctx));
+  fbthrift_serialize_and_send_large(rpcOptions, std::move(header), contextStack, std::move(wrappedCallback), p_value);
+}
+
+apache::thrift::SerializedRequest apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_serialize_large(const RpcOptions& rpcOptions, apache::thrift::transport::THeader& header, apache::thrift::ContextStack* contextStack, const ::cpp2::test::LargePayload& p_value) {
+  return apache::thrift::detail::ac::withProtocolWriter(apache::thrift::GeneratedAsyncClient::getChannel()->getProtocolId(), [&](auto&& prot) {
+    using ProtocolWriter = std::decay_t<decltype(prot)>;
+    ::cpp2::test::BasicService_large_pargs args;
+    args.get<0>().value = const_cast<::cpp2::test::LargePayload*>(&p_value);
+    const auto sizer = [&](ProtocolWriter* p) { return args.serializedSizeZC(p); };
+    const auto writer = [&](ProtocolWriter* p) { args.write(p); };
+    return apache::thrift::preprocessSendT<ProtocolWriter>(
+        &prot,
+        rpcOptions,
+        contextStack,
+        header,
+        "large",
+        writer,
+        sizer,
+        channel_->getChecksumSamplingRate(),
+        getIOBufFactory());
+  });
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_serialize_and_send_large(apache::thrift::RpcOptions& rpcOptions, std::shared_ptr<apache::thrift::transport::THeader> header, apache::thrift::ContextStack* contextStack, apache::thrift::RequestClientCallback::Ptr callback, const ::cpp2::test::LargePayload& p_value, bool stealRpcOptions) {
+  apache::thrift::SerializedRequest request = fbthrift_serialize_large(rpcOptions, *header, contextStack, p_value);
+  channel_->compressRequest(request, rpcOptions, *header);
+  std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata = nullptr;
+  if (contextStack != nullptr) {
+    interceptorFrameworkMetadata = detail::ContextStackUnsafeAPI(*contextStack).getInterceptorFrameworkMetadata(rpcOptions);
+  }
+  if (stealRpcOptions) {
+    fbthrift_send_large(std::move(request), std::move(rpcOptions), std::move(header), std::move(callback), std::move(interceptorFrameworkMetadata));
+  } else {
+    fbthrift_send_large(std::move(request), rpcOptions, std::move(header), std::move(callback), std::move(interceptorFrameworkMetadata));
+  }
+}
+
+std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::thrift::transport::THeader>> apache::thrift::Client<::cpp2::test::BasicService>::largeCtx(apache::thrift::RpcOptions* rpcOptions) {
+  auto header = std::make_shared<apache::thrift::transport::THeader>(
+      apache::thrift::transport::THeader::ALLOW_BIG_FRAMES);
+  header->setProtocolId(channel_->getProtocolId());
+  if (rpcOptions) {
+    // Use getWriteHeaders() (non-destructive copy) instead of
+    // releaseWriteHeaders() so that RpcOptions retains headers across retries.
+    auto writeHeaders = rpcOptions->getWriteHeaders();
+    header->setHeaders(std::move(writeHeaders));
+  }
+
+  auto ctx = apache::thrift::ContextStack::createWithClientContext(
+      handlers_,
+      interceptors_,
+      getServiceName(),
+      "BasicService.large",
+      *header);
+
+  return {std::move(ctx), std::move(header)};
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::sync_large(::cpp2::test::LargePayload& _return, const ::cpp2::test::LargePayload& p_value) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  sync_large(rpcOptions, _return, p_value);
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::sync_large(apache::thrift::RpcOptions& rpcOptions, ::cpp2::test::LargePayload& _return, const ::cpp2::test::LargePayload& p_value) {
+  apache::thrift::ClientReceiveState returnState;
+  apache::thrift::ClientSyncCallback<false> callback(&returnState);
+  auto channel = apache::thrift::GeneratedAsyncClient::getChannelShared();
+  auto protocolId = channel->getProtocolId();
+  auto evb = apache::thrift::GeneratedAsyncClient::getChannel()->getEventBase();
+  auto ctxAndHeader = largeCtx(&rpcOptions);
+  auto wrappedCallback = apache::thrift::RequestClientCallback::Ptr(&callback);
+  auto* contextStack  = ctxAndHeader.first.get();
+  if (contextStack != nullptr) {
+    auto argsAsRefs = std::tie(p_value);
+    contextStack->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), ctxAndHeader.second.get(), rpcOptions).throwUnlessValue();
+  }
+  callback.waitUntilDone(
+    evb,
+    [&] {
+      fbthrift_serialize_and_send_large(rpcOptions, ctxAndHeader.second, ctxAndHeader.first.get(), std::move(wrappedCallback), p_value);
+    });
+  returnState.resetProtocolId(protocolId);
+  returnState.resetCtx(std::move(ctxAndHeader.first));
+  SCOPE_EXIT {
+    if (returnState.header() && !returnState.header()->getHeaders().empty()) {
+      rpcOptions.setReadHeaders(returnState.header()->releaseHeaders());
+    }
+  };
+  return folly::fibers::runInMainContext([&] {
+    channel->decompressResponse(returnState);
+    auto ew = recv_wrapped_large(_return, returnState);
+    if (contextStack != nullptr) {
+      apache::thrift::ContextStack::blockingWaitInterceptorResult(contextStack->processClientInterceptorsOnResponse(returnState.header(), ew, _return)).throwUnlessValue();
+    }
+    if (ew) {
+      ew.throw_exception();
+    }
+  });
+}
+
+
+template <typename CallbackType>
+folly::SemiFuture<::cpp2::test::LargePayload> apache::thrift::Client<::cpp2::test::BasicService>::fbthrift_semifuture_large(apache::thrift::RpcOptions& rpcOptions, const ::cpp2::test::LargePayload& p_value) {
+  using CallbackHelper = apache::thrift::detail::FutureCallbackHelper<::cpp2::test::LargePayload>;
+  folly::Promise<CallbackHelper::PromiseResult> promise;
+  auto semifuture = promise.getSemiFuture();
+  auto ctxAndHeader = largeCtx(&rpcOptions);
+  auto wrappedCallbackAndContextStack = apache::thrift::GeneratedAsyncClient::template prepareRequestClientCallback<false /* kIsOneWay */>(
+    std::make_unique<CallbackType>(std::move(promise), recv_wrapped_large, channel_),
+    std::move(ctxAndHeader.first));
+  auto header = std::move(ctxAndHeader.second);
+  auto* contextStack = wrappedCallbackAndContextStack.second;
+  auto wrappedCallback = std::move(wrappedCallbackAndContextStack.first);
+  std::unique_ptr<folly::IOBuf> interceptorFrameworkMetadata = nullptr;
+  if (contextStack != nullptr) {
+    auto argsAsRefs = std::tie(p_value);
+    if (auto exTry = contextStack->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), rpcOptions);
+        exTry.hasException()) {
+      return folly::makeSemiFuture<::cpp2::test::LargePayload>(std::move(exTry).exception());
+    }
+    interceptorFrameworkMetadata = detail::ContextStackUnsafeAPI(*contextStack).getInterceptorFrameworkMetadata(rpcOptions);
+  }
+  apache::thrift::SerializedRequest request = fbthrift_serialize_large(rpcOptions, *header, contextStack, p_value);
+  fbthrift_send_large(std::move(request), rpcOptions, std::move(header), std::move(wrappedCallback), std::move(interceptorFrameworkMetadata));
+  return std::move(semifuture).deferValue(CallbackHelper::processClientInterceptorsAndExtractResult);
+}
+
+folly::Future<::cpp2::test::LargePayload> apache::thrift::Client<::cpp2::test::BasicService>::future_large(const ::cpp2::test::LargePayload& p_value) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  return future_large(rpcOptions, p_value);
+}
+
+folly::Future<::cpp2::test::LargePayload> apache::thrift::Client<::cpp2::test::BasicService>::future_large(apache::thrift::RpcOptions& rpcOptions, const ::cpp2::test::LargePayload& p_value) {
+  using CallbackType = apache::thrift::FutureCallback<::cpp2::test::LargePayload>;
+  return fbthrift_semifuture_large<CallbackType>(rpcOptions, p_value).toUnsafeFuture();
+}
+
+folly::SemiFuture<::cpp2::test::LargePayload> apache::thrift::Client<::cpp2::test::BasicService>::semifuture_large(const ::cpp2::test::LargePayload& p_value) {
+  ::apache::thrift::RpcOptions rpcOptions;
+  return semifuture_large(rpcOptions, p_value);
+}
+
+folly::SemiFuture<::cpp2::test::LargePayload> apache::thrift::Client<::cpp2::test::BasicService>::semifuture_large(apache::thrift::RpcOptions& rpcOptions, const ::cpp2::test::LargePayload& p_value) {
+  using CallbackType = apache::thrift::SemiFutureCallback<::cpp2::test::LargePayload>;
+  return fbthrift_semifuture_large<CallbackType>(rpcOptions, p_value);
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::large(folly::Function<void (::apache::thrift::ClientReceiveState&&)> callback, const ::cpp2::test::LargePayload& p_value) {
+  large(std::make_unique<apache::thrift::FunctionReplyCallback>(std::move(callback)), p_value);
+}
+
+#if FOLLY_HAS_COROUTINES
+#endif // FOLLY_HAS_COROUTINES
+folly::exception_wrapper apache::thrift::Client<::cpp2::test::BasicService>::recv_wrapped_large(::cpp2::test::LargePayload& _return, ::apache::thrift::ClientReceiveState& state) {
+    if (auto ew = apache::thrift::detail::ac::check_recv_state(state)) {
+    return ew;
+  }
+
+  using result = ::cpp2::test::BasicService_large_presult;
+  return apache::thrift::detail::ac::withProtocolReader(state.protocolId(), [&](auto&& reader) {
+    return apache::thrift::detail::ac::recv_wrapped<result>(
+        &reader, state, _return);
+  });
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::recv_large(::cpp2::test::LargePayload& _return, ::apache::thrift::ClientReceiveState& state) {
+  auto ew = recv_wrapped_large(_return, state);
+  if (ew) {
+    ew.throw_exception();
+  }
+}
+
+void apache::thrift::Client<::cpp2::test::BasicService>::recv_instance_large(::cpp2::test::LargePayload& _return, ::apache::thrift::ClientReceiveState& state) {
+  return recv_large(_return, state);
+}
+
+folly::exception_wrapper apache::thrift::Client<::cpp2::test::BasicService>::recv_instance_wrapped_large(::cpp2::test::LargePayload& _return, ::apache::thrift::ClientReceiveState& state) {
+  return recv_wrapped_large(_return, state);
 }
 
 void apache::thrift::Client<::cpp2::test::BasicService>::buildItem(std::unique_ptr<apache::thrift::RequestCallback> callback, const ::cpp2::test::DataItem& p_template_, ::std::int32_t p_id) {

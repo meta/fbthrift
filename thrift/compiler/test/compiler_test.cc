@@ -1601,6 +1601,17 @@ TEST(CompilerTest, unsupported_generator_options) {
       {"--gen", "typescript:include_prefix=foo"});
 }
 
+TEST(CompilerTest, fast_server_stubs_option) {
+  check_compile(
+      R"(
+    package "facebook.com/thrift/test"
+    service Service {
+      void ping();
+    }
+)",
+      {"--gen", "mstch_cpp2:fast_server_stubs"});
+}
+
 TEST(CompilerTest, invalid_and_too_many_client_splits) {
   check_compile(
       R"(

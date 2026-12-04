@@ -19,6 +19,22 @@ struct id;
 struct message;
 struct user;
 struct reason;
+struct field0;
+struct field1;
+struct field2;
+struct field3;
+struct field4;
+struct field5;
+struct field6;
+struct field7;
+struct field8;
+struct field9;
+struct field10;
+struct field11;
+struct field12;
+struct field13;
+struct field14;
+struct field15;
 } // namespace ident
 namespace detail {
 #ifndef APACHE_THRIFT_ACCESSOR_id
@@ -49,6 +65,70 @@ APACHE_THRIFT_DEFINE_ACCESSOR(user);
 #define APACHE_THRIFT_ACCESSOR_reason
 APACHE_THRIFT_DEFINE_ACCESSOR(reason);
 #endif
+#ifndef APACHE_THRIFT_ACCESSOR_field0
+#define APACHE_THRIFT_ACCESSOR_field0
+APACHE_THRIFT_DEFINE_ACCESSOR(field0);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field1
+#define APACHE_THRIFT_ACCESSOR_field1
+APACHE_THRIFT_DEFINE_ACCESSOR(field1);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field2
+#define APACHE_THRIFT_ACCESSOR_field2
+APACHE_THRIFT_DEFINE_ACCESSOR(field2);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field3
+#define APACHE_THRIFT_ACCESSOR_field3
+APACHE_THRIFT_DEFINE_ACCESSOR(field3);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field4
+#define APACHE_THRIFT_ACCESSOR_field4
+APACHE_THRIFT_DEFINE_ACCESSOR(field4);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field5
+#define APACHE_THRIFT_ACCESSOR_field5
+APACHE_THRIFT_DEFINE_ACCESSOR(field5);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field6
+#define APACHE_THRIFT_ACCESSOR_field6
+APACHE_THRIFT_DEFINE_ACCESSOR(field6);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field7
+#define APACHE_THRIFT_ACCESSOR_field7
+APACHE_THRIFT_DEFINE_ACCESSOR(field7);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field8
+#define APACHE_THRIFT_ACCESSOR_field8
+APACHE_THRIFT_DEFINE_ACCESSOR(field8);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field9
+#define APACHE_THRIFT_ACCESSOR_field9
+APACHE_THRIFT_DEFINE_ACCESSOR(field9);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field10
+#define APACHE_THRIFT_ACCESSOR_field10
+APACHE_THRIFT_DEFINE_ACCESSOR(field10);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field11
+#define APACHE_THRIFT_ACCESSOR_field11
+APACHE_THRIFT_DEFINE_ACCESSOR(field11);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field12
+#define APACHE_THRIFT_ACCESSOR_field12
+APACHE_THRIFT_DEFINE_ACCESSOR(field12);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field13
+#define APACHE_THRIFT_ACCESSOR_field13
+APACHE_THRIFT_DEFINE_ACCESSOR(field13);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field14
+#define APACHE_THRIFT_ACCESSOR_field14
+APACHE_THRIFT_DEFINE_ACCESSOR(field14);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_field15
+#define APACHE_THRIFT_ACCESSOR_field15
+APACHE_THRIFT_DEFINE_ACCESSOR(field15);
+#endif
 } // namespace detail
 } // namespace apache::thrift
 
@@ -59,6 +139,7 @@ namespace cpp2::test {
 class DataItem;
 class NotFoundException;
 class PermissionDeniedException;
+class LargePayload;
 } // namespace cpp2::test
 // END forward_declare
 namespace apache::thrift::detail::annotation {
@@ -751,22 +832,900 @@ unsigned long PermissionDeniedException::read(Protocol_* iprot) {
 }
 
 
+/* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift", "name": "LargePayload", "kind": "struct" } */
+class LargePayload final  {
+ private:
+  friend struct ::apache::thrift::detail::st::struct_private_access;
+  template<class> friend struct ::apache::thrift::detail::invoke_reffer;
+
+  //  used by a static_assert in the corresponding source
+  static constexpr bool __fbthrift_cpp2_gen_json = false;
+  static constexpr bool __fbthrift_cpp2_is_runtime_annotation = false;
+  static constexpr folly::cstring_view __fbthrift_thrift_uri = "meta.com/thrift/test/fixtures/fast_server/LargePayload";
+  // Defined in the corresponding .tcc for each field id.
+  template <std::int16_t Id>
+  const auto& __fbthrift_get_field_storage() const;
+  template <std::int16_t Id>
+  bool __fbthrift_get_field_isset() const;
+  template <class ...>
+  FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
+    return "module";
+  }
+  static constexpr std::size_t __fbthrift_num_fields = 16;
+
+  static constexpr std::string_view __fbthrift_constexpr_class_name = "LargePayload";
+  // Indexed by ordinal.
+  static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
+    "", "field0", "field1", "field2", "field3", "field4", "field5", "field6", "field7", "field8", "field9", "field10", "field11", "field12", "field13", "field14", "field15"
+  };
+
+  static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
+
+  using __fbthrift_reflection_idents = folly::tag_t<
+    ::apache::thrift::ident::field0,
+    ::apache::thrift::ident::field1,
+    ::apache::thrift::ident::field2,
+    ::apache::thrift::ident::field3,
+    ::apache::thrift::ident::field4,
+    ::apache::thrift::ident::field5,
+    ::apache::thrift::ident::field6,
+    ::apache::thrift::ident::field7,
+    ::apache::thrift::ident::field8,
+    ::apache::thrift::ident::field9,
+    ::apache::thrift::ident::field10,
+    ::apache::thrift::ident::field11,
+    ::apache::thrift::ident::field12,
+    ::apache::thrift::ident::field13,
+    ::apache::thrift::ident::field14,
+    ::apache::thrift::ident::field15
+  >;
+
+  using __fbthrift_reflection_type_tags = folly::tag_t<
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t,
+    ::apache::thrift::type::i64_t
+  >;
+  void __fbthrift_clear();
+  bool __fbthrift_is_empty() const;
+
+ public:
+  using __fbthrift_cpp2_type = LargePayload;
+  static constexpr bool __fbthrift_cpp2_is_union =
+    false;
+
+
+ public:
+
+  LargePayload() :
+      __fbthrift_field_field0(),
+      __fbthrift_field_field1(),
+      __fbthrift_field_field2(),
+      __fbthrift_field_field3(),
+      __fbthrift_field_field4(),
+      __fbthrift_field_field5(),
+      __fbthrift_field_field6(),
+      __fbthrift_field_field7(),
+      __fbthrift_field_field8(),
+      __fbthrift_field_field9(),
+      __fbthrift_field_field10(),
+      __fbthrift_field_field11(),
+      __fbthrift_field_field12(),
+      __fbthrift_field_field13(),
+      __fbthrift_field_field14(),
+      __fbthrift_field_field15() {
+  }
+  // FragileConstructor for use in initialization lists only.
+  [[deprecated("This constructor is deprecated")]]
+  LargePayload(apache::thrift::FragileConstructor, ::std::int64_t field0__arg, ::std::int64_t field1__arg, ::std::int64_t field2__arg, ::std::int64_t field3__arg, ::std::int64_t field4__arg, ::std::int64_t field5__arg, ::std::int64_t field6__arg, ::std::int64_t field7__arg, ::std::int64_t field8__arg, ::std::int64_t field9__arg, ::std::int64_t field10__arg, ::std::int64_t field11__arg, ::std::int64_t field12__arg, ::std::int64_t field13__arg, ::std::int64_t field14__arg, ::std::int64_t field15__arg);
+
+  LargePayload(LargePayload&&) = default;
+  LargePayload(const LargePayload&) = default;
+
+
+  LargePayload& operator=(LargePayload&&) = default;
+  LargePayload& operator=(const LargePayload&) = default;
+ private:
+  ::std::int64_t __fbthrift_field_field0;
+ private:
+  ::std::int64_t __fbthrift_field_field1;
+ private:
+  ::std::int64_t __fbthrift_field_field2;
+ private:
+  ::std::int64_t __fbthrift_field_field3;
+ private:
+  ::std::int64_t __fbthrift_field_field4;
+ private:
+  ::std::int64_t __fbthrift_field_field5;
+ private:
+  ::std::int64_t __fbthrift_field_field6;
+ private:
+  ::std::int64_t __fbthrift_field_field7;
+ private:
+  ::std::int64_t __fbthrift_field_field8;
+ private:
+  ::std::int64_t __fbthrift_field_field9;
+ private:
+  ::std::int64_t __fbthrift_field_field10;
+ private:
+  ::std::int64_t __fbthrift_field_field11;
+ private:
+  ::std::int64_t __fbthrift_field_field12;
+ private:
+  ::std::int64_t __fbthrift_field_field13;
+ private:
+  ::std::int64_t __fbthrift_field_field14;
+ private:
+  ::std::int64_t __fbthrift_field_field15;
+ private:
+  apache::thrift::detail::isset_bitset<16, apache::thrift::detail::IssetBitsetOption::Unpacked> __isset;
+
+ public:
+
+  bool operator==(const LargePayload&) const;
+  std::partial_ordering operator<=>(const LargePayload&) const;
+
+  /* Glean { "field": "field0" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field0_ref() const& {
+    return {this->__fbthrift_field_field0, __isset.at(0), __isset.bit(0)};
+  }
+
+  /* Glean { "field": "field0" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field0_ref() & {
+    return {this->__fbthrift_field_field0, __isset.at(0), __isset.bit(0)};
+  }
+
+  /* Glean { "field": "field0" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field0_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field0), __isset.at(0), __isset.bit(0)};
+  }
+
+  /* Glean { "field": "field0" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field0() const& {
+    return {this->__fbthrift_field_field0, __isset.at(0), __isset.bit(0)};
+  }
+
+  /* Glean { "field": "field0" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field0() & {
+    return {this->__fbthrift_field_field0, __isset.at(0), __isset.bit(0)};
+  }
+
+  /* Glean { "field": "field0" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field0() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field0), __isset.at(0), __isset.bit(0)};
+  }
+
+  /* Glean { "field": "field1" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field1_ref() const& {
+    return {this->__fbthrift_field_field1, __isset.at(1), __isset.bit(1)};
+  }
+
+  /* Glean { "field": "field1" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field1_ref() & {
+    return {this->__fbthrift_field_field1, __isset.at(1), __isset.bit(1)};
+  }
+
+  /* Glean { "field": "field1" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field1_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field1), __isset.at(1), __isset.bit(1)};
+  }
+
+  /* Glean { "field": "field1" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field1() const& {
+    return {this->__fbthrift_field_field1, __isset.at(1), __isset.bit(1)};
+  }
+
+  /* Glean { "field": "field1" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field1() & {
+    return {this->__fbthrift_field_field1, __isset.at(1), __isset.bit(1)};
+  }
+
+  /* Glean { "field": "field1" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field1() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field1), __isset.at(1), __isset.bit(1)};
+  }
+
+  /* Glean { "field": "field2" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field2_ref() const& {
+    return {this->__fbthrift_field_field2, __isset.at(2), __isset.bit(2)};
+  }
+
+  /* Glean { "field": "field2" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field2_ref() & {
+    return {this->__fbthrift_field_field2, __isset.at(2), __isset.bit(2)};
+  }
+
+  /* Glean { "field": "field2" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field2_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field2), __isset.at(2), __isset.bit(2)};
+  }
+
+  /* Glean { "field": "field2" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field2() const& {
+    return {this->__fbthrift_field_field2, __isset.at(2), __isset.bit(2)};
+  }
+
+  /* Glean { "field": "field2" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field2() & {
+    return {this->__fbthrift_field_field2, __isset.at(2), __isset.bit(2)};
+  }
+
+  /* Glean { "field": "field2" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field2() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field2), __isset.at(2), __isset.bit(2)};
+  }
+
+  /* Glean { "field": "field3" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field3_ref() const& {
+    return {this->__fbthrift_field_field3, __isset.at(3), __isset.bit(3)};
+  }
+
+  /* Glean { "field": "field3" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field3_ref() & {
+    return {this->__fbthrift_field_field3, __isset.at(3), __isset.bit(3)};
+  }
+
+  /* Glean { "field": "field3" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field3_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field3), __isset.at(3), __isset.bit(3)};
+  }
+
+  /* Glean { "field": "field3" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field3() const& {
+    return {this->__fbthrift_field_field3, __isset.at(3), __isset.bit(3)};
+  }
+
+  /* Glean { "field": "field3" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field3() & {
+    return {this->__fbthrift_field_field3, __isset.at(3), __isset.bit(3)};
+  }
+
+  /* Glean { "field": "field3" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field3() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field3), __isset.at(3), __isset.bit(3)};
+  }
+
+  /* Glean { "field": "field4" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field4_ref() const& {
+    return {this->__fbthrift_field_field4, __isset.at(4), __isset.bit(4)};
+  }
+
+  /* Glean { "field": "field4" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field4_ref() & {
+    return {this->__fbthrift_field_field4, __isset.at(4), __isset.bit(4)};
+  }
+
+  /* Glean { "field": "field4" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field4_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field4), __isset.at(4), __isset.bit(4)};
+  }
+
+  /* Glean { "field": "field4" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field4() const& {
+    return {this->__fbthrift_field_field4, __isset.at(4), __isset.bit(4)};
+  }
+
+  /* Glean { "field": "field4" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field4() & {
+    return {this->__fbthrift_field_field4, __isset.at(4), __isset.bit(4)};
+  }
+
+  /* Glean { "field": "field4" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field4() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field4), __isset.at(4), __isset.bit(4)};
+  }
+
+  /* Glean { "field": "field5" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field5_ref() const& {
+    return {this->__fbthrift_field_field5, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "field5" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field5_ref() & {
+    return {this->__fbthrift_field_field5, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "field5" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field5_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field5), __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "field5" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field5() const& {
+    return {this->__fbthrift_field_field5, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "field5" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field5() & {
+    return {this->__fbthrift_field_field5, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "field5" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field5() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field5), __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "field6" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field6_ref() const& {
+    return {this->__fbthrift_field_field6, __isset.at(6), __isset.bit(6)};
+  }
+
+  /* Glean { "field": "field6" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field6_ref() & {
+    return {this->__fbthrift_field_field6, __isset.at(6), __isset.bit(6)};
+  }
+
+  /* Glean { "field": "field6" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field6_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field6), __isset.at(6), __isset.bit(6)};
+  }
+
+  /* Glean { "field": "field6" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field6() const& {
+    return {this->__fbthrift_field_field6, __isset.at(6), __isset.bit(6)};
+  }
+
+  /* Glean { "field": "field6" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field6() & {
+    return {this->__fbthrift_field_field6, __isset.at(6), __isset.bit(6)};
+  }
+
+  /* Glean { "field": "field6" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field6() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field6), __isset.at(6), __isset.bit(6)};
+  }
+
+  /* Glean { "field": "field7" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field7_ref() const& {
+    return {this->__fbthrift_field_field7, __isset.at(7), __isset.bit(7)};
+  }
+
+  /* Glean { "field": "field7" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field7_ref() & {
+    return {this->__fbthrift_field_field7, __isset.at(7), __isset.bit(7)};
+  }
+
+  /* Glean { "field": "field7" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field7_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field7), __isset.at(7), __isset.bit(7)};
+  }
+
+  /* Glean { "field": "field7" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field7() const& {
+    return {this->__fbthrift_field_field7, __isset.at(7), __isset.bit(7)};
+  }
+
+  /* Glean { "field": "field7" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field7() & {
+    return {this->__fbthrift_field_field7, __isset.at(7), __isset.bit(7)};
+  }
+
+  /* Glean { "field": "field7" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field7() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field7), __isset.at(7), __isset.bit(7)};
+  }
+
+  /* Glean { "field": "field8" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field8_ref() const& {
+    return {this->__fbthrift_field_field8, __isset.at(8), __isset.bit(8)};
+  }
+
+  /* Glean { "field": "field8" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field8_ref() & {
+    return {this->__fbthrift_field_field8, __isset.at(8), __isset.bit(8)};
+  }
+
+  /* Glean { "field": "field8" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field8_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field8), __isset.at(8), __isset.bit(8)};
+  }
+
+  /* Glean { "field": "field8" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field8() const& {
+    return {this->__fbthrift_field_field8, __isset.at(8), __isset.bit(8)};
+  }
+
+  /* Glean { "field": "field8" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field8() & {
+    return {this->__fbthrift_field_field8, __isset.at(8), __isset.bit(8)};
+  }
+
+  /* Glean { "field": "field8" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field8() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field8), __isset.at(8), __isset.bit(8)};
+  }
+
+  /* Glean { "field": "field9" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field9_ref() const& {
+    return {this->__fbthrift_field_field9, __isset.at(9), __isset.bit(9)};
+  }
+
+  /* Glean { "field": "field9" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field9_ref() & {
+    return {this->__fbthrift_field_field9, __isset.at(9), __isset.bit(9)};
+  }
+
+  /* Glean { "field": "field9" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field9_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field9), __isset.at(9), __isset.bit(9)};
+  }
+
+  /* Glean { "field": "field9" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field9() const& {
+    return {this->__fbthrift_field_field9, __isset.at(9), __isset.bit(9)};
+  }
+
+  /* Glean { "field": "field9" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field9() & {
+    return {this->__fbthrift_field_field9, __isset.at(9), __isset.bit(9)};
+  }
+
+  /* Glean { "field": "field9" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field9() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field9), __isset.at(9), __isset.bit(9)};
+  }
+
+  /* Glean { "field": "field10" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field10_ref() const& {
+    return {this->__fbthrift_field_field10, __isset.at(10), __isset.bit(10)};
+  }
+
+  /* Glean { "field": "field10" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field10_ref() & {
+    return {this->__fbthrift_field_field10, __isset.at(10), __isset.bit(10)};
+  }
+
+  /* Glean { "field": "field10" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field10_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field10), __isset.at(10), __isset.bit(10)};
+  }
+
+  /* Glean { "field": "field10" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field10() const& {
+    return {this->__fbthrift_field_field10, __isset.at(10), __isset.bit(10)};
+  }
+
+  /* Glean { "field": "field10" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field10() & {
+    return {this->__fbthrift_field_field10, __isset.at(10), __isset.bit(10)};
+  }
+
+  /* Glean { "field": "field10" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field10() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field10), __isset.at(10), __isset.bit(10)};
+  }
+
+  /* Glean { "field": "field11" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field11_ref() const& {
+    return {this->__fbthrift_field_field11, __isset.at(11), __isset.bit(11)};
+  }
+
+  /* Glean { "field": "field11" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field11_ref() & {
+    return {this->__fbthrift_field_field11, __isset.at(11), __isset.bit(11)};
+  }
+
+  /* Glean { "field": "field11" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field11_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field11), __isset.at(11), __isset.bit(11)};
+  }
+
+  /* Glean { "field": "field11" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field11() const& {
+    return {this->__fbthrift_field_field11, __isset.at(11), __isset.bit(11)};
+  }
+
+  /* Glean { "field": "field11" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field11() & {
+    return {this->__fbthrift_field_field11, __isset.at(11), __isset.bit(11)};
+  }
+
+  /* Glean { "field": "field11" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field11() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field11), __isset.at(11), __isset.bit(11)};
+  }
+
+  /* Glean { "field": "field12" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field12_ref() const& {
+    return {this->__fbthrift_field_field12, __isset.at(12), __isset.bit(12)};
+  }
+
+  /* Glean { "field": "field12" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field12_ref() & {
+    return {this->__fbthrift_field_field12, __isset.at(12), __isset.bit(12)};
+  }
+
+  /* Glean { "field": "field12" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field12_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field12), __isset.at(12), __isset.bit(12)};
+  }
+
+  /* Glean { "field": "field12" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field12() const& {
+    return {this->__fbthrift_field_field12, __isset.at(12), __isset.bit(12)};
+  }
+
+  /* Glean { "field": "field12" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field12() & {
+    return {this->__fbthrift_field_field12, __isset.at(12), __isset.bit(12)};
+  }
+
+  /* Glean { "field": "field12" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field12() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field12), __isset.at(12), __isset.bit(12)};
+  }
+
+  /* Glean { "field": "field13" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field13_ref() const& {
+    return {this->__fbthrift_field_field13, __isset.at(13), __isset.bit(13)};
+  }
+
+  /* Glean { "field": "field13" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field13_ref() & {
+    return {this->__fbthrift_field_field13, __isset.at(13), __isset.bit(13)};
+  }
+
+  /* Glean { "field": "field13" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field13_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field13), __isset.at(13), __isset.bit(13)};
+  }
+
+  /* Glean { "field": "field13" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field13() const& {
+    return {this->__fbthrift_field_field13, __isset.at(13), __isset.bit(13)};
+  }
+
+  /* Glean { "field": "field13" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field13() & {
+    return {this->__fbthrift_field_field13, __isset.at(13), __isset.bit(13)};
+  }
+
+  /* Glean { "field": "field13" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field13() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field13), __isset.at(13), __isset.bit(13)};
+  }
+
+  /* Glean { "field": "field14" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field14_ref() const& {
+    return {this->__fbthrift_field_field14, __isset.at(14), __isset.bit(14)};
+  }
+
+  /* Glean { "field": "field14" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field14_ref() & {
+    return {this->__fbthrift_field_field14, __isset.at(14), __isset.bit(14)};
+  }
+
+  /* Glean { "field": "field14" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field14_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field14), __isset.at(14), __isset.bit(14)};
+  }
+
+  /* Glean { "field": "field14" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field14() const& {
+    return {this->__fbthrift_field_field14, __isset.at(14), __isset.bit(14)};
+  }
+
+  /* Glean { "field": "field14" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field14() & {
+    return {this->__fbthrift_field_field14, __isset.at(14), __isset.bit(14)};
+  }
+
+  /* Glean { "field": "field14" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field14() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field14), __isset.at(14), __isset.bit(14)};
+  }
+
+  /* Glean { "field": "field15" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field15_ref() const& {
+    return {this->__fbthrift_field_field15, __isset.at(15), __isset.bit(15)};
+  }
+
+  /* Glean { "field": "field15" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field15_ref() & {
+    return {this->__fbthrift_field_field15, __isset.at(15), __isset.bit(15)};
+  }
+
+  /* Glean { "field": "field15" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field15_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field15), __isset.at(15), __isset.bit(15)};
+  }
+
+  /* Glean { "field": "field15" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> field15() const& {
+    return {this->__fbthrift_field_field15, __isset.at(15), __isset.bit(15)};
+  }
+
+  /* Glean { "field": "field15" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> field15() & {
+    return {this->__fbthrift_field_field15, __isset.at(15), __isset.bit(15)};
+  }
+
+  /* Glean { "field": "field15" } */
+  template <typename..., typename fbthrift_T = ::std::int64_t>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field15() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field15), __isset.at(15), __isset.bit(15)};
+  }
+
+  /* Glean { "field": "field0" } */
+  [[deprecated("Use `FOO.field0().value()` instead of `FOO.get_field0()`")]]
+  ::std::int64_t get_field0() const;
+
+  /* Glean { "field": "field0" } */
+  [[deprecated("Use `FOO.field0() = BAR` instead of `FOO.set_field0(BAR)`")]]
+  ::std::int64_t& set_field0(::std::int64_t field0_);
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::int64_t get_field1() const;
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
+  ::std::int64_t& set_field1(::std::int64_t field1_);
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::int64_t get_field2() const;
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
+  ::std::int64_t& set_field2(::std::int64_t field2_);
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  ::std::int64_t get_field3() const;
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3() = BAR` instead of `FOO.set_field3(BAR)`")]]
+  ::std::int64_t& set_field3(::std::int64_t field3_);
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  ::std::int64_t get_field4() const;
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4() = BAR` instead of `FOO.set_field4(BAR)`")]]
+  ::std::int64_t& set_field4(::std::int64_t field4_);
+
+  /* Glean { "field": "field5" } */
+  [[deprecated("Use `FOO.field5().value()` instead of `FOO.get_field5()`")]]
+  ::std::int64_t get_field5() const;
+
+  /* Glean { "field": "field5" } */
+  [[deprecated("Use `FOO.field5() = BAR` instead of `FOO.set_field5(BAR)`")]]
+  ::std::int64_t& set_field5(::std::int64_t field5_);
+
+  /* Glean { "field": "field6" } */
+  [[deprecated("Use `FOO.field6().value()` instead of `FOO.get_field6()`")]]
+  ::std::int64_t get_field6() const;
+
+  /* Glean { "field": "field6" } */
+  [[deprecated("Use `FOO.field6() = BAR` instead of `FOO.set_field6(BAR)`")]]
+  ::std::int64_t& set_field6(::std::int64_t field6_);
+
+  /* Glean { "field": "field7" } */
+  [[deprecated("Use `FOO.field7().value()` instead of `FOO.get_field7()`")]]
+  ::std::int64_t get_field7() const;
+
+  /* Glean { "field": "field7" } */
+  [[deprecated("Use `FOO.field7() = BAR` instead of `FOO.set_field7(BAR)`")]]
+  ::std::int64_t& set_field7(::std::int64_t field7_);
+
+  /* Glean { "field": "field8" } */
+  [[deprecated("Use `FOO.field8().value()` instead of `FOO.get_field8()`")]]
+  ::std::int64_t get_field8() const;
+
+  /* Glean { "field": "field8" } */
+  [[deprecated("Use `FOO.field8() = BAR` instead of `FOO.set_field8(BAR)`")]]
+  ::std::int64_t& set_field8(::std::int64_t field8_);
+
+  /* Glean { "field": "field9" } */
+  [[deprecated("Use `FOO.field9().value()` instead of `FOO.get_field9()`")]]
+  ::std::int64_t get_field9() const;
+
+  /* Glean { "field": "field9" } */
+  [[deprecated("Use `FOO.field9() = BAR` instead of `FOO.set_field9(BAR)`")]]
+  ::std::int64_t& set_field9(::std::int64_t field9_);
+
+  /* Glean { "field": "field10" } */
+  [[deprecated("Use `FOO.field10().value()` instead of `FOO.get_field10()`")]]
+  ::std::int64_t get_field10() const;
+
+  /* Glean { "field": "field10" } */
+  [[deprecated("Use `FOO.field10() = BAR` instead of `FOO.set_field10(BAR)`")]]
+  ::std::int64_t& set_field10(::std::int64_t field10_);
+
+  /* Glean { "field": "field11" } */
+  [[deprecated("Use `FOO.field11().value()` instead of `FOO.get_field11()`")]]
+  ::std::int64_t get_field11() const;
+
+  /* Glean { "field": "field11" } */
+  [[deprecated("Use `FOO.field11() = BAR` instead of `FOO.set_field11(BAR)`")]]
+  ::std::int64_t& set_field11(::std::int64_t field11_);
+
+  /* Glean { "field": "field12" } */
+  [[deprecated("Use `FOO.field12().value()` instead of `FOO.get_field12()`")]]
+  ::std::int64_t get_field12() const;
+
+  /* Glean { "field": "field12" } */
+  [[deprecated("Use `FOO.field12() = BAR` instead of `FOO.set_field12(BAR)`")]]
+  ::std::int64_t& set_field12(::std::int64_t field12_);
+
+  /* Glean { "field": "field13" } */
+  [[deprecated("Use `FOO.field13().value()` instead of `FOO.get_field13()`")]]
+  ::std::int64_t get_field13() const;
+
+  /* Glean { "field": "field13" } */
+  [[deprecated("Use `FOO.field13() = BAR` instead of `FOO.set_field13(BAR)`")]]
+  ::std::int64_t& set_field13(::std::int64_t field13_);
+
+  /* Glean { "field": "field14" } */
+  [[deprecated("Use `FOO.field14().value()` instead of `FOO.get_field14()`")]]
+  ::std::int64_t get_field14() const;
+
+  /* Glean { "field": "field14" } */
+  [[deprecated("Use `FOO.field14() = BAR` instead of `FOO.set_field14(BAR)`")]]
+  ::std::int64_t& set_field14(::std::int64_t field14_);
+
+  /* Glean { "field": "field15" } */
+  [[deprecated("Use `FOO.field15().value()` instead of `FOO.get_field15()`")]]
+  ::std::int64_t get_field15() const;
+
+  /* Glean { "field": "field15" } */
+  [[deprecated("Use `FOO.field15() = BAR` instead of `FOO.set_field15(BAR)`")]]
+  ::std::int64_t& set_field15(::std::int64_t field15_);
+
+  template <class Protocol_>
+  unsigned long read(Protocol_* iprot);
+  template <class Protocol_>
+  uint32_t serializedSize(Protocol_ const* prot_) const;
+  template <class Protocol_>
+  uint32_t serializedSizeZC(Protocol_ const* prot_) const;
+  template <class Protocol_>
+  uint32_t write(Protocol_* prot_) const;
+
+ private:
+  template <class Protocol_>
+  void readNoXfer(Protocol_* iprot);
+
+  friend void swap(LargePayload& a, LargePayload& b);
+};
+
+template <class Protocol_>
+unsigned long LargePayload::read(Protocol_* iprot) {
+  auto _xferStart = iprot->getCursorPosition();
+  readNoXfer(iprot);
+  return iprot->getCursorPosition() - _xferStart;
+}
+
+
 } // namespace cpp2::test
 
 namespace apache::thrift::detail {
 template <> struct TSchemaAssociation<::cpp2::test::DataItem, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = 133658382577701708;
-  static constexpr ::std::string_view definitionKey = {"\xa4\x5a\x71\x37\x46\x23\x5d\x3a\xfa\x4b\x36\x15\x31\x9d\x78\x50", 16};
+  static constexpr int64_t programId = -4148573646630037970;
+  static constexpr ::std::string_view definitionKey = {"\xcd\x51\x61\x53\xda\x64\xba\xd9\x62\xdd\xec\x23\x79\x80\x17\x88", 16};
 };
 template <> struct TSchemaAssociation<::cpp2::test::NotFoundException, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = 133658382577701708;
-  static constexpr ::std::string_view definitionKey = {"\x68\x8f\x7c\x78\x79\x41\x10\xd6\x38\x58\xac\x6d\x97\x37\x63\x42", 16};
+  static constexpr int64_t programId = -4148573646630037970;
+  static constexpr ::std::string_view definitionKey = {"\xd0\x7e\xa2\xc1\x60\x95\x14\x72\x17\xb9\x19\xc3\x5d\x99\x11\xfc", 16};
 };
 template <> struct TSchemaAssociation<::cpp2::test::PermissionDeniedException, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = 133658382577701708;
-  static constexpr ::std::string_view definitionKey = {"\xb2\x77\xb8\xfc\x3a\xee\x15\x51\xf8\x9c\x07\xd6\x47\xba\xbe\x04", 16};
+  static constexpr int64_t programId = -4148573646630037970;
+  static constexpr ::std::string_view definitionKey = {"\x9a\x40\xd0\x0b\xcd\xcf\xff\x9e\x9f\x72\xe8\xf2\xcb\x60\xde\x38", 16};
+};
+template <> struct TSchemaAssociation<::cpp2::test::LargePayload, false> {
+  static ::folly::Range<const ::std::string_view*> bundle();
+  static constexpr int64_t programId = -4148573646630037970;
+  static constexpr ::std::string_view definitionKey = {"\x14\x64\x4d\xe8\x31\xdc\x4f\x0a\xe1\x57\x0f\x5c\x93\xa0\x0f\x0d", 16};
 };
 } // namespace apache::thrift::detail

@@ -19,6 +19,10 @@ typedef apache::thrift::ThriftPresult<false> BasicService_ping_pargs;
 typedef apache::thrift::ThriftPresult<true> BasicService_ping_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::integral, ::std::int32_t*>, apache::thrift::FieldData<2, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_add_pargs;
 typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_add_presult;
+typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::integral, ::std::int32_t*>, apache::thrift::FieldData<2, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_subtract_pargs;
+typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_subtract_presult;
+typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::structure, ::cpp2::test::LargePayload*>> BasicService_large_pargs;
+typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::structure, ::cpp2::test::LargePayload*>> BasicService_large_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::structure, ::cpp2::test::DataItem*>, apache::thrift::FieldData<2, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_buildItem_pargs;
 typedef apache::thrift::ThriftPresult<true, apache::thrift::FieldData<0, ::apache::thrift::type_class::structure, ::cpp2::test::DataItem*>> BasicService_buildItem_presult;
 typedef apache::thrift::ThriftPresult<false, apache::thrift::FieldData<1, ::apache::thrift::type_class::integral, ::std::int32_t*>> BasicService_lookup_pargs;
@@ -406,6 +410,373 @@ void BasicServiceAsyncProcessor::throw_wrapped_add(
 }
 //
 // End of Method 'add'
+//
+
+//
+// Method 'subtract'
+//
+template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_>
+void BasicServiceAsyncProcessor::setUpAndProcess_subtract(
+    apache::thrift::ResponseChannelRequest::UniquePtr req,
+    apache::thrift::SerializedCompressedRequest&& serializedRequest,
+    apache::thrift::Cpp2RequestContext* ctx,
+    folly::EventBase* eb,
+    [[maybe_unused]] apache::thrift::concurrency::ThreadManager* tm) {
+  if (!setUpRequestProcessing(
+          req, ctx, eb, tm, apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE, iface_)) {
+    return;
+  }
+  auto scope = iface_->getRequestExecutionScope(
+      ctx, apache::thrift::concurrency::NORMAL);
+  ctx->setRequestExecutionScope(std::move(scope));
+  processInThread(
+      std::move(req),
+      std::move(serializedRequest),
+      ctx,
+      eb,
+      tm,
+      apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,
+      &BasicServiceAsyncProcessor::
+          executeRequest_subtract<ProtocolIn_, ProtocolOut_, RequestReader_>,
+      this);
+}
+
+template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_>
+void BasicServiceAsyncProcessor::executeRequest_subtract(
+    apache::thrift::ServerRequest&& serverRequest) {
+  // make sure getRequestContext is null
+  // so async calls don't accidentally use it
+  iface_->setRequestContext(nullptr);
+  struct ArgsState {
+    ::std::int32_t uarg_a{0};
+    ::std::int32_t uarg_b{0};
+    BasicService_subtract_pargs pargs() {
+      BasicService_subtract_pargs args;
+      args.get<0>().value = &uarg_a;
+      args.get<1>().value = &uarg_b;
+      return args;
+    }
+
+    auto asTupleOfRefs() & {
+      return std::tie(
+        std::as_const(uarg_a),
+        std::as_const(uarg_b)
+      );
+    }
+  } args;
+
+  auto ctxStack = apache::thrift::ContextStack::create(
+      this->getEventHandlersSharedPtr(),
+      this->getServiceName(),
+      "BasicService.subtract",
+      serverRequest.requestContext());
+  apache::thrift::SerializedRequest serializedRequest{nullptr};
+  try {
+    auto pargs = args.pargs();
+    serializedRequest = apache::thrift::detail::ServerRequestHelper::compressedRequest(
+        std::move(serverRequest)).uncompress();
+    deserializeRequest<ProtocolIn_, decltype(pargs), RequestReader_>(
+        pargs,
+        "subtract",
+        serializedRequest,
+        ctxStack.get());
+  } catch (...) {
+    folly::exception_wrapper ew(std::current_exception());
+    apache::thrift::detail::ap::process_handle_exn_deserialization<
+        ProtocolOut_>(
+        ew,
+        apache::thrift::detail::ServerRequestHelper::request(std::move(serverRequest)),
+            serverRequest.requestContext(),
+        apache::thrift::detail::ServerRequestHelper::eventBase(serverRequest),
+        "subtract");
+    return;
+  }
+  auto requestPileNotification =
+      apache::thrift::detail::ServerRequestHelper::moveRequestPileNotification(
+          serverRequest);
+  auto concurrencyControllerNotification =
+      apache::thrift::detail::ServerRequestHelper::moveConcurrencyControllerNotification(
+          serverRequest);
+  apache::thrift::HandlerCallbackBase::MethodNameInfo methodNameInfo{
+      /* .serviceName =*/ this->getServiceName(),
+      /* .definingServiceName =*/ "BasicService",
+      /* .methodName =*/ "subtract",
+      /* .qualifiedMethodName =*/ "BasicService.subtract"};
+  apache::thrift::HandlerCallback<::std::int32_t>::DecoratorAfterCallback decoratorCallback{
+    static_cast<void*>(iface_),
+    apache::thrift::ServiceHandler<::cpp2::test::BasicService>::fbthrift_invoke_decorator_after_subtract};
+ auto callback =
+      apache::thrift::HandlerCallbackPtr<::std::int32_t>::make(
+          apache::thrift::detail::ServerRequestHelper::request(
+              std::move(serverRequest)),
+          std::move(ctxStack),
+          std::move(methodNameInfo),
+          return_subtract<ProtocolIn_, ProtocolOut_>,
+          throw_wrapped_subtract<ProtocolIn_, ProtocolOut_>,
+          serverRequest.requestContext()->getProtoSeqId(),
+          apache::thrift::detail::ServerRequestHelper::eventBase(serverRequest),
+          apache::thrift::detail::ServerRequestHelper::executor(serverRequest),
+          serverRequest.requestContext(),
+          requestPileNotification,
+          concurrencyControllerNotification,
+          std::move(serverRequest.requestData()),
+          apache::thrift::TilePtr(),
+          std::move(decoratorCallback));
+  // Execute method decorator before_subtract.
+  iface_->fbthrift_execute_decorators_before_subtract(*serverRequest.requestContext(), args.uarg_a, args.uarg_b);
+
+  const auto makeExecuteHandler = [&] {
+    return [ifacePtr = iface_](auto&& cb, ArgsState args) mutable {
+      (void)args;
+      ifacePtr->async_tm_subtract(std::move(cb), args.uarg_a, args.uarg_b);
+    };
+  };
+#if FOLLY_HAS_COROUTINES
+  if (apache::thrift::detail::shouldProcessServiceInterceptorsOnRequest(
+          *callback)) {
+    co_withExecutor(
+        apache::thrift::detail::ServerRequestHelper::executor(serverRequest),
+        [](
+            auto callback,
+            auto executeHandler,
+            ArgsState args,
+            apache::thrift::SerializedRequest serializedRequest
+        ) -> folly::coro::Task<void> {
+          auto argRefs = args.asTupleOfRefs();
+          const bool shouldExecuteHandler =
+              co_await apache::thrift::detail::processServiceInterceptorsOnRequest(
+                  *callback,
+                  apache::thrift::detail::ServiceInterceptorOnRequestArguments(
+                      argRefs),
+                  serializedRequest);
+          if (shouldExecuteHandler) {
+            executeHandler(std::move(callback), std::move(args));
+          }
+        }(
+            std::move(callback),
+            makeExecuteHandler(),
+            std::move(args),
+            std::move(serializedRequest)))
+      .startInlineUnsafe();
+  } else {
+    makeExecuteHandler()(std::move(callback), std::move(args));
+  }
+#else
+  makeExecuteHandler()(std::move(callback), std::move(args));
+#endif // FOLLY_HAS_COROUTINES
+}
+
+template <class ProtocolIn_, class ProtocolOut_>
+/* static */ apache::thrift::SerializedResponse BasicServiceAsyncProcessor::return_subtract(
+    apache::thrift::ContextStack* ctx,
+    ::std::int32_t const& _return) {
+  ProtocolOut_ prot;
+  ::cpp2::test::BasicService_subtract_presult result;
+  result.get<0>().value = const_cast<::std::int32_t*>(&_return);
+  result.setIsSet(0, true);
+  return serializeResponse("subtract", &prot, ctx, result);
+}
+
+template <class ProtocolIn_, class ProtocolOut_>
+void BasicServiceAsyncProcessor::throw_wrapped_subtract(
+    apache::thrift::ResponseChannelRequest::UniquePtr req,
+    [[maybe_unused]] int32_t protoSeqId,
+    apache::thrift::ContextStack* ctx,
+    folly::exception_wrapper ew,
+    apache::thrift::Cpp2RequestContext* reqCtx) {
+  if (!ew) {
+    return;
+  }
+  {
+    apache::thrift::detail::ap::process_throw_wrapped_handler_error<
+        ProtocolOut_>(ew, std::move(req), reqCtx, ctx, "subtract");
+    return;
+  }
+}
+//
+// End of Method 'subtract'
+//
+
+//
+// Method 'large'
+//
+template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_>
+void BasicServiceAsyncProcessor::setUpAndProcess_large(
+    apache::thrift::ResponseChannelRequest::UniquePtr req,
+    apache::thrift::SerializedCompressedRequest&& serializedRequest,
+    apache::thrift::Cpp2RequestContext* ctx,
+    folly::EventBase* eb,
+    [[maybe_unused]] apache::thrift::concurrency::ThreadManager* tm) {
+  if (!setUpRequestProcessing(
+          req, ctx, eb, tm, apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE, iface_)) {
+    return;
+  }
+  auto scope = iface_->getRequestExecutionScope(
+      ctx, apache::thrift::concurrency::NORMAL);
+  ctx->setRequestExecutionScope(std::move(scope));
+  processInThread(
+      std::move(req),
+      std::move(serializedRequest),
+      ctx,
+      eb,
+      tm,
+      apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,
+      &BasicServiceAsyncProcessor::
+          executeRequest_large<ProtocolIn_, ProtocolOut_, RequestReader_>,
+      this);
+}
+
+template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_>
+void BasicServiceAsyncProcessor::executeRequest_large(
+    apache::thrift::ServerRequest&& serverRequest) {
+  // make sure getRequestContext is null
+  // so async calls don't accidentally use it
+  iface_->setRequestContext(nullptr);
+  struct ArgsState {
+    std::unique_ptr<::cpp2::test::LargePayload> uarg_value = std::make_unique<::cpp2::test::LargePayload>();
+    BasicService_large_pargs pargs() {
+      BasicService_large_pargs args;
+      args.get<0>().value = uarg_value.get();
+      return args;
+    }
+
+    auto asTupleOfRefs() & {
+      return std::tie(
+        std::as_const(*uarg_value)
+      );
+    }
+  } args;
+
+  auto ctxStack = apache::thrift::ContextStack::create(
+      this->getEventHandlersSharedPtr(),
+      this->getServiceName(),
+      "BasicService.large",
+      serverRequest.requestContext());
+  apache::thrift::SerializedRequest serializedRequest{nullptr};
+  try {
+    auto pargs = args.pargs();
+    serializedRequest = apache::thrift::detail::ServerRequestHelper::compressedRequest(
+        std::move(serverRequest)).uncompress();
+    deserializeRequest<ProtocolIn_, decltype(pargs), RequestReader_>(
+        pargs,
+        "large",
+        serializedRequest,
+        ctxStack.get());
+  } catch (...) {
+    folly::exception_wrapper ew(std::current_exception());
+    apache::thrift::detail::ap::process_handle_exn_deserialization<
+        ProtocolOut_>(
+        ew,
+        apache::thrift::detail::ServerRequestHelper::request(std::move(serverRequest)),
+            serverRequest.requestContext(),
+        apache::thrift::detail::ServerRequestHelper::eventBase(serverRequest),
+        "large");
+    return;
+  }
+  auto requestPileNotification =
+      apache::thrift::detail::ServerRequestHelper::moveRequestPileNotification(
+          serverRequest);
+  auto concurrencyControllerNotification =
+      apache::thrift::detail::ServerRequestHelper::moveConcurrencyControllerNotification(
+          serverRequest);
+  apache::thrift::HandlerCallbackBase::MethodNameInfo methodNameInfo{
+      /* .serviceName =*/ this->getServiceName(),
+      /* .definingServiceName =*/ "BasicService",
+      /* .methodName =*/ "large",
+      /* .qualifiedMethodName =*/ "BasicService.large"};
+  apache::thrift::HandlerCallback<std::unique_ptr<::cpp2::test::LargePayload>>::DecoratorAfterCallback decoratorCallback{
+    static_cast<void*>(iface_),
+    apache::thrift::ServiceHandler<::cpp2::test::BasicService>::fbthrift_invoke_decorator_after_large};
+ auto callback =
+      apache::thrift::HandlerCallbackPtr<std::unique_ptr<::cpp2::test::LargePayload>>::make(
+          apache::thrift::detail::ServerRequestHelper::request(
+              std::move(serverRequest)),
+          std::move(ctxStack),
+          std::move(methodNameInfo),
+          return_large<ProtocolIn_, ProtocolOut_>,
+          throw_wrapped_large<ProtocolIn_, ProtocolOut_>,
+          serverRequest.requestContext()->getProtoSeqId(),
+          apache::thrift::detail::ServerRequestHelper::eventBase(serverRequest),
+          apache::thrift::detail::ServerRequestHelper::executor(serverRequest),
+          serverRequest.requestContext(),
+          requestPileNotification,
+          concurrencyControllerNotification,
+          std::move(serverRequest.requestData()),
+          apache::thrift::TilePtr(),
+          std::move(decoratorCallback));
+  // Execute method decorator before_large.
+  iface_->fbthrift_execute_decorators_before_large(*serverRequest.requestContext(), *args.uarg_value);
+
+  const auto makeExecuteHandler = [&] {
+    return [ifacePtr = iface_](auto&& cb, ArgsState args) mutable {
+      (void)args;
+      ifacePtr->async_tm_large(std::move(cb), std::move(args.uarg_value));
+    };
+  };
+#if FOLLY_HAS_COROUTINES
+  if (apache::thrift::detail::shouldProcessServiceInterceptorsOnRequest(
+          *callback)) {
+    co_withExecutor(
+        apache::thrift::detail::ServerRequestHelper::executor(serverRequest),
+        [](
+            auto callback,
+            auto executeHandler,
+            ArgsState args,
+            apache::thrift::SerializedRequest serializedRequest
+        ) -> folly::coro::Task<void> {
+          auto argRefs = args.asTupleOfRefs();
+          const bool shouldExecuteHandler =
+              co_await apache::thrift::detail::processServiceInterceptorsOnRequest(
+                  *callback,
+                  apache::thrift::detail::ServiceInterceptorOnRequestArguments(
+                      argRefs),
+                  serializedRequest);
+          if (shouldExecuteHandler) {
+            executeHandler(std::move(callback), std::move(args));
+          }
+        }(
+            std::move(callback),
+            makeExecuteHandler(),
+            std::move(args),
+            std::move(serializedRequest)))
+      .startInlineUnsafe();
+  } else {
+    makeExecuteHandler()(std::move(callback), std::move(args));
+  }
+#else
+  makeExecuteHandler()(std::move(callback), std::move(args));
+#endif // FOLLY_HAS_COROUTINES
+}
+
+template <class ProtocolIn_, class ProtocolOut_>
+/* static */ apache::thrift::SerializedResponse BasicServiceAsyncProcessor::return_large(
+    apache::thrift::ContextStack* ctx,
+    ::cpp2::test::LargePayload const& _return) {
+  ProtocolOut_ prot;
+  ::cpp2::test::BasicService_large_presult result;
+  result.get<0>().value = const_cast<::cpp2::test::LargePayload*>(&_return);
+  result.setIsSet(0, true);
+  return serializeResponse("large", &prot, ctx, result);
+}
+
+template <class ProtocolIn_, class ProtocolOut_>
+void BasicServiceAsyncProcessor::throw_wrapped_large(
+    apache::thrift::ResponseChannelRequest::UniquePtr req,
+    [[maybe_unused]] int32_t protoSeqId,
+    apache::thrift::ContextStack* ctx,
+    folly::exception_wrapper ew,
+    apache::thrift::Cpp2RequestContext* reqCtx) {
+  if (!ew) {
+    return;
+  }
+  {
+    apache::thrift::detail::ap::process_throw_wrapped_handler_error<
+        ProtocolOut_>(ew, std::move(req), reqCtx, ctx, "large");
+    return;
+  }
+}
+//
+// End of Method 'large'
 //
 
 //
@@ -2232,6 +2603,263 @@ void BasicServiceAppAdapter::process_add_run(
 
 //
 // End of Method 'add'
+//
+
+//
+// Method 'subtract'
+//
+template <typename ProtocolReader, typename ProtocolWriter>
+void BasicServiceAppAdapter::process_subtract_impl(
+    uint32_t streamId,
+    std::unique_ptr<folly::IOBuf> data,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+        requestContext) noexcept {
+  using PresultT = ::cpp2::test::BasicService_subtract_presult;
+
+  // Inner cascade: pre-instantiated FastHandlerCallback static templates
+  // own success-frame / declared-exception / undeclared-exception writes.
+  using Cb = ::apache::thrift::fast_thrift::thrift::FastHandlerCallback<::std::int32_t>;
+
+  // Built here, before any offload, because this runs on the EventBase: the
+  // callback's constructor takes a DestructorGuard on the adapter, and that
+  // counter is non-atomic. The callback releases it back on the EventBase
+  // too, so the whole guard lifetime stays single-threaded.
+  //
+  // Ownership is unique from here on. The callback moves into the executor
+  // task and is never copied.
+  auto callback = ::apache::thrift::fast_thrift::thrift::makeFastHandlerCallback<Cb>(
+      &Cb::template writeSuccess<PresultT, ProtocolWriter>,
+      &Cb::template writeException<PresultT, ProtocolWriter>,
+      this,
+      streamId,
+      *getEventBase(),
+      cpuExecutor(),
+      std::move(requestContext));
+
+  auto* executor = cpuExecutor();
+  if (executor == nullptr) {
+    process_subtract_run<ProtocolReader, ProtocolWriter>(
+        std::move(callback), std::move(data));
+    return;
+  }
+
+  auto task = [this,
+               executor,
+               callback = std::move(callback),
+               data = std::move(data)]() mutable {
+    ::apache::thrift::fast_thrift::thrift::detail::HandlerExecutorScope scope(
+        executor);
+    if (callback->isCancellationRequested()) {
+      callback->cancelled();
+      return;
+    }
+    callback->markHandlerStarted();
+    process_subtract_run<ProtocolReader, ProtocolWriter>(
+        std::move(callback), std::move(data));
+  };
+  // folly::Function stores callables of up to six pointers inline, so
+  // staying under that keeps task type erasure allocation-free.
+  static_assert(
+      sizeof(task) <= 6 * sizeof(void*),
+      "dispatch task outgrew folly::Function's in-situ buffer");
+  try {
+    executor->add(std::move(task));
+  } catch (...) {
+    // The move-only task retains sole callback ownership. Rejection destroys
+    // it here; an executor that accepted it owns either execution or cleanup.
+  }
+}
+
+template <typename ProtocolReader, typename ProtocolWriter>
+void BasicServiceAppAdapter::process_subtract_run(
+    ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<::std::int32_t> callback,
+    std::unique_ptr<folly::IOBuf> data) noexcept {
+  ::apache::thrift::fast_thrift::thrift::server::RequestContextScopeGuard
+      requestContextGuard(callback->requestContext(), callback->cpuRequestContext());
+
+  // Local args storage. Storage form must match the handler virtual's
+  // parameter type so the dispatcher passes a compatible argument:
+  //   - stack_arguments (the mstch_cpp2:stack_arguments compiler option, or
+  //     cpp.stack_arguments on the function — unrelated to eb dispatch):
+  //       handler takes `const T&` — store complex args by value.
+  //   - default:
+  //       handler takes `std::unique_ptr<T>` — store complex args as
+  //       unique_ptr so we can std::move() them at dispatch.
+  struct ArgsState {
+    ::std::int32_t uarg_a{0};
+    ::std::int32_t uarg_b{0};
+
+    ::cpp2::test::BasicService_subtract_pargs pargs() {
+      ::cpp2::test::BasicService_subtract_pargs args;
+      args.template get<0>().value = &uarg_a;
+      args.template get<1>().value = &uarg_b;
+      return args;
+    }
+  } args;
+
+  try {
+    auto pargs = args.pargs();
+    ::apache::thrift::fast_thrift::thrift::deserializeRequest<ProtocolReader>(
+        *data, pargs);
+  } catch (...) {
+    // Goes through the callback rather than writing to the adapter directly:
+    // the callback owns the adapter guard that has to ride along with the
+    // write, and it marks itself complete so its destructor does not add a
+    // second response on top of the app-error frame.
+    callback->sendAppError(
+        ::folly::exception_wrapper(std::current_exception()));
+    return;
+  }
+
+  // Dispatch to the user-implemented FastServiceHandler<Service> method.
+  // The handler may complete synchronously or asynchronously; either way the
+  // callback owns any further write/close coordination.
+  //
+  // Keep a synchronous callback destruction recoverable until the handler
+  // returns. This preserves an exception escaping a direct async_tm/async_eb
+  // override without adding shared ownership to the callback's normal path.
+  ::apache::thrift::fast_thrift::thrift::detail::HandlerInvocationScope<
+      std::remove_pointer_t<decltype(callback.get())>> invocation(
+      callback.get());
+  try {
+    handler_->async_tm_subtract(
+        std::move(callback), args.uarg_a, args.uarg_b);
+  } catch (...) {
+    invocation.completeException(
+        callback, ::folly::exception_wrapper(std::current_exception()));
+  }
+}
+
+//
+// End of Method 'subtract'
+//
+
+//
+// Method 'large'
+//
+template <typename ProtocolReader, typename ProtocolWriter>
+void BasicServiceAppAdapter::process_large_impl(
+    uint32_t streamId,
+    std::unique_ptr<folly::IOBuf> data,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+        requestContext) noexcept {
+  using PresultT = ::cpp2::test::BasicService_large_presult;
+
+  // Inner cascade: pre-instantiated FastHandlerCallback static templates
+  // own success-frame / declared-exception / undeclared-exception writes.
+  using Cb = ::apache::thrift::fast_thrift::thrift::FastHandlerCallback<std::unique_ptr<::cpp2::test::LargePayload>>;
+
+  // Built here, before any offload, because this runs on the EventBase: the
+  // callback's constructor takes a DestructorGuard on the adapter, and that
+  // counter is non-atomic. The callback releases it back on the EventBase
+  // too, so the whole guard lifetime stays single-threaded.
+  //
+  // Ownership is unique from here on. The callback moves into the executor
+  // task and is never copied.
+  auto callback = ::apache::thrift::fast_thrift::thrift::makeFastHandlerCallback<Cb>(
+      &Cb::template writeSuccess<PresultT, ProtocolWriter>,
+      &Cb::template writeException<PresultT, ProtocolWriter>,
+      this,
+      streamId,
+      *getEventBase(),
+      cpuExecutor(),
+      std::move(requestContext));
+
+  auto* executor = cpuExecutor();
+  if (executor == nullptr) {
+    process_large_run<ProtocolReader, ProtocolWriter>(
+        std::move(callback), std::move(data));
+    return;
+  }
+
+  auto task = [this,
+               executor,
+               callback = std::move(callback),
+               data = std::move(data)]() mutable {
+    ::apache::thrift::fast_thrift::thrift::detail::HandlerExecutorScope scope(
+        executor);
+    if (callback->isCancellationRequested()) {
+      callback->cancelled();
+      return;
+    }
+    callback->markHandlerStarted();
+    process_large_run<ProtocolReader, ProtocolWriter>(
+        std::move(callback), std::move(data));
+  };
+  // folly::Function stores callables of up to six pointers inline, so
+  // staying under that keeps task type erasure allocation-free.
+  static_assert(
+      sizeof(task) <= 6 * sizeof(void*),
+      "dispatch task outgrew folly::Function's in-situ buffer");
+  try {
+    executor->add(std::move(task));
+  } catch (...) {
+    // The move-only task retains sole callback ownership. Rejection destroys
+    // it here; an executor that accepted it owns either execution or cleanup.
+  }
+}
+
+template <typename ProtocolReader, typename ProtocolWriter>
+void BasicServiceAppAdapter::process_large_run(
+    ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<std::unique_ptr<::cpp2::test::LargePayload>> callback,
+    std::unique_ptr<folly::IOBuf> data) noexcept {
+  ::apache::thrift::fast_thrift::thrift::server::RequestContextScopeGuard
+      requestContextGuard(callback->requestContext(), callback->cpuRequestContext());
+
+  // Local args storage. Storage form must match the handler virtual's
+  // parameter type so the dispatcher passes a compatible argument:
+  //   - stack_arguments (the mstch_cpp2:stack_arguments compiler option, or
+  //     cpp.stack_arguments on the function — unrelated to eb dispatch):
+  //       handler takes `const T&` — store complex args by value.
+  //   - default:
+  //       handler takes `std::unique_ptr<T>` — store complex args as
+  //       unique_ptr so we can std::move() them at dispatch.
+  struct ArgsState {
+    std::unique_ptr<::cpp2::test::LargePayload> uarg_value =
+        std::make_unique<::cpp2::test::LargePayload>();
+
+    ::cpp2::test::BasicService_large_pargs pargs() {
+      ::cpp2::test::BasicService_large_pargs args;
+      args.template get<0>().value = uarg_value.get();
+      return args;
+    }
+  } args;
+
+  try {
+    auto pargs = args.pargs();
+    ::apache::thrift::fast_thrift::thrift::deserializeRequest<ProtocolReader>(
+        *data, pargs);
+  } catch (...) {
+    // Goes through the callback rather than writing to the adapter directly:
+    // the callback owns the adapter guard that has to ride along with the
+    // write, and it marks itself complete so its destructor does not add a
+    // second response on top of the app-error frame.
+    callback->sendAppError(
+        ::folly::exception_wrapper(std::current_exception()));
+    return;
+  }
+
+  // Dispatch to the user-implemented FastServiceHandler<Service> method.
+  // The handler may complete synchronously or asynchronously; either way the
+  // callback owns any further write/close coordination.
+  //
+  // Keep a synchronous callback destruction recoverable until the handler
+  // returns. This preserves an exception escaping a direct async_tm/async_eb
+  // override without adding shared ownership to the callback's normal path.
+  ::apache::thrift::fast_thrift::thrift::detail::HandlerInvocationScope<
+      std::remove_pointer_t<decltype(callback.get())>> invocation(
+      callback.get());
+  try {
+    handler_->async_tm_large(
+        std::move(callback), std::move(args.uarg_value));
+  } catch (...) {
+    invocation.completeException(
+        callback, ::folly::exception_wrapper(std::current_exception()));
+  }
+}
+
+//
+// End of Method 'large'
 //
 
 //

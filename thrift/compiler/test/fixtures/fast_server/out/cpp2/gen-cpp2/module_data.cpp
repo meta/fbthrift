@@ -73,27 +73,105 @@ THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int, 2> TStructDataStorage<:
   1,
 }};
 
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::string_view TStructDataStorage<::cpp2::test::LargePayload>::name = "LargePayload";
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<std::string_view, 16> TStructDataStorage<::cpp2::test::LargePayload>::fields_names = { {
+  "field0"sv,
+  "field1"sv,
+  "field2"sv,
+  "field3"sv,
+  "field4"sv,
+  "field5"sv,
+  "field6"sv,
+  "field7"sv,
+  "field8"sv,
+  "field9"sv,
+  "field10"sv,
+  "field11"sv,
+  "field12"sv,
+  "field13"sv,
+  "field14"sv,
+  "field15"sv,
+}};
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int16_t, 16> TStructDataStorage<::cpp2::test::LargePayload>::fields_ids = { {
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+}};
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<protocol::TType, 16> TStructDataStorage<::cpp2::test::LargePayload>::fields_types = { {
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+  apache::thrift::protocol::TType::T_I64,
+}};
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int, 16> TStructDataStorage<::cpp2::test::LargePayload>::isset_indexes = { {
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+}};
+
 namespace detail {
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::DataItem, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_1dad9973ecc134c_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::NotFoundException, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_1dad9973ecc134c_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::PermissionDeniedException, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_1dad9973ecc134c_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
+}
+
+::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::LargePayload, false>::bundle() {
+    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
 }
 
 template <> struct TSchemaAssociation<::cpp2::test::BasicService, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = 133658382577701708;
-  static constexpr ::std::string_view definitionKey = {"\x39\x69\xff\xe5\x7f\x41\x91\xf0\xf2\x0a\x38\x89\x26\x00\x8a\x0d", 16};
+  static constexpr int64_t programId = -4148573646630037970;
+  static constexpr ::std::string_view definitionKey = {"\x7b\x9c\xef\xb3\x79\xb2\xd7\x1f\xa3\x8c\xe6\x91\x1d\x82\x5f\x3f", 16};
 };
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::cpp2::test::BasicService, false>::bundle() {
-    return ::cpp2::test::module_constants::_fbthrift_schema_1dad9973ecc134c_includes();
+    return ::cpp2::test::module_constants::_fbthrift_schema_c66d4e3f9c11d62e_includes();
 }
 } // namespace detail
 } // namespace apache::thrift

@@ -23,4 +23,9 @@ template uint32_t PermissionDeniedException::write<>(apache::thrift::BinaryProto
 template uint32_t PermissionDeniedException::serializedSize<>(apache::thrift::BinaryProtocolWriter const*) const;
 template uint32_t PermissionDeniedException::serializedSizeZC<>(apache::thrift::BinaryProtocolWriter const*) const;
 
+template void LargePayload::readNoXfer<>(apache::thrift::BinaryProtocolReader*);
+template uint32_t LargePayload::write<>(apache::thrift::BinaryProtocolWriter*) const;
+template uint32_t LargePayload::serializedSize<>(apache::thrift::BinaryProtocolWriter const*) const;
+template uint32_t LargePayload::serializedSizeZC<>(apache::thrift::BinaryProtocolWriter const*) const;
+
 } // namespace cpp2::test

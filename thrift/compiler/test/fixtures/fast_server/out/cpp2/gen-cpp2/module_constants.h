@@ -14,9 +14,9 @@ namespace cpp2::test {
 /* Glean {"file": "thrift/compiler/test/fixtures/fast_server/src/module.thrift"} */
 namespace module_constants {
 
-  FOLLY_EXPORT ::std::string_view _fbthrift_schema_1dad9973ecc134c();
-  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_1dad9973ecc134c_includes();
-  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_1dad9973ecc134c_uris();
+  FOLLY_EXPORT ::std::string_view _fbthrift_schema_c66d4e3f9c11d62e();
+  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_c66d4e3f9c11d62e_includes();
+  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_c66d4e3f9c11d62e_uris();
 
 } // namespace module_constants
 } // namespace cpp2::test

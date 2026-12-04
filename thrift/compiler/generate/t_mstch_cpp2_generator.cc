@@ -2134,6 +2134,18 @@ class t_mstch_cpp2_generator : public t_whisker_generator {
     def.property("is_fast_server?", [](const t_service& service) {
       return service.has_structured_annotation(kCppFastServerUri);
     });
+    def.property("serde_functions", [this, &proto](const t_service& service) {
+      std::vector<const t_function*> functions;
+      for (const auto* function : current_split_functions(service)) {
+        if (!function->interaction() &&
+            !function->is_interaction_constructor() && !function->stream() &&
+            !function->sink() &&
+            function->qualifier() != t_function_qualifier::oneway) {
+          functions.push_back(function);
+        }
+      }
+      return to_array(functions, proto.of<t_function>());
+    });
 
     return std::move(def).make();
   }
@@ -2512,6 +2524,11 @@ void t_mstch_cpp2_generator::generate_structs() {
 void t_mstch_cpp2_generator::generate_out_of_line_service(
     const t_service* service) {
   const std::string& name = service->name();
+  if (service->has_structured_annotation(kCppFastServerUri) ||
+      has_compiler_option("fast_server_stubs")) {
+    render_whisker_service_file(
+        *service, "ServiceMessages.h", fmt::format("{}Messages.h", name));
+  }
   render_whisker_service_file(
       *service, "ServiceAsyncClient.h", fmt::format("{}AsyncClient.h", name));
   render_whisker_service_file(
@@ -3235,6 +3252,9 @@ disable_custom_type_ordering_if_structure_has_uri (IGNORED - ALWAYS SET)
 fast_client_stubs
   Emit empty FastClient files for unannotated services, for build systems
   that require statically declared outputs. Does not enable FastClient symbols.
+fast_server_stubs
+  Emit empty Messages headers for unannotated services,
+  for build systems that require statically declared outputs.
 frozen[=packed]
   Enable frozen structs. If the packed parameter is given, structure members
   will be packed with an alignment of 1 (i.e., #pragma pack(push, 1)).

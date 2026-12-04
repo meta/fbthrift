@@ -36,6 +36,25 @@ exception PermissionDeniedException {
   2: string reason;
 }
 
+struct LargePayload {
+  1: i64 field0;
+  2: i64 field1;
+  3: i64 field2;
+  4: i64 field3;
+  5: i64 field4;
+  6: i64 field5;
+  7: i64 field6;
+  8: i64 field7;
+  9: i64 field8;
+  10: i64 field9;
+  11: i64 field10;
+  12: i64 field11;
+  13: i64 field12;
+  14: i64 field13;
+  15: i64 field14;
+  16: i64 field15;
+}
+
 @cpp.FastServer
 service BasicService {
   // void return, no args
@@ -43,6 +62,9 @@ service BasicService {
 
   // primitive args + primitive return
   i32 add(1: i32 a, 2: i32 b);
+
+  i32 subtract(1: i32 a, 2: i32 b);
+  LargePayload large(1: LargePayload value);
 
   // complex args + complex return
   DataItem buildItem(1: DataItem template_, 2: i32 id);

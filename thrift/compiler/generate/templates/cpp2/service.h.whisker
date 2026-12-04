@@ -50,6 +50,7 @@
   {{/if service.cpp_requires_method_decorator?}}
   {{#if service.is_fast_server?}}
 #include <thrift/lib/cpp2/gen/fast_service_h.h>
+#include "{{service.program.include_prefix}}{{service.name}}Messages.h"
   {{/if service.is_fast_server?}}
 
 namespace folly {
@@ -67,4 +68,5 @@ namespace apache { namespace thrift {
 {{#if service.is_fast_server?}}
 
 {{> service_h/fast_handlers_h}}
+
 {{/if service.is_fast_server?}}

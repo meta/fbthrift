@@ -1,0 +1,78 @@
+{{! Copyright (c) Meta Platforms, Inc. and affiliates.
+  Licensed under the Apache License, Version 2.0.
+}}
+{{> Autogen}}
+#pragma once
+
+{{#if service.is_fast_server?}}
+
+#include <thrift/lib/cpp2/fast_thrift/thrift/MethodTags.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/application/DeclaredExceptionPayload.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/application/RpcMessage.h>
+
+#include "{{service.program.include_prefix}}{{service.program.name}}_types.h"
+{{#each service.program.cpp_includes as |cpp_include|}}
+#include {{cpp_include}}
+{{/each}}
+
+namespace {{service.cpp_qualified_namespace}} {
+class {{service.cpp_name}};
+} // namespace {{service.cpp_qualified_namespace}}
+
+namespace apache::thrift {
+template <>
+struct MethodTags<{{service.qualified_name}}> {
+{{#each service.functions as |function|}}
+  struct {{function.cpp_name}} {};
+{{/each}}
+};
+} // namespace apache::thrift
+
+namespace {{service.cpp_qualified_namespace}} {
+
+using {{service.cpp_name}}Methods =
+    ::apache::thrift::MethodTags<{{service.cpp_name}}>;
+
+{{#each service.serde_functions as |function|}}
+struct {{service.cpp_name}}_{{function.cpp_name}}_Args {
+{{#each function.params.fields as |field|}}
+  {{field.cpp_type}} {{field.cpp_name}}{};
+{{/each}}
+};
+
+struct {{service.cpp_name}}_{{function.cpp_name}}_Success {
+{{#if (not function.return_type.void?)}}
+  {{function.return_type.cpp_type}} value{};
+{{/if (not function.return_type.void?)}}
+};
+{{#each function.exceptions as |field|}}
+struct {{service.cpp_name}}_{{function.cpp_name}}_Declared_{{field.cpp_name}}
+    : ::apache::thrift::fast_thrift::thrift::application::DeclaredExceptionPayload<
+          {{field.type.cpp_type}}> {
+  using DeclaredExceptionPayload<{{field.type.cpp_type}}>::DeclaredExceptionPayload;
+  static constexpr int16_t kFieldId = {{field.id}};
+};
+{{/each}}
+
+struct {{service.cpp_name}}_{{function.cpp_name}}_Response
+    : ::apache::thrift::fast_thrift::thrift::application::RpcResult<
+          {{service.cpp_name}}_{{function.cpp_name}}_Success{{#each function.exceptions as |field|}},
+          {{service.cpp_name}}_{{function.cpp_name}}_Declared_{{field.cpp_name}}{{/each}}> {};
+{{/each}}
+
+using {{service.cpp_name}}ServerAppMessage =
+    ::apache::thrift::fast_thrift::thrift::application::ServerAppMessage<
+{{#each (array.enumerate service.serde_functions with_first=true) as |i function first?|}}
+{{#if (not first?)}},
+{{/if (not first?)}}
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            {{service.cpp_name}}_{{function.cpp_name}}_Args>,
+        ::apache::thrift::fast_thrift::thrift::application::RpcMessage<
+            {{service.cpp_name}}_{{function.cpp_name}}_Response>{{/each}}>;
+
+static_assert(
+    ::apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox::
+        fits_inline<{{service.cpp_name}}ServerAppMessage>());
+
+} // namespace {{service.cpp_qualified_namespace}}
+{{/if service.is_fast_server?}}

@@ -12,6 +12,7 @@
 #include "thrift/compiler/test/fixtures/fast_server/gen-cpp2/module_types.h"
 #include <thrift/lib/cpp2/async/ServerStream.h>
 #include <thrift/lib/cpp2/gen/fast_service_h.h>
+#include "thrift/compiler/test/fixtures/fast_server/gen-cpp2/BasicServiceMessages.h"
 
 namespace folly {
   class IOBuf;
@@ -70,6 +71,24 @@ class ServiceHandler<::cpp2::test::BasicService> : public apache::thrift::Server
   virtual folly::coro::Task<::std::int32_t> co_add(apache::thrift::RequestParams params, ::std::int32_t p_a, ::std::int32_t p_b);
 #endif
   virtual void async_tm_add(apache::thrift::HandlerCallbackPtr<::std::int32_t> callback, ::std::int32_t p_a, ::std::int32_t p_b);
+  virtual ::std::int32_t sync_subtract(::std::int32_t /*a*/, ::std::int32_t /*b*/);
+  [[deprecated("Use sync_subtract instead")]] virtual ::std::int32_t subtract(::std::int32_t /*a*/, ::std::int32_t /*b*/);
+  virtual folly::Future<::std::int32_t> future_subtract(::std::int32_t p_a, ::std::int32_t p_b);
+  virtual folly::SemiFuture<::std::int32_t> semifuture_subtract(::std::int32_t p_a, ::std::int32_t p_b);
+#if FOLLY_HAS_COROUTINES
+  virtual folly::coro::Task<::std::int32_t> co_subtract(::std::int32_t p_a, ::std::int32_t p_b);
+  virtual folly::coro::Task<::std::int32_t> co_subtract(apache::thrift::RequestParams params, ::std::int32_t p_a, ::std::int32_t p_b);
+#endif
+  virtual void async_tm_subtract(apache::thrift::HandlerCallbackPtr<::std::int32_t> callback, ::std::int32_t p_a, ::std::int32_t p_b);
+  virtual void sync_large(::cpp2::test::LargePayload& /*_return*/, std::unique_ptr<::cpp2::test::LargePayload> /*value*/);
+  [[deprecated("Use sync_large instead")]] virtual void large(::cpp2::test::LargePayload& /*_return*/, std::unique_ptr<::cpp2::test::LargePayload> /*value*/);
+  virtual folly::Future<std::unique_ptr<::cpp2::test::LargePayload>> future_large(std::unique_ptr<::cpp2::test::LargePayload> p_value);
+  virtual folly::SemiFuture<std::unique_ptr<::cpp2::test::LargePayload>> semifuture_large(std::unique_ptr<::cpp2::test::LargePayload> p_value);
+#if FOLLY_HAS_COROUTINES
+  virtual folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>> co_large(std::unique_ptr<::cpp2::test::LargePayload> p_value);
+  virtual folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>> co_large(apache::thrift::RequestParams params, std::unique_ptr<::cpp2::test::LargePayload> p_value);
+#endif
+  virtual void async_tm_large(apache::thrift::HandlerCallbackPtr<std::unique_ptr<::cpp2::test::LargePayload>> callback, std::unique_ptr<::cpp2::test::LargePayload> p_value);
   virtual void sync_buildItem(::cpp2::test::DataItem& /*_return*/, std::unique_ptr<::cpp2::test::DataItem> /*template_*/, ::std::int32_t /*id*/);
   [[deprecated("Use sync_buildItem instead")]] virtual void buildItem(::cpp2::test::DataItem& /*_return*/, std::unique_ptr<::cpp2::test::DataItem> /*template_*/, ::std::int32_t /*id*/);
   virtual folly::Future<std::unique_ptr<::cpp2::test::DataItem>> future_buildItem(std::unique_ptr<::cpp2::test::DataItem> p_template_, ::std::int32_t p_id);
@@ -130,6 +149,8 @@ class ServiceHandler<::cpp2::test::BasicService> : public apache::thrift::Server
   static ::cpp2::test::BasicServiceServiceInfoHolder __fbthrift_serviceInfoHolder;
   std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_ping{apache::thrift::detail::si::InvocationType::AsyncTm};
   std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_add{apache::thrift::detail::si::InvocationType::AsyncTm};
+  std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_subtract{apache::thrift::detail::si::InvocationType::AsyncTm};
+  std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_large{apache::thrift::detail::si::InvocationType::AsyncTm};
   std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_buildItem{apache::thrift::detail::si::InvocationType::AsyncTm};
   std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_lookup{apache::thrift::detail::si::InvocationType::AsyncTm};
   std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_secureLookup{apache::thrift::detail::si::InvocationType::AsyncTm};
@@ -147,6 +168,16 @@ class ServiceHandler<::cpp2::test::BasicService> : public apache::thrift::Server
   virtual void fbthrift_execute_decorators_after_add(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorReturnType<::std::int32_t>::type /*result*/) {}
   static void fbthrift_invoke_decorator_after_add(void* iface, apache::thrift::Cpp2RequestContext* ctx, apache::thrift::detail::DecoratorReturnType<::std::int32_t>::type result) {
     static_cast<ServiceHandler<::cpp2::test::BasicService>*>(iface)->fbthrift_execute_decorators_after_add(*ctx, result);
+  }
+  virtual void fbthrift_execute_decorators_before_subtract(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorArgType<::std::int32_t>::type /*p_a*/, apache::thrift::detail::DecoratorArgType<::std::int32_t>::type /*p_b*/) {}
+  virtual void fbthrift_execute_decorators_after_subtract(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorReturnType<::std::int32_t>::type /*result*/) {}
+  static void fbthrift_invoke_decorator_after_subtract(void* iface, apache::thrift::Cpp2RequestContext* ctx, apache::thrift::detail::DecoratorReturnType<::std::int32_t>::type result) {
+    static_cast<ServiceHandler<::cpp2::test::BasicService>*>(iface)->fbthrift_execute_decorators_after_subtract(*ctx, result);
+  }
+  virtual void fbthrift_execute_decorators_before_large(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorArgType<::cpp2::test::LargePayload>::type /*p_value*/) {}
+  virtual void fbthrift_execute_decorators_after_large(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorReturnType<::cpp2::test::LargePayload>::type /*result*/) {}
+  static void fbthrift_invoke_decorator_after_large(void* iface, apache::thrift::Cpp2RequestContext* ctx, apache::thrift::detail::DecoratorReturnType<::cpp2::test::LargePayload>::type result) {
+    static_cast<ServiceHandler<::cpp2::test::BasicService>*>(iface)->fbthrift_execute_decorators_after_large(*ctx, result);
   }
   virtual void fbthrift_execute_decorators_before_buildItem(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorArgType<::cpp2::test::DataItem>::type /*p_template_*/, apache::thrift::detail::DecoratorArgType<::std::int32_t>::type /*p_id*/) {}
   virtual void fbthrift_execute_decorators_after_buildItem(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorReturnType<::cpp2::test::DataItem>::type /*result*/) {}
@@ -193,8 +224,8 @@ class ServiceHandler<::cpp2::test::BasicService> : public apache::thrift::Server
 namespace detail {
 template <> struct TSchemaAssociation<::cpp2::test::BasicService, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = 133658382577701708;
-  static constexpr ::std::string_view definitionKey = {"\x39\x69\xff\xe5\x7f\x41\x91\xf0\xf2\x0a\x38\x89\x26\x00\x8a\x0d", 16};
+  static constexpr int64_t programId = -4148573646630037970;
+  static constexpr ::std::string_view definitionKey = {"\x7b\x9c\xef\xb3\x79\xb2\xd7\x1f\xa3\x8c\xe6\x91\x1d\x82\x5f\x3f", 16};
 };
 }
 } // namespace apache::thrift
@@ -208,6 +239,8 @@ class BasicServiceSvNull : public ::apache::thrift::ServiceHandler<BasicService>
  public:
   void ping() override;
   ::std::int32_t add(::std::int32_t /*a*/, ::std::int32_t /*b*/) override;
+  ::std::int32_t subtract(::std::int32_t /*a*/, ::std::int32_t /*b*/) override;
+  void large(::cpp2::test::LargePayload& /*_return*/, std::unique_ptr<::cpp2::test::LargePayload> /*value*/) override;
   void buildItem(::cpp2::test::DataItem& /*_return*/, std::unique_ptr<::cpp2::test::DataItem> /*template_*/, ::std::int32_t /*id*/) override;
   void lookup(::cpp2::test::DataItem& /*_return*/, ::std::int32_t /*id*/) override;
   void secureLookup(::cpp2::test::DataItem& /*_return*/, ::std::int32_t /*id*/, std::unique_ptr<::std::string> /*user*/) override;
@@ -292,6 +325,66 @@ class BasicServiceAsyncProcessor : public ::apache::thrift::GeneratedAsyncProces
       apache::thrift::Cpp2RequestContext* reqCtx);
   //
   // End of Method 'add'
+  //
+
+  //
+  // Method 'subtract'
+  //
+  template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_ = apache::thrift::detail::IOBufRequestReader>
+  void setUpAndProcess_subtract(
+      apache::thrift::ResponseChannelRequest::UniquePtr req,
+      apache::thrift::SerializedCompressedRequest&& serializedRequest,
+      apache::thrift::Cpp2RequestContext* ctx,
+      folly::EventBase* eb,
+      apache::thrift::concurrency::ThreadManager* tm);
+
+  template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_ = apache::thrift::detail::IOBufRequestReader>
+  void executeRequest_subtract(apache::thrift::ServerRequest&& serverRequest);
+
+  template <class ProtocolIn_, class ProtocolOut_>
+  static apache::thrift::SerializedResponse return_subtract(
+      apache::thrift::ContextStack* ctx,
+      ::std::int32_t const& _return);
+
+  template <class ProtocolIn_, class ProtocolOut_>
+  static void throw_wrapped_subtract(
+      apache::thrift::ResponseChannelRequest::UniquePtr req,
+      int32_t protoSeqId,
+      apache::thrift::ContextStack* ctx,
+      folly::exception_wrapper ew,
+      apache::thrift::Cpp2RequestContext* reqCtx);
+  //
+  // End of Method 'subtract'
+  //
+
+  //
+  // Method 'large'
+  //
+  template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_ = apache::thrift::detail::IOBufRequestReader>
+  void setUpAndProcess_large(
+      apache::thrift::ResponseChannelRequest::UniquePtr req,
+      apache::thrift::SerializedCompressedRequest&& serializedRequest,
+      apache::thrift::Cpp2RequestContext* ctx,
+      folly::EventBase* eb,
+      apache::thrift::concurrency::ThreadManager* tm);
+
+  template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_ = apache::thrift::detail::IOBufRequestReader>
+  void executeRequest_large(apache::thrift::ServerRequest&& serverRequest);
+
+  template <class ProtocolIn_, class ProtocolOut_>
+  static apache::thrift::SerializedResponse return_large(
+      apache::thrift::ContextStack* ctx,
+      ::cpp2::test::LargePayload const& _return);
+
+  template <class ProtocolIn_, class ProtocolOut_>
+  static void throw_wrapped_large(
+      apache::thrift::ResponseChannelRequest::UniquePtr req,
+      int32_t protoSeqId,
+      apache::thrift::ContextStack* ctx,
+      folly::exception_wrapper ew,
+      apache::thrift::Cpp2RequestContext* reqCtx);
+  //
+  // End of Method 'large'
   //
 
   //
@@ -615,6 +708,30 @@ class FastServiceHandler<::cpp2::test::BasicService>
 #endif // FOLLY_HAS_COROUTINES
   virtual void async_tm_add(
       ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<::std::int32_t> callback, ::std::int32_t p_a, ::std::int32_t p_b);
+  virtual ::std::int32_t sync_subtract(::std::int32_t /*a*/, ::std::int32_t /*b*/);
+#if FOLLY_HAS_COROUTINES
+  virtual folly::coro::Task<::std::int32_t> co_subtract(::std::int32_t p_a, ::std::int32_t p_b);
+  // Overload for a body that needs the request context. A coroutine resumes
+  // after the dispatcher has returned, so it cannot read the thread-local
+  // getRequestContext() a sync_ body uses; these are carried by value into
+  // the coroutine frame instead.
+  virtual folly::coro::Task<::std::int32_t> co_subtract(
+      ::apache::thrift::fast_thrift::thrift::FastRequestParams params, ::std::int32_t p_a, ::std::int32_t p_b);
+#endif // FOLLY_HAS_COROUTINES
+  virtual void async_tm_subtract(
+      ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<::std::int32_t> callback, ::std::int32_t p_a, ::std::int32_t p_b);
+  virtual std::unique_ptr<::cpp2::test::LargePayload> sync_large(std::unique_ptr<::cpp2::test::LargePayload> /*value*/);
+#if FOLLY_HAS_COROUTINES
+  virtual folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>> co_large(std::unique_ptr<::cpp2::test::LargePayload> p_value);
+  // Overload for a body that needs the request context. A coroutine resumes
+  // after the dispatcher has returned, so it cannot read the thread-local
+  // getRequestContext() a sync_ body uses; these are carried by value into
+  // the coroutine frame instead.
+  virtual folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>> co_large(
+      ::apache::thrift::fast_thrift::thrift::FastRequestParams params, std::unique_ptr<::cpp2::test::LargePayload> p_value);
+#endif // FOLLY_HAS_COROUTINES
+  virtual void async_tm_large(
+      ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<std::unique_ptr<::cpp2::test::LargePayload>> callback, std::unique_ptr<::cpp2::test::LargePayload> p_value);
   virtual std::unique_ptr<::cpp2::test::DataItem> sync_buildItem(std::unique_ptr<::cpp2::test::DataItem> /*template_*/, ::std::int32_t /*id*/);
 #if FOLLY_HAS_COROUTINES
   virtual folly::coro::Task<std::unique_ptr<::cpp2::test::DataItem>> co_buildItem(std::unique_ptr<::cpp2::test::DataItem> p_template_, ::std::int32_t p_id);
@@ -694,6 +811,10 @@ class FastServiceHandler<::cpp2::test::BasicService>
   std::atomic<::apache::thrift::detail::si::InvocationType> __fbthrift_invocation_ping{
       ::apache::thrift::detail::si::InvocationType::AsyncTm};
   std::atomic<::apache::thrift::detail::si::InvocationType> __fbthrift_invocation_add{
+      ::apache::thrift::detail::si::InvocationType::AsyncTm};
+  std::atomic<::apache::thrift::detail::si::InvocationType> __fbthrift_invocation_subtract{
+      ::apache::thrift::detail::si::InvocationType::AsyncTm};
+  std::atomic<::apache::thrift::detail::si::InvocationType> __fbthrift_invocation_large{
       ::apache::thrift::detail::si::InvocationType::AsyncTm};
   std::atomic<::apache::thrift::detail::si::InvocationType> __fbthrift_invocation_buildItem{
       ::apache::thrift::detail::si::InvocationType::AsyncTm};
@@ -791,6 +912,60 @@ class BasicServiceAppAdapter
   template <typename ProtocolReader, typename ProtocolWriter>
   void process_add_run(
       ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<::std::int32_t> callback,
+      std::unique_ptr<folly::IOBuf> data) noexcept;
+  // Per-method dispatcher referenced by the shared dispatch table.
+  // Switches on protocolId into the templated implementation.
+  void process_subtract(
+      uint32_t streamId,
+      std::unique_ptr<folly::IOBuf> data,
+      ::apache::thrift::ProtocolId protocolId,
+      ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+          requestContext) noexcept;
+
+  // Builds the FastHandlerCallback and decides where the method body runs:
+  // inline on the EventBase, or offloaded to the CPU pool when one is
+  // configured. Always runs on the EventBase — constructing the callback
+  // takes a non-atomic DestructorGuard on the adapter.
+  template <typename ProtocolReader, typename ProtocolWriter>
+  void process_subtract_impl(
+      uint32_t streamId,
+      std::unique_ptr<folly::IOBuf> data,
+      ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+          requestContext) noexcept;
+
+  // Deserializes arguments and invokes the user handler. Runs on a CPU
+  // thread when a pool is configured, otherwise inline on the EventBase.
+  // Synchronous completion serializes on the same execution lane.
+  template <typename ProtocolReader, typename ProtocolWriter>
+  void process_subtract_run(
+      ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<::std::int32_t> callback,
+      std::unique_ptr<folly::IOBuf> data) noexcept;
+  // Per-method dispatcher referenced by the shared dispatch table.
+  // Switches on protocolId into the templated implementation.
+  void process_large(
+      uint32_t streamId,
+      std::unique_ptr<folly::IOBuf> data,
+      ::apache::thrift::ProtocolId protocolId,
+      ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+          requestContext) noexcept;
+
+  // Builds the FastHandlerCallback and decides where the method body runs:
+  // inline on the EventBase, or offloaded to the CPU pool when one is
+  // configured. Always runs on the EventBase — constructing the callback
+  // takes a non-atomic DestructorGuard on the adapter.
+  template <typename ProtocolReader, typename ProtocolWriter>
+  void process_large_impl(
+      uint32_t streamId,
+      std::unique_ptr<folly::IOBuf> data,
+      ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+          requestContext) noexcept;
+
+  // Deserializes arguments and invokes the user handler. Runs on a CPU
+  // thread when a pool is configured, otherwise inline on the EventBase.
+  // Synchronous completion serializes on the same execution lane.
+  template <typename ProtocolReader, typename ProtocolWriter>
+  void process_large_run(
+      ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<std::unique_ptr<::cpp2::test::LargePayload>> callback,
       std::unique_ptr<folly::IOBuf> data) noexcept;
   // Per-method dispatcher referenced by the shared dispatch table.
   // Switches on protocolId into the templated implementation.

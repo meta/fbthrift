@@ -67,4 +67,132 @@ template <>
 [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool PermissionDeniedException::__fbthrift_get_field_isset<2>() const {
   return this->__isset.get(1);
 }
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<1>() const {
+  return this->__fbthrift_field_field0;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<1>() const {
+  return this->__isset.get(0);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<2>() const {
+  return this->__fbthrift_field_field1;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<2>() const {
+  return this->__isset.get(1);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<3>() const {
+  return this->__fbthrift_field_field2;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<3>() const {
+  return this->__isset.get(2);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<4>() const {
+  return this->__fbthrift_field_field3;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<4>() const {
+  return this->__isset.get(3);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<5>() const {
+  return this->__fbthrift_field_field4;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<5>() const {
+  return this->__isset.get(4);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<6>() const {
+  return this->__fbthrift_field_field5;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<6>() const {
+  return this->__isset.get(5);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<7>() const {
+  return this->__fbthrift_field_field6;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<7>() const {
+  return this->__isset.get(6);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<8>() const {
+  return this->__fbthrift_field_field7;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<8>() const {
+  return this->__isset.get(7);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<9>() const {
+  return this->__fbthrift_field_field8;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<9>() const {
+  return this->__isset.get(8);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<10>() const {
+  return this->__fbthrift_field_field9;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<10>() const {
+  return this->__isset.get(9);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<11>() const {
+  return this->__fbthrift_field_field10;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<11>() const {
+  return this->__isset.get(10);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<12>() const {
+  return this->__fbthrift_field_field11;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<12>() const {
+  return this->__isset.get(11);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<13>() const {
+  return this->__fbthrift_field_field12;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<13>() const {
+  return this->__isset.get(12);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<14>() const {
+  return this->__fbthrift_field_field13;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<14>() const {
+  return this->__isset.get(13);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<15>() const {
+  return this->__fbthrift_field_field14;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<15>() const {
+  return this->__isset.get(14);
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& LargePayload::__fbthrift_get_field_storage<16>() const {
+  return this->__fbthrift_field_field15;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool LargePayload::__fbthrift_get_field_isset<16>() const {
+  return this->__isset.get(15);
+}
 } // namespace cpp2::test

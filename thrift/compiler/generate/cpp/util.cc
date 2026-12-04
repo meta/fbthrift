@@ -498,6 +498,7 @@ const std::set<std::string_view>& generator_options() {
       "deprecated_enforce_required",
       "deprecated_public_required_fields",
       "fast_client_stubs",
+      "fast_server_stubs",
       "frozen",
       "frozen2",
       "includes",

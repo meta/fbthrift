@@ -325,6 +325,302 @@ determineInvocationType:
 //
 
 //
+// Method 'subtract'
+//
+
+::std::int32_t apache::thrift::ServiceHandler<::cpp2::test::BasicService>::subtract(::std::int32_t /*a*/, ::std::int32_t /*b*/) {
+  apache::thrift::detail::si::throw_app_exn_unimplemented("subtract");
+}
+
+::std::int32_t apache::thrift::ServiceHandler<::cpp2::test::BasicService>::sync_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  return subtract(p_a, p_b);
+}
+
+folly::SemiFuture<::std::int32_t>
+apache::thrift::ServiceHandler<::cpp2::test::BasicService>::semifuture_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  auto expected{apache::thrift::detail::si::InvocationType::SemiFuture};
+  __fbthrift_invocation_subtract.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::Sync,
+      std::memory_order_relaxed);
+  return sync_subtract(p_a, p_b);
+}
+
+folly::Future<::std::int32_t>
+apache::thrift::ServiceHandler<::cpp2::test::BasicService>::future_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  auto expected{apache::thrift::detail::si::InvocationType::Future};
+  __fbthrift_invocation_subtract.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::SemiFuture,
+      std::memory_order_relaxed);
+  return apache::thrift::detail::si::future(
+      semifuture_subtract(p_a, p_b),
+      getInternalKeepAlive());
+}
+
+#if FOLLY_HAS_COROUTINES
+folly::coro::Task<::std::int32_t>
+apache::thrift::ServiceHandler<::cpp2::test::BasicService>::co_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  auto expected{apache::thrift::detail::si::InvocationType::Coro};
+  __fbthrift_invocation_subtract.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::Future,
+      std::memory_order_relaxed);
+  folly::throw_exception(apache::thrift::detail::si::UnimplementedCoroMethod::
+                             withCapturedArgs<::std::int32_t /*a*/, ::std::int32_t /*b*/>(p_a, p_b));
+}
+
+folly::coro::Task<::std::int32_t> apache::thrift::ServiceHandler<::cpp2::test::BasicService>::co_subtract(
+    apache::thrift::RequestParams /* params */, ::std::int32_t p_a, ::std::int32_t p_b) {
+  auto expected{apache::thrift::detail::si::InvocationType::CoroParam};
+  __fbthrift_invocation_subtract.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::Coro,
+      std::memory_order_relaxed);
+  return co_subtract(p_a, p_b);
+}
+#endif // FOLLY_HAS_COROUTINES
+
+void apache::thrift::ServiceHandler<::cpp2::test::BasicService>::async_tm_subtract(
+    apache::thrift::HandlerCallbackPtr<::std::int32_t> callback, ::std::int32_t p_a, ::std::int32_t p_b) {
+  // It's possible the coroutine versions will delegate to a future-based
+  // version. If that happens, we need the RequestParams arguments to be
+  // available to the future through the thread-local backchannel, so we create
+  // a RAII object that sets up RequestParams and clears them on destruction.
+  apache::thrift::detail::si::AsyncTmPrep asyncTmPrep(this, callback.get());
+#if FOLLY_HAS_COROUTINES
+determineInvocationType:
+#endif // FOLLY_HAS_COROUTINES
+  auto invocationType =
+      __fbthrift_invocation_subtract.load(std::memory_order_relaxed);
+  try {
+    switch (invocationType) {
+      case apache::thrift::detail::si::InvocationType::AsyncTm: {
+#if FOLLY_HAS_COROUTINES
+        __fbthrift_invocation_subtract.compare_exchange_strong(
+            invocationType,
+            apache::thrift::detail::si::InvocationType::CoroParam,
+            std::memory_order_relaxed);
+        apache::thrift::RequestParams params{
+            callback->getRequestContext(),
+            callback->getThreadManager_deprecated(),
+            callback->getEventBase(),
+            callback->getHandlerExecutor()};
+        auto task = co_subtract(params, p_a, p_b);
+        apache::thrift::detail::si::async_tm_coro(
+            std::move(callback), std::move(task));
+        return;
+#else // FOLLY_HAS_COROUTINES
+        __fbthrift_invocation_subtract.compare_exchange_strong(
+            invocationType,
+            apache::thrift::detail::si::InvocationType::Future,
+            std::memory_order_relaxed);
+        [[fallthrough]];
+#endif // FOLLY_HAS_COROUTINES
+      }
+      case apache::thrift::detail::si::InvocationType::Future: {
+        auto fut = future_subtract(p_a, p_b);
+        apache::thrift::detail::si::async_tm_future(
+            std::move(callback), std::move(fut));
+        return;
+      }
+      case apache::thrift::detail::si::InvocationType::SemiFuture: {
+        auto fut = semifuture_subtract(p_a, p_b);
+        apache::thrift::detail::si::async_tm_semifuture(
+            std::move(callback), std::move(fut));
+        return;
+      }
+#if FOLLY_HAS_COROUTINES
+      case apache::thrift::detail::si::InvocationType::CoroParam: {
+        apache::thrift::RequestParams params{
+            callback->getRequestContext(),
+            callback->getThreadManager_deprecated(),
+            callback->getEventBase(),
+            callback->getHandlerExecutor()};
+        auto task = co_subtract(params, p_a, p_b);
+        apache::thrift::detail::si::async_tm_coro(
+            std::move(callback), std::move(task));
+        return;
+      }
+      case apache::thrift::detail::si::InvocationType::Coro: {
+        auto task = co_subtract(p_a, p_b);
+        apache::thrift::detail::si::async_tm_coro(
+            std::move(callback), std::move(task));
+        return;
+      }
+#endif // FOLLY_HAS_COROUTINES
+      case apache::thrift::detail::si::InvocationType::Sync: {
+        callback->result(sync_subtract(p_a, p_b));
+        return;
+      }
+      default: {
+        folly::assume_unreachable();
+      }
+    }
+#if FOLLY_HAS_COROUTINES
+  } catch (apache::thrift::detail::si::UnimplementedCoroMethod& ex) {
+    std::tie(p_a, p_b) = std::move(ex).restoreArgs<::std::int32_t /*a*/, ::std::int32_t /*b*/>();
+    goto determineInvocationType;
+#endif // FOLLY_HAS_COROUTINES
+  } catch (...) {
+    callback->exception(std::current_exception());
+  }
+}
+//
+// End of Method 'subtract'
+//
+
+//
+// Method 'large'
+//
+
+void apache::thrift::ServiceHandler<::cpp2::test::BasicService>::large(::cpp2::test::LargePayload& /*_return*/, std::unique_ptr<::cpp2::test::LargePayload> /*value*/) {
+  apache::thrift::detail::si::throw_app_exn_unimplemented("large");
+}
+
+void apache::thrift::ServiceHandler<::cpp2::test::BasicService>::sync_large(::cpp2::test::LargePayload& _return, std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  return large(_return, std::move(p_value));
+}
+
+folly::SemiFuture<std::unique_ptr<::cpp2::test::LargePayload>>
+apache::thrift::ServiceHandler<::cpp2::test::BasicService>::semifuture_large(std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  auto expected{apache::thrift::detail::si::InvocationType::SemiFuture};
+  __fbthrift_invocation_large.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::Sync,
+      std::memory_order_relaxed);
+  auto ret = std::make_unique<::cpp2::test::LargePayload>();
+  sync_large(*ret, std::move(p_value));
+  return folly::makeSemiFuture(std::move(ret));
+}
+
+folly::Future<std::unique_ptr<::cpp2::test::LargePayload>>
+apache::thrift::ServiceHandler<::cpp2::test::BasicService>::future_large(std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  auto expected{apache::thrift::detail::si::InvocationType::Future};
+  __fbthrift_invocation_large.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::SemiFuture,
+      std::memory_order_relaxed);
+  return apache::thrift::detail::si::future(
+      semifuture_large(std::move(p_value)),
+      getInternalKeepAlive());
+}
+
+#if FOLLY_HAS_COROUTINES
+folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>>
+apache::thrift::ServiceHandler<::cpp2::test::BasicService>::co_large(std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  auto expected{apache::thrift::detail::si::InvocationType::Coro};
+  __fbthrift_invocation_large.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::Future,
+      std::memory_order_relaxed);
+  folly::throw_exception(apache::thrift::detail::si::UnimplementedCoroMethod::
+                             withCapturedArgs<std::unique_ptr<::cpp2::test::LargePayload> /*value*/>(std::move(p_value)));
+}
+
+folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>> apache::thrift::ServiceHandler<::cpp2::test::BasicService>::co_large(
+    apache::thrift::RequestParams /* params */, std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  auto expected{apache::thrift::detail::si::InvocationType::CoroParam};
+  __fbthrift_invocation_large.compare_exchange_strong(
+      expected,
+      apache::thrift::detail::si::InvocationType::Coro,
+      std::memory_order_relaxed);
+  return co_large(std::move(p_value));
+}
+#endif // FOLLY_HAS_COROUTINES
+
+void apache::thrift::ServiceHandler<::cpp2::test::BasicService>::async_tm_large(
+    apache::thrift::HandlerCallbackPtr<std::unique_ptr<::cpp2::test::LargePayload>> callback, std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  // It's possible the coroutine versions will delegate to a future-based
+  // version. If that happens, we need the RequestParams arguments to be
+  // available to the future through the thread-local backchannel, so we create
+  // a RAII object that sets up RequestParams and clears them on destruction.
+  apache::thrift::detail::si::AsyncTmPrep asyncTmPrep(this, callback.get());
+#if FOLLY_HAS_COROUTINES
+determineInvocationType:
+#endif // FOLLY_HAS_COROUTINES
+  auto invocationType =
+      __fbthrift_invocation_large.load(std::memory_order_relaxed);
+  try {
+    switch (invocationType) {
+      case apache::thrift::detail::si::InvocationType::AsyncTm: {
+#if FOLLY_HAS_COROUTINES
+        __fbthrift_invocation_large.compare_exchange_strong(
+            invocationType,
+            apache::thrift::detail::si::InvocationType::CoroParam,
+            std::memory_order_relaxed);
+        apache::thrift::RequestParams params{
+            callback->getRequestContext(),
+            callback->getThreadManager_deprecated(),
+            callback->getEventBase(),
+            callback->getHandlerExecutor()};
+        auto task = co_large(params, std::move(p_value));
+        apache::thrift::detail::si::async_tm_coro(
+            std::move(callback), std::move(task));
+        return;
+#else // FOLLY_HAS_COROUTINES
+        __fbthrift_invocation_large.compare_exchange_strong(
+            invocationType,
+            apache::thrift::detail::si::InvocationType::Future,
+            std::memory_order_relaxed);
+        [[fallthrough]];
+#endif // FOLLY_HAS_COROUTINES
+      }
+      case apache::thrift::detail::si::InvocationType::Future: {
+        auto fut = future_large(std::move(p_value));
+        apache::thrift::detail::si::async_tm_future(
+            std::move(callback), std::move(fut));
+        return;
+      }
+      case apache::thrift::detail::si::InvocationType::SemiFuture: {
+        auto fut = semifuture_large(std::move(p_value));
+        apache::thrift::detail::si::async_tm_semifuture(
+            std::move(callback), std::move(fut));
+        return;
+      }
+#if FOLLY_HAS_COROUTINES
+      case apache::thrift::detail::si::InvocationType::CoroParam: {
+        apache::thrift::RequestParams params{
+            callback->getRequestContext(),
+            callback->getThreadManager_deprecated(),
+            callback->getEventBase(),
+            callback->getHandlerExecutor()};
+        auto task = co_large(params, std::move(p_value));
+        apache::thrift::detail::si::async_tm_coro(
+            std::move(callback), std::move(task));
+        return;
+      }
+      case apache::thrift::detail::si::InvocationType::Coro: {
+        auto task = co_large(std::move(p_value));
+        apache::thrift::detail::si::async_tm_coro(
+            std::move(callback), std::move(task));
+        return;
+      }
+#endif // FOLLY_HAS_COROUTINES
+      case apache::thrift::detail::si::InvocationType::Sync: {
+        ::cpp2::test::LargePayload _return;
+        sync_large(_return, std::move(p_value));
+        callback->result(std::move(_return));
+        return;
+      }
+      default: {
+        folly::assume_unreachable();
+      }
+    }
+#if FOLLY_HAS_COROUTINES
+  } catch (apache::thrift::detail::si::UnimplementedCoroMethod& ex) {
+    std::tie(p_value) = std::move(ex).restoreArgs<std::unique_ptr<::cpp2::test::LargePayload> /*value*/>();
+    goto determineInvocationType;
+#endif // FOLLY_HAS_COROUTINES
+  } catch (...) {
+    callback->exception(std::current_exception());
+  }
+}
+//
+// End of Method 'large'
+//
+
+//
 // Method 'buildItem'
 //
 
@@ -1253,6 +1549,12 @@ void BasicServiceSvNull::ping() {
   return 0;
 }
 
+::std::int32_t BasicServiceSvNull::subtract(::std::int32_t /*a*/, ::std::int32_t /*b*/) {
+  return 0;
+}
+
+void BasicServiceSvNull::large(::cpp2::test::LargePayload& /*_return*/, std::unique_ptr<::cpp2::test::LargePayload> /*value*/) {}
+
 void BasicServiceSvNull::buildItem(::cpp2::test::DataItem& /*_return*/, std::unique_ptr<::cpp2::test::DataItem> /*template_*/, ::std::int32_t /*id*/) {}
 
 void BasicServiceSvNull::lookup(::cpp2::test::DataItem& /*_return*/, ::std::int32_t /*id*/) {}
@@ -1298,6 +1600,16 @@ const BasicServiceAsyncProcessor::ProcessMap BasicServiceAsyncProcessor::kOwnPro
      &BasicServiceAsyncProcessor::setUpAndProcess_add<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, BasicServiceRequestReader>,
      &BasicServiceAsyncProcessor::executeRequest_add<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, BasicServiceRequestReader>,
      &BasicServiceAsyncProcessor::executeRequest_add<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, BasicServiceRequestReader>}},
+  {"subtract",
+    {&BasicServiceAsyncProcessor::setUpAndProcess_subtract<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, BasicServiceRequestReader>,
+     &BasicServiceAsyncProcessor::setUpAndProcess_subtract<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, BasicServiceRequestReader>,
+     &BasicServiceAsyncProcessor::executeRequest_subtract<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, BasicServiceRequestReader>,
+     &BasicServiceAsyncProcessor::executeRequest_subtract<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, BasicServiceRequestReader>}},
+  {"large",
+    {&BasicServiceAsyncProcessor::setUpAndProcess_large<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, BasicServiceRequestReader>,
+     &BasicServiceAsyncProcessor::setUpAndProcess_large<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, BasicServiceRequestReader>,
+     &BasicServiceAsyncProcessor::executeRequest_large<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, BasicServiceRequestReader>,
+     &BasicServiceAsyncProcessor::executeRequest_large<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, BasicServiceRequestReader>}},
   {"buildItem",
     {&BasicServiceAsyncProcessor::setUpAndProcess_buildItem<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, BasicServiceRequestReader>,
      &BasicServiceAsyncProcessor::setUpAndProcess_buildItem<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, BasicServiceRequestReader>,
@@ -1363,6 +1675,22 @@ apache::thrift::ServiceRequestInfoMap BasicServiceServiceInfoHolder::staticReque
      apache::thrift::concurrency::NORMAL,
      std::nullopt,
      ::apache::thrift::detail::getFunctionNode<::cpp2::test::BasicService>("add")}},
+  {"subtract",
+    { false,
+     apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,
+     "BasicService.subtract",
+     std::nullopt,
+     apache::thrift::concurrency::NORMAL,
+     std::nullopt,
+     ::apache::thrift::detail::getFunctionNode<::cpp2::test::BasicService>("subtract")}},
+  {"large",
+    { false,
+     apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,
+     "BasicService.large",
+     std::nullopt,
+     apache::thrift::concurrency::NORMAL,
+     std::nullopt,
+     ::apache::thrift::detail::getFunctionNode<::cpp2::test::BasicService>("large")}},
   {"buildItem",
     { false,
      apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,
@@ -1474,6 +1802,18 @@ void FastServiceHandler<::cpp2::test::BasicService>::populateMethodMetadata(
       .definingServiceName = "BasicService",
       .methodName = "add",
       .qualifiedMethodName = "BasicService.add",
+  });
+  registry.add({
+      .serviceName = "BasicService",
+      .definingServiceName = "BasicService",
+      .methodName = "subtract",
+      .qualifiedMethodName = "BasicService.subtract",
+  });
+  registry.add({
+      .serviceName = "BasicService",
+      .definingServiceName = "BasicService",
+      .methodName = "large",
+      .qualifiedMethodName = "BasicService.large",
   });
   registry.add({
       .serviceName = "BasicService",
@@ -1733,6 +2073,222 @@ determineInvocationType:
 #if FOLLY_HAS_COROUTINES
   } catch (::apache::thrift::detail::si::UnimplementedCoroMethod& ex) {
     std::tie(p_a, p_b) = std::move(ex).restoreArgs<::std::int32_t /*a*/, ::std::int32_t /*b*/>();
+    goto determineInvocationType;
+#endif // FOLLY_HAS_COROUTINES
+  } catch (...) {
+    callback->exception(
+        ::folly::exception_wrapper(std::current_exception()));
+  }
+}
+//
+// Method 'subtract'
+//
+
+::std::int32_t FastServiceHandler<::cpp2::test::BasicService>::sync_subtract(::std::int32_t /*a*/, ::std::int32_t /*b*/) {
+  folly::throw_exception<::apache::thrift::TApplicationException>(
+      ::apache::thrift::TApplicationException::UNKNOWN_METHOD,
+      "Unimplemented fast_thrift method: subtract");
+}
+
+#if FOLLY_HAS_COROUTINES
+// Deliberately not a coroutine: it throws before any suspension, so the
+// exception surfaces synchronously at the call in async_tm_ rather than when
+// the Task is awaited. Compiling a real coroutine here for every method would
+// cost build time for a body that never runs once the ladder has settled.
+folly::coro::Task<::std::int32_t>
+FastServiceHandler<::cpp2::test::BasicService>::co_subtract(::std::int32_t p_a, ::std::int32_t p_b) {
+  auto expected{::apache::thrift::detail::si::InvocationType::Coro};
+  __fbthrift_invocation_subtract.compare_exchange_strong(
+      expected,
+      ::apache::thrift::detail::si::InvocationType::Sync,
+      std::memory_order_relaxed);
+  folly::throw_exception(
+      ::apache::thrift::detail::si::UnimplementedCoroMethod::withCapturedArgs<::std::int32_t /*a*/, ::std::int32_t /*b*/>(p_a, p_b));
+}
+
+// Delegates rather than throwing: a handler that wants the request context
+// overrides this one, and a handler that does not falls through to the
+// no-params overload, whose default reports the method unimplemented.
+folly::coro::Task<::std::int32_t>
+FastServiceHandler<::cpp2::test::BasicService>::co_subtract(
+    ::apache::thrift::fast_thrift::thrift::FastRequestParams /* params */, ::std::int32_t p_a, ::std::int32_t p_b) {
+  auto expected{::apache::thrift::detail::si::InvocationType::CoroParam};
+  __fbthrift_invocation_subtract.compare_exchange_strong(
+      expected,
+      ::apache::thrift::detail::si::InvocationType::Coro,
+      std::memory_order_relaxed);
+  return co_subtract(p_a, p_b);
+}
+#endif // FOLLY_HAS_COROUTINES
+
+// Resolves which surface the author implemented, by calling the most specific
+// one and letting its generated default report back. The result is memoized in
+// __fbthrift_invocation_subtract, so the throw below happens at
+// most once per method for the process lifetime. An author who overrides this
+// function replaces the whole ladder and pays none of it.
+void FastServiceHandler<::cpp2::test::BasicService>::async_tm_subtract(
+    ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<::std::int32_t> callback, ::std::int32_t p_a, ::std::int32_t p_b) {
+  // Read off the callback before it is moved anywhere below.
+  const ::apache::thrift::fast_thrift::thrift::FastRequestParams params(
+      callback->requestContext(),
+      callback->getEventBase(),
+      callback->getHandlerExecutor());
+  // Publishes `params` for the synchronous span of this function, which is
+  // exactly as long as a sync_ body can run. Cleared on return, before any
+  // coroutine started below could resume.
+  const ::apache::thrift::fast_thrift::thrift::FastRequestParamsGuard
+      requestParamsGuard(params);
+determineInvocationType:
+  auto invocationType =
+      __fbthrift_invocation_subtract.load(std::memory_order_relaxed);
+  try {
+    switch (invocationType) {
+#if FOLLY_HAS_COROUTINES
+      case ::apache::thrift::detail::si::InvocationType::AsyncTm:
+        __fbthrift_invocation_subtract.compare_exchange_strong(
+            invocationType,
+            ::apache::thrift::detail::si::InvocationType::CoroParam,
+            std::memory_order_relaxed);
+        [[fallthrough]];
+      case ::apache::thrift::detail::si::InvocationType::CoroParam: {
+        // Two statements: argument evaluation order is unspecified, so the
+        // callback must not be moved before co_ has had its chance to throw.
+        auto task = co_subtract(params, p_a, p_b);
+        ::apache::thrift::fast_thrift::thrift::detail::fastRunCoro(
+            std::move(callback), std::move(task));
+        return;
+      }
+      case ::apache::thrift::detail::si::InvocationType::Coro: {
+        auto task = co_subtract(p_a, p_b);
+        ::apache::thrift::fast_thrift::thrift::detail::fastRunCoro(
+            std::move(callback), std::move(task));
+        return;
+      }
+#else
+      case ::apache::thrift::detail::si::InvocationType::AsyncTm:
+        __fbthrift_invocation_subtract.compare_exchange_strong(
+            invocationType,
+            ::apache::thrift::detail::si::InvocationType::Sync,
+            std::memory_order_relaxed);
+        [[fallthrough]];
+#endif // FOLLY_HAS_COROUTINES
+      case ::apache::thrift::detail::si::InvocationType::Sync:
+        callback->result(sync_subtract(p_a, p_b));
+        return;
+      default:
+        folly::assume_unreachable();
+    }
+#if FOLLY_HAS_COROUTINES
+  } catch (::apache::thrift::detail::si::UnimplementedCoroMethod& ex) {
+    std::tie(p_a, p_b) = std::move(ex).restoreArgs<::std::int32_t /*a*/, ::std::int32_t /*b*/>();
+    goto determineInvocationType;
+#endif // FOLLY_HAS_COROUTINES
+  } catch (...) {
+    callback->exception(
+        ::folly::exception_wrapper(std::current_exception()));
+  }
+}
+//
+// Method 'large'
+//
+
+std::unique_ptr<::cpp2::test::LargePayload> FastServiceHandler<::cpp2::test::BasicService>::sync_large(std::unique_ptr<::cpp2::test::LargePayload> /*value*/) {
+  folly::throw_exception<::apache::thrift::TApplicationException>(
+      ::apache::thrift::TApplicationException::UNKNOWN_METHOD,
+      "Unimplemented fast_thrift method: large");
+}
+
+#if FOLLY_HAS_COROUTINES
+// Deliberately not a coroutine: it throws before any suspension, so the
+// exception surfaces synchronously at the call in async_tm_ rather than when
+// the Task is awaited. Compiling a real coroutine here for every method would
+// cost build time for a body that never runs once the ladder has settled.
+folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>>
+FastServiceHandler<::cpp2::test::BasicService>::co_large(std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  auto expected{::apache::thrift::detail::si::InvocationType::Coro};
+  __fbthrift_invocation_large.compare_exchange_strong(
+      expected,
+      ::apache::thrift::detail::si::InvocationType::Sync,
+      std::memory_order_relaxed);
+  folly::throw_exception(
+      ::apache::thrift::detail::si::UnimplementedCoroMethod::withCapturedArgs<std::unique_ptr<::cpp2::test::LargePayload> /*value*/>(std::move(p_value)));
+}
+
+// Delegates rather than throwing: a handler that wants the request context
+// overrides this one, and a handler that does not falls through to the
+// no-params overload, whose default reports the method unimplemented.
+folly::coro::Task<std::unique_ptr<::cpp2::test::LargePayload>>
+FastServiceHandler<::cpp2::test::BasicService>::co_large(
+    ::apache::thrift::fast_thrift::thrift::FastRequestParams /* params */, std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  auto expected{::apache::thrift::detail::si::InvocationType::CoroParam};
+  __fbthrift_invocation_large.compare_exchange_strong(
+      expected,
+      ::apache::thrift::detail::si::InvocationType::Coro,
+      std::memory_order_relaxed);
+  return co_large(std::move(p_value));
+}
+#endif // FOLLY_HAS_COROUTINES
+
+// Resolves which surface the author implemented, by calling the most specific
+// one and letting its generated default report back. The result is memoized in
+// __fbthrift_invocation_large, so the throw below happens at
+// most once per method for the process lifetime. An author who overrides this
+// function replaces the whole ladder and pays none of it.
+void FastServiceHandler<::cpp2::test::BasicService>::async_tm_large(
+    ::apache::thrift::fast_thrift::thrift::FastHandlerCallbackPtr<std::unique_ptr<::cpp2::test::LargePayload>> callback, std::unique_ptr<::cpp2::test::LargePayload> p_value) {
+  // Read off the callback before it is moved anywhere below.
+  const ::apache::thrift::fast_thrift::thrift::FastRequestParams params(
+      callback->requestContext(),
+      callback->getEventBase(),
+      callback->getHandlerExecutor());
+  // Publishes `params` for the synchronous span of this function, which is
+  // exactly as long as a sync_ body can run. Cleared on return, before any
+  // coroutine started below could resume.
+  const ::apache::thrift::fast_thrift::thrift::FastRequestParamsGuard
+      requestParamsGuard(params);
+determineInvocationType:
+  auto invocationType =
+      __fbthrift_invocation_large.load(std::memory_order_relaxed);
+  try {
+    switch (invocationType) {
+#if FOLLY_HAS_COROUTINES
+      case ::apache::thrift::detail::si::InvocationType::AsyncTm:
+        __fbthrift_invocation_large.compare_exchange_strong(
+            invocationType,
+            ::apache::thrift::detail::si::InvocationType::CoroParam,
+            std::memory_order_relaxed);
+        [[fallthrough]];
+      case ::apache::thrift::detail::si::InvocationType::CoroParam: {
+        // Two statements: argument evaluation order is unspecified, so the
+        // callback must not be moved before co_ has had its chance to throw.
+        auto task = co_large(params, std::move(p_value));
+        ::apache::thrift::fast_thrift::thrift::detail::fastRunCoro(
+            std::move(callback), std::move(task));
+        return;
+      }
+      case ::apache::thrift::detail::si::InvocationType::Coro: {
+        auto task = co_large(std::move(p_value));
+        ::apache::thrift::fast_thrift::thrift::detail::fastRunCoro(
+            std::move(callback), std::move(task));
+        return;
+      }
+#else
+      case ::apache::thrift::detail::si::InvocationType::AsyncTm:
+        __fbthrift_invocation_large.compare_exchange_strong(
+            invocationType,
+            ::apache::thrift::detail::si::InvocationType::Sync,
+            std::memory_order_relaxed);
+        [[fallthrough]];
+#endif // FOLLY_HAS_COROUTINES
+      case ::apache::thrift::detail::si::InvocationType::Sync:
+        callback->result(sync_large(std::move(p_value)));
+        return;
+      default:
+        folly::assume_unreachable();
+    }
+#if FOLLY_HAS_COROUTINES
+  } catch (::apache::thrift::detail::si::UnimplementedCoroMethod& ex) {
+    std::tie(p_value) = std::move(ex).restoreArgs<std::unique_ptr<::cpp2::test::LargePayload> /*value*/>();
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {
@@ -2084,6 +2640,12 @@ BasicServiceAppAdapter::methodDispatchTable() {
               &Adapter::process_add>("add"),
           Base::makeRequestResponseMethod<
               Adapter,
+              &Adapter::process_subtract>("subtract"),
+          Base::makeRequestResponseMethod<
+              Adapter,
+              &Adapter::process_large>("large"),
+          Base::makeRequestResponseMethod<
+              Adapter,
               &Adapter::process_buildItem>("buildItem"),
           Base::makeRequestResponseMethod<
               Adapter,
@@ -2197,6 +2759,94 @@ template void BasicServiceAppAdapter::process_add_impl<
     std::unique_ptr<folly::IOBuf>,
     ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr) noexcept;
 template void BasicServiceAppAdapter::process_add_impl<
+    ::apache::thrift::BinaryProtocolReader,
+    ::apache::thrift::BinaryProtocolWriter>(
+    uint32_t,
+    std::unique_ptr<folly::IOBuf>,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr) noexcept;
+
+void BasicServiceAppAdapter::process_subtract(
+    uint32_t streamId,
+    std::unique_ptr<folly::IOBuf> data,
+    ::apache::thrift::ProtocolId protocolId,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+        requestContext) noexcept {
+  switch (protocolId) {
+    case ::apache::thrift::ProtocolId::COMPACT:
+      process_subtract_impl<
+          ::apache::thrift::CompactProtocolReader,
+          ::apache::thrift::CompactProtocolWriter>(
+          streamId, std::move(data), std::move(requestContext));
+      break;
+    case ::apache::thrift::ProtocolId::BINARY:
+      process_subtract_impl<
+          ::apache::thrift::BinaryProtocolReader,
+          ::apache::thrift::BinaryProtocolWriter>(
+          streamId, std::move(data), std::move(requestContext));
+      break;
+    default:
+      auto response =
+          ::apache::thrift::fast_thrift::thrift::makeFrameworkErrorMessage(
+              streamId,
+              ::apache::thrift::ResponseRpcErrorCode::REQUEST_PARSING_FAILURE,
+              "Unsupported protocol id for fast_thrift server");
+      response.requestContext = std::move(requestContext);
+      writeResponse(std::move(response));
+      break;
+  }
+}
+
+template void BasicServiceAppAdapter::process_subtract_impl<
+    ::apache::thrift::CompactProtocolReader,
+    ::apache::thrift::CompactProtocolWriter>(
+    uint32_t,
+    std::unique_ptr<folly::IOBuf>,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr) noexcept;
+template void BasicServiceAppAdapter::process_subtract_impl<
+    ::apache::thrift::BinaryProtocolReader,
+    ::apache::thrift::BinaryProtocolWriter>(
+    uint32_t,
+    std::unique_ptr<folly::IOBuf>,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr) noexcept;
+
+void BasicServiceAppAdapter::process_large(
+    uint32_t streamId,
+    std::unique_ptr<folly::IOBuf> data,
+    ::apache::thrift::ProtocolId protocolId,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr
+        requestContext) noexcept {
+  switch (protocolId) {
+    case ::apache::thrift::ProtocolId::COMPACT:
+      process_large_impl<
+          ::apache::thrift::CompactProtocolReader,
+          ::apache::thrift::CompactProtocolWriter>(
+          streamId, std::move(data), std::move(requestContext));
+      break;
+    case ::apache::thrift::ProtocolId::BINARY:
+      process_large_impl<
+          ::apache::thrift::BinaryProtocolReader,
+          ::apache::thrift::BinaryProtocolWriter>(
+          streamId, std::move(data), std::move(requestContext));
+      break;
+    default:
+      auto response =
+          ::apache::thrift::fast_thrift::thrift::makeFrameworkErrorMessage(
+              streamId,
+              ::apache::thrift::ResponseRpcErrorCode::REQUEST_PARSING_FAILURE,
+              "Unsupported protocol id for fast_thrift server");
+      response.requestContext = std::move(requestContext);
+      writeResponse(std::move(response));
+      break;
+  }
+}
+
+template void BasicServiceAppAdapter::process_large_impl<
+    ::apache::thrift::CompactProtocolReader,
+    ::apache::thrift::CompactProtocolWriter>(
+    uint32_t,
+    std::unique_ptr<folly::IOBuf>,
+    ::apache::thrift::fast_thrift::thrift::ThriftRequestContextPtr) noexcept;
+template void BasicServiceAppAdapter::process_large_impl<
     ::apache::thrift::BinaryProtocolReader,
     ::apache::thrift::BinaryProtocolWriter>(
     uint32_t,

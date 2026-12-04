@@ -23,4 +23,9 @@ template uint32_t PermissionDeniedException::write<>(apache::thrift::CompactProt
 template uint32_t PermissionDeniedException::serializedSize<>(apache::thrift::CompactProtocolWriter const*) const;
 template uint32_t PermissionDeniedException::serializedSizeZC<>(apache::thrift::CompactProtocolWriter const*) const;
 
+template void LargePayload::readNoXfer<>(apache::thrift::CompactProtocolReader*);
+template uint32_t LargePayload::write<>(apache::thrift::CompactProtocolWriter*) const;
+template uint32_t LargePayload::serializedSize<>(apache::thrift::CompactProtocolWriter const*) const;
+template uint32_t LargePayload::serializedSizeZC<>(apache::thrift::CompactProtocolWriter const*) const;
+
 } // namespace cpp2::test
