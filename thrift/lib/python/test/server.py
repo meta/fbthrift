@@ -32,7 +32,7 @@ from test_thrift.thrift_clients import TestingService
 from test_thrift.thrift_services import TestingServiceInterface
 from test_thrift.thrift_types import Color, easy
 from thrift.py3 import server as server_module
-from thrift.py3.server import SocketAddress
+from thrift.py3.server import SocketAddress, SSLPolicy
 from thrift.python.client import get_client
 from thrift.python.server import ThriftServer
 
@@ -315,9 +315,11 @@ class ServicesTests(later.unittest.TestCase):
             self.assertEqual(server.get_queue_timeout(), QUEUE_TIMEOUT)
             self.assertEqual(server.get_socket_queue_timeout(), SOCKET_QUEUE_TIMEOUT)
 
-            self.assertFalse(server.is_plaintext_allowed_on_loopback())
-            server.set_allow_plaintext_on_loopback(True)
-            self.assertTrue(server.is_plaintext_allowed_on_loopback())
+            self.assertEqual(server.get_ssl_policy(), SSLPolicy.REQUIRED)
+            server.set_ssl_policy(SSLPolicy.REQUIRED_EXCEPT_LOOPBACK)
+            self.assertEqual(
+                server.get_ssl_policy(), SSLPolicy.REQUIRED_EXCEPT_LOOPBACK
+            )
 
     def test_server_get_stats(self) -> None:
         with event_loop():

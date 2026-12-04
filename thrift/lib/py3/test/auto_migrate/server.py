@@ -22,7 +22,7 @@ from typing import AbstractSet, cast, Mapping, Sequence
 from test_thrift.services import TestingServiceInterface
 from test_thrift.types import Color, easy
 from thrift.lib.py3.test.auto_migrate.auto_migrate_util import brokenInAutoMigrate
-from thrift.py3.server import SocketAddress, ThriftServer
+from thrift.py3.server import SocketAddress, SSLPolicy, ThriftServer
 from thrift.py3.test.is_overload.helper import OverloadTestHelper
 
 
@@ -175,9 +175,9 @@ class ServicesTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(server.get_queue_timeout(), QUEUE_TIMEOUT)
         self.assertEqual(server.get_socket_queue_timeout(), SOCKET_QUEUE_TIMEOUT)
 
-        self.assertFalse(server.is_plaintext_allowed_on_loopback())
-        server.set_allow_plaintext_on_loopback(True)
-        self.assertTrue(server.is_plaintext_allowed_on_loopback())
+        self.assertEqual(server.get_ssl_policy(), SSLPolicy.REQUIRED)
+        server.set_ssl_policy(SSLPolicy.REQUIRED_EXCEPT_LOOPBACK)
+        self.assertEqual(server.get_ssl_policy(), SSLPolicy.REQUIRED_EXCEPT_LOOPBACK)
 
         self.assertFalse(server.get_quick_exit_on_shutdown_timeout())
         server.set_quick_exit_on_shutdown_timeout(True)
