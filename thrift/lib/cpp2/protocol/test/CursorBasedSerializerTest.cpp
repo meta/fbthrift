@@ -716,6 +716,11 @@ TEST(CursorSerializer, NestedStructWrite) {
   EXPECT_THAT(*obj.list_field(), ElementsAre(42));
 }
 
+template <typename Writer, typename Cursor>
+concept CanWriteSerializedCookie = requires(Writer writer, Cursor cursor) {
+  writer.template writeSerialized<ident::cookie>(std::move(cursor));
+};
+
 TEST(CursorSerializer, NestedStructWriteWithSeparateCursor) {
   CursorSerializationWrapper<Meal> mealCursor;
   CursorSerializationWrapper<Cookie> cookieCursor;
@@ -735,8 +740,10 @@ TEST(CursorSerializer, NestedStructWriteWithSeparateCursor) {
   mealWriter.write<ident::appetizer>(2);
   mealWriter.write<ident::main>(4);
   mealWriter.writeSerialized<ident::cookie>(std::move(cookieCursor));
-  // Doesn't compile
-  // mealWriter.writeSerialized<ident::cookie>(std::move(structCursor));
+  static_assert(
+      CanWriteSerializedCookie<decltype(mealWriter), decltype(cookieCursor)>);
+  static_assert(
+      !CanWriteSerializedCookie<decltype(mealWriter), decltype(structCursor)>);
   mealCursor.endWrite(std::move(mealWriter));
 
   auto deserialized = mealCursor.deserialize();
