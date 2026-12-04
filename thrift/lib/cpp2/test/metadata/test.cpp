@@ -612,7 +612,7 @@ TEST_F(ServiceMetadataTest, ServiceTest) {
           *p.structured_annotations(), "simple_structs_test.Nat"),
       *cons("service").cv_struct());
   EXPECT_EQ(p.functions()->size(), 1);
-  EXPECT_EQ(apache::thrift::get_pointer(p.parent()), nullptr);
+  EXPECT_FALSE(p.parent().has_value());
 
   const auto& f = p.functions()[0];
   EXPECT_EQ(*f.name(), "parentFun");
@@ -701,7 +701,7 @@ TEST_F(ServiceMetadataTest, ServiceNameTestWithUri) {
   EXPECT_FALSE(p.uri()->empty());
   EXPECT_EQ(*p.uri(), "meta.com/metadata/test/ParentServiceWithUri");
   EXPECT_EQ(p.functions()->size(), 1);
-  EXPECT_EQ(apache::thrift::get_pointer(p.parent()), nullptr);
+  EXPECT_FALSE(p.parent().has_value());
 
   const auto& f = p.functions()[0];
   EXPECT_EQ(*f.name(), "parentFun");
