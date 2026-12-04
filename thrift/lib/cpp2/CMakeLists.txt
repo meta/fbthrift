@@ -216,7 +216,8 @@ add_library(
   # Required by protocol/TableBasedSerializerImpl.h's field-name lookup
   # path (used by the JSON5 protocol), which calls checkFieldIdConflict.
   gen/module_types_cpp.cpp
-  pmr/ArenaResource.cpp)
+  pmr/ArenaResource.cpp
+  pmr/SynchronizedMonotonicBufferResource.cpp)
 target_link_libraries(thrift_protocol PUBLIC fmt::fmt Folly::folly glog::glog
                                              thrift_core)
 # The name an older Thrift installed for thrift::protocol, which

@@ -144,6 +144,11 @@ allocate only from that resource, since the resource frees their memory
 anyway. Fields that hold memory from elsewhere, such as a container of structs
 without `@cpp.Arena` fields or a `@thrift.Box` field, are still destroyed.
 
+For values built on several threads at once, such as by the tasks a coroutine
+handler fans out, use `apache::thrift::pmr::SynchronizedMonotonicBufferResource`
+(`thrift/lib/cpp2/pmr/SynchronizedMonotonicBufferResource.h`), an
+`ArenaResource` that many threads can allocate from at once.
+
 To make sure all the fields of a struct are skipped, check it at compile time:
 
 ```cpp
