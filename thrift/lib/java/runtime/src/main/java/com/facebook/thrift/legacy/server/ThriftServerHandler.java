@@ -49,6 +49,7 @@ import io.netty.handler.ssl.SslHandler;
 import io.netty.util.ReferenceCountUtil;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -259,19 +260,12 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
       ServerRequestPayload serverRequestPayload,
       RequestRpcMetadata metadata,
       Map<String, String> responseHeaders) {
+    // The timeout guards the handler Mono: a value that arrives after the timeout won is
+    // dropped before encoding, so only one frame reaches the wire.
     return rpcServerHandler
         .singleRequestSingleResponse(serverRequestPayload)
-        .flatMap(
-            serverResponsePayload ->
-                handleApplicationResponse(
-                    context,
-                    frame,
-                    serverResponsePayload,
-                    metadata,
-                    responseHeaders,
-                    serverRequestPayload.getMessageSeqId()))
         .transform(
-            new MonoTimeoutTransformer<>(
+            new MonoTimeoutTransformer<ServerResponsePayload>(
                 RpcResources.getOffLoopScheduler(),
                 requestTimeout.toMillis(),
                 TimeUnit.MILLISECONDS,
@@ -282,6 +276,8 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
                               "method %s timed out after %s", metadata.getName(), requestTimeout);
                       log.warn(message);
 
+                      // A still-running handler can add headers while the timeout encodes: the
+                      // timeout frame uses a fresh map so late headers stay off it.
                       try {
                         ThriftFrame exceptionFrame =
                             encodeApplicationException(
@@ -292,16 +288,26 @@ public class ThriftServerHandler extends ChannelDuplexHandler {
                                 frame.getSequenceId(),
                                 frame.isSupportOutOfOrderResponse(),
                                 new TApplicationException(TApplicationException.TIMEOUT, message),
-                                responseHeaders);
+                                new HashMap<>());
 
-                        return NettyUtil.toMono(context.writeAndFlush(exceptionFrame));
+                        return NettyUtil.toMono(context.writeAndFlush(exceptionFrame))
+                            .then(Mono.<ServerResponsePayload>empty());
                       } catch (Throwable t) {
                         log.error("Failed to encode timeout exception", t);
                         context.disconnect();
 
-                        return Mono.empty();
+                        return Mono.<ServerResponsePayload>empty();
                       }
-                    })));
+                    })))
+        .flatMap(
+            serverResponsePayload ->
+                handleApplicationResponse(
+                    context,
+                    frame,
+                    serverResponsePayload,
+                    metadata,
+                    responseHeaders,
+                    serverRequestPayload.getMessageSeqId()));
   }
 
   private Mono<Void> handleException(

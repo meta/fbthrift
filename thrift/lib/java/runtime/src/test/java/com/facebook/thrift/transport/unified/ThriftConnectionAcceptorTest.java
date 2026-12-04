@@ -65,6 +65,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.apache.thrift.RequestRpcMetadata;
 import org.apache.thrift.ResponseRpcMetadata;
 import org.apache.thrift.RpcKind;
@@ -79,7 +80,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import reactor.core.CoreSubscriber;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Operators;
 import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 import reactor.netty.ByteBufFlux;
@@ -829,6 +832,74 @@ public class ThriftConnectionAcceptorTest {
 
     verify(mockOutbound, never()).sendObject(any(Object.class));
     verify(mockConnection).dispose();
+  }
+
+  /**
+   * A handler value arriving after the request timeout fired sends no second frame: the client
+   * keeps only the timeout frame.
+   */
+  @Test
+  public void lateHandlerValueAfterTimeoutSendsNoSecondFrame() throws Exception {
+    AtomicReference<CoreSubscriber<? super ServerResponsePayload>> handlerDownstream =
+        new AtomicReference<>();
+    List<Object> sent = Collections.synchronizedList(new ArrayList<>());
+    CountDownLatch timeoutSent = new CountDownLatch(1);
+
+    when(mockRpcServerHandler.singleRequestSingleResponse(any(ServerRequestPayload.class)))
+        .thenReturn(
+            new Mono<ServerResponsePayload>() {
+              @Override
+              public void subscribe(CoreSubscriber<? super ServerResponsePayload> actual) {
+                handlerDownstream.set(actual);
+                actual.onSubscribe(Operators.emptySubscription());
+              }
+            });
+
+    doAnswer(
+            invocation -> {
+              sent.add(invocation.getArguments()[0]);
+              timeoutSent.countDown();
+
+              return mockSendObjectResult;
+            })
+        .when(mockOutbound)
+        .sendObject(any(Object.class));
+
+    acceptor =
+        new ThriftConnectionAcceptor(mockRpcServerHandler, new Duration(50, TimeUnit.MILLISECONDS));
+
+    ByteBuf encodedRequest =
+        createEncodedRequest(TProtocolType.TCompact, "testMethod", TMessageType.CALL, 9);
+
+    drive(encodedRequest);
+
+    assertTrue(timeoutSent.await(10, TimeUnit.SECONDS), "timeout frame must be sent");
+
+    handlerDownstream.get().onNext(createMockResponsePayload());
+    handlerDownstream.get().onComplete();
+
+    verify(mockOutbound, times(1)).sendObject(any(Object.class));
+
+    ByteBuf timeoutBuf = (ByteBuf) sent.get(0);
+    try {
+      ByteBuf copy = timeoutBuf.retainedDuplicate();
+      ThriftFrame decoded = ReactiveHeaderCodec.decodeFrame(allocator, copy);
+
+      try {
+        TProtocol responseProtocol = decoded.getProtocol().apply(decoded.getMessage());
+        TMessage message = responseProtocol.readMessageBegin();
+        assertEquals(TMessageType.EXCEPTION, message.type);
+
+        TApplicationException appException = TApplicationException.read(responseProtocol);
+        assertEquals(TApplicationException.TIMEOUT, appException.getType());
+      } catch (Exception e) {
+        throw new RuntimeException("Failed to decode timeout exception frame", e);
+      } finally {
+        decoded.release();
+      }
+    } finally {
+      timeoutBuf.release();
+    }
   }
 
   private ByteBuf createCppOnewayOverloadRequest(TProtocolType protocol, String methodName) {

@@ -40,6 +40,7 @@ import io.airlift.units.Duration;
 import io.netty.buffer.ByteBuf;
 import io.netty.util.ReferenceCountUtil;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -240,8 +241,18 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
       ServerRequestPayload serverRequestPayload,
       RequestRpcMetadata metadata,
       HeaderRequestContext requestContext) {
+    // The timeout guards the handler Mono: a value that arrives after the timeout won is
+    // dropped before encoding, so only one frame reaches the wire.
     return rpcServerHandler
         .singleRequestSingleResponse(serverRequestPayload)
+        .transform(
+            createTimeoutTransformer(
+                // A still-running handler can add headers while the timeout encodes: the
+                // timeout frame uses a fresh map so late headers stay off it.
+                Mono.defer(
+                    () ->
+                        sendTimeoutException(conn, out, requestFrame, metadata, new HashMap<>())
+                            .then(Mono.<ServerResponsePayload>empty()))))
         .flatMap(
             serverResponsePayload ->
                 encodeAndSendResponse(
@@ -252,16 +263,6 @@ public class ThriftConnectionAcceptor implements Function<Connection, Publisher<
                     serverResponsePayload,
                     requestContext.getResponseHeaders(),
                     serverRequestPayload.getMessageSeqId()))
-        .transform(
-            createTimeoutTransformer(
-                Mono.defer(
-                    () ->
-                        sendTimeoutException(
-                            conn,
-                            out,
-                            requestFrame,
-                            metadata,
-                            requestContext.getResponseHeaders()))))
         .onErrorResume(
             throwable ->
                 handleException(

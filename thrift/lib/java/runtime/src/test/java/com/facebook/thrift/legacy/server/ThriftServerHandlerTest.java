@@ -56,6 +56,7 @@ import java.util.Optional;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import org.apache.thrift.ResponseRpcMetadata;
 import org.apache.thrift.TApplicationException;
@@ -69,7 +70,9 @@ import org.apache.thrift.protocol.TStruct;
 import org.apache.thrift.protocol.TType;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import reactor.core.CoreSubscriber;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Operators;
 import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 
@@ -326,6 +329,56 @@ class ThriftServerHandlerTest {
 
     assertNull(channel.readOutbound());
     assertTrue(channel.isActive());
+    channel.finishAndReleaseAll();
+  }
+
+  /**
+   * A handler that answers after the request timeout fired must not produce a second frame: the
+   * client keeps only the timeout frame.
+   */
+  @Test
+  void lateHandlerValueAfterTimeoutSendsNoSecondFrame() throws Exception {
+    AtomicReference<CoreSubscriber<? super ServerResponsePayload>> handlerDownstream =
+        new AtomicReference<>();
+
+    RpcServerHandler lateHandler =
+        new RpcServerHandler() {
+          @Override
+          public Mono<ServerResponsePayload> singleRequestSingleResponse(
+              ServerRequestPayload payload) {
+            return new Mono<ServerResponsePayload>() {
+              @Override
+              public void subscribe(CoreSubscriber<? super ServerResponsePayload> actual) {
+                handlerDownstream.set(actual);
+                actual.onSubscribe(Operators.emptySubscription());
+              }
+            };
+          }
+        };
+
+    EmbeddedChannel channel =
+        new EmbeddedChannel(
+            new ThriftServerHandler(lateHandler, new Duration(50, TimeUnit.MILLISECONDS)));
+
+    ThriftFrame request = requestFrame(TProtocolType.TCompact, "ping", TMessageType.CALL, 9, false);
+    channel.writeInbound(request);
+
+    ThriftFrame timeoutFrame = awaitResponse(channel);
+
+    try {
+      assertEquals(TApplicationException.TIMEOUT, readBody(timeoutFrame).getType());
+    } finally {
+      timeoutFrame.release();
+    }
+
+    handlerDownstream.get().onNext(successPayload());
+    handlerDownstream.get().onComplete();
+
+    channel.runPendingTasks();
+
+    assertNull(channel.readOutbound());
+    assertTrue(channel.isActive());
+    assertEquals(0, request.getMessage().refCnt());
     channel.finishAndReleaseAll();
   }
 
