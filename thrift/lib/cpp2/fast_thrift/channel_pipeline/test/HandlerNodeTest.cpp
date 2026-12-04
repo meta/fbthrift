@@ -14,18 +14,74 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/HandlerNode.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/TypedContext.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 
 #include <folly/portability/GTest.h>
 
 #include <memory>
+#include <tuple>
+#include <utility>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
 
 HANDLER_TAG(test_handler);
+
+namespace {
+
+struct BaseOnlyDomain {
+  bool inRunningDomainThread() const noexcept;
+  void post(folly::Func);
+  bool operator==(const BaseOnlyDomain&) const noexcept;
+};
+
+struct GenericLifecycleHandler {
+  template <typename Ctx>
+  void handlerAdded(Ctx&) noexcept {}
+  template <typename Ctx>
+  void handlerRemoved(Ctx&) noexcept {}
+};
+
+struct EvbLifecycleHandler : GenericLifecycleHandler {
+  template <typename Ctx>
+    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
+  void handlerAdded(Ctx&) noexcept {}
+};
+
+template <typename H, typename StateTuple, typename D>
+concept CanMakeNode =
+    ExecutionDomain<D> && requires(std::unique_ptr<H> handler) {
+      detail::makeHandlerNode<H, StateTuple, D>(0, std::move(handler));
+    };
+
+template <typename H, typename StateTuple, typename D>
+concept CanMakeInlineNode = ExecutionDomain<D> &&
+    requires { detail::makeInlineHandlerNodeT<D, H, StateTuple>(0); };
+
+static_assert(ExecutionDomain<BaseOnlyDomain>);
+static_assert(!std::same_as<BaseOnlyDomain, EvbExecutionDomain>);
+static_assert(
+    CanMakeNode<GenericLifecycleHandler, std::tuple<>, BaseOnlyDomain>);
+static_assert(
+    CanMakeInlineNode<GenericLifecycleHandler, std::tuple<>, BaseOnlyDomain>);
+static_assert(
+    CanMakeNode<EvbLifecycleHandler, std::tuple<>, EvbExecutionDomain>);
+static_assert(
+    CanMakeInlineNode<EvbLifecycleHandler, std::tuple<>, EvbExecutionDomain>);
+static_assert(!CanMakeNode<EvbLifecycleHandler, std::tuple<>, BaseOnlyDomain>);
+static_assert(
+    !CanMakeInlineNode<EvbLifecycleHandler, std::tuple<>, BaseOnlyDomain>);
+static_assert(
+    !CanMakeNode<EvbLifecycleHandler, std::tuple<int>, BaseOnlyDomain>);
+static_assert(
+    !CanMakeInlineNode<EvbLifecycleHandler, std::tuple<int>, BaseOnlyDomain>);
+
+} // namespace
 
 class HandlerNodeTest : public ::testing::Test {
  protected:
@@ -163,6 +219,72 @@ TEST_F(HandlerNodeTest, MultipleNodesHaveDistinctHandlerPointers) {
 
   EXPECT_NE(node1.handlerPtr, node2.handlerPtr);
   EXPECT_NE(node1.handlerId, node2.handlerId);
+}
+
+namespace {
+
+class NodeEventBaseDomain {
+ public:
+  explicit NodeEventBaseDomain(folly::EventBase& eventBase) noexcept
+      : domain_(eventBase) {}
+
+  bool operator==(const NodeEventBaseDomain&) const noexcept = default;
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
+
+  template <typename Function>
+  void post(Function&& function) {
+    domain_.post(std::forward<Function>(function));
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+};
+
+static_assert(ExecutionDomain<NodeEventBaseDomain>);
+static_assert(!std::same_as<NodeEventBaseDomain, EvbExecutionDomain>);
+
+struct NodeSignal : EventTag<> {};
+struct DomainNodeHandler {
+  using SubscribedEvents = Events<NodeSignal>;
+  using Ctx = detail::ContextFor<std::tuple<>, NodeEventBaseDomain>;
+  Ctx* added{nullptr};
+  Ctx* signaled{nullptr};
+  void handlerAdded(Ctx& ctx) noexcept { added = &ctx; }
+  void handlerRemoved(Ctx&) noexcept {}
+  template <typename E>
+  void on(Ctx& ctx) noexcept {
+    static_assert(std::same_as<E, NodeSignal>);
+    signaled = &ctx;
+  }
+};
+
+} // namespace
+
+TEST_F(HandlerNodeTest, DeferredNodeKeepsTypedContextAndEventDispatch) {
+  auto node =
+      detail::makeInlineHandlerNodeT<NodeEventBaseDomain, DomainNodeHandler>(
+          test_handler_tag.id);
+  static_assert(
+      std::same_as<decltype(node), detail::HandlerNodeT<NodeEventBaseDomain>>);
+  const auto* construction = node.pendingConstructionOps();
+  ASSERT_NE(construction, nullptr);
+  construction->constructHeap(node);
+  auto* handler = static_cast<DomainNodeHandler*>(node.handlerPtr);
+  ASSERT_NE(handler, nullptr);
+  detail::ContextImpl storage(nullptr, nullptr, 0, test_handler_tag.id);
+  detail::initTypedView<std::tuple<>, NodeEventBaseDomain>(storage);
+  auto& context =
+      detail::contextFor<std::tuple<>, NodeEventBaseDomain>(storage);
+  node.handlerAddedFn(node.handlerPtr, storage);
+  ASSERT_EQ(node.typeSubscriptionCount, 1);
+  EXPECT_EQ(node.typeSubscriptions[0].key, eventKey<NodeSignal>());
+  node.typeSubscriptions[0].thunk(node.handlerPtr, &storage, nullptr);
+  EXPECT_EQ(&context.impl(), &storage);
+  EXPECT_EQ(handler->added, &context);
+  EXPECT_EQ(handler->signaled, &context);
 }
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::test
