@@ -14,23 +14,68 @@
  * limitations under the License.
  */
 
+#include <deque>
+#include <map>
 #include <memory_resource>
+#include <set>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include <glog/logging.h>
 #include <gtest/gtest.h>
 
 #include <folly/Utility.h>
+#include <folly/concurrency/ConcurrentHashMap.h>
+#include <folly/container/F14Map.h>
+#include <folly/container/F14Set.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
+#include <folly/sorted_vector_types.h>
+#include <thrift/lib/cpp2/op/Encode.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
 #include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 #include <thrift/lib/cpp2/protocol/DebugProtocol.h>
 #include <thrift/lib/cpp2/protocol/JSONProtocol.h>
 #include <thrift/lib/cpp2/protocol/SimpleJSONProtocol.h>
+#include <thrift/lib/cpp2/type/Tag.h>
 #include <thrift/test/gen-cpp2/Cpp2OpsNative_constants.h>
 #include <thrift/test/gen-cpp2/Cpp2OpsNative_types.h>
+#include <thrift/test/gen-cpp2/Cpp2OpsNative_types_custom_protocol.h>
+
+namespace thrift::test::cpp2ops {
+
+// Serialized only by the Cpp2Ops specialization below.
+struct Celsius {
+  double degrees = 0;
+  auto operator<=>(const Celsius&) const = default;
+};
+
+} // namespace thrift::test::cpp2ops
+
+template <>
+class apache::thrift::Cpp2Ops<::thrift::test::cpp2ops::Celsius> {
+ public:
+  using Type = ::thrift::test::cpp2ops::Celsius;
+  static constexpr protocol::TType thriftType() { return protocol::T_DOUBLE; }
+  template <class Protocol>
+  static uint32_t write(Protocol* prot, const Type* value) {
+    return prot->writeDouble(value->degrees);
+  }
+  template <class Protocol>
+  static void read(Protocol* prot, Type* value) {
+    prot->readDouble(value->degrees);
+  }
+  template <class Protocol>
+  static uint32_t serializedSize(Protocol* prot, const Type* value) {
+    return prot->serializedSizeDouble(value->degrees);
+  }
+  template <class Protocol>
+  static uint32_t serializedSizeZC(Protocol* prot, const Type* value) {
+    return prot->serializedSizeDouble(value->degrees);
+  }
+};
 
 namespace thrift::test::cpp2ops {
 
@@ -330,6 +375,175 @@ TYPED_TEST(Cpp2OpsScalarTest, Binary) {
       [](auto& p, std::unique_ptr<folly::IOBuf>& v) { p.readBinary(v); });
 }
 
+namespace type = apache::thrift::type;
+
+// Checks that Cpp2Ops<T> serializes `value` as op does with `Tag`, the tag of a
+// Thrift field of type T, so that a container serializes the same through
+// Cpp2Ops as in a generated struct.
+template <class Writer, class Tag, class T>
+void expectSerializesAs(const T& value) {
+  namespace op = apache::thrift::op;
+  expectProtocolCalls<Writer>(
+      value,
+      op::typeTagToTType<Tag>,
+      [](auto& p, const T& v) {
+        return static_cast<uint32_t>(op::encode<Tag>(p, v));
+      },
+      [](auto& p, const T& v) {
+        return static_cast<uint32_t>(op::serialized_size<false, Tag>(p, v));
+      },
+      [](auto& p, const T& v) {
+        return static_cast<uint32_t>(op::serialized_size<true, Tag>(p, v));
+      },
+      [](auto& p, T& v) { op::decode<Tag>(p, v); });
+}
+
+// Checks that Cpp2Ops<T> serializes `value` as op does `like` with `Tag`, and
+// reads it back.
+template <class Writer, class Tag, class T, class U>
+void expectSerializesLike(const T& value, const U& like) {
+  namespace op = apache::thrift::op;
+  using Ops = apache::thrift::Cpp2Ops<T>;
+  EXPECT_EQ(op::typeTagToTType<Tag>, Ops::thriftType());
+
+  Writer sizer;
+  EXPECT_EQ(
+      (op::serialized_size<false, Tag>(sizer, like)),
+      Ops::serializedSize(&sizer, &value));
+  EXPECT_EQ(
+      (op::serialized_size<true, Tag>(sizer, like)),
+      Ops::serializedSizeZC(&sizer, &value));
+
+  const auto expected = serializeWith<Writer>([&](Writer& w) {
+    return static_cast<uint32_t>(op::encode<Tag>(w, like));
+  });
+  EXPECT_EQ(expected, serializeWith<Writer>([&](Writer& w) {
+              return Ops::write(&w, &value);
+            }));
+
+  folly::IOBuf buf(
+      folly::IOBuf::WRAP_BUFFER, folly::StringPiece(expected.first));
+  typename Writer::ProtocolReader reader;
+  reader.setInput(&buf);
+  T read{};
+  Ops::read(&reader, &read);
+  EXPECT_EQ(value, read);
+  EXPECT_EQ(expected.first.size(), reader.getCursorPosition());
+}
+
+cpp2::Native native(int32_t num, std::string str) {
+  cpp2::Native ret;
+  ret.num() = num;
+  ret.str() = std::move(str);
+  return ret;
+}
+
+// SimpleJSON omits container sizes, which Cpp2Ops does not support for reading.
+using SizedContainerWriters = testing::Types<
+    apache::thrift::BinaryProtocolWriter,
+    apache::thrift::CompactProtocolWriter,
+    apache::thrift::JSONProtocolWriter>;
+
+template <class Writer>
+class Cpp2OpsListTest : public testing::Test {};
+TYPED_TEST_SUITE(Cpp2OpsListTest, SizedContainerWriters);
+
+template <class Writer>
+class Cpp2OpsSetTest : public testing::Test {};
+TYPED_TEST_SUITE(Cpp2OpsSetTest, SizedContainerWriters);
+
+template <class Writer>
+class Cpp2OpsMapTest : public testing::Test {};
+TYPED_TEST_SUITE(Cpp2OpsMapTest, SizedContainerWriters);
+
+TYPED_TEST(Cpp2OpsListTest, Elements) {
+  expectSerializesAs<TypeParam, type::list<type::i32_t>>(
+      std::vector<int32_t>{3, -1, 70000});
+  expectSerializesAs<TypeParam, type::list<type::i32_t>>(
+      std::vector<int32_t>{});
+  expectSerializesAs<TypeParam, type::list<type::bool_t>>(
+      std::vector<bool>{true, false, true});
+  expectSerializesAs<TypeParam, type::list<type::i16_t>>(
+      std::deque<int16_t>{-2, 300});
+  expectSerializesAs<
+      TypeParam,
+      type::list<type::cpp_type<uint8_t, type::byte_t>>>(
+      std::vector<uint8_t>{0, 200, 255});
+  expectSerializesAs<
+      TypeParam,
+      type::list<type::cpp_type<uint64_t, type::i64_t>>>(
+      std::vector<uint64_t>{1, 18000000000000000000u});
+  expectSerializesAs<TypeParam, type::list<type::string_t>>(
+      std::vector<std::string>{"a", "", "h\xc3\xa9llo"});
+  expectSerializesAs<TypeParam, type::list<type::enum_t<WideEnum>>>(
+      std::vector<WideEnum>{WideEnum::Small, WideEnum::Wide});
+  expectSerializesAs<TypeParam, type::list<type::struct_t<cpp2::Native>>>(
+      std::vector<cpp2::Native>{native(1, "x"), native(2, "y")});
+  expectSerializesAs<TypeParam, type::list<type::list<type::i64_t>>>(
+      std::vector<std::vector<int64_t>>{{1, 2}, {}, {-5000000000}});
+}
+
+TYPED_TEST(Cpp2OpsListTest, ElementsWithUserCpp2Ops) {
+  expectSerializesLike<TypeParam, type::list<type::double_t>>(
+      std::vector<Celsius>{{1.5}, {-40}}, std::vector<double>{1.5, -40});
+}
+
+TYPED_TEST(Cpp2OpsSetTest, Elements) {
+  expectSerializesAs<TypeParam, type::set<type::string_t>>(
+      std::set<std::string>{"b", "a", "c"});
+  expectSerializesAs<TypeParam, type::set<type::i64_t>>(
+      folly::sorted_vector_set<int64_t>{9, -3, 4});
+  expectSerializesAs<TypeParam, type::set<type::i32_t>>(
+      std::unordered_set<int32_t>{5, 1, 3});
+  expectSerializesAs<
+      TypeParam,
+      type::set<type::cpp_type<uint16_t, type::i16_t>>>(
+      std::set<uint16_t>{60000, 1});
+  expectSerializesAs<TypeParam, type::set<type::i32_t>>(
+      folly::F14FastSet<int32_t>{5, 1, 3});
+  expectSerializesAs<TypeParam, type::set<type::set<type::byte_t>>>(
+      std::set<std::set<int8_t>>{{1, 2}, {}});
+}
+
+TYPED_TEST(Cpp2OpsSetTest, ElementsWithUserCpp2Ops) {
+  expectSerializesLike<TypeParam, type::set<type::double_t>>(
+      std::set<Celsius>{{1.5}, {-40}}, std::set<double>{1.5, -40});
+}
+
+TYPED_TEST(Cpp2OpsMapTest, Elements) {
+  expectSerializesAs<
+      TypeParam,
+      type::map<type::string_t, type::struct_t<cpp2::Native>>>(
+      std::map<std::string, cpp2::Native>{
+          {"b", native(1, "x")}, {"a", native(2, "y")}});
+  expectSerializesAs<TypeParam, type::map<type::i16_t, type::double_t>>(
+      folly::sorted_vector_map<int16_t, double>{{3, 1.5}, {-1, -2.25}});
+  expectSerializesAs<
+      TypeParam,
+      type::map<type::i32_t, type::list<type::string_t>>>(
+      std::unordered_map<int32_t, std::vector<std::string>>{
+          {1, {"a", "b"}}, {2, {}}});
+  expectSerializesAs<TypeParam, type::map<type::i64_t, type::bool_t>>(
+      folly::F14NodeMap<int64_t, bool>{{7, true}, {8, false}});
+  expectSerializesAs<
+      TypeParam,
+      type::map<
+          type::cpp_type<uint32_t, type::i32_t>,
+          type::cpp_type<uint8_t, type::byte_t>>>(
+      std::map<uint32_t, uint8_t>{{4000000000, 200}, {1, 2}});
+  expectSerializesAs<
+      TypeParam,
+      type::map<type::enum_t<WideEnum>, type::map<type::i32_t, type::i32_t>>>(
+      std::map<WideEnum, std::map<int32_t, int32_t>>{
+          {WideEnum::Wide, {{1, 2}}}, {WideEnum::Small, {}}});
+}
+
+TYPED_TEST(Cpp2OpsMapTest, ElementsWithUserCpp2Ops) {
+  expectSerializesLike<TypeParam, type::map<type::double_t, type::double_t>>(
+      std::map<Celsius, Celsius>{{{1.5}, {-40}}, {{3}, {4}}},
+      std::map<double, double>{{1.5, -40}, {3, 4}});
+}
+
 template <class T>
 std::string writeCompact(const T& value) {
   apache::thrift::CompactProtocolWriter writer;
@@ -347,6 +561,17 @@ uint32_t sizeCompact(const T& value) {
   EXPECT_EQ(
       size, apache::thrift::Cpp2Ops<T>::serializedSizeZC(&writer, &value));
   return size;
+}
+
+TEST(Cpp2OpsTest, ConcurrentHashMapWritesLikeMap) {
+  folly::ConcurrentHashMap<std::string, std::string> map;
+  map.insert("key", "value");
+  EXPECT_EQ(
+      writeCompact(map),
+      writeCompact(std::map<std::string, std::string>{{"key", "value"}}));
+  EXPECT_EQ(
+      sizeCompact(map),
+      sizeCompact(std::map<std::string, std::string>{{"key", "value"}}));
 }
 
 TEST(Cpp2OpsTest, StringWithCustomAllocator) {
