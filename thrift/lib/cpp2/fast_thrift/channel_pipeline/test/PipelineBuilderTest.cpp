@@ -991,6 +991,30 @@ static_assert(
 static_assert(alignof(detail::ContextImpl) == 64);
 static_assert(sizeof(detail::ContextImpl) <= 2 * 64);
 
+class SharedEventBaseDomain {
+ public:
+  explicit SharedEventBaseDomain(folly::EventBase& eventBase) noexcept
+      : domain_(eventBase) {}
+
+  bool operator==(const SharedEventBaseDomain&) const noexcept = default;
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
+
+  template <typename Function>
+  void post(Function&& function) {
+    domain_.post(std::forward<Function>(function));
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+};
+
+static_assert(ExecutionDomain<SharedEventBaseDomain>);
+static_assert(!FollyExecutorDomain<SharedEventBaseDomain>);
+static_assert(!std::same_as<SharedEventBaseDomain, EvbExecutionDomain>);
+
 struct DomainSignal : EventTag<> {};
 struct DomainCounter {
   int value{7};
@@ -1213,6 +1237,278 @@ void checkCustomDomain(folly::EventBase& eventBase) {
   EXPECT_EQ(trace.removed, 1);
 }
 
+class ThrowingEventBaseDomain {
+ public:
+  ThrowingEventBaseDomain(folly::EventBase& eventBase, int* moves) noexcept
+      : domain_(eventBase), moves_(moves) {}
+  ThrowingEventBaseDomain(ThrowingEventBaseDomain&& other) noexcept(false)
+      : domain_(std::move(other.domain_)), moves_(other.moves_) {
+    if (--*moves_ == 0) {
+      throw std::runtime_error("domain move failed");
+    }
+  }
+  ThrowingEventBaseDomain& operator=(ThrowingEventBaseDomain&&) = default;
+
+  bool operator==(const ThrowingEventBaseDomain& other) const noexcept {
+    return domain_ == other.domain_;
+  }
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
+
+  template <typename Function>
+  void post(Function&& function) {
+    domain_.post(std::forward<Function>(function));
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+  int* moves_;
+};
+
+class DomainOwnedHead : public OwnedHeadEndpoint {
+ public:
+  template <typename Ctx>
+  Result onWrite(Ctx&, TypeErasedBox&&) noexcept {
+    return Result::Success;
+  }
+};
+
+class DomainOwnedTail : public OwnedTailEndpoint {
+ public:
+  template <typename Ctx>
+  Result onRead(Ctx&, TypeErasedBox&&) noexcept {
+    return Result::Success;
+  }
+};
+
+struct GenericDomainHandler {
+  template <typename Ctx>
+  void handlerAdded(Ctx&) noexcept;
+  template <typename Ctx>
+  void handlerRemoved(Ctx&) noexcept;
+  template <typename Ctx>
+  Result onRead(Ctx&, TypeErasedBox&&) noexcept;
+  template <typename Ctx>
+  Result onWrite(Ctx&, TypeErasedBox&&) noexcept;
+  template <typename Ctx>
+  void onReadReady(Ctx&) noexcept;
+  template <typename Ctx>
+  void onWriteReady(Ctx&) noexcept;
+  template <typename Ctx>
+  void onException(Ctx&, folly::exception_wrapper&&) noexcept;
+  template <typename Ctx>
+  void onPipelineActive(Ctx&) noexcept;
+  template <typename Ctx>
+  void onPipelineInactive(Ctx&) noexcept;
+};
+
+struct EvbOnlyHandler : GenericDomainHandler {
+  template <typename Ctx>
+    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
+  void handlerAdded(Ctx&) noexcept;
+};
+
+template <typename Domain>
+using DomainInstallBuilder = PipelineBuilder<
+    DomainOwnedHead,
+    DomainOwnedTail,
+    TestAllocator,
+    pipeline_storage::Large,
+    std::tuple<>,
+    Domain>;
+
+template <typename Builder, typename Handler, typename... Args>
+concept CanAddInbound = requires(Builder& builder, Args&&... args) {
+  builder.template addNextInbound<Handler>(std::forward<Args>(args)...);
+};
+
+template <typename Builder, typename Handler, typename... Args>
+concept CanAddOutbound = requires(Builder& builder, Args&&... args) {
+  builder.template addNextOutbound<Handler>(std::forward<Args>(args)...);
+};
+
+template <typename Builder, typename Handler, typename... Args>
+concept CanAddDuplex = requires(Builder& builder, Args&&... args) {
+  builder.template addNextDuplex<Handler>(std::forward<Args>(args)...);
+};
+
+template <typename Builder, typename Domain>
+concept CanAddErasedHandler = ExecutionDomain<Domain> &&
+    requires(Builder& builder, detail::HandlerNodeT<Domain> node) {
+      { builder.addErasedHandler(std::move(node)) } -> std::same_as<Builder&>;
+    };
+
+template <typename Domain, typename NodeDomain>
+concept CanCreateWithErasedHandlers = ExecutionDomain<Domain> &&
+    ExecutionDomain<NodeDomain> &&
+    requires(Domain&& domain,
+             std::vector<detail::HandlerNodeT<NodeDomain>> handlers,
+             detail::EndpointSource head,
+             detail::EndpointSource tail,
+             detail::EndpointSource allocator) {
+      {
+        PipelineImpl::create<pipeline_storage::Large>(
+            std::move(domain),
+            std::move(handlers),
+            std::move(head),
+            std::move(tail),
+            std::move(allocator))
+      } -> std::same_as<PipelineImpl::Ptr>;
+    };
+
+using OrdinaryInstallBuilder = DomainInstallBuilder<PrivateEventBaseDomain>;
+using EvbInstallBuilder = DomainInstallBuilder<EvbExecutionDomain>;
+using InstallTag = decltype(codec_tag);
+
+static_assert(
+    CanAddErasedHandler<OrdinaryInstallBuilder, PrivateEventBaseDomain>);
+static_assert(CanAddErasedHandler<EvbInstallBuilder, EvbExecutionDomain>);
+static_assert(!CanAddErasedHandler<OrdinaryInstallBuilder, EvbExecutionDomain>);
+static_assert(!CanAddErasedHandler<EvbInstallBuilder, PrivateEventBaseDomain>);
+
+static_assert(CanCreateWithErasedHandlers<
+              PrivateEventBaseDomain,
+              PrivateEventBaseDomain>);
+static_assert(
+    CanCreateWithErasedHandlers<EvbExecutionDomain, EvbExecutionDomain>);
+static_assert(
+    !CanCreateWithErasedHandlers<PrivateEventBaseDomain, EvbExecutionDomain>);
+static_assert(
+    !CanCreateWithErasedHandlers<EvbExecutionDomain, PrivateEventBaseDomain>);
+
+static_assert(
+    !CanAddInbound<OrdinaryInstallBuilder, EvbOnlyHandler, InstallTag>);
+static_assert(
+    !CanAddInbound<OrdinaryInstallBuilder, EvbOnlyHandler, HandlerId>);
+static_assert(!CanAddInbound<
+              OrdinaryInstallBuilder,
+              EvbOnlyHandler,
+              InstallTag,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(!CanAddInbound<
+              OrdinaryInstallBuilder,
+              EvbOnlyHandler,
+              HandlerId,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(
+    CanAddInbound<OrdinaryInstallBuilder, GenericDomainHandler, InstallTag>);
+static_assert(
+    CanAddInbound<OrdinaryInstallBuilder, GenericDomainHandler, HandlerId>);
+static_assert(CanAddInbound<
+              OrdinaryInstallBuilder,
+              GenericDomainHandler,
+              InstallTag,
+              std::unique_ptr<GenericDomainHandler>>);
+static_assert(CanAddInbound<
+              OrdinaryInstallBuilder,
+              GenericDomainHandler,
+              HandlerId,
+              std::unique_ptr<GenericDomainHandler>>);
+static_assert(CanAddInbound<EvbInstallBuilder, EvbOnlyHandler, InstallTag>);
+static_assert(CanAddInbound<EvbInstallBuilder, EvbOnlyHandler, HandlerId>);
+static_assert(CanAddInbound<
+              EvbInstallBuilder,
+              EvbOnlyHandler,
+              InstallTag,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(CanAddInbound<
+              EvbInstallBuilder,
+              EvbOnlyHandler,
+              HandlerId,
+              std::unique_ptr<EvbOnlyHandler>>);
+
+static_assert(
+    !CanAddOutbound<OrdinaryInstallBuilder, EvbOnlyHandler, InstallTag>);
+static_assert(
+    !CanAddOutbound<OrdinaryInstallBuilder, EvbOnlyHandler, HandlerId>);
+static_assert(!CanAddOutbound<
+              OrdinaryInstallBuilder,
+              EvbOnlyHandler,
+              InstallTag,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(!CanAddOutbound<
+              OrdinaryInstallBuilder,
+              EvbOnlyHandler,
+              HandlerId,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(
+    CanAddOutbound<OrdinaryInstallBuilder, GenericDomainHandler, InstallTag>);
+static_assert(
+    CanAddOutbound<OrdinaryInstallBuilder, GenericDomainHandler, HandlerId>);
+static_assert(CanAddOutbound<
+              OrdinaryInstallBuilder,
+              GenericDomainHandler,
+              InstallTag,
+              std::unique_ptr<GenericDomainHandler>>);
+static_assert(CanAddOutbound<
+              OrdinaryInstallBuilder,
+              GenericDomainHandler,
+              HandlerId,
+              std::unique_ptr<GenericDomainHandler>>);
+static_assert(CanAddOutbound<EvbInstallBuilder, EvbOnlyHandler, InstallTag>);
+static_assert(CanAddOutbound<EvbInstallBuilder, EvbOnlyHandler, HandlerId>);
+static_assert(CanAddOutbound<
+              EvbInstallBuilder,
+              EvbOnlyHandler,
+              InstallTag,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(CanAddOutbound<
+              EvbInstallBuilder,
+              EvbOnlyHandler,
+              HandlerId,
+              std::unique_ptr<EvbOnlyHandler>>);
+
+static_assert(
+    !CanAddDuplex<OrdinaryInstallBuilder, EvbOnlyHandler, InstallTag>);
+static_assert(!CanAddDuplex<OrdinaryInstallBuilder, EvbOnlyHandler, HandlerId>);
+static_assert(!CanAddDuplex<
+              OrdinaryInstallBuilder,
+              EvbOnlyHandler,
+              InstallTag,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(!CanAddDuplex<
+              OrdinaryInstallBuilder,
+              EvbOnlyHandler,
+              HandlerId,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(
+    CanAddDuplex<OrdinaryInstallBuilder, GenericDomainHandler, InstallTag>);
+static_assert(
+    CanAddDuplex<OrdinaryInstallBuilder, GenericDomainHandler, HandlerId>);
+static_assert(CanAddDuplex<
+              OrdinaryInstallBuilder,
+              GenericDomainHandler,
+              InstallTag,
+              std::unique_ptr<GenericDomainHandler>>);
+static_assert(CanAddDuplex<
+              OrdinaryInstallBuilder,
+              GenericDomainHandler,
+              HandlerId,
+              std::unique_ptr<GenericDomainHandler>>);
+static_assert(CanAddDuplex<EvbInstallBuilder, EvbOnlyHandler, InstallTag>);
+static_assert(CanAddDuplex<EvbInstallBuilder, EvbOnlyHandler, HandlerId>);
+static_assert(CanAddDuplex<
+              EvbInstallBuilder,
+              EvbOnlyHandler,
+              InstallTag,
+              std::unique_ptr<EvbOnlyHandler>>);
+static_assert(CanAddDuplex<
+              EvbInstallBuilder,
+              EvbOnlyHandler,
+              HandlerId,
+              std::unique_ptr<EvbOnlyHandler>>);
+
+class ThrowingOwnedTail : public DomainOwnedTail {
+ public:
+  explicit ThrowingOwnedTail(bool fail) {
+    if (fail) {
+      throw std::runtime_error("tail construction failed");
+    }
+  }
+};
+
 } // namespace
 
 TEST_F(
@@ -1254,6 +1550,89 @@ TEST_F(
   EXPECT_EQ(transport_.onWriteReadyCount(), 1);
   EXPECT_EQ(app_.onWriteReadyCount(), 1);
   EXPECT_FALSE(pipeline->hasPendingWriteReady());
+}
+
+TEST_F(PipelineBuilderTest, DistinctRuntimePipelinesCanShareExecutionDomain) {
+  DomainOwnedHead peerHead;
+  DomainOwnedTail peerTail;
+  DomainOwnedHead sourceHead;
+  DomainOwnedTail sourceTail;
+  auto makePipeline = [&](DomainOwnedHead& head, DomainOwnedTail& tail) {
+    return DomainInstallBuilder<SharedEventBaseDomain>()
+        .setExecutionDomain(SharedEventBaseDomain(evb_))
+        .setHead(&head)
+        .setTail(&tail)
+        .setAllocator(&allocator_)
+        .build();
+  };
+  auto peer = makePipeline(peerHead, peerTail);
+  auto pipeline = makePipeline(sourceHead, sourceTail);
+  ASSERT_NE(peer, nullptr);
+  ASSERT_NE(pipeline, nullptr);
+
+  PipelineRef peerRef(*peer);
+  PipelineRef reference(*pipeline);
+  EXPECT_NE(
+      &peerRef.executionDomain<SharedEventBaseDomain>(),
+      &reference.executionDomain<SharedEventBaseDomain>());
+  EXPECT_EQ(
+      peerRef.executionDomain<SharedEventBaseDomain>(),
+      reference.executionDomain<SharedEventBaseDomain>());
+  EXPECT_EQ(reference.fireRead(TypeErasedBox(1)), Result::Success);
+}
+
+TEST_F(PipelineBuilderTest, SetEventBaseNullClearsNativeDomainBinding) {
+  PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator> builder;
+  builder.setExecutionDomain(EvbExecutionDomain(evb_))
+      .setHead(&transport_)
+      .setTail(&app_)
+      .setAllocator(&allocator_);
+  builder.setEventBase(nullptr);
+  EXPECT_THROW(builder.build(), std::runtime_error);
+}
+
+TEST_F(
+    PipelineBuilderTest, ThrowingDomainMovePrecedesOwnedEndpointConstruction) {
+  int moves = -1;
+  PipelineBuilder<
+      DomainOwnedHead,
+      DomainOwnedTail,
+      OwnedAllocator,
+      pipeline_storage::Large,
+      std::tuple<>,
+      ThrowingEventBaseDomain>
+      builder;
+  builder.setExecutionDomain(ThrowingEventBaseDomain(evb_, &moves))
+      .emplaceHead()
+      .emplaceTail()
+      .emplaceAllocator();
+
+  moves = 1;
+  EXPECT_THROW(builder.build(), std::runtime_error);
+  EXPECT_EQ(moves, 0);
+  EXPECT_EQ(OwnedHeadEndpoint::constructions, 0);
+  EXPECT_EQ(OwnedTailEndpoint::constructions, 0);
+  EXPECT_EQ(OwnedAllocator::lastConstructed, nullptr);
+}
+
+TEST_F(PipelineBuilderTest, OwnedEndpointFailureUnwindsEarlierComponents) {
+  auto construct = [&] {
+    return PipelineBuilder<
+               OwnedHeadEndpoint,
+               ThrowingOwnedTail,
+               OwnedAllocator>()
+        .setExecutionDomain(EvbExecutionDomain(evb_))
+        .emplaceHead()
+        .emplaceTail(true)
+        .emplaceAllocator()
+        .build();
+  };
+  EXPECT_THROW(construct(), std::runtime_error);
+  EXPECT_EQ(OwnedHeadEndpoint::constructions, 1);
+  EXPECT_EQ(OwnedHeadEndpoint::destructions, 1);
+  EXPECT_EQ(OwnedTailEndpoint::constructions, 1);
+  EXPECT_EQ(OwnedTailEndpoint::destructions, 1);
+  EXPECT_EQ(OwnedAllocator::lastConstructed, nullptr);
 }
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::test
