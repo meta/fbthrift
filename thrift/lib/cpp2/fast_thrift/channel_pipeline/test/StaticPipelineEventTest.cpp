@@ -80,6 +80,31 @@ class EventRecorder {
 template <typename>
 using SegmentEventRecorder = EventRecorder;
 
+// An EventRecorder whose on<E> can throw.
+class ThrowingEventRecorder : public EventRecorder {
+ public:
+  using EventRecorder::EventRecorder;
+
+  template <PipelineEvent E, typename Context>
+  void on(Context&) {}
+  template <PipelineEvent E, typename Context>
+  void on(Context&, int) {}
+};
+
+template <typename>
+using SegmentThrowingEventRecorder = ThrowingEventRecorder;
+
+template <template <typename> typename... H>
+concept SegmentDeliversEvents = requires(
+    detail::TypedStaticSegment<detail::StaticSegmentEntry<H>...>& segment) {
+  segment.fireEvent(0, eventKey<SignalEvent>(), nullptr);
+};
+
+static_assert(SegmentDeliversEvents<SegmentEventRecorder>);
+static_assert(!SegmentDeliversEvents<SegmentThrowingEventRecorder>);
+static_assert(
+    !SegmentDeliversEvents<SegmentEventRecorder, SegmentThrowingEventRecorder>);
+
 TEST(StaticPipelineEventTest, TypedSegmentHandlerGetsEachSubscribedEventOnce) {
   folly::EventBase eventBase;
   SimpleBufferAllocator allocator;

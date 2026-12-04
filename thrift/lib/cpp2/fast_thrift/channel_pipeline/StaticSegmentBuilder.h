@@ -33,6 +33,14 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
 
 namespace detail {
 
+// A handler that declares SubscribedEvents needs a noexcept, void on<E> for
+// each event in the set. A segment with a handler that fails this does not
+// build, even if no event fires.
+template <typename S>
+concept SegmentEventSlot = !requires {
+  typename S::Handler::SubscribedEvents;
+} || TypeEventSubscriber<typename S::Handler, typename S::Context>;
+
 template <template <typename> typename H, typename... Args>
 struct StaticSegmentEntry {
   HandlerId id;
@@ -352,8 +360,9 @@ class TypedStaticSegmentImpl<std::index_sequence<Index...>, IdStorage, Entry...>
       slot.handler().handlerRemoved(slot.context());
     });
   }
-  void fireEvent(
-      std::size_t index, EventKey key, const void* payload) noexcept {
+  void fireEvent(std::size_t index, EventKey key, const void* payload) noexcept
+    requires(SegmentEventSlot<Slot<Index>> && ...)
+  {
     dispatchVoidAt<0>(index, [key, payload]<typename S>(S& slot) {
       using H = typename S::Handler;
       if constexpr (requires { typename H::SubscribedEvents; }) {
