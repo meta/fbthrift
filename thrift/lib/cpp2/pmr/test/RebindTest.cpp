@@ -80,14 +80,6 @@ using apache::thrift::pmr::Rebind;
 template <class T, class Expected>
 constexpr bool kRebindsTo = std::is_same_v<typename Rebind<T>::type, Expected>;
 
-template <class T>
-using SideEffectFreeDtor =
-    apache::thrift::pmr::SideEffectFreeDtor<typename Rebind<T>::type>;
-
-template <class T>
-constexpr bool kTrusted = SideEffectFreeDtor<T>::value &&
-    SideEffectFreeDtor<T>::bypass_constexpr_dtor_check_internal_do_not_use;
-
 enum class Color { Red };
 struct Struct {
   int i;
@@ -385,34 +377,6 @@ static_assert(kRebindsTo<
               std::pmr::vector<UserVector<
                   std::pmr::string,
                   std::pmr::polymorphic_allocator<std::pmr::string>>>>);
-
-static_assert(kTrusted<std::string>);
-static_assert(kTrusted<std::vector<int>>);
-static_assert(kTrusted<std::deque<int>>);
-static_assert(kTrusted<std::list<int>>);
-static_assert(kTrusted<std::set<int>>);
-static_assert(kTrusted<std::multiset<int>>);
-static_assert(kTrusted<std::map<int, int>>);
-static_assert(kTrusted<std::multimap<int, int>>);
-static_assert(kTrusted<std::unordered_set<int>>);
-static_assert(kTrusted<std::unordered_multiset<int>>);
-static_assert(kTrusted<std::unordered_map<int, int>>);
-static_assert(kTrusted<std::unordered_multimap<int, int>>);
-static_assert(kTrusted<folly::fbstring>);
-static_assert(kTrusted<folly::fbvector<int>>);
-static_assert(kTrusted<folly::F14NodeSet<int>>);
-static_assert(kTrusted<folly::F14ValueSet<int>>);
-static_assert(kTrusted<folly::F14VectorSet<int>>);
-static_assert(kTrusted<folly::F14FastSet<int>>);
-static_assert(kTrusted<folly::F14NodeMap<int, int>>);
-static_assert(kTrusted<folly::F14ValueMap<int, int>>);
-static_assert(kTrusted<folly::F14VectorMap<int, int>>);
-static_assert(kTrusted<folly::F14FastMap<int, int>>);
-static_assert(kTrusted<folly::sorted_vector_set<int>>);
-static_assert(kTrusted<folly::sorted_vector_map<int, int>>);
-static_assert(!SideEffectFreeDtor<int>::value);
-static_assert(!SideEffectFreeDtor<Struct>::value);
-static_assert(!SideEffectFreeDtor<UserVector<int>>::value);
 
 class DefaultResourceGuard {
  public:

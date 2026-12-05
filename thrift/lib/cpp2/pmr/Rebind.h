@@ -25,7 +25,6 @@
 #include <memory_resource>
 #include <set>
 #include <string>
-#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -65,7 +64,8 @@ namespace apache::thrift::pmr {
  *   Specialize Rebind to use such a class template with @cpp.Arena: map it to
  *   a type that uses std::pmr::polymorphic_allocator and rebinds its element
  *   types through Rebind, so that nested values use the same memory resource,
- *   or to itself if it never allocates memory.
+ *   or to itself if it never allocates memory. Thrift still destroys fields of
+ *   such a type on an arena.
  * - Every other type maps to itself. This template does not inspect T, so T
  *   may be incomplete, e.g. a struct holding a container of itself.
  *
@@ -308,116 +308,5 @@ struct Rebind<folly::sorted_vector_map<K, V, C, A, G, Container>> {
       G,
       std::pmr::vector<std::pair<detail::rebind_t<K>, detail::rebind_t<V>>>>;
 };
-
-/**
- * Whether destroying a T, apart from destroying its elements, only frees
- * memory through its allocator. T is a type that Rebind maps to, such as
- * std::pmr::vector<std::pmr::string>. Specialize it for such a type so that
- * Thrift may skip destroying it on an arena.
- */
-template <class T>
-struct SideEffectFreeDtor : std::false_type {};
-
-namespace detail {
-
-// Base of the specializations Thrift ships. Thrift trusts them, so they bypass
-// the check that user specializations are subject to.
-struct ShippedSideEffectFreeDtor : std::true_type {
-  static constexpr bool bypass_constexpr_dtor_check_internal_do_not_use = true;
-};
-
-} // namespace detail
-
-template <class C, class Traits, class A>
-struct SideEffectFreeDtor<std::basic_string<C, Traits, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class T, class A>
-struct SideEffectFreeDtor<std::vector<T, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class T, class A>
-struct SideEffectFreeDtor<std::deque<T, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class T, class A>
-struct SideEffectFreeDtor<std::list<T, A>> : detail::ShippedSideEffectFreeDtor {
-};
-
-template <class K, class C, class A>
-struct SideEffectFreeDtor<std::set<K, C, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class C, class A>
-struct SideEffectFreeDtor<std::multiset<K, C, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class C, class A>
-struct SideEffectFreeDtor<std::map<K, V, C, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class C, class A>
-struct SideEffectFreeDtor<std::multimap<K, V, C, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class H, class E, class A>
-struct SideEffectFreeDtor<std::unordered_set<K, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class H, class E, class A>
-struct SideEffectFreeDtor<std::unordered_multiset<K, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class H, class E, class A>
-struct SideEffectFreeDtor<std::unordered_map<K, V, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class H, class E, class A>
-struct SideEffectFreeDtor<std::unordered_multimap<K, V, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class T, class A>
-struct SideEffectFreeDtor<folly::fbvector<T, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14NodeSet<K, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14ValueSet<K, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14VectorSet<K, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14FastSet<K, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14NodeMap<K, V, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14ValueMap<K, V, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14VectorMap<K, V, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class H, class E, class A>
-struct SideEffectFreeDtor<folly::F14FastMap<K, V, H, E, A>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class C, class A, class G, class Container>
-struct SideEffectFreeDtor<folly::sorted_vector_set<K, C, A, G, Container>>
-    : detail::ShippedSideEffectFreeDtor {};
-
-template <class K, class V, class C, class A, class G, class Container>
-struct SideEffectFreeDtor<folly::sorted_vector_map<K, V, C, A, G, Container>>
-    : detail::ShippedSideEffectFreeDtor {};
 
 } // namespace apache::thrift::pmr

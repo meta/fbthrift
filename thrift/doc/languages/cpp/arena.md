@@ -142,7 +142,9 @@ not a class derived from it) or derives from `apache::thrift::pmr::ArenaResource
 (`thrift/lib/cpp2/pmr/ArenaResource.h`), its destructor skips the fields that
 allocate only from that resource, since the resource frees their memory
 anyway. Fields that hold memory from elsewhere, such as a container of structs
-without `@cpp.Arena` fields or a `@thrift.Box` field, are still destroyed.
+without `@cpp.Arena` fields or a `@thrift.Box` field, are still destroyed. So
+are custom `@cpp.Type` containers: only the `std` and folly strings and
+containers listed above are skipped.
 
 For values built on several threads at once, such as by the tasks a coroutine
 handler fans out, use `apache::thrift::pmr::SynchronizedMonotonicBufferResource`
