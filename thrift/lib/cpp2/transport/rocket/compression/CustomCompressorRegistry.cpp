@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/transport/rocket/compression/CustomCompressorRegistry.h>
 
+#include <glog/logging.h>
 #include <folly/concurrency/AtomicSharedPtr.h>
 
 namespace apache::thrift::rocket {

@@ -453,7 +453,8 @@ if (THRIFT_RPC)
            thrift_type
            thrift_any_rep
            thrift_server_debug_info
-           ${thrift_xxhash})
+           ${thrift_xxhash}
+    PRIVATE glog::glog)
 
   add_library(thrift_rpc_quic server/ThriftQuicServer.cpp)
   add_dependencies(thrift_rpc_quic thrift_rpc mvfst::mvfst_server_async_tran)
