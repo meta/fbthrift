@@ -634,7 +634,7 @@ class StaticPipelineImpl final {
 
   void deactivate() noexcept {
     Guard guard(this);
-    deactivateImpl();
+    deactivateImpl(State::Inactive);
   }
 
   Result fireRead(TypeErasedBox&& msg) noexcept {
@@ -823,10 +823,10 @@ class StaticPipelineImpl final {
   }
 
   void close() noexcept {
-    Guard guard(this);
     if (isClosed()) {
       return;
     }
+    Guard guard(this);
     const bool wasActive = state_ == State::Active;
     state_ = State::Closing;
     if (wasActive || kUniformHandlers) {
@@ -1349,7 +1349,7 @@ class StaticPipelineImpl final {
 
   ~StaticPipelineImpl() {
     if (state_ != State::Closed) {
-      deactivateImpl();
+      deactivateImpl(State::Closing);
       state_ = State::Closed;
       writeReadyWaiters_.clear();
       readReadyWaiters_.clear();
@@ -1357,11 +1357,11 @@ class StaticPipelineImpl final {
     }
   }
 
-  void deactivateImpl() noexcept {
+  void deactivateImpl(State nextState) noexcept {
     if (state_ != State::Active) {
       return;
     }
-    state_ = State::Inactive;
+    state_ = nextState;
     notifyReadAdapter<&AdapterStorage::onPipelineInactive>();
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->onPipelineInactive();

@@ -1539,8 +1539,9 @@ class ReentrantCloseHandler {
   template <typename Context>
   void handlerAdded(Context&) noexcept {}
   template <typename Context>
-  void handlerRemoved(Context&) noexcept {
+  void handlerRemoved(Context& ctx) noexcept {
     ++*removedCalls_;
+    ctx.close();
   }
   template <typename Context>
   void onPipelineActive(Context&) noexcept {}
@@ -1652,31 +1653,52 @@ TEST(StaticPipelineTest, DestructionDeactivatesActiveHandlers) {
 }
 
 TEST(StaticPipelineTest, ReentrantCloseRemovesHandlersOnce) {
-  folly::EventBase eventBase;
-  StaticHeadHandler head;
-  StaticTailHandler tail;
-  TestAllocator allocator;
-  int inactiveCalls = 0;
-  int removedCalls = 0;
+  enum class Teardown { Close, DestroyActive, DeferActive, DeferInactive };
+  for (const auto teardown :
+       {Teardown::Close,
+        Teardown::DestroyActive,
+        Teardown::DeferActive,
+        Teardown::DeferInactive}) {
+    SCOPED_TRACE(static_cast<int>(teardown));
+    folly::EventBase eventBase;
+    StaticHeadHandler head;
+    StaticTailHandler tail;
+    TestAllocator allocator;
+    int inactiveCalls = 0;
+    int removedCalls = 0;
 
-  auto pipeline =
-      StaticPipelineBuilder<
-          StaticHeadHandler,
-          StaticTailHandler,
-          TestAllocator>()
-          .setEventBase(&eventBase)
-          .setHead(&head)
-          .setTail(&tail)
-          .setAllocator(&allocator)
-          .addNextInbound<ReentrantCloseHandler>(
-              reentrant_close_static_tag, &inactiveCalls, &removedCalls)
-          .build();
+    auto pipeline =
+        StaticPipelineBuilder<
+            StaticHeadHandler,
+            StaticTailHandler,
+            TestAllocator>()
+            .setEventBase(&eventBase)
+            .setHead(&head)
+            .setTail(&tail)
+            .setAllocator(&allocator)
+            .addNextInbound<ReentrantCloseHandler>(
+                reentrant_close_static_tag, &inactiveCalls, &removedCalls)
+            .build();
 
-  pipeline->activate();
-  pipeline->close();
+    const bool active = teardown != Teardown::DeferInactive;
+    if (active) {
+      pipeline->activate();
+    }
+    if (teardown == Teardown::Close) {
+      pipeline->close();
+    } else if (teardown == Teardown::DestroyActive) {
+      pipeline.reset();
+    } else {
+      using Pipeline = std::remove_reference_t<decltype(*pipeline)>;
+      Pipeline::Guard guard(pipeline.get());
+      pipeline.reset();
+      EXPECT_EQ(inactiveCalls, 0);
+      EXPECT_EQ(removedCalls, 0);
+    }
 
-  EXPECT_EQ(inactiveCalls, 1);
-  EXPECT_EQ(removedCalls, 1);
+    EXPECT_EQ(inactiveCalls, active ? 1 : 0);
+    EXPECT_EQ(removedCalls, 1);
+  }
 }
 
 TEST(StaticPipelineTest, ReadReadyCallbackCanCancelNextHandler) {
