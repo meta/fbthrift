@@ -31,6 +31,7 @@
 #include <folly/Unit.h>
 #include <folly/Utility.h>
 #include <thrift/lib/cpp2/BoxedValuePtr.h>
+#include <thrift/lib/cpp2/EnableLegacyNonOptionalHasValueMethod.h>
 #include <thrift/lib/cpp2/FieldRefTraits.h>
 #include <thrift/lib/cpp2/Thrift.h>
 #include <thrift/lib/cpp2/detail/Isset.h>
@@ -65,6 +66,12 @@ struct union_field_storage_fn;
 struct union_emplace_storage_fn;
 struct copy_union_shared_ptr_fn;
 struct is_non_optional_field_set_manually_or_by_serializer_fn;
+
+// Defined by EnableLegacyNonOptionalHasValueMethod.h. `is_set()` and
+// `has_value()` of non-optional field refs `static_assert` on it; the template
+// argument makes that a check per call, not when this header is parsed.
+template <class>
+consteval bool EnableLegacyNonOptionalHasValueMethodOptInRequired();
 
 // Lets field ref specializations read each other's members. A
 // `template <typename U> friend class X;` self-friend instead adds a
@@ -187,6 +194,8 @@ class field_ref {
       "If this is a legit use-case, please migrate to "
       "apache::thrift::is_non_optional_field_set_manually_or_by_serializer(obj.field_ref()).")]]
   FOLLY_ERASE bool has_value() const noexcept {
+    static_assert(
+        detail::EnableLegacyNonOptionalHasValueMethodOptInRequired<T>());
     return bool(bitref_);
   }
 
@@ -198,6 +207,8 @@ class field_ref {
       "If this is a legit use-case, please migrate to "
       "apache::thrift::is_non_optional_field_set_manually_or_by_serializer(obj.field_ref()).")]]
   FOLLY_ERASE bool is_set() const noexcept {
+    static_assert(
+        detail::EnableLegacyNonOptionalHasValueMethodOptInRequired<T>());
     return bool(bitref_);
   }
 
@@ -971,6 +982,8 @@ class intern_boxed_field_ref {
 
   [[deprecated("Use is_set() method instead")]] FOLLY_ERASE bool has_value()
       const noexcept {
+    static_assert(
+        detail::EnableLegacyNonOptionalHasValueMethodOptInRequired<T>());
     return bool(bitref_);
   }
 
@@ -982,6 +995,8 @@ class intern_boxed_field_ref {
       "If this is a legit use-case, please migrate to "
       "apache::thrift::is_non_optional_field_set_manually_or_by_serializer(obj.field_ref()).")]]
   FOLLY_ERASE bool is_set() const noexcept {
+    static_assert(
+        detail::EnableLegacyNonOptionalHasValueMethodOptInRequired<T>());
     return bool(bitref_);
   }
 
