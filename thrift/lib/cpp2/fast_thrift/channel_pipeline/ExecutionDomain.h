@@ -33,9 +33,11 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
  * exclusion across threads to its caller.
  */
 template <typename Domain>
-concept ExecutionDomain =
-    std::move_constructible<Domain> && std::equality_comparable<Domain> &&
-    requires(Domain& domain, const Domain& constDomain, void (*task)()) {
+concept ExecutionDomain = std::move_constructible<Domain> &&
+    std::equality_comparable<Domain> &&
+    requires(Domain& domain,
+             const Domain& constDomain,
+             folly::Function<void()> task) {
       // True only while this domain is running work on the calling thread.
       // Idle domains return false.
       { constDomain.inRunningDomainThread() } noexcept -> std::same_as<bool>;
@@ -75,8 +77,12 @@ struct InlineExecution {
   void post(F&& task) noexcept {
     auto*& active = detail::activeInlineExecutionQueue;
     if (active != nullptr) {
-      active->emplace_back(
-          [task = std::forward<F>(task)]() mutable { std::move(task)(); });
+      if constexpr (std::same_as<F, folly::Function<void()>>) {
+        active->emplace_back(std::forward<F>(task));
+      } else {
+        active->emplace_back(
+            [task = std::forward<F>(task)]() mutable { std::move(task)(); });
+      }
       return;
     }
     detail::InlineExecutionQueue queue;

@@ -137,6 +137,23 @@ class StaticContext {
     return std::as_const(*pipeline_).executionDomain();
   }
 
+  template <typename F>
+  void post(F&& task) const
+    requires requires(Pipeline& p) {
+      p.executionDomain().post(std::forward<F>(task));
+    }
+  {
+    pipeline_->executionDomain().post(std::forward<F>(task));
+  }
+
+  bool inRunningDomainThread() const noexcept
+    requires requires(const Pipeline& p) {
+      p.executionDomain().inRunningDomainThread();
+    }
+  {
+    return std::as_const(*pipeline_).executionDomain().inRunningDomainThread();
+  }
+
   BytesPtr allocate(std::size_t size) noexcept
     requires requires(Pipeline& p) { p.allocate(size); }
   {

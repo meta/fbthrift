@@ -115,6 +115,7 @@ class ErasedStaticHandler {
   bool handlesReadReady() const noexcept { return ops_->handlesReadReady; }
 
   template <typename H, typename... Args>
+    requires HandlerLifecycle<H, StaticHandlerContext>
   static ErasedStaticHandler make(HandlerId id, Args&&... args) {
     using Slot = ErasedStaticHandlerSlot<H>;
     const auto* ops = &opsFor<H>();
@@ -260,6 +261,7 @@ static_assert(
     sizeof(ErasedStaticHandler) == sizeof(HandlerId) + 2 * sizeof(void*));
 
 template <typename H, typename... Args>
+  requires HandlerLifecycle<H, StaticHandlerContext>
 ErasedStaticHandler makeErasedStaticHandler(HandlerId id, Args&&... args) {
   return ErasedStaticHandler::make<H>(id, std::forward<Args>(args)...);
 }

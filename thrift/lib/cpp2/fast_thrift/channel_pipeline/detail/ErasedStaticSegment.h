@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <type_traits>
 #include <utility>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::detail {
@@ -133,6 +134,7 @@ class ErasedStaticSegment {
   }
 
   template <typename Segment, typename... Args>
+    requires std::is_constructible_v<Segment, Args...>
   static ErasedStaticSegment make(Args&&... args) {
     auto segment = std::make_unique<Segment>(std::forward<Args>(args)...);
     return ErasedStaticSegment(segment.release(), &opsFor<Segment>());

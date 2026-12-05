@@ -17,6 +17,7 @@
 #pragma once
 
 #include <folly/CPortability.h>
+#include <folly/Function.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticSegment.h>
 
@@ -93,6 +94,12 @@ class StaticSegmentContext {
   }
   BytesPtr copyBuffer(const void* data, std::size_t size) noexcept {
     return segment_->copyBuffer(data, size);
+  }
+  void post(folly::Function<void()> task) const {
+    segment_->post(std::move(task));
+  }
+  bool inRunningDomainThread() const noexcept {
+    return segment_->inRunningDomainThread();
   }
   folly::EventBase* eventBase() const noexcept { return segment_->eventBase(); }
   void close() noexcept { segment_->close(); }
@@ -174,6 +181,10 @@ class TypedStaticSegmentImpl<std::index_sequence<Index...>, IdStorage, Entry...>
  public:
   explicit TypedStaticSegmentImpl(
       const std::tuple<Entry...>& entries, IdStorage ids)
+    requires(HandlerLifecycle<
+                 typename Slot<Index>::Handler,
+                 typename Slot<Index>::Context> &&
+             ...)
       : Slot<Index>(this, std::get<Index>(entries))..., ids_(std::move(ids)) {}
 
   static constexpr std::size_t handlerCount() noexcept { return kCount; }
@@ -299,6 +310,12 @@ class TypedStaticSegmentImpl<std::index_sequence<Index...>, IdStorage, Entry...>
   }
   BytesPtr copyBuffer(const void* data, std::size_t size) noexcept {
     return outerOps_->copyBuffer(pipeline_, data, size);
+  }
+  void post(folly::Function<void()>&& task) const {
+    outerOps_->post(pipeline_, std::move(task));
+  }
+  bool inRunningDomainThread() const noexcept {
+    return outerOps_->inRunningDomainThread(pipeline_);
   }
   folly::EventBase* eventBase() const noexcept {
     return outerOps_->eventBase(pipeline_);
@@ -479,13 +496,18 @@ using InlineTypedStaticSegment = TypedStaticSegmentImpl<
 
 template <typename... Entry>
 class StaticSegmentFactory {
+  using Segment = detail::TypedStaticSegment<Entry...>;
+  using Ids = std::shared_ptr<const std::array<HandlerId, sizeof...(Entry)>>;
+
  public:
   explicit StaticSegmentFactory(std::tuple<Entry...> entries)
       : entries_(std::move(entries)), ids_(makeIds()) {}
 
-  detail::ErasedStaticSegment build() const {
-    return detail::ErasedStaticSegment::make<
-        detail::TypedStaticSegment<Entry...>>(entries_, ids_);
+  detail::ErasedStaticSegment build() const
+    requires std::
+        is_constructible_v<Segment, const std::tuple<Entry...>&, const Ids&>
+  {
+    return detail::ErasedStaticSegment::make<Segment>(entries_, ids_);
   }
 
  private:
@@ -509,6 +531,12 @@ class StaticSegmentBuilder {
   StaticSegmentBuilder() = default;
 
   template <template <typename> typename H, typename... Args>
+    requires requires(
+        const StaticSegmentFactory<
+            Entry...,
+            detail::StaticSegmentEntry<H, std::decay_t<Args>...>>& factory) {
+      factory.build();
+    }
   auto addHandler(HandlerId id, Args&&... args) && {
     using NewEntry = detail::StaticSegmentEntry<H, std::decay_t<Args>...>;
     return StaticSegmentBuilder<Entry..., NewEntry>(std::tuple_cat(
@@ -518,12 +546,20 @@ class StaticSegmentBuilder {
             std::tuple<std::decay_t<Args>...>(std::forward<Args>(args)...)})));
   }
 
-  StaticSegmentFactory<Entry...> seal() && {
+  StaticSegmentFactory<Entry...> seal() &&
+    requires requires(const StaticSegmentFactory<Entry...>& factory) {
+      factory.build();
+    }
+  {
     static_assert(sizeof...(Entry) != 0);
     return StaticSegmentFactory<Entry...>(std::move(entries_));
   }
 
-  detail::ErasedStaticSegment build() && {
+  detail::ErasedStaticSegment build() &&
+    requires requires(const StaticSegmentFactory<Entry...>& factory) {
+      factory.build();
+    }
+  {
     return std::move(*this).seal().build();
   }
 

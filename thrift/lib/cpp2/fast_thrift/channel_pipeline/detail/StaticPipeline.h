@@ -32,6 +32,7 @@
 
 #include <glog/logging.h>
 #include <folly/CppAttributes.h>
+#include <folly/Function.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -2047,9 +2048,16 @@ class StaticPipelineImpl final {
             +[](void* p, const void* data, std::size_t size) noexcept {
               return static_cast<Self*>(p)->copyBuffer(data, size);
             },
-        .executionDomain = +[](void* p) noexcept -> EvbExecutionDomain& {
-          return static_cast<Self*>(p)->executionDomain();
-        },
+        .post =
+            +[](void* p, folly::Function<void()>&& task) {
+              static_cast<Self*>(p)->executionDomain().post(std::move(task));
+            },
+        .inRunningDomainThread =
+            +[](const void* p) noexcept {
+              return static_cast<const Self*>(p)
+                  ->executionDomain()
+                  .inRunningDomainThread();
+            },
         .eventBase =
             +[](void* p) noexcept {
               return static_cast<Self*>(p)->eventBase();
