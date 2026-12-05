@@ -194,6 +194,17 @@ Reversing this is `(x >> 1) ^ -(x & 1)`.
 
 ### JSON5 Protocol
 
+#### Language Support
+
+| Language | Write JSON | Write JSON5 | Read |
+| :---- | :---- | :---- | :---- |
+| C++ (`thrift/lib/cpp2/protocol/Json5Protocol.h`) | `Json5ProtocolUtils::toBasicJson(value)` | `Json5ProtocolUtils::toJson5(value)` | `Json5ProtocolUtils::fromJson5<T>(str)` |
+| Python (`thrift.python.serializer`) | `serialize(value, Protocol.JSON5)` | `serialize(value, Protocol.JSON5, options=JSON5_MODE)` | `deserialize(T, data, Protocol.JSON5)` |
+| Hack (`TJson5Serializer`) | `TJson5Serializer::serialize($value)` | `TJson5Serializer::serialize($value, TJson5Mode::JSON5)` | `TJson5Serializer::deserialize($str, new T())` |
+| Rust (`fbthrift::json5_protocol`) | `serialize(value)` | `serialize_with_options(value, Json5WriterOptions::json5())` | `deserialize_slice::<T>(bytes)` |
+
+Rust writes on a single line by default. For the indentation in [Output Formatting](#output-formatting), pass `Json5WriterOptions::basic_json().with_indent_width(2)?` or `Json5WriterOptions::json5().with_indent_width(2)?` to `serialize_with_options`.
+
 #### Conventions
 
 * **Encoding:** Input must be UTF-8 encoded; strings (including object names) that are not well-formed UTF-8 are rejected. The contents of comments are not validated.
