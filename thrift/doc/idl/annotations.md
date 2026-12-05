@@ -209,6 +209,13 @@ Indicates that the structure's allocator should be passed down to this field at 
 
 This is a structure size optimization. The naive implementation of `get_allocator()` requires an additional data member to “remember” the allocator. With `cpp.allocator_via`, we instead delegate this responsibility to one of the allocator-aware fields.
 
+##### cpp.Arena
+
+* Where to use: field, struct, union
+* Value: none
+
+Gives a string, binary or container field a PMR type and makes its structure allocator-aware, so the field allocates from the structure's `std::pmr::memory_resource`, such as an arena. On a struct or union, it applies to every field that supports it. See [Arena allocation in C++](/languages/cpp/arena.md).
+
 ### Hack annotations
 
 <details>

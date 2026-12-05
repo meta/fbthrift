@@ -1,16 +1,8 @@
 ---
-state: experimental
 description: Allocating strings and containers from a memory resource such as an arena
 ---
 
 # Arena allocation in C++
-
-:::note
-
-`@cpp.Arena` is an experimental feature that is only implemented in C++. Its
-generated API may change.
-
-:::
 
 `@cpp.Arena` gives string, binary and container fields
 [PMR](https://en.cppreference.com/w/cpp/memory/polymorphic_allocator) types, so
