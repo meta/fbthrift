@@ -179,7 +179,7 @@ class field_ref {
   FOLLY_ERASE void copy_from(field_ref<U> other) noexcept(
       std::is_nothrow_assignable_v<value_type&, U>) {
     value_ = other.value();
-    bitref_ = other.is_set();
+    bitref_ = bool(detail::field_ref_access::bitref(other));
   }
 
   [[deprecated(
@@ -966,7 +966,7 @@ class intern_boxed_field_ref {
   template <typename U>
   FOLLY_ERASE void copy_from(const intern_boxed_field_ref<U>& other) {
     value_ = detail::field_ref_access::value(other);
-    bitref_ = other.is_set();
+    bitref_ = bool(detail::field_ref_access::bitref(other));
   }
 
   [[deprecated("Use is_set() method instead")]] FOLLY_ERASE bool has_value()
