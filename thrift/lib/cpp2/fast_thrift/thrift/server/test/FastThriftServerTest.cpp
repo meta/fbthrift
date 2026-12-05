@@ -468,9 +468,9 @@ class FastThriftServerTest : public ::testing::Test {
     using T = typename SemiFuture::value_type;
     if constexpr (std::is_void_v<T>) {
       folly::Baton<> baton;
-      auto* evb = clientThread_->getEventBase();
+      auto evb = clientThread_->getEventBaseKeepAlive();
       evb->runInEventBaseThread([&] {
-        fn().via(evb)
+        fn().via(std::move(evb))
             .thenValue([&](folly::Unit) { baton.post(); })
             .thenError([&](const folly::exception_wrapper& ew) {
               ADD_FAILURE() << "RPC failed: " << folly::exceptionStr(ew);
@@ -481,9 +481,9 @@ class FastThriftServerTest : public ::testing::Test {
     } else {
       folly::Baton<> baton;
       T result{};
-      auto* evb = clientThread_->getEventBase();
+      auto evb = clientThread_->getEventBaseKeepAlive();
       evb->runInEventBaseThread([&] {
-        fn().via(evb)
+        fn().via(std::move(evb))
             .thenValue([&](T val) {
               result = std::move(val);
               baton.post();
@@ -506,9 +506,9 @@ class FastThriftServerTest : public ::testing::Test {
     folly::Baton<> baton;
     bool gotExpected = false;
     std::string actual;
-    auto* evb = clientThread_->getEventBase();
+    auto evb = clientThread_->getEventBaseKeepAlive();
     evb->runInEventBaseThread([&] {
-      fn().via(evb)
+      fn().via(std::move(evb))
           .thenValue([&](auto&&) {
             ADD_FAILURE() << "RPC succeeded; expected exception "
                           << typeid(ExpectedEx).name();
@@ -534,9 +534,9 @@ class FastThriftServerTest : public ::testing::Test {
     folly::Baton<> baton;
     bool gotExpected = false;
     std::string actual;
-    auto* evb = clientThread_->getEventBase();
+    auto evb = clientThread_->getEventBaseKeepAlive();
     evb->runInEventBaseThread([&] {
-      fn().via(evb)
+      fn().via(std::move(evb))
           .thenValue([&](auto&&) {
             ADD_FAILURE() << "RPC succeeded; expected exception "
                           << typeid(ExpectedEx).name();

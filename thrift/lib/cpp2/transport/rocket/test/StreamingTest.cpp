@@ -896,10 +896,11 @@ TEST_F(StreamingTest, DetachAndAttachEventBase) {
   }
 
   folly::ScopedEventBaseThread anotherEventBase;
-  auto* const evb = anotherEventBase.getEventBase();
+  auto evbKeepAlive = anotherEventBase.getEventBaseKeepAlive();
+  auto* const evb = evbKeepAlive.get();
   auto keepAlive = channel;
   std::move(detachableFuture)
-      .via(evb)
+      .via(evbKeepAlive.copy())
       .thenValue([evb, channel = std::move(channel)](auto&&) mutable {
         // Attach channel to a different EventBase and establish a stream
         EXPECT_TRUE(channel->isDetachable());
@@ -908,7 +909,7 @@ TEST_F(StreamingTest, DetachAndAttachEventBase) {
         StreamServiceAsyncClient client{std::move(channel)};
         return client.semifuture_range(0, 10);
       })
-      .via(evb)
+      .via(evbKeepAlive.copy())
       .thenValue([ex = &executor_](auto&& stream) {
         return std::move(stream)
             .subscribeExTry(
@@ -921,7 +922,7 @@ TEST_F(StreamingTest, DetachAndAttachEventBase) {
                 })
             .futureJoin();
       })
-      .via(evb)
+      .via(std::move(evbKeepAlive))
       .ensure([keepAlive = std::move(keepAlive)] {})
       .via(&mainEventBase)
       .waitVia(&mainEventBase);

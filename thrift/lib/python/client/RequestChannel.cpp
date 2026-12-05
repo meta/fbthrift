@@ -42,29 +42,31 @@ DefaultChannelFactory::createThriftChannelTCP(
     apache::thrift::protocol::PROTOCOL_TYPES proto,
     const std::string& endpoint,
     int32_t keep_alive_timeout_ms) {
-  auto eb = folly::getGlobalIOExecutor()->getEventBase();
-  auto future = folly::via(eb, [=]() -> RequestChannel::Ptr {
-    auto socket =
-        folly::AsyncSocket::newSocket(eb, host, port, connect_timeout);
+  auto ebKeepAlive = folly::getGlobalIOExecutor()->getEventBaseKeepAlive();
+  auto* eb = ebKeepAlive.get();
+  auto future =
+      folly::via(std::move(ebKeepAlive), [=]() -> RequestChannel::Ptr {
+        auto socket =
+            folly::AsyncSocket::newSocket(eb, host, port, connect_timeout);
 
-    if (client_t == THRIFT_ROCKET_CLIENT_TYPE) {
-      return createRocketChannel(
-          std::move(socket), proto, channel_timeout, keep_alive_timeout_ms);
-    } else if (client_t == THRIFT_HTTP2_CLIENT_TYPE) {
+        if (client_t == THRIFT_ROCKET_CLIENT_TYPE) {
+          return createRocketChannel(
+              std::move(socket), proto, channel_timeout, keep_alive_timeout_ms);
+        } else if (client_t == THRIFT_HTTP2_CLIENT_TYPE) {
 #ifndef THRIFT_NO_HTTP_CLIENT_CHANNEL
-      auto chan = HTTPClientChannel::newHTTP2Channel(std::move(socket));
-      chan->setHTTPHost(http_host);
-      chan->setHTTPUrl(endpoint);
-      chan->setProtocolId(proto);
-      return chan;
+          auto chan = HTTPClientChannel::newHTTP2Channel(std::move(socket));
+          chan->setHTTPHost(http_host);
+          chan->setHTTPUrl(endpoint);
+          chan->setProtocolId(proto);
+          return chan;
 #else
-        LOG(FATAL) << "HTTP2ClientChannel not supported in this build";
+            LOG(FATAL) << "HTTP2ClientChannel not supported in this build";
 #endif
-    } else {
-      return createHeaderChannel(
-          std::move(socket), client_t, proto, http_host, endpoint);
-    }
-  });
+        } else {
+          return createHeaderChannel(
+              std::move(socket), client_t, proto, http_host, endpoint);
+        }
+      });
   return future;
 }
 
@@ -132,9 +134,10 @@ DefaultChannelFactory::createThriftChannelUnix(
     CLIENT_TYPE client_t,
     apache::thrift::protocol::PROTOCOL_TYPES proto,
     int32_t keep_alive_timeout_ms) {
-  auto eb = folly::getGlobalIOExecutor()->getEventBase();
+  auto ebKeepAlive = folly::getGlobalIOExecutor()->getEventBaseKeepAlive();
+  auto* eb = ebKeepAlive.get();
   return folly::via(
-             eb,
+             std::move(ebKeepAlive),
              [=, path{std::move(path)}]() {
                return asyncSocketConnect(
                    eb,
@@ -184,9 +187,10 @@ DefaultChannelFactory::createThriftChannelSSL(
     apache::thrift::protocol::PROTOCOL_TYPES proto,
     const std::string& endpoint,
     int32_t keep_alive_timeout_ms) {
-  auto eb = folly::getGlobalIOExecutor()->getEventBase();
+  auto ebKeepAlive = folly::getGlobalIOExecutor()->getEventBaseKeepAlive();
+  auto* eb = ebKeepAlive.get();
   return folly::via(
-      eb,
+      std::move(ebKeepAlive),
       [=,
        ctx = ctx,
        host = host,

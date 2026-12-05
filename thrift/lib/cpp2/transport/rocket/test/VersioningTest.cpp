@@ -209,7 +209,7 @@ TEST_F(VersioningTest, StreamToRequestResponse) {
     folly::ScopedEventBaseThread clientThread;
     auto messages = client->sync_StreamToRequestResponse();
     auto subs = std::move(messages).subscribeExTry(
-        clientThread.getEventBase(), [](auto&&) {});
+        clientThread.getEventBaseKeepAlive(), [](auto&&) {});
     std::move(subs).join();
   });
 
@@ -245,7 +245,7 @@ TEST_F(VersioningTest, ResponseandStreamToRequestResponse) {
     auto result = client->sync_ResponseandStreamToRequestResponse();
     auto messages = std::move(result.stream);
     auto subs = std::move(messages).subscribeExTry(
-        clientThread.getEventBase(), [](auto&&) {});
+        clientThread.getEventBaseKeepAlive(), [](auto&&) {});
     std::move(subs).join();
   });
 

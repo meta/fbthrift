@@ -253,7 +253,7 @@ TEST_F(FastThriftChannelServerTest, MultipleRequests) {
   folly::Baton<> baton1, baton2, baton3;
   std::string echo1, echo2, echo3;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_echo("first")
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](std::string r) {
@@ -296,7 +296,7 @@ TEST_F(FastThriftChannelServerTest, MultipleClients) {
   folly::Baton<> baton1, baton2;
   std::string result1, result2;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client1->semifuture_echo("from client 1")
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](std::string r) {
