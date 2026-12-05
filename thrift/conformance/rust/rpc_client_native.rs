@@ -44,6 +44,7 @@ use anyhow::anyhow;
 use clap::Parser;
 use futures::FutureExt;
 use futures::stream::StreamExt;
+use nativeclient::Check;
 use nativeclient::ThriftErrorExt;
 use nativeclient::native_channel_builder::IsUnset;
 use nativeclient::native_channel_builder::State;
@@ -233,7 +234,7 @@ impl Peer {
                             key_path: tls.key_path.clone(),
                             ca_path: tls.ca_path.clone(),
                         })
-                        .enforce_peer_identity(false)
+                        .peer_identity(Check::Observe)
                         .build(),
                 ),
                 None => nativeclient::Security::Plaintext,
