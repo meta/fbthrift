@@ -211,10 +211,10 @@ This is a structure size optimization. The naive implementation of `get_allocato
 
 ##### cpp.Arena
 
-* Where to use: field, struct, union
+* Where to use: field, struct, union, function
 * Value: none
 
-Gives a string, binary or container field a PMR type and makes its structure allocator-aware, so the field allocates from the structure's `std::pmr::memory_resource`, such as an arena. On a struct or union, it applies to every field that supports it. See [Arena allocation in C++](/languages/cpp/arena.md).
+Gives a string, binary or container field a PMR type and makes its structure allocator-aware, so the field allocates from the structure's `std::pmr::memory_resource`, such as an arena. On a struct or union, it applies to every field that supports it. On a request-response function, it gives the parameters and return value PMR types; this use is experimental. See [Arena allocation in C++](/languages/cpp/arena.md).
 
 ### Hack annotations
 

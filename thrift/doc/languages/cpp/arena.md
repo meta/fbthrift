@@ -55,7 +55,7 @@ memory resource. A container of structs without `@cpp.Arena` fields puts only
 its own memory on the resource: the strings and containers inside those
 structs use the default resource.
 
-`@cpp.Arena` on a struct, union or exception applies to each of its fields
+`@cpp.Arena` on a struct or union applies to each of its fields
 that supports it. On a field, it is an error if the field doesn't support it:
 
 * fields with an adapter, or whose type or element type is adapted
