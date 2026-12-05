@@ -236,13 +236,18 @@ class StaticHandlerTemplateFactory {
 
 template <
     typename Pipeline,
+    typename Domain,
     std::size_t Index,
     typename StateTuple,
     typename... Specs>
 class StaticHandlerStorage;
 
-template <typename Pipeline, std::size_t Index, typename StateTuple>
-class StaticHandlerStorage<Pipeline, Index, StateTuple> {
+template <
+    typename Pipeline,
+    typename Domain,
+    std::size_t Index,
+    typename StateTuple>
+class StaticHandlerStorage<Pipeline, Domain, Index, StateTuple> {
  public:
   template <typename FactoryTuple>
   StaticHandlerStorage(Pipeline*, FactoryTuple&) noexcept {}
@@ -253,30 +258,39 @@ concept StaticHandlerLifecycle = HandlerLifecycle<H, Context>;
 
 template <
     typename Pipeline,
+    typename Domain,
     std::size_t Index,
     typename StateTuple,
     typename Spec>
 using StaticHandlerSlot = StaticHandler<
     typename Spec::template Handler<
-        StaticContext<Pipeline, Index, Spec::id, StateTuple>>,
+        StaticContext<Pipeline, Domain, Index, Spec::id, StateTuple>>,
     Spec::id,
     Pipeline,
+    Domain,
     Index,
     StateTuple>;
 
 template <
     typename Pipeline,
+    typename Domain,
     std::size_t Index,
     typename StateTuple,
     typename Spec,
     typename... Rest>
-class StaticHandlerStorage<Pipeline, Index, StateTuple, Spec, Rest...>
-    : private StaticHandlerSlot<Pipeline, Index, StateTuple, Spec>,
-      private StaticHandlerStorage<Pipeline, Index + 1, StateTuple, Rest...> {
-  using Slot = StaticHandlerSlot<Pipeline, Index, StateTuple, Spec>;
+class StaticHandlerStorage<Pipeline, Domain, Index, StateTuple, Spec, Rest...>
+    : private StaticHandlerSlot<Pipeline, Domain, Index, StateTuple, Spec>,
+      private StaticHandlerStorage<
+          Pipeline,
+          Domain,
+          Index + 1,
+          StateTuple,
+          Rest...> {
+  using Slot = StaticHandlerSlot<Pipeline, Domain, Index, StateTuple, Spec>;
   using H = typename Slot::Handler;
   using Context = typename Slot::Context;
-  using Tail = StaticHandlerStorage<Pipeline, Index + 1, StateTuple, Rest...>;
+  using Tail =
+      StaticHandlerStorage<Pipeline, Domain, Index + 1, StateTuple, Rest...>;
 
   static_assert(StaticHandlerLifecycle<H, Context>);
   static_assert(
@@ -318,6 +332,7 @@ template <
 struct StaticPipelinePolicy {
   static constexpr bool uniformHandlers = false;
   static constexpr EventOrder eventOrder = EventOrder::TailToHead;
+  using ExecutionDomainType = EvbExecutionDomain;
   using Resources = void;
   static constexpr bool ownHead = OwnHead;
   static constexpr bool ownTail = OwnTail;
@@ -389,15 +404,16 @@ template <
     typename StateTuple,
     typename Policy>
 struct StaticPipelineEndpointResources {
-  using ExecutionDomainType = EvbExecutionDomain;
+  using D = typename Policy::ExecutionDomainType;
+  using ExecutionDomainType = D;
 
   StaticPipelineEndpointResources(
-      folly::EventBase* eventBase,
+      D&& domain,
       const EndpointSource& headSource,
       const EndpointSource& tailSource,
       const EndpointSource& allocatorSource,
       StateTuple&& state)
-      : domain_(*eventBase),
+      : domain_(std::move(domain)),
         headHandler_(static_cast<HeadHandler*>(headSource.external)),
         tailHandler_(static_cast<TailHandler*>(tailSource.external)),
         allocator_(static_cast<Allocator*>(allocatorSource.external)),
@@ -410,7 +426,7 @@ struct StaticPipelineEndpointResources {
       Allocator,
       Policy::ownAllocator,
       StaticEndpointRole::Allocator> ownedAllocator_;
-  EvbExecutionDomain domain_;
+  D domain_;
   HeadHandler* headHandler_;
   TailHandler* tailHandler_;
   Allocator* allocator_;
@@ -460,6 +476,7 @@ struct SpecPipelinePolicy : StaticPipelinePolicy<false, false, false, true> {
   static constexpr bool uniformHandlers = true;
   static constexpr EventOrder eventOrder = Order;
   using Resources = SpecPipelineResources<TaskState, Domain, Allocator>;
+  using ExecutionDomainType = typename Resources::ExecutionDomainType;
 };
 
 using NoStaticPipelineEndpoint = channel_pipeline::NoPipelineEndpoint;
@@ -478,6 +495,8 @@ template <
     typename Policy = StaticPipelinePolicy<>,
     typename... Specs>
 class StaticPipelineImpl final {
+  using D = typename Policy::ExecutionDomainType;
+
  public:
   using Self = StaticPipelineImpl;
   static constexpr bool kUniformHandlers = Policy::uniformHandlers;
@@ -508,7 +527,7 @@ class StaticPipelineImpl final {
   static constexpr std::size_t kStaticHandlerIndex = StaticHandlerConfig::index;
   static_assert(!kHasStaticHandlers || kStaticHandlerIndex <= kHandlerCount);
   using EndpointContext =
-      StaticContext<Self, kHandlerCount, 0, StateTuple, /*IsEndpoint=*/true>;
+      StaticContext<Self, D, kHandlerCount, 0, StateTuple, /*IsEndpoint=*/true>;
 
   class Guard {
    public:
@@ -544,7 +563,7 @@ class StaticPipelineImpl final {
 
   template <typename FactoryTuple>
   StaticPipelineImpl(
-      folly::EventBase* eventBase,
+      D domain,
       EndpointSource headSource,
       EndpointSource tailSource,
       EndpointSource allocatorSource,
@@ -552,9 +571,10 @@ class StaticPipelineImpl final {
       FactoryTuple& factories,
       std::vector<ErasedStaticHandler>&& staticHandlers,
       std::vector<ErasedStaticSegment>&& staticSegments)
-    requires(!kUniformHandlers)
+    requires(!kUniformHandlers &&
+             ValidEndpointPair<HeadHandler, TailHandler, EndpointContext>)
       : resources_(
-            eventBase,
+            std::move(domain),
             headSource,
             tailSource,
             allocatorSource,
@@ -563,7 +583,6 @@ class StaticPipelineImpl final {
         staticHandlers_(std::move(staticHandlers)),
         staticSegments_(std::move(staticSegments)),
         endpointContext_(this) {
-    static_assert(ValidEndpointPair<HeadHandler, TailHandler, EndpointContext>);
     // Construct any pipeline-owned endpoints in place; external components keep
     // the raw pointer set above.
     if constexpr (Policy::ownHead) {
@@ -872,7 +891,7 @@ class StaticPipelineImpl final {
   folly::EventBase* eventBase() const noexcept
     requires(!kUniformHandlers)
   {
-    return resources_.domain_.getExecutor();
+    return projectEventBase(resources_.domain_);
   }
 
   BytesPtr allocate(std::size_t size) noexcept
@@ -1346,6 +1365,16 @@ class StaticPipelineImpl final {
 
  private:
   enum class State : std::uint8_t { Inactive, Active, Closing, Closed };
+
+  static folly::EventBase* projectEventBase(const D& domain) noexcept {
+    if constexpr (std::same_as<
+                      std::remove_cvref_t<decltype(domain)>,
+                      EvbExecutionDomain>) {
+      return domain.getExecutor();
+    } else {
+      return nullptr;
+    }
+  }
 
   ~StaticPipelineImpl() {
     if (state_ != State::Closed) {
@@ -2060,7 +2089,7 @@ class StaticPipelineImpl final {
             },
         .eventBase =
             +[](void* p) noexcept {
-              return static_cast<Self*>(p)->eventBase();
+              return projectEventBase(static_cast<Self*>(p)->executionDomain());
             },
         .pipeline =
             +[](void* p) noexcept {
@@ -2143,7 +2172,7 @@ class StaticPipelineImpl final {
   }
 
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Resources resources_;
-  StaticHandlerStorage<Self, 0, StateTuple, Specs...> handlers_;
+  StaticHandlerStorage<Self, D, 0, StateTuple, Specs...> handlers_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] ErasedStaticHandlerStorage<
       kHasErasedHandlers> staticHandlers_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] ErasedStaticSegmentStorage<

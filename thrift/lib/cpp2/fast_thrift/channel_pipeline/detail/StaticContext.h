@@ -16,8 +16,6 @@
 
 #pragma once
 
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
-
 #include <folly/CPortability.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/async/EventBase.h>
@@ -53,13 +51,14 @@ struct StaticTupleTypeCount<std::tuple<Ts...>, T>
  */
 template <
     typename Pipeline,
+    typename Domain,
     std::size_t Index,
     HandlerId Id,
     typename StateTuple = std::tuple<>,
     bool IsEndpoint = false>
 class StaticContext {
  public:
-  using ExecutionDomainType = EvbExecutionDomain;
+  using ExecutionDomainType = Domain;
 
   explicit StaticContext(Pipeline* pipeline) noexcept : pipeline_(pipeline) {}
 

@@ -131,6 +131,7 @@ template <
     typename H,
     HandlerId Id,
     typename Pipeline,
+    typename Domain,
     std::size_t Index,
     typename StateTuple = std::tuple<>>
 class StaticHandler {
@@ -144,7 +145,7 @@ class StaticHandler {
 
  public:
   using Handler = H;
-  using Context = StaticContext<Pipeline, Index, Id, StateTuple>;
+  using Context = StaticContext<Pipeline, Domain, Index, Id, StateTuple>;
   static constexpr HandlerId id = Id;
 
   template <typename... Args>

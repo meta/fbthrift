@@ -18,6 +18,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EndpointAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
@@ -402,7 +403,7 @@ class StaticPipelineBuilder {
         Policy,
         typename Entry::Spec...>;
     typename Impl::Ptr pipeline(new Impl(
-        eventBase_,
+        EvbExecutionDomain(*eventBase_),
         std::move(headSource_),
         std::move(tailSource_),
         std::move(allocatorSource_),

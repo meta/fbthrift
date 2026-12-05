@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticHandler.h>
 
 #include <folly/portability/GTest.h>
@@ -80,6 +81,7 @@ struct FakePipeline {
   BytesPtr copyBuffer(const void* data, std::size_t size) noexcept {
     return folly::IOBuf::copyBuffer(data, size);
   }
+  EvbExecutionDomain& executionDomain() noexcept { return domain; }
   folly::EventBase* eventBase() noexcept { return &evb; }
   void close() noexcept { ++closes; }
   template <std::size_t>
@@ -116,6 +118,7 @@ struct FakePipeline {
   }
 
   folly::EventBase evb;
+  EvbExecutionDomain domain{evb};
   std::tuple<State> stateStorage;
   int reads{0};
   int writes{0};
@@ -126,8 +129,12 @@ struct FakePipeline {
   bool awaitingRead{false};
 };
 
-using Context = detail::
-    StaticContext<FakePipeline, kHandlerIndex, kHandlerId, std::tuple<State>>;
+using Context = detail::StaticContext<
+    FakePipeline,
+    EvbExecutionDomain,
+    kHandlerIndex,
+    kHandlerId,
+    std::tuple<State>>;
 
 struct NonMovableHandler {
   explicit NonMovableHandler(int value) : value(value) {}
@@ -146,7 +153,11 @@ TEST(StaticContextTest, CallsTypedPipelineDirectly) {
   EXPECT_EQ(ctx.handlerId(), kHandlerId);
   EXPECT_EQ(ctx.handlerIndex(), kHandlerIndex);
   EXPECT_EQ(ctx.pipeline(), &pipeline);
-  EXPECT_EQ(ctx.eventBase(), &pipeline.evb);
+  EXPECT_EQ(ctx.executionDomain().getExecutor(), &pipeline.evb);
+  static_assert(std::same_as<Context::ExecutionDomainType, EvbExecutionDomain>);
+  static_assert(
+      std::same_as<decltype(ctx.executionDomain()), EvbExecutionDomain&>);
+  EXPECT_EQ(&ctx.executionDomain(), &pipeline.domain);
   EXPECT_EQ(ctx.fireRead(TypeErasedBox{}), Result::Success);
   EXPECT_EQ(ctx.fireWrite(TypeErasedBox{}), Result::Backpressure);
   ctx.fireException({});
@@ -190,6 +201,7 @@ TEST(StaticHandlerTest, ConstructsNonMovableHandlerInline) {
       NonMovableHandler,
       kHandlerId,
       FakePipeline,
+      EvbExecutionDomain,
       kHandlerIndex,
       std::tuple<State>>
       slot(&pipeline, 7);
@@ -200,8 +212,12 @@ TEST(StaticHandlerTest, ConstructsNonMovableHandlerInline) {
 
 TEST(StaticHandlerTest, EmptyHandlerAddsOnlyPipelinePointer) {
   struct EmptyHandler {};
-  using Slot = detail::
-      StaticHandler<EmptyHandler, kHandlerId, FakePipeline, kHandlerIndex>;
+  using Slot = detail::StaticHandler<
+      EmptyHandler,
+      kHandlerId,
+      FakePipeline,
+      EvbExecutionDomain,
+      kHandlerIndex>;
 
   EXPECT_EQ(sizeof(Slot), sizeof(void*));
 }
@@ -214,8 +230,12 @@ TEST(
     StaticHandlerTest,
     UniformHandlerWithoutReadyMarkersAddsOnlyPipelinePointer) {
   struct EmptyHandler {};
-  using Slot = detail::
-      StaticHandler<EmptyHandler, kHandlerId, UniformPipeline, kHandlerIndex>;
+  using Slot = detail::StaticHandler<
+      EmptyHandler,
+      kHandlerId,
+      UniformPipeline,
+      EvbExecutionDomain,
+      kHandlerIndex>;
 
   EXPECT_EQ(sizeof(Slot), sizeof(void*));
 }
