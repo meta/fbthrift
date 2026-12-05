@@ -102,8 +102,8 @@ uint32_t invoke(const WriteOp& write, W& writer) {
     }
 
     default:
-      folly::throw_exception<std::runtime_error>(
-          fmt::format("Unknown write call: {}", write.getType()));
+      folly::throw_exception<std::runtime_error>(fmt::format(
+          "Unknown write call: {}", fmt::underlying(write.getType())));
   }
 }
 
