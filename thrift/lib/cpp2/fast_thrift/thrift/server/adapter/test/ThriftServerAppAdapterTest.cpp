@@ -138,8 +138,7 @@ ThriftServerRequestMessage makeTypedRequestMessage(
   msg.payload =
       ThriftServerInboundPayloadVariant{ThriftServerRequestResponsePayload{
           .data = std::move(payloadData),
-          .metadata = makeServerRequestMetadata(
-              requestMetadataEventBase(), std::move(*metadata))}};
+          .metadata = makeServerRequestMetadata(std::move(*metadata))}};
   return msg;
 }
 

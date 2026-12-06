@@ -193,8 +193,7 @@ ThriftServerRequestMessage makeRequest(
               .data = std::move(data),
               .metadata = metadata == nullptr
                   ? std::unique_ptr<apache::thrift::RequestRpcMetadata>{}
-                  : makeServerRequestMetadata(
-                        requestContextEventBase(), std::move(*metadata)),
+                  : makeServerRequestMetadata(std::move(*metadata)),
           },
       .streamId = kStreamId,
   };

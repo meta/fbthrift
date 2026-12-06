@@ -227,8 +227,7 @@ ThriftServerRequestMessage makeRequestMessage(
   msg.payload =
       ThriftServerInboundPayloadVariant{ThriftServerRequestResponsePayload{
           .data = folly::IOBuf::copyBuffer("payload"),
-          .metadata = makeServerRequestMetadata(
-              requestMetadataEventBase(), std::move(*metadata))}};
+          .metadata = makeServerRequestMetadata(std::move(*metadata))}};
   msg.streamId = streamId;
   return msg;
 }

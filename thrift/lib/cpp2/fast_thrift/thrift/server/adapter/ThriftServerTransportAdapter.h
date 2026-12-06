@@ -164,8 +164,7 @@ class ThriftServerTransportAdapter {
       return onConnectionFrame(std::move(request));
     }
 
-    auto decoded = fromRocketFrame(
-        std::move(request.frame), metadataProtocol_, *pipeline_.eventBase());
+    auto decoded = fromRocketFrame(std::move(request.frame), metadataProtocol_);
 
     if (!decoded.hasValue()) [[unlikely]] {
       return handleDecodeFailure(

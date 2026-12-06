@@ -798,8 +798,7 @@ class RocketThriftServerInterfaceHandler {
 
     auto decoded = apache::thrift::fast_thrift::thrift::fromRocketFrame(
         std::move(rocketMsg.frame),
-        apache::thrift::fast_thrift::rocket::server::MetadataProtocol::BINARY,
-        *ctx.eventBase());
+        apache::thrift::fast_thrift::rocket::server::MetadataProtocol::BINARY);
 
     ThriftServerRequestMessage thriftMsg;
     thriftMsg.streamId = rocketMsg.streamId;

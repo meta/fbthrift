@@ -124,8 +124,7 @@ channel_pipeline::Result ThriftServerTransportAdapter::onSetupFrame(
   // what this SETUP negotiated.
   metadataProtocol_ = request.metadataProtocol;
 
-  auto decoded = fromRocketFrame(
-      std::move(request.frame), metadataProtocol_, *pipeline_.eventBase());
+  auto decoded = fromRocketFrame(std::move(request.frame), metadataProtocol_);
   if (!decoded.hasValue()) [[unlikely]] {
     return rejectSetup(
         ErrorCode::INVALID_SETUP, "Could not read the client's SETUP metadata");

@@ -412,7 +412,7 @@ ThriftServerRequestMessage makeRequest(
   metadata->protocol() = apache::thrift::ProtocolId::BINARY;
   req.payload = ThriftServerRequestResponsePayload{
       .data = folly::IOBuf::copyBuffer("0123456789"),
-      .metadata = makeServerRequestMetadata(eventBase, std::move(*metadata))};
+      .metadata = makeServerRequestMetadata(std::move(*metadata))};
   return req;
 }
 

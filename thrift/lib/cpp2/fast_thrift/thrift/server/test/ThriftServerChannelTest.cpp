@@ -265,8 +265,8 @@ class ThriftServerChannelTest : public ::testing::Test {
             apache::thrift::fast_thrift::thrift::
                 ThriftServerRequestResponsePayload{
                     .data = std::move(dataBuffer),
-                    .metadata = makeServerRequestMetadata(
-                        *evb_, std::move(*metadata))}};
+                    .metadata =
+                        makeServerRequestMetadata(std::move(*metadata))}};
     return msg;
   }
 

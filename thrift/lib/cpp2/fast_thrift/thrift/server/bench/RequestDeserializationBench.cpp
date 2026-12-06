@@ -36,7 +36,6 @@
 #include <folly/init/Init.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
-#include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
@@ -209,7 +208,6 @@ void benchServerMetadata(
     uint32_t poolLimit) {
   using namespace apache::thrift::fast_thrift::thrift;
   BenchmarkSuspender suspender;
-  folly::EventBase eventBase;
 
   std::vector<ParsedFrame> frames;
   frames.reserve(iters);
@@ -221,7 +219,7 @@ void benchServerMetadata(
   suspender.dismiss();
 
   for (size_t i = 0; i < iters; ++i) {
-    auto metadata = makeServerRequestMetadata(eventBase);
+    auto metadata = makeServerRequestMetadata();
     apache::thrift::BinaryProtocolReader reader;
     reader.setInput(frames[i].metadataCursor());
     metadata->read(&reader);

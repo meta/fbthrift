@@ -30,13 +30,12 @@ namespace apache::thrift::fast_thrift::thrift {
 folly::Expected<ThriftServerInboundPayloadVariant, folly::exception_wrapper>
 fromRocketFrame(
     frame::read::ParsedFrame&& frame,
-    rocket::server::MetadataProtocol metadataProtocol,
-    folly::EventBase& eventBase) {
+    rocket::server::MetadataProtocol metadataProtocol) {
   using frame::FrameType;
 
   switch (frame.type()) {
     case FrameType::REQUEST_RESPONSE: {
-      auto metadata = makeServerRequestMetadata(eventBase);
+      auto metadata = makeServerRequestMetadata();
       if (auto ew =
               deserializeRequestMetadata(frame, *metadata, metadataProtocol)) {
         return folly::makeUnexpected(std::move(ew));

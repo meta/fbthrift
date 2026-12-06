@@ -24,7 +24,6 @@
 
 #include <folly/ExceptionString.h>
 #include <folly/ExceptionWrapper.h>
-#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/ParsedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/server/MetadataProtocol.h>
@@ -36,7 +35,7 @@
 namespace apache::thrift::fast_thrift::thrift {
 
 inline std::unique_ptr<apache::thrift::RequestRpcMetadata>
-makeServerRequestMetadata(folly::EventBase&) {
+makeServerRequestMetadata() {
   if (serverRequestMetadataPoolLimit().load(std::memory_order_relaxed) != 0) {
     if (auto metadata = detail::ServerRequestMetadataPool::get().take()) {
       return metadata;
@@ -46,8 +45,7 @@ makeServerRequestMetadata(folly::EventBase&) {
 }
 
 inline std::unique_ptr<apache::thrift::RequestRpcMetadata>
-makeServerRequestMetadata(
-    folly::EventBase&, apache::thrift::RequestRpcMetadata metadata) {
+makeServerRequestMetadata(apache::thrift::RequestRpcMetadata metadata) {
   return std::make_unique<apache::thrift::RequestRpcMetadata>(
       std::move(metadata));
 }

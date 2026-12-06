@@ -93,8 +93,7 @@ ThriftServerRequestMessage makeRequest(
       .payload =
           ThriftServerRequestResponsePayload{
               .data = std::move(data),
-              .metadata = makeServerRequestMetadata(
-                  requestContextEventBase(), std::move(*metadata)),
+              .metadata = makeServerRequestMetadata(std::move(*metadata)),
           },
       .streamId = kStreamId,
   };

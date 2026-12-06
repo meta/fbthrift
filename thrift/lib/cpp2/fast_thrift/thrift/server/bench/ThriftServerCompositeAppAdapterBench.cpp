@@ -74,11 +74,6 @@ using apache::thrift::fast_thrift::thrift::ThriftServerRequestMessage;
 using apache::thrift::fast_thrift::thrift::ThriftServerRequestResponsePayload;
 constexpr int kMethodsPerAdapter = 4;
 
-folly::EventBase& requestMetadataEventBase() {
-  static folly::EventBase eventBase;
-  return eventBase;
-}
-
 struct UnusedEndpointContext {};
 
 UnusedEndpointContext& endpointContext() noexcept {
@@ -132,8 +127,7 @@ ThriftServerRequestMessage makeRequest(
   msg.payload =
       ThriftServerInboundPayloadVariant{ThriftServerRequestResponsePayload{
           .data = folly::IOBuf::copyBuffer("payload"),
-          .metadata = makeServerRequestMetadata(
-              requestMetadataEventBase(), std::move(*metadata))}};
+          .metadata = makeServerRequestMetadata(std::move(*metadata))}};
   msg.streamId = streamId;
   return msg;
 }

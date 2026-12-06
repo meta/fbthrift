@@ -60,11 +60,6 @@ namespace apache::thrift::fast_thrift::thrift::test::integration {
 
 namespace {
 
-folly::EventBase& requestMetadataEventBase() {
-  static folly::EventBase eventBase;
-  return eventBase;
-}
-
 namespace cp = ::apache::thrift::fast_thrift::channel_pipeline;
 namespace ft = ::apache::thrift::fast_thrift::thrift;
 using cp::erase_and_box;
@@ -147,8 +142,7 @@ ThriftServerRequestMessage makeRequest(
   msg.payload = ft::ThriftServerInboundPayloadVariant{
       ft::ThriftServerRequestResponsePayload{
           .data = std::move(data),
-          .metadata = ft::makeServerRequestMetadata(
-              requestMetadataEventBase(), std::move(*metadata))}};
+          .metadata = ft::makeServerRequestMetadata(std::move(*metadata))}};
   return msg;
 }
 
