@@ -26,6 +26,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -143,8 +144,8 @@ channel_pipeline::PipelineOwner buildStaticRocketPipeline(
       channel_pipeline::StaticPipelineBuilder<
           TransportHandler,
           rocket::server::RocketServerAppAdapter,
-          channel_pipeline::SimpleBufferAllocator>()
-          .setEventBase(evb)
+          channel_pipeline::SimpleBufferAllocator>(
+          channel_pipeline::EvbExecutionDomain{*evb})
           .setHead(transportHandler)
           .setTail(appAdapter)
           .setAllocator(allocator)

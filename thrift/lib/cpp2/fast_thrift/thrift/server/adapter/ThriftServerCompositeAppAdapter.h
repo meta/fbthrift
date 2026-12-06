@@ -28,6 +28,7 @@
 #include <folly/io/async/DelayedDestruction.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerAppAdapter.h>
@@ -97,6 +98,9 @@ class ThriftServerCompositeAppAdapter final : public folly::DelayedDestruction {
 
   // === TailEndpointHandler ===
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   channel_pipeline::Result onRead(
       Context&, channel_pipeline::TypeErasedBox&& msg) noexcept {
     return onReadImpl(std::move(msg));

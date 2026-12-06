@@ -54,6 +54,7 @@
 #include <thrift/lib/cpp2/async/AsyncProcessor.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/common/Stats.h>
@@ -238,7 +239,7 @@ struct BenchFixture {
                        thrift::server::ThriftServerTransportAdapter,
                        FastThriftServerAppAdapter,
                        SimpleBufferAllocator>()
-                       .setEventBase(&evb)
+                       .setExecutionDomain(EvbExecutionDomain{evb})
                        .setHead(transportAdapter.get())
                        .setTail(adapter.get())
                        .setAllocator(&thriftAllocator);

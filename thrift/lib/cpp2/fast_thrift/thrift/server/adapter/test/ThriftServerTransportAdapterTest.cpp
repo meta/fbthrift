@@ -29,6 +29,7 @@
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EndpointAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -93,15 +94,15 @@ struct BridgeFixture {
     rocketAdapter = rocketConn->appAdapter.get();
     rocketConnRaw = rocketConn.get();
 
-    auto rocketPipelinePtr = StaticPipelineBuilder<
-                                 StaticMockHeadHandler,
-                                 rocket::server::RocketServerAppAdapter,
-                                 TestAllocator>()
-                                 .setEventBase(&evb)
-                                 .setHead(&rocketHead)
-                                 .setTail(rocketAdapter)
-                                 .setAllocator(&rocketAllocator)
-                                 .build();
+    auto rocketPipelinePtr =
+        StaticPipelineBuilder<
+            StaticMockHeadHandler,
+            rocket::server::RocketServerAppAdapter,
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb})
+            .setHead(&rocketHead)
+            .setTail(rocketAdapter)
+            .setAllocator(&rocketAllocator)
+            .build();
     rocketAdapter->setPipeline(rocketPipelinePtr.get());
     rocketPipeline = channel_pipeline::PipelineRef(*rocketPipelinePtr);
     rocketConn->pipeline = std::move(rocketPipelinePtr);
@@ -109,15 +110,15 @@ struct BridgeFixture {
     bridge =
         std::make_unique<ThriftServerTransportAdapter>(std::move(rocketConn));
 
-    thriftPipeline = StaticPipelineBuilder<
-                         ThriftServerTransportAdapter,
-                         StaticMockTailHandler,
-                         TestAllocator>()
-                         .setEventBase(&evb)
-                         .setHead(bridge.get())
-                         .setTail(&thriftTail)
-                         .setAllocator(&thriftAllocator)
-                         .build();
+    thriftPipeline =
+        StaticPipelineBuilder<
+            ThriftServerTransportAdapter,
+            StaticMockTailHandler,
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb})
+            .setHead(bridge.get())
+            .setTail(&thriftTail)
+            .setAllocator(&thriftAllocator)
+            .build();
     bridge->setPipeline(thriftPipeline.get());
   }
 
@@ -265,29 +266,29 @@ TEST(
 
   auto rocketConn = std::make_unique<rocket::server::RocketServerConnection>();
   auto* rocketAdapter = rocketConn->appAdapter.get();
-  auto rocketPipeline = StaticPipelineBuilder<
-                            StaticMockHeadHandler,
-                            rocket::server::RocketServerAppAdapter,
-                            TestAllocator>()
-                            .setEventBase(&evb)
-                            .setHead(&rocketHead)
-                            .setTail(rocketAdapter)
-                            .setAllocator(&rocketAllocator)
-                            .build();
+  auto rocketPipeline =
+      StaticPipelineBuilder<
+          StaticMockHeadHandler,
+          rocket::server::RocketServerAppAdapter,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{evb})
+          .setHead(&rocketHead)
+          .setTail(rocketAdapter)
+          .setAllocator(&rocketAllocator)
+          .build();
   rocketAdapter->setPipeline(rocketPipeline.get());
   rocketConn->pipeline = std::move(rocketPipeline);
 
   auto bridge =
       std::make_unique<ThriftServerTransportAdapter>(std::move(rocketConn));
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            WriteCompleteCapturingTail,
-                            TestAllocator>()
-                            .setEventBase(&evb)
-                            .setHead(bridge.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          WriteCompleteCapturingTail,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{evb})
+          .setHead(bridge.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
   bridge->setPipeline(thriftPipeline.get());
 
   // Simulate the rocket pipeline delivering an enriched write-completion to

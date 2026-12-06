@@ -20,15 +20,19 @@
 #include <utility>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticHandlerContext.h>
 
 namespace apache::thrift::fast_thrift::thrift::server::test {
 
 // For direct endpoint calls whose implementation doesn't use the context.
-inline channel_pipeline::detail::StaticHandlerContext&
-inertStaticEndpointContext() noexcept {
-  /* library-local */ static channel_pipeline::detail::StaticHandlerContext
-      context;
+struct InertStaticEndpointContext
+    : channel_pipeline::detail::StaticHandlerContext {
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+};
+
+inline InertStaticEndpointContext& inertStaticEndpointContext() noexcept {
+  /* library-local */ static InertStaticEndpointContext context;
   return context;
 }
 

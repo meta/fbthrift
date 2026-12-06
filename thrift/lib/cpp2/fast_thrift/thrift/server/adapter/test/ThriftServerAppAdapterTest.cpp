@@ -22,6 +22,7 @@
 #include <folly/io/async/ScopedEventBaseThread.h>
 #include <folly/io/async/testing/MockAsyncTransport.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -283,7 +284,7 @@ class ThriftServerAppAdapterTest : public ::testing::Test {
                 PassthroughTransportHandler,
             TestServerAppAdapter,
             TestAllocator>()
-            .setEventBase(evb_)
+            .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb_})
             .setHead(transportHandler.get())
             .setTail(adapter)
             .setAllocator(&allocator_)

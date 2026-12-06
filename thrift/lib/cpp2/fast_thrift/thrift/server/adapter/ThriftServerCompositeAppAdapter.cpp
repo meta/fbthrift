@@ -105,7 +105,9 @@ void ThriftServerCompositeAppAdapter::onException(
 
 void ThriftServerCompositeAppAdapter::setPipeline(
     channel_pipeline::PipelineRef pipeline) noexcept {
-  CHECK(pipeline.eventBase() != nullptr)
+  CHECK(
+      pipeline.executionDomain<channel_pipeline::EvbExecutionDomain>()
+          .getExecutor() != nullptr)
       << "ThriftServerCompositeAppAdapter requires a pipeline EventBase";
   pipeline_ = pipeline;
   pipelineGuard_ = pipeline_.guard();
@@ -164,7 +166,8 @@ void ThriftServerCompositeAppAdapter::onConnectionClosed() noexcept {
   }
   auto cb = closeCallback_.withWLock([](auto& fn) { return std::move(fn); });
   if (cb) {
-    pipeline_.eventBase()->runInEventBaseThread(std::move(cb));
+    pipeline_.executionDomain<channel_pipeline::EvbExecutionDomain>().post(
+        std::move(cb));
   }
 }
 

@@ -135,8 +135,8 @@ BENCHMARK(OnWrite_NoCompression, iters) {
   std::vector<TypeErasedBox> responses;
   responses.reserve(iters);
   for (size_t i = 0; i < iters; ++i) {
-    responses.push_back(erase_and_box(
-        makeResponse(*ctx.eventBase(), static_cast<uint32_t>(i + 1))));
+    responses.push_back(erase_and_box(makeResponse(
+        *ctx.executionDomain().getExecutor(), static_cast<uint32_t>(i + 1))));
   }
   suspender.dismiss();
 
@@ -154,8 +154,10 @@ BENCHMARK(OnWrite_ZlibCompression, iters) {
   responses.reserve(iters);
   for (size_t i = 0; i < iters; ++i) {
     const auto streamId = static_cast<uint32_t>(i + 1);
-    responses.push_back(erase_and_box(
-        makeResponse(*ctx.eventBase(), streamId, /*enableCompression=*/true)));
+    responses.push_back(erase_and_box(makeResponse(
+        *ctx.executionDomain().getExecutor(),
+        streamId,
+        /*enableCompression=*/true)));
   }
   suspender.dismiss();
 

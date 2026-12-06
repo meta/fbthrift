@@ -37,6 +37,7 @@
 
 #include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -294,7 +295,7 @@ class FastThriftServerAlignedParserE2ETest : public Test {
               ClientTransportHandler,
               rocket::client::RocketClientAppAdapter,
               channel_pipeline::SimpleBufferAllocator>()
-              .setEventBase(evb)
+              .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(transportHandlerPtr)
               .setTail(connection->appAdapter.get())
               .setAllocator(&connection->allocator)
@@ -329,7 +330,7 @@ class FastThriftServerAlignedParserE2ETest : public Test {
               ClientTransportAdapter,
               ClientAppAdapter,
               channel_pipeline::SimpleBufferAllocator>()
-              .setEventBase(evb)
+              .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(clientTransportAdapter_.get())
               .setTail(appAdapter.get())
               .setAllocator(&clientAllocator_)

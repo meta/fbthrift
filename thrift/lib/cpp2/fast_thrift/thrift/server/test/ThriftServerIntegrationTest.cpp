@@ -44,9 +44,11 @@
 #include <thrift/lib/cpp2/async/AsyncProcessor.h>
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/handler/FrameCodecHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/FrameLengthParser.h>
@@ -299,8 +301,7 @@ class ThriftServerIntegrationTest : public ::testing::Test {
             transport::TransportHandlerT<
                 rocket::server::RocketServerEventFactory>,
             RocketServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(transportHandler.get())
             .setTail(rocketConn->appAdapter.get())
             .setAllocator(&rocketAllocator_)
@@ -348,8 +349,7 @@ class ThriftServerIntegrationTest : public ::testing::Test {
         StaticPipelineBuilder<
             ThriftServerTransportAdapter,
             ThriftServerChannel,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(transportAdapter_.get())
             .setTail(serverChannel_.get())
             .setAllocator(&thriftAllocator_)
@@ -914,8 +914,7 @@ class ThriftServerAppAdapterIntegrationTest : public ::testing::Test {
             transport::TransportHandlerT<
                 rocket::server::RocketServerEventFactory>,
             TestServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(adapter_.get())
             .setAllocator(&allocator_)
@@ -1022,6 +1021,7 @@ class ThriftServerAppAdapterIntegrationTest : public ::testing::Test {
   TestServerAppAdapter::Ptr adapter_;
   PipelineOwner pipeline_;
   TestAllocator allocator_;
+  int closeCallbackCount_{0};
 };
 
 // =============================================================================
@@ -1212,22 +1212,17 @@ TEST_F(
 TEST_F(
     ThriftServerAppAdapterIntegrationTest,
     OnConnectionClosedEventInvokesCloseCallback) {
-  bool closeCalled = false;
-  adapter_->setCloseCallback([&] { closeCalled = true; });
+  adapter_->setCloseCallback([this] { ++closeCallbackCount_; });
 
   setupPipelineWithSetup();
 
-  // Call the typed event callback directly on the test thread.
-  // fireCloseCallback defers the user callback via runInEventBaseThread, which
-  // queues onto the EVB's notification queue. A blocking loopOnce drains it
-  // deterministically — using NONBLOCK here races on mac-arm64, where the
-  // eventfd write from the same thread may not propagate before the
-  // non-blocking dispatch returns, deferring the cb into TearDown after
-  // closeCalled has been destroyed on the stack.
-  adapter_->on<ThriftServerConnectionClosedEvent>();
-  evb_.loopOnce();
+  evb_.runInEventBaseThreadAlwaysEnqueue([this] {
+    adapter_->on<ThriftServerConnectionClosedEvent>();
+    adapter_->on<ThriftServerConnectionClosedEvent>();
+  });
+  channel_pipeline::test::loopUntilIdle(evb_);
 
-  EXPECT_TRUE(closeCalled);
+  EXPECT_EQ(closeCallbackCount_, 1);
 }
 
 TEST_F(ThriftServerAppAdapterIntegrationTest, ProtocolIdPassedToHandler) {
@@ -1285,8 +1280,7 @@ class ThriftRequestContextIntegrationTest
             transport::TransportHandlerT<
                 rocket::server::RocketServerEventFactory>,
             TestServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(adapter_.get())
             .setAllocator(&allocator_)

@@ -31,6 +31,7 @@
 #include <folly/synchronization/Baton.h>
 #include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -236,8 +237,7 @@ class FastTransportE2ETest : public ::testing::Test {
             transport::TransportHandlerT<
                 rocket::server::RocketServerEventFactory>,
             apache::thrift::fast_thrift::rocket::server::RocketServerAppAdapter,
-            SimpleBufferAllocator>()
-            .setEventBase(evb)
+            SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(transportHandler.get())
             .setTail(rocketConn->appAdapter.get())
             .setAllocator(&serverRocketAllocator_)
@@ -287,8 +287,7 @@ class FastTransportE2ETest : public ::testing::Test {
         StaticPipelineBuilder<
             thrift::server::ThriftServerTransportAdapter,
             thrift::ThriftServerChannel,
-            SimpleBufferAllocator>()
-            .setEventBase(evb)
+            SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(transportAdapter.get())
             .setTail(serverChannel.get())
             .emplaceAllocator()
@@ -389,8 +388,7 @@ class FastTransportE2ETest : public ::testing::Test {
                   RocketClientConnection::TransportHandler,
               apache::thrift::fast_thrift::rocket::client::
                   RocketClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(connection->transportHandler.get())
               .setTail(connection->appAdapter.get())
               .setAllocator(&connection->allocator)

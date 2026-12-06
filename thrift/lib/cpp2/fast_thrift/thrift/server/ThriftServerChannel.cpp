@@ -367,7 +367,8 @@ channel_pipeline::Result ThriftServerChannel::onRequest(
         wildcardMetadata,
         protocolId,
         reqCtxPtr,
-        pipeline_.eventBase(),
+        pipeline_.executionDomain<channel_pipeline::EvbExecutionDomain>()
+            .getExecutor(),
         nullptr /* tm */);
   } catch (...) {
     XLOG(DFATAL) << "AsyncProcessor::process exception: "
@@ -406,7 +407,8 @@ void ThriftServerChannel::onException(folly::exception_wrapper&& e) noexcept {
     // Defer the close callback so that onException fully completes before
     // the callback potentially removes the last shared_ptr to this channel
     // (from FastThriftChannelServer::serverChannels_), destroying `this`.
-    pipeline_.eventBase()->runInEventBaseThread(std::move(cb));
+    pipeline_.executionDomain<channel_pipeline::EvbExecutionDomain>().post(
+        std::move(cb));
   }
 }
 

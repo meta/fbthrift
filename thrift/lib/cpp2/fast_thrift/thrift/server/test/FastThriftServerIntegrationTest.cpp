@@ -40,6 +40,7 @@
 
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -370,8 +371,7 @@ class FastThriftServerIntegrationTest : public ::testing::Test {
             ::apache::thrift::fast_thrift::transport::test::
                 PassthroughTransportHandler,
             FastThriftServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(cp::EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(adapter_.get())
             .setAllocator(&allocator_)
@@ -491,8 +491,7 @@ TEST(FastThriftServerGeneratedDispatchTest, CancelledQueuedWorkIsNotRun) {
       StaticPipelineBuilder<
           cp::test::StaticMockHeadHandler,
           FastThriftServerAppAdapter,
-          TestAllocator>()
-          .setEventBase(&evb)
+          TestAllocator>(cp::EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(adapter.get())
           .setAllocator(&allocator)

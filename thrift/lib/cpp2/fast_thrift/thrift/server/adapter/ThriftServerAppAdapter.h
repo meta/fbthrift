@@ -18,6 +18,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -32,6 +33,8 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/util/ThriftServerMethodDispatchTable.h>
@@ -130,6 +133,7 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
     setPipeline(channel_pipeline::PipelineRef(*pipeline));
   }
 
+  // Requires a connection EventBase turn or exclusive setup before publication.
   void setPipeline(channel_pipeline::PipelineRef pipeline) noexcept;
 
   // Attach the executor that generated dispatchers use for request
@@ -145,8 +149,9 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
   // Drops the pipeline reference and releases the DestructorGuard taken in
   // setPipeline. Must be called before the adapter is destroyed.
   //
-  // EventBase-only: it mutates guardCount_. The EventBase keepalive remains
-  // until adapter destruction so callbacks surviving a reap timeout can still
+  // Requires a connection EventBase turn or exclusive cleanup after the loop
+  // and its producers have drained. The EventBase keepalive remains until
+  // adapter destruction so callbacks surviving a reap timeout can still
   // return there and observe pipelineActive_ == false.
   void resetPipeline() noexcept;
 
@@ -161,6 +166,9 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
       channel_pipeline::TypeErasedBox&& msg) noexcept;
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   channel_pipeline::Result onRead(
       Context&, channel_pipeline::TypeErasedBox&& msg) noexcept {
     return dispatchRequest(std::move(msg));
@@ -302,6 +310,7 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
       uint32_t streamId, ThriftRequestContextPtr requestContext) noexcept;
 
   folly::Executor::KeepAlive<folly::EventBase> evb_{};
+  std::optional<channel_pipeline::EvbExecutionDomain> executionDomain_;
   // Null unless the server was configured with a CPU executor. Written once
   // at wiring time, read on every dispatch.
   folly::Executor::KeepAlive<> cpuExecutor_{};

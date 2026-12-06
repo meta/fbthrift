@@ -24,6 +24,7 @@
 #include <thrift/lib/cpp2/async/AsyncProcessor.h>
 #include <thrift/lib/cpp2/async/RpcTypes.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -232,7 +233,7 @@ class ThriftServerChannelTest : public ::testing::Test {
             MockTransportHandler,
             ThriftServerChannel,
             TestAllocator>()
-            .setEventBase(evb_.get())
+            .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb_})
             .setHead(&mockTransport_)
             .setTail(channel_.get())
             .setAllocator(&allocator_)

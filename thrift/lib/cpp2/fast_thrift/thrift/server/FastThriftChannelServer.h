@@ -357,6 +357,7 @@ using FastThriftChannelServer = FastThriftServerT<NoStats>;
 #include <folly/io/async/ScopedEventBaseThread.h>
 #include <folly/logging/xlog.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/handler/FrameCodecHandler.h>
@@ -488,8 +489,8 @@ ThriftServerChannelConnection FastThriftServerT<Stats>::buildConnection(
         channel_pipeline::StaticPipelineBuilder<
             server::ThriftServerTransportAdapter,
             ThriftServerChannel,
-            channel_pipeline::SimpleBufferAllocator>()
-            .setEventBase(evb)
+            channel_pipeline::SimpleBufferAllocator>(
+            channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(transportAdapter.get())
             .setTail(serverChannel.get())
             .emplaceAllocator()
@@ -504,8 +505,8 @@ ThriftServerChannelConnection FastThriftServerT<Stats>::buildConnection(
         channel_pipeline::StaticPipelineBuilder<
             server::ThriftServerTransportAdapter,
             ThriftServerChannel,
-            channel_pipeline::SimpleBufferAllocator>()
-            .setEventBase(evb)
+            channel_pipeline::SimpleBufferAllocator>(
+            channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(transportAdapter.get())
             .setTail(serverChannel.get())
             .emplaceAllocator()
@@ -557,8 +558,8 @@ channel_pipeline::PipelineOwner FastThriftServerT<Stats>::buildRocketPipeline(
           transport::TransportHandlerT<
               rocket::server::RocketServerEventFactory>,
           rocket::server::RocketServerAppAdapter,
-          channel_pipeline::SimpleBufferAllocator>()
-          .setEventBase(evb)
+          channel_pipeline::SimpleBufferAllocator>(
+          channel_pipeline::EvbExecutionDomain{*evb})
           .setHead(transportHandler)
           .setTail(appAdapter)
           .setAllocator(&rocketAllocator_)

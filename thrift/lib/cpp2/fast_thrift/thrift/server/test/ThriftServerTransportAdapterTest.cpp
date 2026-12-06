@@ -29,6 +29,7 @@
 #include <folly/io/IOBufQueue.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -230,15 +231,15 @@ struct AdapterWithRocketPipeline {
     rocketHead.setOnWriteCallback(
         [](channel_pipeline::TypeErasedBox&&) { return Result::Success; });
 
-    rocketConn->pipeline = StaticPipelineBuilder<
-                               StaticMockHeadHandler,
-                               rocket::server::RocketServerAppAdapter,
-                               TestAllocator>()
-                               .setEventBase(&evb)
-                               .setHead(&rocketHead)
-                               .setTail(appAdapter)
-                               .setAllocator(&allocator)
-                               .build();
+    rocketConn->pipeline =
+        StaticPipelineBuilder<
+            StaticMockHeadHandler,
+            rocket::server::RocketServerAppAdapter,
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb})
+            .setHead(&rocketHead)
+            .setTail(appAdapter)
+            .setAllocator(&allocator)
+            .build();
 
     appAdapter->setPipeline(rocketConn->pipeline.get());
 
@@ -290,15 +291,15 @@ TEST(ThriftServerTransportAdapterTest, InboundRequestConvertedToThrift) {
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
 
   fixture.adapter->setPipeline(thriftPipeline.get());
 
@@ -319,17 +320,17 @@ TEST(ThriftServerTransportAdapterTest, InboundCancelPublishesCancellation) {
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .addNextDuplex<CancellationCaptureHandler>(
-                                cancellation_capture_handler_tag)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .addNextDuplex<CancellationCaptureHandler>(
+              cancellation_capture_handler_tag)
+          .build();
   fixture.adapter->setPipeline(thriftPipeline.get());
 
   EXPECT_EQ(
@@ -353,15 +354,15 @@ TEST(
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
   fixture.adapter->setPipeline(thriftPipeline.get());
 
   // Simulate rocket-tail onWriteReady (which fires when rocket transport's
@@ -380,15 +381,15 @@ TEST(ThriftServerTransportAdapterTest, OnReadReadyFromThriftReachesRocketHead) {
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
   fixture.adapter->setPipeline(thriftPipeline.get());
 
   // Simulate the thrift pipeline firing onReadReady. The bridge must
@@ -408,15 +409,15 @@ TEST(ThriftServerTransportAdapterTest, SetupTraversalResultIsReportedAsIs) {
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
   fixture.adapter->setPipeline(thriftPipeline.get());
   thriftTail.setReadResult(Result::Backpressure);
 
@@ -435,15 +436,15 @@ TEST(ThriftServerTransportAdapterTest, UndecodableSetupIsRefusedAtTheBridge) {
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
   fixture.adapter->setPipeline(thriftPipeline.get());
 
   TypeErasedBox capturedMsg;
@@ -481,15 +482,15 @@ TEST(
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
   fixture.adapter->setPipeline(thriftPipeline.get());
   fixture.rocketHead.setOnWriteCallback(
       [](TypeErasedBox&&) { return Result::Backpressure; });
@@ -512,15 +513,15 @@ TEST(
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
   fixture.adapter->setPipeline(thriftPipeline.get());
   fixture.rocketHead.setOnWriteCallback(
       [](TypeErasedBox&&) { return Result::Error; });
@@ -539,15 +540,15 @@ TEST(ThriftServerTransportAdapterTest, OnTransportErrorPropagatesException) {
   StaticMockTailHandler thriftTail;
   TestAllocator thriftAllocator;
 
-  auto thriftPipeline = StaticPipelineBuilder<
-                            ThriftServerTransportAdapter,
-                            StaticMockTailHandler,
-                            TestAllocator>()
-                            .setEventBase(&fixture.evb)
-                            .setHead(fixture.adapter.get())
-                            .setTail(&thriftTail)
-                            .setAllocator(&thriftAllocator)
-                            .build();
+  auto thriftPipeline =
+      StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          StaticMockTailHandler,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{fixture.evb})
+          .setHead(fixture.adapter.get())
+          .setTail(&thriftTail)
+          .setAllocator(&thriftAllocator)
+          .build();
 
   fixture.adapter->setPipeline(thriftPipeline.get());
 

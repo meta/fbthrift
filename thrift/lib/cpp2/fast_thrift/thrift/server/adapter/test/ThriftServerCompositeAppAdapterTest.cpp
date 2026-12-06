@@ -23,6 +23,7 @@
 #include <folly/io/async/testing/MockAsyncTransport.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -250,6 +251,22 @@ class ThriftServerCompositeAppAdapterTest : public ::testing::Test {
     return folly::AsyncTransport::UniquePtr(sock);
   }
 
+  struct EventBaseDestructor {
+    folly::EventBase* eventBase;
+
+    template <typename Adapter>
+    void operator()(Adapter* adapter) const noexcept {
+      eventBase->runImmediatelyOrRunInEventBaseThreadAndWait(
+          [adapter] { adapter->destroy(); });
+    }
+  };
+
+  template <typename Adapter>
+  auto makeAdapterPtr(Adapter* adapter) {
+    return std::unique_ptr<Adapter, EventBaseDestructor>{
+        adapter, EventBaseDestructor{evb_}};
+  }
+
   struct BuiltPipeline {
     apache::thrift::fast_thrift::transport::test::PassthroughTransportHandler::
         Ptr transportHandler;
@@ -260,14 +277,24 @@ class ThriftServerCompositeAppAdapterTest : public ::testing::Test {
     // destroy() is deferred by the guard and fires synchronously inside
     // ~ThriftServerCompositeAppAdapter -> UAF on a partially-destroyed tail.
     ThriftServerCompositeAppAdapter* composite{nullptr};
+    folly::EventBase* eventBase{nullptr};
 
     ~BuiltPipeline() {
-      if (transportHandler) {
-        transportHandler->close(folly::exception_wrapper{});
-        transportHandler->resetPipeline();
-      }
-      if (composite) {
-        composite->resetPipeline();
+      auto cleanup = [this] {
+        if (transportHandler) {
+          transportHandler->close(folly::exception_wrapper{});
+          transportHandler->resetPipeline();
+        }
+        if (composite) {
+          composite->resetPipeline();
+        }
+        pipeline.reset();
+        transportHandler.reset();
+      };
+      if (eventBase) {
+        eventBase->runInEventBaseThreadAndWait(cleanup);
+      } else {
+        cleanup();
       }
     }
   };
@@ -280,18 +307,18 @@ class ThriftServerCompositeAppAdapterTest : public ::testing::Test {
     auto transportHandler = apache::thrift::fast_thrift::transport::test::
         PassthroughTransportHandler::create(createMockSocket());
 
-    auto pipeline = StaticPipelineBuilder<
-                        apache::thrift::fast_thrift::transport::test::
-                            PassthroughTransportHandler,
-                        ThriftServerCompositeAppAdapter,
-                        TestAllocator>()
-                        .setEventBase(evb_)
-                        .setHead(transportHandler.get())
-                        .setTail(composite)
-                        .setAllocator(&allocator_)
-                        .addNextOutbound<WriteCaptureHandler>(
-                            test_handler_tag, std::move(writeHandler))
-                        .build();
+    auto pipeline =
+        StaticPipelineBuilder<
+            apache::thrift::fast_thrift::transport::test::
+                PassthroughTransportHandler,
+            ThriftServerCompositeAppAdapter,
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{*evb_})
+            .setHead(transportHandler.get())
+            .setTail(composite)
+            .setAllocator(&allocator_)
+            .addNextOutbound<WriteCaptureHandler>(
+                test_handler_tag, std::move(writeHandler))
+            .build();
 
     composite->setPipeline(pipeline.get());
     // Move composite (and forwarded children) into Open so onRead is
@@ -301,7 +328,8 @@ class ThriftServerCompositeAppAdapterTest : public ::testing::Test {
     return {
         std::move(transportHandler),
         PipelineOwner(std::move(pipeline)),
-        composite};
+        composite,
+        evb_};
   }
 
   std::unique_ptr<folly::ScopedEventBaseThread> evbThread_;
@@ -326,12 +354,12 @@ TEST_F(
   auto routes =
       ThriftServerCompositeRoutingTable::create({userTable, monitoringTable});
 
-  SharedTableChildAdapter::Ptr userChild{
-      new SharedTableChildAdapter("user", userTable)};
-  SharedTableChildAdapter::Ptr monitoringChild{
-      new SharedTableChildAdapter("monitoring", monitoringTable)};
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter(std::move(routes))};
+  auto userChild =
+      makeAdapterPtr(new SharedTableChildAdapter("user", userTable));
+  auto monitoringChild = makeAdapterPtr(
+      new SharedTableChildAdapter("monitoring", monitoringTable));
+  auto composite =
+      makeAdapterPtr(new ThriftServerCompositeAppAdapter(std::move(routes)));
   composite->addChild(userChild.get());
   composite->addChild(monitoringChild.get());
 
@@ -368,12 +396,12 @@ TEST_F(ThriftServerCompositeAppAdapterTest, UserWinsOnMethodNameConflict) {
   auto routes =
       ThriftServerCompositeRoutingTable::create({userTable, monitoringTable});
 
-  SharedTableChildAdapter::Ptr userChild{
-      new SharedTableChildAdapter("user", userTable)};
-  SharedTableChildAdapter::Ptr monitoringChild{
-      new SharedTableChildAdapter("monitoring", monitoringTable)};
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter(std::move(routes))};
+  auto userChild =
+      makeAdapterPtr(new SharedTableChildAdapter("user", userTable));
+  auto monitoringChild = makeAdapterPtr(
+      new SharedTableChildAdapter("monitoring", monitoringTable));
+  auto composite =
+      makeAdapterPtr(new ThriftServerCompositeAppAdapter(std::move(routes)));
   composite->addChild(userChild.get());
   composite->addChild(monitoringChild.get());
 
@@ -397,10 +425,9 @@ TEST_F(
       std::make_shared<const Table>(std::initializer_list<Table::Method>{
           SharedTableChildAdapter::method("knownMethod")});
   auto routes = ThriftServerCompositeRoutingTable::create({childTable});
-  SharedTableChildAdapter::Ptr child{
-      new SharedTableChildAdapter("child", childTable)};
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter(std::move(routes))};
+  auto child = makeAdapterPtr(new SharedTableChildAdapter("child", childTable));
+  auto composite =
+      makeAdapterPtr(new ThriftServerCompositeAppAdapter(std::move(routes)));
   composite->addChild(child.get());
 
   ThriftRequestContext* capturedRequestContext = nullptr;
@@ -427,14 +454,13 @@ TEST_F(
 }
 
 TEST_F(ThriftServerCompositeAppAdapterTest, UnknownMethodEmitsFrameworkError) {
-  TestChildAdapter::Ptr userChild{new TestChildAdapter("user")};
-  TestChildAdapter::Ptr monitoringChild{new TestChildAdapter("monitoring")};
+  auto userChild = makeAdapterPtr(new TestChildAdapter("user"));
+  auto monitoringChild = makeAdapterPtr(new TestChildAdapter("monitoring"));
 
   userChild->registerMethod("knownUserMethod");
   monitoringChild->registerMethod("knownMonitoringMethod");
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userChild.get());
   composite->addChild(monitoringChild.get());
 
@@ -478,10 +504,9 @@ TEST_F(ThriftServerCompositeAppAdapterTest, UnknownMethodEmitsFrameworkError) {
 TEST_F(
     ThriftServerCompositeAppAdapterTest,
     WrongKindTakesPrecedenceOverUnknownMethod) {
-  TestChildAdapter::Ptr child{new TestChildAdapter("user")};
+  auto child = makeAdapterPtr(new TestChildAdapter("user"));
   child->registerMethod("knownMethod");
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(child.get());
 
   apache::thrift::ResponseRpcErrorCode capturedRpcErrorCode{};
@@ -520,10 +545,9 @@ TEST_F(
 TEST_F(
     ThriftServerCompositeAppAdapterTest,
     MissingMetadataEmitsUnknownMethodError) {
-  TestChildAdapter::Ptr child{new TestChildAdapter("user")};
+  auto child = makeAdapterPtr(new TestChildAdapter("user"));
   child->registerMethod("knownMethod");
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(child.get());
 
   apache::thrift::ResponseRpcErrorCode capturedRpcErrorCode{};
@@ -561,12 +585,12 @@ TEST_F(
     MetadataResponsesRetainOriginatingRequestContexts) {
   auto metadataResponse = std::make_shared<
       apache::thrift::metadata::ThriftServiceMetadataResponse>();
-  MetadataAppAdapter::Ptr metadataChild{
-      new MetadataAppAdapter(std::move(metadataResponse))};
+  auto metadataChild =
+      makeAdapterPtr(new MetadataAppAdapter(std::move(metadataResponse)));
   auto routes = ThriftServerCompositeRoutingTable::create(
       {MetadataAppAdapter::methodDispatchTable()});
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter(std::move(routes))};
+  auto composite =
+      makeAdapterPtr(new ThriftServerCompositeAppAdapter(std::move(routes)));
   composite->addChild(metadataChild.get());
 
   std::vector<ThriftRequestContext*> capturedRequestContexts;
@@ -643,11 +667,10 @@ TEST_F(
 // =============================================================================
 
 TEST_F(ThriftServerCompositeAppAdapterTest, SetPipelineForwardsToBothChildren) {
-  TestChildAdapter::Ptr userChild{new TestChildAdapter("user")};
-  TestChildAdapter::Ptr monitoringChild{new TestChildAdapter("monitoring")};
+  auto userChild = makeAdapterPtr(new TestChildAdapter("user"));
+  auto monitoringChild = makeAdapterPtr(new TestChildAdapter("monitoring"));
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userChild.get());
   composite->addChild(monitoringChild.get());
 
@@ -670,11 +693,10 @@ TEST_F(
     OnPipelineActiveForwardsToBothChildren) {
   auto* userRaw = new TestChildAdapter("user");
   auto* monitoringRaw = new TestChildAdapter("monitoring");
-  ThriftServerAppAdapter::Ptr user{userRaw};
-  ThriftServerAppAdapter::Ptr monitoring{monitoringRaw};
+  auto user = makeAdapterPtr<ThriftServerAppAdapter>(userRaw);
+  auto monitoring = makeAdapterPtr<ThriftServerAppAdapter>(monitoringRaw);
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userRaw);
   composite->addChild(monitoringRaw);
 
@@ -693,11 +715,10 @@ TEST_F(
     OnPipelineInactiveForwardsToBothChildren) {
   auto* userRaw = new TestChildAdapter("user");
   auto* monitoringRaw = new TestChildAdapter("monitoring");
-  ThriftServerAppAdapter::Ptr user{userRaw};
-  ThriftServerAppAdapter::Ptr monitoring{monitoringRaw};
+  auto user = makeAdapterPtr<ThriftServerAppAdapter>(userRaw);
+  auto monitoring = makeAdapterPtr<ThriftServerAppAdapter>(monitoringRaw);
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userRaw);
   composite->addChild(monitoringRaw);
 
@@ -714,11 +735,10 @@ TEST_F(
 TEST_F(ThriftServerCompositeAppAdapterTest, OnExceptionForwardsToBothChildren) {
   auto* userRaw = new TestChildAdapter("user");
   auto* monitoringRaw = new TestChildAdapter("monitoring");
-  ThriftServerAppAdapter::Ptr user{userRaw};
-  ThriftServerAppAdapter::Ptr monitoring{monitoringRaw};
+  auto user = makeAdapterPtr<ThriftServerAppAdapter>(userRaw);
+  auto monitoring = makeAdapterPtr<ThriftServerAppAdapter>(monitoringRaw);
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userRaw);
   composite->addChild(monitoringRaw);
 
@@ -736,13 +756,12 @@ TEST_F(ThriftServerCompositeAppAdapterTest, OnExceptionForwardsToBothChildren) {
 }
 
 TEST_F(ThriftServerCompositeAppAdapterTest, RejectsUnsupportedRpcKind) {
-  TestChildAdapter::Ptr userChild{new TestChildAdapter("user")};
-  TestChildAdapter::Ptr monitoringChild{new TestChildAdapter("monitoring")};
+  auto userChild = makeAdapterPtr(new TestChildAdapter("user"));
+  auto monitoringChild = makeAdapterPtr(new TestChildAdapter("monitoring"));
 
   userChild->registerMethod("sinkMethod");
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userChild.get());
   composite->addChild(monitoringChild.get());
 
@@ -785,11 +804,10 @@ TEST_F(ThriftServerCompositeAppAdapterTest, RejectsUnsupportedRpcKind) {
 // =============================================================================
 
 TEST_F(ThriftServerCompositeAppAdapterTest, OnExceptionFansOutToBothChildren) {
-  TestChildAdapter::Ptr userChild{new TestChildAdapter("user")};
-  TestChildAdapter::Ptr monitoringChild{new TestChildAdapter("monitoring")};
+  auto userChild = makeAdapterPtr(new TestChildAdapter("user"));
+  auto monitoringChild = makeAdapterPtr(new TestChildAdapter("monitoring"));
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userChild.get());
   composite->addChild(monitoringChild.get());
 
@@ -837,14 +855,13 @@ TEST_F(
 
 TEST_F(
     ThriftServerCompositeAppAdapterTest, RoutesAcrossHeterogeneousChildTypes) {
-  TestChildAdapter::Ptr userChild{new TestChildAdapter("user")};
-  OtherChildAdapter::Ptr otherChild{new OtherChildAdapter("other")};
+  auto userChild = makeAdapterPtr(new TestChildAdapter("user"));
+  auto otherChild = makeAdapterPtr(new OtherChildAdapter("other"));
 
   userChild->registerMethod("userMethod");
   otherChild->registerMethod("otherMethod");
 
-  ThriftServerCompositeAppAdapter::Ptr composite{
-      new ThriftServerCompositeAppAdapter()};
+  auto composite = makeAdapterPtr(new ThriftServerCompositeAppAdapter());
   composite->addChild(userChild.get());
   composite->addChild(otherChild.get());
 

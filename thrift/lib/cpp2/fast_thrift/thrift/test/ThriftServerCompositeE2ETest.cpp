@@ -41,6 +41,7 @@
 #include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -344,8 +345,7 @@ class ThriftServerCompositeE2ETest : public ::testing::Test {
             transport::TransportHandlerT<
                 rocket::server::RocketServerEventFactory>,
             rocket::server::RocketServerAppAdapter,
-            SimpleBufferAllocator>()
-            .setEventBase(evb)
+            SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(transportHandler.get())
             .setTail(rocketConn->appAdapter.get())
             .emplaceAllocator()
@@ -393,14 +393,14 @@ class ThriftServerCompositeE2ETest : public ::testing::Test {
         std::make_unique<thrift::server::ThriftServerTransportAdapter>(
             std::move(rocketConn));
 
-    auto serverBuilder = StaticPipelineBuilder<
-                             thrift::server::ThriftServerTransportAdapter,
-                             thrift::ThriftServerCompositeAppAdapter,
-                             SimpleBufferAllocator>()
-                             .setEventBase(evb)
-                             .setHead(ctx.transportAdapter.get())
-                             .setTail(ctx.composite.get())
-                             .emplaceAllocator();
+    auto serverBuilder =
+        StaticPipelineBuilder<
+            thrift::server::ThriftServerTransportAdapter,
+            thrift::ThriftServerCompositeAppAdapter,
+            SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
+            .setHead(ctx.transportAdapter.get())
+            .setTail(ctx.composite.get())
+            .emplaceAllocator();
     const auto finish = [](auto builder) {
       return PipelineOwner(
           std::move(builder)
@@ -550,8 +550,7 @@ class ThriftServerCompositeE2ETest : public ::testing::Test {
           StaticPipelineBuilder<
               rocket::client::RocketClientConnection::TransportHandler,
               rocket::client::RocketClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(connection->transportHandler.get())
               .setTail(connection->appAdapter.get())
               .setAllocator(&connection->allocator)
@@ -589,8 +588,7 @@ class ThriftServerCompositeE2ETest : public ::testing::Test {
           StaticPipelineBuilder<
               thrift::client::ThriftClientTransportAdapter,
               thrift::ThriftClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(resources.transportAdapter.get())
               .setTail(appAdapter.get())
               .setAllocator(&clientAllocator_)

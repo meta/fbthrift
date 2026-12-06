@@ -41,6 +41,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
@@ -184,7 +185,7 @@ std::unique_ptr<rocket::server::RocketServerConnection> buildRocketConnection(
               rocket::server::RocketServerEventFactory>,
           rocket::server::RocketServerAppAdapter,
           SimpleBufferAllocator>()
-          .setEventBase(evb)
+          .setExecutionDomain(EvbExecutionDomain{*evb})
           .setHead(transportHandler.get())
           .setTail(rocketConn->appAdapter.get())
           .setAllocator(&rocketConn->allocator)
@@ -250,7 +251,7 @@ struct BareAdapterFixture {
                          thrift::server::ThriftServerTransportAdapter,
                          BenchAppAdapter,
                          SimpleBufferAllocator>()
-                         .setEventBase(&evb)
+                         .setExecutionDomain(EvbExecutionDomain{evb})
                          .setHead(transportAdapter.get())
                          .setTail(adapter.get())
                          .setAllocator(&thriftAllocator)
@@ -316,7 +317,7 @@ struct CompositeFixture {
                          thrift::server::ThriftServerTransportAdapter,
                          thrift::ThriftServerCompositeAppAdapter,
                          SimpleBufferAllocator>()
-                         .setEventBase(&evb)
+                         .setExecutionDomain(EvbExecutionDomain{evb})
                          .setHead(transportAdapter.get())
                          .setTail(composite.get())
                          .setAllocator(&thriftAllocator)

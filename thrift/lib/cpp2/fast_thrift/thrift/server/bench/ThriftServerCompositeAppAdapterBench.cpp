@@ -44,6 +44,7 @@
 #include <folly/io/IOBuf.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/common/ThriftRequestPayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerAppAdapter.h>
@@ -74,7 +75,10 @@ using apache::thrift::fast_thrift::thrift::ThriftServerRequestMessage;
 using apache::thrift::fast_thrift::thrift::ThriftServerRequestResponsePayload;
 constexpr int kMethodsPerAdapter = 4;
 
-struct UnusedEndpointContext {};
+struct UnusedEndpointContext {
+  using ExecutionDomainType =
+      apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
+};
 
 UnusedEndpointContext& endpointContext() noexcept {
   static UnusedEndpointContext context;

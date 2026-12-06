@@ -46,6 +46,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -274,8 +275,7 @@ class ThriftServerCompositeIntegrationTest : public ::testing::Test {
             transport::TransportHandlerT<
                 rocket::server::RocketServerEventFactory>,
             RocketServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(transportHandler.get())
             .setTail(rocketConn->appAdapter.get())
             .setAllocator(&rocketAllocator_)
@@ -337,8 +337,7 @@ class ThriftServerCompositeIntegrationTest : public ::testing::Test {
         StaticPipelineBuilder<
             ThriftServerTransportAdapter,
             ThriftServerCompositeAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(transportAdapter_.get())
             .setTail(composite_.get())
             .setAllocator(&thriftAllocator_)

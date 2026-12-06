@@ -43,7 +43,8 @@ static_assert(
 
 ThriftServerAppAdapter::~ThriftServerAppAdapter() {
   resetPipeline();
-  auto cb = closeCallback_.withWLock([](auto& fn) { return std::move(fn); });
+  auto cb =
+      closeCallback_.withWLock([](auto& fn) { return std::exchange(fn, {}); });
   if (cb) {
     cb();
   }
@@ -56,12 +57,15 @@ void ThriftServerAppAdapter::setCloseCallback(std::function<void()> cb) {
 void ThriftServerAppAdapter::setPipeline(
     channel_pipeline::PipelineRef pipeline) noexcept {
   DCHECK(pipeline);
-  CHECK(pipeline.eventBase() != nullptr)
+  auto& domain =
+      pipeline.executionDomain<channel_pipeline::EvbExecutionDomain>();
+  CHECK(domain.getExecutor() != nullptr)
       << "ThriftServerAppAdapter requires a pipeline EventBase";
   pipeline_ = pipeline;
   pipelineGuard_ = pipeline_.guard();
   pipelineActive_ = true;
-  evb_ = folly::getKeepAliveToken(pipeline_.eventBase());
+  executionDomain_.emplace(domain);
+  evb_ = folly::getKeepAliveToken(executionDomain_->getExecutor());
 }
 
 void ThriftServerAppAdapter::resetPipeline() noexcept {
@@ -83,9 +87,10 @@ void ThriftServerAppAdapter::onConnectionClosed() noexcept {
 }
 
 void ThriftServerAppAdapter::fireCloseCallback() noexcept {
-  auto cb = closeCallback_.withWLock([](auto& fn) { return std::move(fn); });
-  if (cb && evb_) {
-    evb_->runInEventBaseThread(std::move(cb));
+  auto cb =
+      closeCallback_.withWLock([](auto& fn) { return std::exchange(fn, {}); });
+  if (cb && executionDomain_) {
+    executionDomain_->getExecutor()->runInEventBaseThread(std::move(cb));
   }
 }
 

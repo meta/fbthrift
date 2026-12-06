@@ -35,6 +35,7 @@
 #include <folly/synchronization/Baton.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -357,8 +358,7 @@ class FastThriftE2ETest
           StaticPipelineBuilder<
               rocket::client::RocketClientConnection::TransportHandler,
               rocket::client::RocketClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(connection->transportHandler.get())
               .setTail(connection->appAdapter.get())
               .setAllocator(&connection->allocator)
@@ -397,8 +397,7 @@ class FastThriftE2ETest
           StaticPipelineBuilder<
               thrift::client::ThriftClientTransportAdapter,
               thrift::ThriftClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(clientTransportAdapter_.get())
               .setTail(appAdapter.get())
               .setAllocator(&clientAllocator_)

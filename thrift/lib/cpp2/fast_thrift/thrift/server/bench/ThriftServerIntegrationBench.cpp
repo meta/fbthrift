@@ -43,6 +43,7 @@
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
@@ -322,7 +323,7 @@ std::unique_ptr<rocket::server::RocketServerConnection> buildRocketConnection(
               rocket::server::RocketServerEventFactory>,
           rocket::server::RocketServerAppAdapter,
           SimpleBufferAllocator>()
-          .setEventBase(evb)
+          .setExecutionDomain(EvbExecutionDomain{*evb})
           .setHead(transportHandler.get())
           .setTail(rocketConn->appAdapter.get())
           .setAllocator(&rocketConn->allocator)
@@ -396,7 +397,7 @@ struct ChannelBenchFixture {
             thrift::server::ThriftServerTransportAdapter,
             thrift::ThriftServerChannel,
             SimpleBufferAllocator>()
-            .setEventBase(&evb)
+            .setExecutionDomain(EvbExecutionDomain{evb})
             .setHead(transportAdapter.get())
             .setTail(serverChannel.get())
             .setAllocator(&thriftAllocator)
@@ -491,7 +492,7 @@ struct AppAdapterBenchFixture {
       connContext = new thrift::ThriftConnContext();
       thriftPipeline =
           Builder()
-              .setEventBase(&evb)
+              .setExecutionDomain(EvbExecutionDomain{evb})
               .setHead(transportAdapter.get())
               .setTail(adapter.get())
               .setAllocator(&thriftAllocator)
@@ -512,7 +513,7 @@ struct AppAdapterBenchFixture {
     } else {
       thriftPipeline =
           Builder()
-              .setEventBase(&evb)
+              .setExecutionDomain(EvbExecutionDomain{evb})
               .setHead(transportAdapter.get())
               .setTail(adapter.get())
               .setAllocator(&thriftAllocator)

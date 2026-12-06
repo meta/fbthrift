@@ -30,6 +30,7 @@
 #include <folly/io/IOBuf.h>
 #include <folly/logging/xlog.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
@@ -302,14 +303,15 @@ PipelineOwner buildStaticThriftPipeline(
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     const ThriftServerConnectionFactoryConfig& config,
     ServerStatsShard* statsShard) {
-  auto builder = channel_pipeline::StaticPipelineBuilder<
-                     ThriftServerTransportAdapter,
-                     TailAdapter,
-                     SimpleBufferAllocator>()
-                     .setEventBase(evb)
-                     .setHead(transportAdapter)
-                     .setTail(tailAdapter)
-                     .setAllocator(allocator);
+  auto builder =
+      channel_pipeline::StaticPipelineBuilder<
+          ThriftServerTransportAdapter,
+          TailAdapter,
+          SimpleBufferAllocator>()
+          .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
+          .setHead(transportAdapter)
+          .setTail(tailAdapter)
+          .setAllocator(allocator);
   auto& readBackpressureArbiter = connContext->readBackpressureArbiter();
   if constexpr (WithStats) {
     return addStaticCompression<WithChecksum, WithExtensions>(
@@ -887,7 +889,8 @@ detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
         SimpleBufferAllocator,
         Storage>
         thriftPipelineBuilder;
-    thriftPipelineBuilder.setEventBase(evb)
+    thriftPipelineBuilder
+        .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
         .setHead(transportAdapterPtr)
         .setTail(tailAdapter)
         .setAllocator(&conn.thriftAllocator);
@@ -1012,16 +1015,17 @@ PipelineOwner detail::ThriftServerConnectionFactoryT<Mode>::buildRocketPipeline(
     // addState rebinds: it returns a builder of an extended type and leaves the
     // original moved-from, so the chain up to and including it must be bound
     // here rather than continued on a pre-declared builder.
-    auto builder = PipelineBuilder<
-                       TransportHandler,
-                       rocket::server::RocketServerAppAdapter,
-                       SimpleBufferAllocator,
-                       Storage>()
-                       .setEventBase(evb)
-                       .setHead(transportHandler)
-                       .setTail(appAdapter)
-                       .setAllocator(&rocketAllocator_)
-                       .template addState<rocket::RocketStreamContexts>();
+    auto builder =
+        PipelineBuilder<
+            TransportHandler,
+            rocket::server::RocketServerAppAdapter,
+            SimpleBufferAllocator,
+            Storage>()
+            .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
+            .setHead(transportHandler)
+            .setTail(appAdapter)
+            .setAllocator(&rocketAllocator_)
+            .template addState<rocket::RocketStreamContexts>();
     // The completion tracker turns the transport's per-writev completions into
     // one event per rocket-frame batch. The fragmentation handler below turns
     // that into the rocket-level completion relayed to the thrift pipeline.
