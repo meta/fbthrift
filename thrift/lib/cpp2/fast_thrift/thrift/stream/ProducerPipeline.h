@@ -20,6 +20,7 @@
 
 #include <folly/Function.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/handler/ProducerHeadAdapter.h>
@@ -29,20 +30,22 @@ namespace apache::thrift::fast_thrift::thrift::stream {
 
 class ProducerPipeline {
  public:
-  using ConfigFunc =
-      folly::Function<ProducerPipeline(folly::EventBase*, StreamSink)>;
+  using ConfigFunc = folly::Function<ProducerPipeline(
+      channel_pipeline::EvbExecutionDomain, StreamSink)>;
 
   template <typename Compose>
   static ProducerPipeline build(
-      folly::EventBase* evb, StreamSink sink, Compose&& compose) {
-    auto builder = channel_pipeline::StaticPipelineBuilder<
-                       ProducerHeadAdapter,
-                       ProducerTailAdapter,
-                       channel_pipeline::SimpleBufferAllocator>()
-                       .setEventBase(evb)
-                       .emplaceHead(std::move(sink))
-                       .emplaceTail()
-                       .emplaceAllocator();
+      channel_pipeline::EvbExecutionDomain domain,
+      StreamSink sink,
+      Compose&& compose) {
+    auto builder =
+        channel_pipeline::StaticPipelineBuilder<
+            ProducerHeadAdapter,
+            ProducerTailAdapter,
+            channel_pipeline::SimpleBufferAllocator>(std::move(domain))
+            .emplaceHead(std::move(sink))
+            .emplaceTail()
+            .emplaceAllocator();
     auto configured = std::forward<Compose>(compose)(std::move(builder));
     return ProducerPipeline(
         channel_pipeline::PipelineOwner(std::move(configured).build()));

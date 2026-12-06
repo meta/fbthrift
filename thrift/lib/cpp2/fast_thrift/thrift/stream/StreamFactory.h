@@ -23,6 +23,7 @@
 #include <glog/logging.h>
 #include <folly/Function.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipeline.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/StreamElementEncoder.h>
 
@@ -57,11 +58,11 @@ class StreamFactory {
     requires(!std::same_as<std::remove_cvref_t<Compose>, StreamFactory>)
   explicit StreamFactory(Compose&& compose)
       : composer_([compose = std::forward<Compose>(compose)](
-                      folly::EventBase* evb,
+                      channel_pipeline::EvbExecutionDomain domain,
                       StreamSink sink,
                       const StreamElementEncoder<T>& encoder) mutable {
           return ProducerPipeline::build(
-              evb, std::move(sink), [&](auto builder) {
+              std::move(domain), std::move(sink), [&](auto builder) {
                 return compose(std::move(builder), encoder);
               });
         }) {}
@@ -77,14 +78,17 @@ class StreamFactory {
     DCHECK(encoder.encodeError != nullptr);
     return ProducerPipeline::ConfigFunc(
         [composer = std::move(composer_), encoder = std::move(encoder)](
-            folly::EventBase* evb, StreamSink sink) mutable {
-          return composer(evb, std::move(sink), encoder);
+            channel_pipeline::EvbExecutionDomain domain,
+            StreamSink sink) mutable {
+          return composer(std::move(domain), std::move(sink), encoder);
         });
   }
 
  private:
   folly::Function<ProducerPipeline(
-      folly::EventBase*, StreamSink, const StreamElementEncoder<T>&)>
+      channel_pipeline::EvbExecutionDomain,
+      StreamSink,
+      const StreamElementEncoder<T>&)>
       composer_;
 };
 

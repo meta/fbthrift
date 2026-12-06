@@ -36,6 +36,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipeline.h>
@@ -155,8 +156,9 @@ TEST(StreamFactoryTest, BindEncodesElementsThroughSink) {
           .bind(
               StreamElementEncoder<int32_t>{&encodeIntValue, &encodeIntError});
 
-  auto pipeline =
-      configFunc(&evb, StreamSink{[&](DataMessage&& m) noexcept -> cp::Result {
+  auto pipeline = configFunc(
+      cp::EvbExecutionDomain{evb},
+      StreamSink{[&](DataMessage&& m) noexcept -> cp::Result {
         if (m.payload.is<Payload>()) {
           recorded.push_back(
               {Recorded::Kind::Payload,

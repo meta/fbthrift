@@ -43,6 +43,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipeline.h>
@@ -225,7 +226,7 @@ class StreamPipelineE2ETest : public ::testing::Test {
   template <template <typename> class Producer, typename... Args>
   ProducerPipeline& build(PayloadPrefetchConfig cfg, Args&&... args) {
     pipeline_ = ProducerPipeline::build(
-        &evb_,
+        cp::EvbExecutionDomain{evb_},
         StreamSink{[this](DataMessage&& m) noexcept {
           return wire_.record(std::move(m));
         }},

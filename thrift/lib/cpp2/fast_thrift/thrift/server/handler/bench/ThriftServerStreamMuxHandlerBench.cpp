@@ -34,6 +34,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -88,9 +89,9 @@ HANDLER_TAG(producer);
 
 std::unique_ptr<stream::ProducerPipeline::ConfigFunc> makeEchoRecipe() {
   return std::make_unique<stream::ProducerPipeline::ConfigFunc>(
-      [](folly::EventBase* evb, stream::StreamSink sink) {
+      [](EvbExecutionDomain domain, stream::StreamSink sink) {
         return stream::ProducerPipeline::build(
-            evb, std::move(sink), [](auto builder) {
+            std::move(domain), std::move(sink), [](auto builder) {
               return std::move(builder)
                   .template addNextDuplexTemplate<EchoProducer>(producer_tag);
             });
@@ -114,8 +115,7 @@ BENCHMARK(RequestNRoutedToWire, iters) {
       StaticPipelineBuilder<
           test::StaticMockHeadHandler,
           test::StaticMockTailHandler,
-          test::TestAllocator>()
-          .setEventBase(&evb)
+          test::TestAllocator>(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&alloc)
@@ -158,8 +158,7 @@ BENCHMARK(OpenStreamOnWrite, iters) {
       StaticPipelineBuilder<
           test::StaticMockHeadHandler,
           test::StaticMockTailHandler,
-          test::TestAllocator>()
-          .setEventBase(&evb)
+          test::TestAllocator>(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&alloc)

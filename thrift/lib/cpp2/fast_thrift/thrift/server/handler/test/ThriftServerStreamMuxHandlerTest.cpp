@@ -37,6 +37,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -200,9 +201,11 @@ HANDLER_TAG(producer);
 std::unique_ptr<stream::ProducerPipeline::ConfigFunc> makeRecipe(
     uint64_t total) {
   return std::make_unique<stream::ProducerPipeline::ConfigFunc>(
-      [total](folly::EventBase* evb, stream::StreamSink sink) {
+      [total](
+          channel_pipeline::EvbExecutionDomain domain,
+          stream::StreamSink sink) {
         return stream::ProducerPipeline::build(
-            evb, std::move(sink), [total](auto builder) {
+            std::move(domain), std::move(sink), [total](auto builder) {
               return std::move(builder)
                   .template addNextDuplexTemplate<FiniteProducer>(
                       producer_tag, total);
@@ -212,9 +215,9 @@ std::unique_ptr<stream::ProducerPipeline::ConfigFunc> makeRecipe(
 
 std::unique_ptr<stream::ProducerPipeline::ConfigFunc> makeErrorRecipe() {
   return std::make_unique<stream::ProducerPipeline::ConfigFunc>(
-      [](folly::EventBase* evb, stream::StreamSink sink) {
+      [](channel_pipeline::EvbExecutionDomain domain, stream::StreamSink sink) {
         return stream::ProducerPipeline::build(
-            evb, std::move(sink), [](auto builder) {
+            std::move(domain), std::move(sink), [](auto builder) {
               return std::move(builder)
                   .template addNextDuplexTemplate<ErrorProducer>(producer_tag);
             });
@@ -223,9 +226,9 @@ std::unique_ptr<stream::ProducerPipeline::ConfigFunc> makeErrorRecipe() {
 
 std::unique_ptr<stream::ProducerPipeline::ConfigFunc> makeMetadataRecipe() {
   return std::make_unique<stream::ProducerPipeline::ConfigFunc>(
-      [](folly::EventBase* evb, stream::StreamSink sink) {
+      [](channel_pipeline::EvbExecutionDomain domain, stream::StreamSink sink) {
         return stream::ProducerPipeline::build(
-            evb, std::move(sink), [](auto builder) {
+            std::move(domain), std::move(sink), [](auto builder) {
               return std::move(builder)
                   .template addNextDuplexTemplate<MetadataProducer>(
                       producer_tag);
@@ -350,8 +353,8 @@ class ThriftServerStreamMuxHandlerTest : public ::testing::Test {
     return cp::StaticPipelineBuilder<
                cp::test::StaticMockHeadHandler,
                cp::test::StaticMockTailHandler,
-               cp::test::TestAllocator>()
-        .setEventBase(&evb_)
+               cp::test::TestAllocator>(
+               channel_pipeline::EvbExecutionDomain{evb_})
         .setHead(&head_)
         .setTail(&tail_)
         .setAllocator(&alloc_)

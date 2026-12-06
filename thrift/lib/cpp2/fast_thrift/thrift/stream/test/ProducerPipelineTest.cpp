@@ -33,6 +33,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/common/Messages.h>
@@ -118,10 +119,12 @@ HANDLER_TAG(producer);
 // output sink, add the application's producer, and build.
 ProducerPipeline makeProducerPipeline(
     folly::EventBase& evb, uint64_t total, StreamSink sink) {
-  return ProducerPipeline::build(&evb, std::move(sink), [total](auto builder) {
-    return std::move(builder).template addNextDuplexTemplate<FiniteProducer>(
-        producer_tag, total);
-  });
+  return ProducerPipeline::build(
+      cp::EvbExecutionDomain{evb}, std::move(sink), [total](auto builder) {
+        return std::move(builder)
+            .template addNextDuplexTemplate<FiniteProducer>(
+                producer_tag, total);
+      });
 }
 
 } // namespace

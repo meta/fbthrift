@@ -32,6 +32,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipeline.h>
@@ -83,8 +84,8 @@ BENCHMARK(DemandToSinkRoundTrip, iters) {
   BenchmarkSuspender suspender;
   folly::EventBase evb;
 
-  auto pipeline =
-      ProducerPipeline::build(&evb, StreamSink{&absorbSink}, [](auto builder) {
+  auto pipeline = ProducerPipeline::build(
+      EvbExecutionDomain{evb}, StreamSink{&absorbSink}, [](auto builder) {
         return std::move(builder).template addNextDuplexTemplate<EchoProducer>(
             producer_tag);
       });

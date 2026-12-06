@@ -41,9 +41,11 @@ ThriftServerStreamOpenPayload makeOpen(uint32_t streamId) {
       .initialResponse =
           ThriftStreamInitialResponsePayload{.streamId = streamId},
       .configFunc = std::make_unique<stream::ProducerPipeline::ConfigFunc>(
-          [](folly::EventBase* evb, stream::StreamSink sink) {
+          [](auto domain, stream::StreamSink sink) {
             return stream::ProducerPipeline::build(
-                evb, std::move(sink), [](auto builder) { return builder; });
+                std::move(domain), std::move(sink), [](auto builder) {
+                  return builder;
+                });
           }),
   };
 }

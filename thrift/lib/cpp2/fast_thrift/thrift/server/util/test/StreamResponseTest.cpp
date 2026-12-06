@@ -37,6 +37,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/FastHandlerCallback.h>
@@ -187,7 +188,7 @@ TEST(StreamResponseTest, MakeStreamOpenMessageBindsFactoryAndEncoder) {
   std::vector<int32_t> got;
   bool completed = false;
   auto pipeline = (*open.configFunc)(
-      &evb,
+      channel_pipeline::EvbExecutionDomain{evb},
       stream::StreamSink{[&](stream::DataMessage&& m) noexcept -> cp::Result {
         if (m.payload.is<stream::Payload>()) {
           got.push_back(decodeInt(*m.payload.get<stream::Payload>().data));
@@ -236,7 +237,7 @@ TEST(StreamResponseTest, ResponseAndStreamFactoryCarriesInitialResponse) {
   std::vector<int32_t> got;
   bool completed = false;
   auto pipeline = (*open.configFunc)(
-      &evb,
+      channel_pipeline::EvbExecutionDomain{evb},
       stream::StreamSink{[&](stream::DataMessage&& m) noexcept -> cp::Result {
         if (m.payload.is<stream::Payload>()) {
           got.push_back(decodeInt(*m.payload.get<stream::Payload>().data));

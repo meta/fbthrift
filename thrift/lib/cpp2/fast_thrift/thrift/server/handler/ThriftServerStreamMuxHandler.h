@@ -29,6 +29,7 @@
 
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/DirectStreamMap.h>
@@ -87,7 +88,13 @@ class ThriftServerStreamMuxHandler {
   using SubscribedEvents =
       channel_pipeline::Events<ThriftServerRequestCancellationEvent>;
 
-  void handlerAdded(Context& ctx) noexcept { mainCtx_ = &ctx; }
+  void handlerAdded(Context& ctx) noexcept
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
+  {
+    mainCtx_ = &ctx;
+  }
   void handlerRemoved(Context& /*ctx*/) noexcept {}
   void onPipelineActive(Context& /*ctx*/) noexcept {}
   void onReadReady(Context& /*ctx*/) noexcept {}
@@ -210,7 +217,7 @@ class ThriftServerStreamMuxHandler {
     DCHECK(!slot->second.pipeline.has_value())
         << "duplicate stream id " << streamId;
     slot->second.pipeline = (*configFunc)(
-        mainCtx_->eventBase(),
+        mainCtx_->executionDomain(),
         stream::StreamSink{
             [this, streamId](stream::DataMessage&& msg) noexcept {
               return emitOutbound(streamId, std::move(msg));
