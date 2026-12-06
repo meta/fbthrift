@@ -340,6 +340,17 @@ struct StaticPipelinePolicy {
   static constexpr bool enableBinding = EnableBinding;
 };
 
+template <typename Policy, ExecutionDomain D>
+struct StaticPipelineDomainPolicy : Policy {
+  using ExecutionDomainType = D;
+};
+
+template <typename Policy, ExecutionDomain D>
+using StaticPipelinePolicyForDomain = std::conditional_t<
+    std::same_as<typename Policy::ExecutionDomainType, D>,
+    Policy,
+    StaticPipelineDomainPolicy<Policy, D>>;
+
 enum class StaticEndpointRole { Head, Tail, Allocator };
 
 /**
