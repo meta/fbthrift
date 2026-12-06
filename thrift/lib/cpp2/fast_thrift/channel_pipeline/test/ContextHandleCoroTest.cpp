@@ -34,6 +34,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
@@ -151,6 +152,12 @@ class ContextHandleCoroTest : public ::testing::Test {
     return mode == CoroCompletionMode::EventBase
         ? static_cast<folly::Executor*>(eventBase_)
         : static_cast<folly::Executor*>(&executor_);
+  }
+
+  coro::ContextHandle makeHandle(detail::ContextImpl& context) {
+    std::optional<coro::ContextHandle> handle;
+    eventBase_->runInEventBaseThreadAndWait([&] { handle.emplace(context); });
+    return std::move(*handle);
   }
 
   void destroyPipeline(PipelineImpl::Ptr pipeline) {
@@ -356,7 +363,7 @@ TEST_F(ContextHandleCoroTest, CoFireWriteReturnsDownstreamResult) {
   auto pipeline = buildPipeline(
       std::make_unique<MockHandler>(), std::make_unique<MockHandler>());
   head_.setWriteResult(Result::Backpressure);
-  coro::ContextHandle handle{*pipeline->context(coro_target_tag)};
+  auto handle = makeHandle(*pipeline->context(coro_target_tag));
 
   auto completion =
       folly::coro::co_withExecutor(
@@ -375,20 +382,18 @@ TEST_F(ContextHandleCoroTest, MultipleIndependentCoFireReadsComplete) {
       std::make_unique<MockHandler>(), std::make_unique<MockHandler>());
   auto* context = pipeline->context(coro_source_tag);
 
-  auto first = folly::coro::co_withExecutor(
-                   &executor_,
-                   asyncFireRead(
-                       coro::ContextHandle{*context},
-                       TypeErasedBox(1),
-                       firstCoroutineThread_))
-                   .start();
-  auto second = folly::coro::co_withExecutor(
-                    &executor_,
-                    asyncFireRead(
-                        coro::ContextHandle{*context},
-                        TypeErasedBox(2),
-                        secondCoroutineThread_))
-                    .start();
+  auto first =
+      folly::coro::co_withExecutor(
+          &executor_,
+          asyncFireRead(
+              makeHandle(*context), TypeErasedBox(1), firstCoroutineThread_))
+          .start();
+  auto second =
+      folly::coro::co_withExecutor(
+          &executor_,
+          asyncFireRead(
+              makeHandle(*context), TypeErasedBox(2), secondCoroutineThread_))
+          .start();
 
   EXPECT_EQ(std::move(first).get(), Result::Success);
   EXPECT_EQ(std::move(second).get(), Result::Success);
@@ -405,15 +410,14 @@ TEST_F(ContextHandleCoroTest, SuspendedCoroutineRetainsReleasedPipeline) {
       buildPipeline(std::move(source), std::make_unique<MockHandler>());
   folly::Baton<> suspended;
   folly::coro::Baton resume;
-  auto completion =
-      folly::coro::co_withExecutor(
-          &executor_,
-          suspendedFireRead(
-              coro::ContextHandle{*pipeline->context(coro_source_tag)},
-              TypeErasedBox(42),
-              suspended,
-              resume))
-          .start();
+  auto completion = folly::coro::co_withExecutor(
+                        &executor_,
+                        suspendedFireRead(
+                            makeHandle(*pipeline->context(coro_source_tag)),
+                            TypeErasedBox(42),
+                            suspended,
+                            resume))
+                        .start();
   suspended.wait();
 
   eventBase_->runInEventBaseThreadAndWait(
@@ -562,7 +566,7 @@ TEST_F(ContextHandleCoroTest, SameEventBaseClosedPipelineReturnsErrorInline) {
 TEST_F(ContextHandleCoroTest, CoFireExceptionAwaitsPropagation) {
   auto pipeline = buildPipeline(
       std::make_unique<MockHandler>(), std::make_unique<MockHandler>());
-  coro::ContextHandle handle{*pipeline->context(coro_source_tag)};
+  auto handle = makeHandle(*pipeline->context(coro_source_tag));
 
   auto completion =
       folly::coro::co_withExecutor(

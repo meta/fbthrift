@@ -20,6 +20,9 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
 
+#include <type_traits>
+#include <utility>
+
 namespace apache::thrift::fast_thrift::channel_pipeline {
 
 namespace coro {
@@ -30,15 +33,17 @@ class ExceptionAwaitable;
 } // namespace coro
 
 /**
- * A one-shot handle that resumes a handler context on its EventBase.
+ * A one-shot handle that resumes a handler context in its execution domain.
  *
  * The handle may move through asynchronous work on any thread. Calling a fire
- * method consumes the handle and enqueues the context operation on the
- * pipeline's EventBase. The pipeline guard is released after that operation
- * completes on the EventBase.
+ * method consumes the handle and enqueues the context operation in the
+ * pipeline's execution domain. The pipeline guard is released after that
+ * operation completes in the domain.
  *
- * A live handle must either be consumed from any thread or destroyed on its
- * EventBase. A moved-from handle may be destroyed on any thread.
+ * Construct the handle with serialized access to the pipeline. A live
+ * handle may be destroyed in the running domain. On a worker, consume it
+ * with a fire method or discard(). A moved-from handle may be destroyed
+ * anywhere.
  */
 class ContextHandle final {
  public:
@@ -54,13 +59,15 @@ class ContextHandle final {
         pipelineGuard_(std::move(other.pipelineGuard_)) {}
 
   ~ContextHandle() {
-    CHECK(context_ == nullptr || context_->eventBase()->isInEventBaseThread())
-        << "A live ContextHandle can only be destroyed on its pipeline's "
-           "EventBase thread";
+    CHECK(
+        context_ == nullptr ||
+        context_->pipeline()->domain().inRunningDomainThread())
+        << "Destroy a live ContextHandle in its execution domain or call "
+           "discard()";
   }
 
   void fireRead(TypeErasedBox&& message) && noexcept {
-    std::move(*this).runOnEventBase(
+    std::move(*this).runOnDomain(
         [message = std::move(message)](
             detail::ContextImpl& context, bool closed) mutable {
           if (!closed) {
@@ -70,7 +77,7 @@ class ContextHandle final {
   }
 
   void fireWrite(TypeErasedBox&& message) && noexcept {
-    std::move(*this).runOnEventBase(
+    std::move(*this).runOnDomain(
         [message = std::move(message)](
             detail::ContextImpl& context, bool closed) mutable {
           if (!closed) {
@@ -80,7 +87,7 @@ class ContextHandle final {
   }
 
   void fireException(folly::exception_wrapper&& exception) && noexcept {
-    std::move(*this).runOnEventBase(
+    std::move(*this).runOnDomain(
         [exception = std::move(exception)](
             detail::ContextImpl& context, bool closed) mutable {
           if (!closed) {
@@ -89,10 +96,14 @@ class ContextHandle final {
         });
   }
 
+  void discard() && noexcept {
+    std::move(*this).runOnDomain([](detail::ContextImpl&, bool) noexcept {});
+  }
+
  private:
   template <typename Func>
-  bool runInlineIfOnEventBase(Func&& func) && noexcept {
-    if (!context_->eventBase()->inRunningEventBaseThread()) {
+  bool runInlineIfInDomain(Func&& func) && noexcept {
+    if (!context_->pipeline()->domain().inRunningDomainThread()) {
       return false;
     }
 
@@ -102,10 +113,11 @@ class ContextHandle final {
   }
 
   template <typename Func>
-  void runOnEventBase(Func&& func) && noexcept {
-    context_->eventBase()->runInEventBaseThread(
-        [handle = std::move(*this),
+  void runOnDomain(Func&& func) && noexcept {
+    context_->pipeline()->domain().post(
+        [pending = std::move(*this),
          func = std::forward<Func>(func)]() mutable noexcept {
+          auto handle = std::move(pending);
           func(*handle.context_, handle.context_->pipeline()->isClosed());
         });
   }

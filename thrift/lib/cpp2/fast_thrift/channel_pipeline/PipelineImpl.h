@@ -17,7 +17,6 @@
 #pragma once
 
 #include <folly/CppAttributes.h>
-#include <folly/Executor.h>
 #include <folly/io/async/DelayedDestruction.h>
 #include <folly/io/async/DelayedDestructionBase.h>
 #include <folly/io/async/EventBase.h>
@@ -30,6 +29,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineStorage.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/HandlerNode.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/OwnedExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ReadyWaiters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/TypedContext.h>
 
@@ -172,74 +172,6 @@ void prepareOwnedEndpoint(EndpointSource& src, Args&&... args) {
       [](void* p) noexcept { delete static_cast<T*>(p); }};
   src.ops = &kOps;
 }
-
-struct ExecutionDomainOps {
-  const std::type_info& type;
-  std::size_t size;
-  std::size_t alignment;
-  void (*construct)(void* storage, void* source);
-  void (*destroy)(void*) noexcept;
-  bool (*inRunningDomainThread)(const void*) noexcept;
-};
-
-struct ExecutionDomainSource {
-  const ExecutionDomainOps& ops;
-  void* object;
-};
-
-template <ExecutionDomain D>
-ExecutionDomainSource executionDomainSource(
-    std::type_identity_t<D>&& domain) noexcept {
-  static const ExecutionDomainOps ops{
-      typeid(D),
-      sizeof(D),
-      alignof(D),
-      [](void* storage, void* source) {
-        std::construct_at(
-            static_cast<D*>(storage), std::move(*static_cast<D*>(source)));
-      },
-      [](void* domain) noexcept { std::destroy_at(static_cast<D*>(domain)); },
-      [](const void* domain) noexcept {
-        return static_cast<const D*>(domain)->inRunningDomainThread();
-      }};
-  return {ops, std::addressof(domain)};
-}
-
-class OwnedExecutionDomain {
- public:
-  OwnedExecutionDomain(ExecutionDomainSource source, void* storage)
-      : storage_(storage), ops_(&source.ops) {
-    ops_->construct(storage_, source.object);
-  }
-
-  OwnedExecutionDomain(const OwnedExecutionDomain&) = delete;
-  OwnedExecutionDomain& operator=(const OwnedExecutionDomain&) = delete;
-  OwnedExecutionDomain(OwnedExecutionDomain&&) = delete;
-  OwnedExecutionDomain& operator=(OwnedExecutionDomain&&) = delete;
-
-  ~OwnedExecutionDomain() { ops_->destroy(storage_); }
-
-  folly::EventBase* eventBase() const noexcept {
-    if (ops_->type == typeid(EvbExecutionDomain)) {
-      return static_cast<const EvbExecutionDomain*>(storage_)->getExecutor();
-    }
-    return nullptr;
-  }
-
-  void* get(const std::type_info& type) const noexcept {
-    CHECK(type == ops_->type)
-        << "Context execution domain type does not match pipeline";
-    return storage_;
-  }
-
-  bool inRunningDomainThread() const noexcept {
-    return ops_->inRunningDomainThread(storage_);
-  }
-
- private:
-  void* storage_;
-  const ExecutionDomainOps* ops_;
-};
 } // namespace detail
 
 /** Shared dynamic dispatch, context storage and lifecycle implementation. */
@@ -290,6 +222,11 @@ class alignas(detail::ContextImpl) PipelineImpl
   }
 
   folly::EventBase* eventBase() const noexcept;
+
+  detail::OwnedExecutionDomain& domain() noexcept { return domain_; }
+  const detail::OwnedExecutionDomain& domain() const noexcept {
+    return domain_;
+  }
 
   template <ExecutionDomain D = EvbExecutionDomain>
   D& executionDomain() noexcept {

@@ -47,7 +47,9 @@ concept ExecutionDomain = std::move_constructible<Domain> &&
       // relationship have unspecified order. A callback never runs nested
       // inside another callback of the same domain; when the caller is not
       // running the domain's work, the domain may run it before post()
-      // returns.
+      // returns. The callback can release its pipeline and the domain object
+      // stored in it, so post() must retain any scheduling state it needs
+      // before making the callback runnable.
       { domain.post(std::move(task)) } -> std::same_as<void>;
     };
 

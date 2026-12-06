@@ -25,9 +25,11 @@
 #include <folly/synchronization/Baton.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
@@ -368,7 +370,7 @@ TEST_F(ContextHandleTest, FireReadFromWorkerRunsOnEventBase) {
   bool ranOnEventBase = false;
   target->setOnRead(
       [&](detail::ContextImpl& ctx, TypeErasedBox&& message) noexcept {
-        ranOnEventBase = ctx.eventBase()->isInEventBaseThread();
+        ranOnEventBase = ctx.eventBase()->inRunningEventBaseThread();
         return ctx.fireRead(std::move(message));
       });
   auto pipeline =

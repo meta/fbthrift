@@ -27,6 +27,9 @@
 #include <folly/tracing/AsyncStack.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
 
+#include <type_traits>
+#include <utility>
+
 namespace apache::thrift::fast_thrift::channel_pipeline::coro {
 
 namespace detail {
@@ -74,7 +77,7 @@ class ReadAwaitable final {
       channel_pipeline::ContextHandle handle, TypeErasedBox message) noexcept
       : handle_(std::move(handle)), message_(std::move(message)) {}
 
-  /** Preserve the awaiting Task's executor after EventBase completion. */
+  /** Preserve the awaiting Task's executor after domain completion. */
   ReadAwaitable&& viaIfAsync(
       folly::Executor::KeepAlive<> executor) && noexcept {
     executor_ = std::move(executor);
@@ -82,7 +85,7 @@ class ReadAwaitable final {
   }
 
   bool await_ready() noexcept {
-    return std::move(handle_).runInlineIfOnEventBase(
+    return std::move(handle_).runInlineIfInDomain(
         [this](channel_pipeline::detail::ContextImpl& context, bool closed) {
           result_ =
               closed ? Result::Error : context.fireRead(std::move(message_));
@@ -93,14 +96,15 @@ class ReadAwaitable final {
   bool await_suspend(folly::coro::coroutine_handle<Promise> h) noexcept {
     auto cap = detail::AsyncFrameCapture<Promise>::capture(h);
     auto savedCtx = folly::RequestContext::saveContext();
-    std::move(handle_).runOnEventBase(
+    std::move(handle_).runOnDomain(
         [this, h, cap, savedCtx = std::move(savedCtx)](
             channel_pipeline::detail::ContextImpl& ctxImpl,
             bool closed) mutable noexcept {
           result_ =
               closed ? Result::Error : ctxImpl.fireRead(std::move(message_));
-          auto* eb = ctxImpl.eventBase();
-          if (executor_ && executor_.get() == eb) {
+          folly::Executor* domainExecutor =
+              ctxImpl.pipeline()->domain().getExecutor();
+          if (executor_ && executor_.get() == domainExecutor) {
             cap.resumeWithContext(h, std::move(savedCtx));
             return;
           }
@@ -161,7 +165,7 @@ class WriteAwaitable final {
   }
 
   bool await_ready() noexcept {
-    return std::move(handle_).runInlineIfOnEventBase(
+    return std::move(handle_).runInlineIfInDomain(
         [this](channel_pipeline::detail::ContextImpl& context, bool closed) {
           result_ =
               closed ? Result::Error : context.fireWrite(std::move(message_));
@@ -172,14 +176,15 @@ class WriteAwaitable final {
   bool await_suspend(folly::coro::coroutine_handle<Promise> h) noexcept {
     auto cap = detail::AsyncFrameCapture<Promise>::capture(h);
     auto savedCtx = folly::RequestContext::saveContext();
-    std::move(handle_).runOnEventBase(
+    std::move(handle_).runOnDomain(
         [this, h, cap, savedCtx = std::move(savedCtx)](
             channel_pipeline::detail::ContextImpl& ctxImpl,
             bool closed) mutable noexcept {
           result_ =
               closed ? Result::Error : ctxImpl.fireWrite(std::move(message_));
-          auto* eb = ctxImpl.eventBase();
-          if (executor_ && executor_.get() == eb) {
+          folly::Executor* domainExecutor =
+              ctxImpl.pipeline()->domain().getExecutor();
+          if (executor_ && executor_.get() == domainExecutor) {
             cap.resumeWithContext(h, std::move(savedCtx));
             return;
           }
@@ -239,7 +244,7 @@ class ExceptionAwaitable final {
   }
 
   bool await_ready() noexcept {
-    return std::move(handle_).runInlineIfOnEventBase(
+    return std::move(handle_).runInlineIfInDomain(
         [this](channel_pipeline::detail::ContextImpl& context, bool closed) {
           if (!closed) {
             context.fireException(std::move(exception_));
@@ -251,15 +256,16 @@ class ExceptionAwaitable final {
   bool await_suspend(folly::coro::coroutine_handle<Promise> h) noexcept {
     auto cap = detail::AsyncFrameCapture<Promise>::capture(h);
     auto savedCtx = folly::RequestContext::saveContext();
-    std::move(handle_).runOnEventBase(
+    std::move(handle_).runOnDomain(
         [this, h, cap, savedCtx = std::move(savedCtx)](
             channel_pipeline::detail::ContextImpl& ctxImpl,
             bool closed) mutable noexcept {
           if (!closed) {
             ctxImpl.fireException(std::move(exception_));
           }
-          auto* eb = ctxImpl.eventBase();
-          if (executor_ && executor_.get() == eb) {
+          folly::Executor* domainExecutor =
+              ctxImpl.pipeline()->domain().getExecutor();
+          if (executor_ && executor_.get() == domainExecutor) {
             cap.resumeWithContext(h, std::move(savedCtx));
             return;
           }
@@ -318,6 +324,9 @@ class ContextHandle final {
   ContextHandle& operator=(const ContextHandle&) = delete;
   ContextHandle& operator=(ContextHandle&&) = delete;
   ContextHandle(ContextHandle&&) noexcept = default;
+  ~ContextHandle() = default;
+
+  void discard() && noexcept { std::move(handle_).discard(); }
 
   ReadAwaitable co_fireRead(TypeErasedBox message) && noexcept {
     return ReadAwaitable{std::move(handle_), std::move(message)};

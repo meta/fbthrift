@@ -31,6 +31,7 @@
 #include <atomic>
 #include <csignal>
 #include <future>
+#include <optional>
 #include <thread>
 #include <type_traits>
 #include <vector>
@@ -138,6 +139,12 @@ class ContextHandleCoroLifecycleTest : public ::testing::Test {
     return pipeline;
   }
 
+  coro::ContextHandle makeHandle(detail::ContextImpl& context) {
+    std::optional<coro::ContextHandle> handle;
+    eventBase_->runInEventBaseThreadAndWait([&] { handle.emplace(context); });
+    return std::move(*handle);
+  }
+
   void destroyPipeline(PipelineImpl::Ptr pipeline) {
     eventBase_->runInEventBaseThreadAndWait(
         [pipeline = std::move(pipeline)]() mutable { pipeline.reset(); });
@@ -201,7 +208,7 @@ TEST_F(
       folly::coro::co_withExecutor(
           &executor_,
           suspendedCoroFireRead(
-              coro::ContextHandle{*pipeline->context(lifecycle_source_tag)},
+              makeHandle(*pipeline->context(lifecycle_source_tag)),
               TypeErasedBox(42),
               suspended,
               resume))
@@ -375,7 +382,7 @@ TEST_F(ContextHandleCoroLifecycleTest, CoroPipelineCloseBeforeCompletion) {
       folly::coro::co_withExecutor(
           &executor_,
           suspendedCoroFireRead(
-              coro::ContextHandle{*pipeline->context(lifecycle_source_tag)},
+              makeHandle(*pipeline->context(lifecycle_source_tag)),
               TypeErasedBox(42),
               suspended,
               resume))
