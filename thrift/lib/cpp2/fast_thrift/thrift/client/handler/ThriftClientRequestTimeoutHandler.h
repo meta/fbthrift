@@ -17,6 +17,7 @@
 #pragma once
 
 #include <chrono>
+#include <concepts>
 #include <memory>
 #include <utility>
 
@@ -28,6 +29,7 @@
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/async/RpcTransportStats.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/common/ThriftRequestContext.h>
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
@@ -68,6 +70,9 @@ class ThriftClientRequestTimeoutHandler {
   // === HandlerLifecycle ===
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& /*ctx*/) noexcept {}
 
   template <typename Context>
@@ -88,7 +93,8 @@ class ThriftClientRequestTimeoutHandler {
           static_cast<ThriftRequestContext*>(request.requestContext.get());
       if (rc != nullptr) [[likely]] {
         rc->timeout = std::make_unique<Timeout>(rc);
-        ctx.eventBase()->timer().scheduleTimeout(rc->timeout.get(), timeout);
+        ctx.executionDomain().getExecutor()->timer().scheduleTimeout(
+            rc->timeout.get(), timeout);
       }
     }
     return ctx.fireWrite(std::move(msg));

@@ -25,6 +25,7 @@
 #include <folly/logging/xlog.h>
 #include <thrift/lib/cpp2/async/RequestChannel.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/ParsedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/client/Messages.h>
@@ -127,7 +128,9 @@ class ThriftClientChannel : public apache::thrift::RequestChannel {
     XLOG(FATAL) << "Not implemented";
   }
 
-  folly::EventBase* getEventBase() const override { return evb_; }
+  folly::EventBase* getEventBase() const override {
+    return executionDomain_.getExecutor();
+  }
   uint16_t getProtocolId() override { return protocolId_; }
 
  protected:
@@ -193,7 +196,7 @@ class ThriftClientChannel : public apache::thrift::RequestChannel {
       folly::exception_wrapper ew) noexcept;
 
   std::unique_ptr<rocket::client::RocketClientConnection> connection_;
-  folly::EventBase* evb_;
+  channel_pipeline::EvbExecutionDomain executionDomain_;
   uint16_t protocolId_;
   State state_{State::Open};
   folly::exception_wrapper lastError_;

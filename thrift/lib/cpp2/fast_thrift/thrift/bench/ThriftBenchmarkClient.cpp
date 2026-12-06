@@ -50,6 +50,7 @@
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -253,8 +254,8 @@ FastThriftClientState createFastThriftClient(const folly::SocketAddress& addr) {
         channel_pipeline::StaticPipelineBuilder<
             rocket::client::RocketClientConnection::TransportHandler,
             rocket::client::RocketClientAppAdapter,
-            channel_pipeline::SimpleBufferAllocator>()
-            .setEventBase(evb)
+            channel_pipeline::SimpleBufferAllocator>(
+            channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(connection->transportHandler.get())
             .setTail(connection->appAdapter.get())
             .setAllocator(&connection->allocator)
@@ -294,8 +295,8 @@ FastThriftClientState createFastThriftClient(const folly::SocketAddress& addr) {
     state.thriftPipeline = channel_pipeline::StaticPipelineBuilder<
                                thrift::client::ThriftClientTransportAdapter,
                                thrift::ThriftClientAppAdapter,
-                               channel_pipeline::SimpleBufferAllocator>()
-                               .setEventBase(evb)
+                               channel_pipeline::SimpleBufferAllocator>(
+                               channel_pipeline::EvbExecutionDomain{*evb})
                                .setHead(state.transportAdapter.get())
                                .setTail(adapter.get())
                                .setAllocator(&state.thriftAllocator)

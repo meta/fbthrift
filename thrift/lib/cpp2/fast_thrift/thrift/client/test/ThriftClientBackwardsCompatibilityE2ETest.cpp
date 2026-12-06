@@ -30,6 +30,7 @@
 #include <thrift/lib/cpp/transport/THeader.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -333,8 +334,7 @@ class ThriftClientBackwardsCompatibilityE2ETest : public ::testing::Test {
                   RocketClientConnection::TransportHandler,
               apache::thrift::fast_thrift::rocket::client::
                   RocketClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(connection->transportHandler.get())
               .setTail(connection->appAdapter.get())
               .setAllocator(&connection->allocator)
@@ -775,8 +775,7 @@ class BackwardsCompatibilityFastClientE2ETest : public ::testing::Test {
           StaticPipelineBuilder<
               rocket::client::RocketClientConnection::TransportHandler,
               rocket::client::RocketClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(connection->transportHandler.get())
               .setTail(connection->appAdapter.get())
               .setAllocator(&connection->allocator)
@@ -814,8 +813,7 @@ class BackwardsCompatibilityFastClientE2ETest : public ::testing::Test {
           StaticPipelineBuilder<
               thrift::client::ThriftClientTransportAdapter,
               thrift::ThriftClientAppAdapter,
-              SimpleBufferAllocator>()
-              .setEventBase(evb)
+              SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(transportAdapter_.get())
               .setTail(adapter.get())
               .setAllocator(&allocator_)

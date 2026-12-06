@@ -28,8 +28,10 @@
 #include <folly/logging/xlog.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/FastThriftAdapterBase.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/common/ClientAppAdapter.h>
@@ -77,7 +79,9 @@ class ThriftClientAppAdapter : public folly::DelayedDestruction,
 
   void setPipeline(channel_pipeline::PipelineRef pipeline) {
     DCHECK(pipeline);
-    CHECK(pipeline.eventBase() != nullptr)
+    CHECK(
+        pipeline.executionDomain<channel_pipeline::EvbExecutionDomain>()
+            .getExecutor() != nullptr)
         << "ThriftClientAppAdapter requires a pipeline EventBase";
     if (pipeline_) {
       XLOG(FATAL) << "must reset pipeline before setting a new one";
@@ -131,6 +135,9 @@ class ThriftClientAppAdapter : public folly::DelayedDestruction,
   // === TailEndpointHandler interface ===
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   channel_pipeline::Result onRead(
       Context&, channel_pipeline::TypeErasedBox&& msg) noexcept {
     return onResponse(std::move(msg));

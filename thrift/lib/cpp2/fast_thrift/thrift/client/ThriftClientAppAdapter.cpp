@@ -142,11 +142,12 @@ void ThriftClientAppAdapter::onException(
 }
 
 void ThriftClientAppAdapter::submitWrite(ThriftRequestMessage msg) noexcept {
-  auto* eb = pipeline_.eventBase();
-  if (eb->isInEventBaseThread()) {
+  auto& domain =
+      pipeline_.executionDomain<channel_pipeline::EvbExecutionDomain>();
+  if (domain.inRunningDomainThread()) {
     submitWriteOnEventBase(std::move(msg));
   } else {
-    eb->runInEventBaseThread([this, msg = std::move(msg)]() mutable {
+    domain.post([this, msg = std::move(msg)]() mutable {
       submitWriteOnEventBase(std::move(msg));
     });
   }

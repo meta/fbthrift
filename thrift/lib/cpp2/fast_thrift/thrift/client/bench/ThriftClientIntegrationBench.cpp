@@ -42,6 +42,7 @@
 #include <thrift/lib/cpp2/async/RequestCallback.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -287,7 +288,7 @@ std::unique_ptr<rocket::client::RocketClientConnection> createRocketConnection(
               TransportHandler,
           apache::thrift::fast_thrift::rocket::client::RocketClientAppAdapter,
           channel_pipeline::SimpleBufferAllocator>()
-          .setEventBase(evb)
+          .setExecutionDomain(EvbExecutionDomain{*evb})
           .setHead(connection->transportHandler.get())
           .setTail(connection->appAdapter.get())
           .setAllocator(&connection->allocator)
@@ -434,8 +435,7 @@ struct AppAdapterBenchFixture : private folly::NonCopyableNonMovable {
     thriftPipeline = StaticPipelineBuilder<
                          client::ThriftClientTransportAdapter,
                          ThriftClientAppAdapter,
-                         TestAllocator>()
-                         .setEventBase(&evb)
+                         TestAllocator>(EvbExecutionDomain{evb})
                          .setHead(transportAdapter.get())
                          .setTail(&client.adapter())
                          .setAllocator(&thriftAllocator)

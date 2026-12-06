@@ -23,6 +23,7 @@
 #include <folly/io/async/testing/MockAsyncTransport.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -158,18 +159,18 @@ class ThriftClientAppAdapterTest : public ::testing::Test {
     auto transportHandler = apache::thrift::fast_thrift::transport::test::
         PassthroughTransportHandler::create(createMockSocket());
 
-    auto pipeline = StaticPipelineBuilder<
-                        apache::thrift::fast_thrift::transport::test::
-                            PassthroughTransportHandler,
-                        ThriftClientAppAdapter,
-                        TestAllocator>()
-                        .setEventBase(evb_)
-                        .setHead(transportHandler.get())
-                        .setTail(adapter)
-                        .setAllocator(&allocator_)
-                        .addNextOutbound<CaptureWrites>(
-                            test_handler_tag, std::move(writeHandler))
-                        .build();
+    auto pipeline =
+        StaticPipelineBuilder<
+            apache::thrift::fast_thrift::transport::test::
+                PassthroughTransportHandler,
+            ThriftClientAppAdapter,
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{*evb_})
+            .setHead(transportHandler.get())
+            .setTail(adapter)
+            .setAllocator(&allocator_)
+            .addNextOutbound<CaptureWrites>(
+                test_handler_tag, std::move(writeHandler))
+            .build();
 
     adapter->setPipeline(pipeline.get());
 

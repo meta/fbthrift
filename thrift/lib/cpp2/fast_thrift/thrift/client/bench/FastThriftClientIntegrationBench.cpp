@@ -43,6 +43,7 @@
 #include <thrift/lib/cpp/transport/THeader.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -243,7 +244,7 @@ std::unique_ptr<rocket::client::RocketClientConnection> createRocketConnection(
               TransportHandler,
           apache::thrift::fast_thrift::rocket::client::RocketClientAppAdapter,
           channel_pipeline::SimpleBufferAllocator>()
-          .setEventBase(evb)
+          .setExecutionDomain(EvbExecutionDomain{*evb})
           .setHead(connection->transportHandler.get())
           .setTail(connection->appAdapter.get())
           .setAllocator(&connection->allocator)
@@ -413,8 +414,7 @@ struct FastClientBenchFixture : private folly::NonCopyableNonMovable {
     thriftPipeline = StaticPipelineBuilder<
                          client::ThriftClientTransportAdapter,
                          ThriftClientAppAdapter,
-                         SimpleBufferAllocator>()
-                         .setEventBase(&evb)
+                         SimpleBufferAllocator>(EvbExecutionDomain{evb})
                          .setHead(transportAdapter.get())
                          .setTail(adapter.get())
                          .setAllocator(&thriftAllocator)
@@ -472,11 +472,14 @@ BENCHMARK_RELATIVE(FastThriftClient_Request_Ping, iters) {
   FastClientBenchFixture f;
   f.setup();
 
-  suspender.dismiss();
-  for (size_t i = 0; i < iters; ++i) {
-    f.fastClient->ping(std::make_unique<NoopRequestCallback>());
-  }
-  suspender.rehire();
+  f.evb.runInLoop([&] {
+    suspender.dismiss();
+    for (size_t i = 0; i < iters; ++i) {
+      f.fastClient->ping(std::make_unique<NoopRequestCallback>());
+    }
+    suspender.rehire();
+  });
+  f.evb.loopOnce(EVLOOP_NONBLOCK);
   f.verifyPendingRequests(iters + 1);
 }
 
@@ -515,11 +518,15 @@ BENCHMARK_RELATIVE(FastThriftClient_Request_Echo, iters) {
   FastClientBenchFixture f;
   f.setup();
 
-  suspender.dismiss();
-  for (size_t i = 0; i < iters; ++i) {
-    f.fastClient->echo(std::make_unique<NoopRequestCallback>(), "hello world");
-  }
-  suspender.rehire();
+  f.evb.runInLoop([&] {
+    suspender.dismiss();
+    for (size_t i = 0; i < iters; ++i) {
+      f.fastClient->echo(
+          std::make_unique<NoopRequestCallback>(), "hello world");
+    }
+    suspender.rehire();
+  });
+  f.evb.loopOnce(EVLOOP_NONBLOCK);
   f.verifyPendingRequests(iters + 1);
 }
 
@@ -560,13 +567,16 @@ BENCHMARK_RELATIVE(FastThriftClient_Request_SendResponse, iters) {
   FastClientBenchFixture f;
   f.setup();
 
-  suspender.dismiss();
-  for (size_t i = 0; i < iters; ++i) {
-    f.fastClient->sendResponse(
-        std::make_unique<NoopRequestCallback>(),
-        static_cast<int64_t>(kPayloadSize));
-  }
-  suspender.rehire();
+  f.evb.runInLoop([&] {
+    suspender.dismiss();
+    for (size_t i = 0; i < iters; ++i) {
+      f.fastClient->sendResponse(
+          std::make_unique<NoopRequestCallback>(),
+          static_cast<int64_t>(kPayloadSize));
+    }
+    suspender.rehire();
+  });
+  f.evb.loopOnce(EVLOOP_NONBLOCK);
   f.verifyPendingRequests(iters + 1);
 }
 

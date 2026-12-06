@@ -26,7 +26,9 @@
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/async/RpcTransportStats.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/common/TypeErasedPtr.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/common/ClientAppAdapter.h>
@@ -48,9 +50,12 @@ namespace {
 // exposes the fixture's EventBase so the handler can arm its HHWheelTimer.
 class MockContext {
  public:
-  explicit MockContext(folly::EventBase* evb) noexcept : evb_(evb) {}
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const noexcept { return evb_; }
+  explicit MockContext(folly::EventBase* evb) noexcept
+      : executionDomain_(*evb) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   Result fireWrite(TypeErasedBox&& msg) noexcept {
     writeMessages_.push_back(std::move(msg));
@@ -68,7 +73,7 @@ class MockContext {
   std::vector<TypeErasedBox>& readMessages() { return readMessages_; }
 
  private:
-  folly::EventBase* evb_;
+  ExecutionDomainType executionDomain_;
   std::vector<TypeErasedBox> writeMessages_;
   std::vector<TypeErasedBox> readMessages_;
   std::vector<folly::exception_wrapper> exceptions_;
@@ -158,7 +163,7 @@ TEST_F(ThriftClientRequestTimeoutHandlerTest, FiresTimedOutWhenNoResponse) {
   EXPECT_EQ(ctx_->writeMessages().size(), 1u); // request forwarded downstream
   EXPECT_EQ(caller.calls, 0); // not yet expired
 
-  evb_->loop(); // let the timer fire
+  channel_pipeline::test::loopUntilIdle(*evb_); // let the timer fire
 
   EXPECT_EQ(caller.calls, 1);
   EXPECT_TRUE(caller.failed);
@@ -183,7 +188,7 @@ TEST_F(ThriftClientRequestTimeoutHandlerTest, TimeoutRetiresTransportRequest) {
   };
 
   (void)handler_.onWrite(*ctx_, erase_and_box(std::move(request)));
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
 
   EXPECT_EQ(cancelCalls, 1);
   EXPECT_EQ(cancelledContext, rc);
@@ -200,7 +205,8 @@ TEST_F(ThriftClientRequestTimeoutHandlerTest, ResponseDisarmsTimeout) {
       handler_.onRead(*ctx_, erase_and_box(makeResponse(rc))), Result::Success);
   EXPECT_EQ(ctx_->readMessages().size(), 1u); // response forwarded to tail
 
-  evb_->loop(); // timer was cancelled, nothing should fire
+  channel_pipeline::test::loopUntilIdle(
+      *evb_); // timer was cancelled, nothing should fire
 
   EXPECT_EQ(caller.calls, 0);
 }
@@ -211,7 +217,7 @@ TEST_F(ThriftClientRequestTimeoutHandlerTest, LateResponseDroppedAfterTimeout) {
   auto request = makeRequest(/*timeoutMs=*/5, &caller, &rc);
   (void)handler_.onWrite(*ctx_, erase_and_box(std::move(request)));
 
-  evb_->loop(); // fire the timeout
+  channel_pipeline::test::loopUntilIdle(*evb_); // fire the timeout
   ASSERT_EQ(caller.calls, 1);
   ASSERT_TRUE(caller.failed);
 
@@ -233,7 +239,7 @@ TEST_F(ThriftClientRequestTimeoutHandlerTest, NoTimeoutIsNotArmed) {
       Result::Success);
   EXPECT_EQ(ctx_->writeMessages().size(), 1u);
 
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
 
   EXPECT_EQ(caller.calls, 0);
 }
@@ -250,7 +256,7 @@ TEST_F(
       handler.onWrite(*ctx_, erase_and_box(std::move(request))),
       Result::Success);
 
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
 
   EXPECT_EQ(caller.calls, 1);
   EXPECT_TRUE(isTimedOut(caller.ew));
@@ -270,7 +276,7 @@ TEST_F(
   const auto start = std::chrono::steady_clock::now();
   (void)handler.onWrite(*ctx_, erase_and_box(std::move(request)));
 
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
   const auto elapsed = std::chrono::steady_clock::now() - start;
 
   EXPECT_EQ(caller.calls, 1);
@@ -288,7 +294,7 @@ TEST_F(
   // Destroying the request (and thus the context) must cancel the armed timer.
   ctx_->writeMessages().clear();
 
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
 
   EXPECT_EQ(caller.calls, 0);
 }

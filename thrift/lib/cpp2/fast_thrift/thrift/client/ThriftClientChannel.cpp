@@ -46,7 +46,9 @@ ThriftClientChannel::ThriftClientChannel(
     std::unique_ptr<rocket::client::RocketClientConnection> connection,
     uint16_t protocolId)
     : connection_(std::move(connection)),
-      evb_(connection_->pipeline->eventBase()),
+      executionDomain_(
+          connection_->pipeline
+              ->executionDomain<channel_pipeline::EvbExecutionDomain>()),
       protocolId_(protocolId) {
   // Register as the rocket connection's response + lifecycle sink. The
   // connection owns the rocket pipeline; the channel drives it via the
@@ -81,9 +83,11 @@ void ThriftClientChannel::sendRequestInternal(
     std::shared_ptr<apache::thrift::transport::THeader> /*header*/,
     apache::thrift::RequestClientCallback::Ptr callbackPtr,
     std::unique_ptr<folly::IOBuf> /*frameworkMetadata*/) {
-  evb_->dcheckIsInEventBaseThread();
+  DCHECK(
+      !connection_->pipeline ||
+      executionDomain_.getExecutor()->isInEventBaseThread());
 
-  if (state_ != State::Open) [[unlikely]] {
+  if (state_ != State::Open || !connection_->pipeline) [[unlikely]] {
     handleNotOpen(std::move(callbackPtr));
     return;
   }

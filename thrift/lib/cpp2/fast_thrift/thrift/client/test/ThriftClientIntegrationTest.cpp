@@ -29,10 +29,12 @@
 #include <thrift/lib/cpp/transport/THeader.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/ErrorCode.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/FrameParser.h>
@@ -188,8 +190,8 @@ class ThriftClientChannelIntegrationTest : public ::testing::Test {
                 RocketClientConnection::TransportHandler,
             apache::thrift::fast_thrift::rocket::client::RocketClientAppAdapter,
             apache::thrift::fast_thrift::channel_pipeline::
-                SimpleBufferAllocator>()
-            .setEventBase(&evb_)
+                SimpleBufferAllocator>(
+            channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(connection->transportHandler.get())
             .setTail(connection->appAdapter.get())
             .setAllocator(&connection->allocator)
@@ -1243,22 +1245,22 @@ class ThriftClientAppAdapterIntegrationTest : public ::testing::Test {
   void SetUp() override { allocator_.reset(); }
 
   void TearDown() override {
-    // Fire handlerRemoved on every handler while everything is still alive
-    // (close() walks the chain in reverse and marks the pipeline closed so
-    // the eventual destroy() skips the implicit handlerRemoved fan-out).
-    // Then release every guard the bridge / appAdapter holds so the
-    // pipeline storage can actually be freed when pipeline_.reset() runs.
-    if (pipeline_) {
-      pipeline_->deactivate();
-      pipeline_->close();
-    }
-    if (transportAdapter_) {
-      transportAdapter_->resetPipeline();
-    }
-    client_.adapter().resetPipeline();
-    pipeline_.reset();
-    transportAdapter_.reset();
-    testTransport_ = nullptr;
+    evb_.runInEventBaseThreadAlwaysEnqueue([this] {
+      // Fire handlerRemoved while endpoints are alive, then release their
+      // guards.
+      if (pipeline_) {
+        pipeline_->deactivate();
+        pipeline_->close();
+      }
+      if (transportAdapter_) {
+        transportAdapter_->resetPipeline();
+      }
+      client_.adapter().resetPipeline();
+      pipeline_.reset();
+      transportAdapter_.reset();
+      testTransport_ = nullptr;
+    });
+    channel_pipeline::test::loopUntilIdle(evb_);
   }
 
   void setupPipeline() {
@@ -1282,8 +1284,8 @@ class ThriftClientAppAdapterIntegrationTest : public ::testing::Test {
                 RocketClientConnection::TransportHandler,
             apache::thrift::fast_thrift::rocket::client::RocketClientAppAdapter,
             apache::thrift::fast_thrift::channel_pipeline::
-                SimpleBufferAllocator>()
-            .setEventBase(&evb_)
+                SimpleBufferAllocator>(
+            channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(connection->transportHandler.get())
             .setTail(connection->appAdapter.get())
             .setAllocator(&connection->allocator)
@@ -1342,8 +1344,7 @@ class ThriftClientAppAdapterIntegrationTest : public ::testing::Test {
         StaticPipelineBuilder<
             client::ThriftClientTransportAdapter,
             ThriftClientAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(transportAdapter_.get())
             .setTail(&client_.adapter())
             .setAllocator(&allocator_)
@@ -1828,13 +1829,17 @@ TEST_F(
   setupPipeline();
 
   // Simulate fatal connection error that closes the adapter
-  client_.adapter().onException(
-      folly::make_exception_wrapper<
-          apache::thrift::transport::TTransportException>(
-          apache::thrift::transport::TTransportException::END_OF_FILE,
-          "Connection error"));
+  evb_.runInEventBaseThreadAlwaysEnqueue([this] {
+    client_.adapter().onException(
+        folly::make_exception_wrapper<
+            apache::thrift::transport::TTransportException>(
+            apache::thrift::transport::TTransportException::END_OF_FILE,
+            "Connection error"));
+  });
+  channel_pipeline::test::loopUntilIdle(evb_);
 
   auto future = client_.sendBenchRequest(folly::IOBuf::copyBuffer("test"));
+  channel_pipeline::test::loopUntilIdle(evb_);
 
   ASSERT_TRUE(future.isReady());
   EXPECT_TRUE(future.result().hasException());
@@ -1858,16 +1863,20 @@ TEST_F(
 
   // Simulate CONNECTION_CLOSE: fires NOT_OPEN exception which transitions
   // state_ to State::Closing
-  client_.adapter().onException(
-      folly::make_exception_wrapper<
-          apache::thrift::transport::TTransportException>(
-          apache::thrift::transport::TTransportException::NOT_OPEN,
-          "Connection closed by server"));
+  evb_.runInEventBaseThreadAlwaysEnqueue([this] {
+    client_.adapter().onException(
+        folly::make_exception_wrapper<
+            apache::thrift::transport::TTransportException>(
+            apache::thrift::transport::TTransportException::NOT_OPEN,
+            "Connection closed by server"));
+  });
+  channel_pipeline::test::loopUntilIdle(evb_);
 
   // Open → Closing must NOT drain the inflight request.
   EXPECT_FALSE(inflightFuture.isReady());
 
   auto future = client_.sendBenchRequest(folly::IOBuf::copyBuffer("test"));
+  channel_pipeline::test::loopUntilIdle(evb_);
 
   ASSERT_TRUE(future.isReady());
   EXPECT_TRUE(future.result().hasException());

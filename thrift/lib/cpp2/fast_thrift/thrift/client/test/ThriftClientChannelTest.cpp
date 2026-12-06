@@ -29,6 +29,7 @@
 #include <folly/io/async/AsyncTransport.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FrameLengthEncoderHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/client/common/RocketClientConnection.h>
@@ -75,8 +76,8 @@ class ThriftClientChannelTest : public ::testing::Test {
         StaticPipelineBuilder<
             rocket::client::RocketClientConnection::TransportHandler,
             rocket::client::RocketClientAppAdapter,
-            channel_pipeline::SimpleBufferAllocator>()
-            .setEventBase(&evb_)
+            channel_pipeline::SimpleBufferAllocator>(
+            channel_pipeline::EvbExecutionDomain{evb_})
             .setHead(connection->transportHandler.get())
             .setTail(connection->appAdapter.get())
             .setAllocator(&connection->allocator)
