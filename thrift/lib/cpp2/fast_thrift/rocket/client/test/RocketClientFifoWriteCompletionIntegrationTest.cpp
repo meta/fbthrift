@@ -42,6 +42,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -161,8 +162,7 @@ class RocketClientFifoWriteCompletionIntegrationTest : public Test {
         cp::StaticPipelineBuilder<
             TestTransportHandler,
             EventCapturingAppHandler,
-            cp::SimpleBufferAllocator>()
-            .setEventBase(&evb_)
+            cp::SimpleBufferAllocator>(cp::EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(&app_)
             .setAllocator(&allocator_)

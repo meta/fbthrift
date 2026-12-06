@@ -28,6 +28,7 @@
 #include <folly/lang/Hint.h>
 #include <folly/logging/xlog.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/ErrorCode.h>
@@ -75,12 +76,16 @@ class RocketServerKeepAliveHandler {
   // === HandlerLifecycle ===
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
     if (!enforcePeerLiveness_) {
       return;
     }
     timer_ = folly::AsyncTimeout::make(
-        *ctx.eventBase(), [this, &ctx]() noexcept { onTimeout(ctx); });
+        *ctx.executionDomain().getExecutor(),
+        [this, &ctx]() noexcept { onTimeout(ctx); });
     arm();
   }
 

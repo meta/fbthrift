@@ -49,6 +49,7 @@
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GMock.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -83,6 +84,7 @@ namespace apache::thrift::fast_thrift::rocket::server::test {
 
 using namespace testing;
 
+using apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
 using apache::thrift::fast_thrift::channel_pipeline::PipelineOwner;
 using apache::thrift::fast_thrift::channel_pipeline::Result;
 using apache::thrift::fast_thrift::channel_pipeline::StaticPipelineBuilder;
@@ -165,7 +167,6 @@ class RocketServerIntegrationTest : public ::testing::Test {
           exception_ = std::move(e);
         });
 
-    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline_ =
         StaticPipelineBuilder<
             apache::thrift::fast_thrift::transport::TransportHandlerT<
@@ -173,8 +174,7 @@ class RocketServerIntegrationTest : public ::testing::Test {
                     NoOpWriteCompleteEventFactory,
                 apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
             rocket::server::RocketServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(appAdapter_.get())
             .setAllocator(&allocator_)
@@ -199,7 +199,6 @@ class RocketServerIntegrationTest : public ::testing::Test {
             .addNextDuplex<RocketServerRequestResponseHandler>(
                 rocket_server_request_response_handler_tag)
             .build();
-    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     appAdapter_->setPipeline(pipeline_.get());
     transportHandler_->setPipeline(pipeline_.get());
@@ -707,13 +706,11 @@ class RocketServerSetupRejectionTest : public ::testing::Test {
     testTransport_ = static_cast<TestAsyncTransport*>(transport.get());
     transportHandler_ = RejectionTransportHandler::create(std::move(transport));
 
-    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline_ =
         StaticPipelineBuilder<
             RejectionTransportHandler,
             rocket::server::RocketServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(appAdapter_.get())
             .setAllocator(&allocator_)
@@ -737,7 +734,6 @@ class RocketServerSetupRejectionTest : public ::testing::Test {
             .template addNextDuplex<RocketServerSetupFrameHandler>(
                 rocket_server_setup_handler_tag)
             .build();
-    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     appAdapter_->setPipeline(pipeline_.get());
     transportHandler_->setPipeline(pipeline_.get());
@@ -943,13 +939,11 @@ class RocketServerCloseStepTest : public ::testing::Test {
     RejectionTransportHandler::Ptr transportHandler =
         RejectionTransportHandler::create(std::move(transport));
 
-    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     auto pipeline =
         StaticPipelineBuilder<
             RejectionTransportHandler,
             rocket::server::RocketServerAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(EvbExecutionDomain{evb_})
             .setHead(transportHandler.get())
             .setTail(conn_.appAdapter.get())
             .setAllocator(&allocator_)
@@ -966,7 +960,6 @@ class RocketServerCloseStepTest : public ::testing::Test {
             .addNextDuplex<RocketServerMessageMarshalHandler>(
                 rocket_server_message_marshal_handler_tag)
             .build();
-    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     conn_.appAdapter->setPipeline(pipeline.get());
     conn_.appAdapter->setOnWriteReady(

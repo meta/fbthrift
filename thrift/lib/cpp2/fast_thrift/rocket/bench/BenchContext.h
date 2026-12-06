@@ -24,6 +24,7 @@
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 
@@ -37,6 +38,7 @@ namespace apache::thrift::fast_thrift::rocket::bench {
  */
 class BenchContext {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
   using Result = channel_pipeline::Result;
   using TypeErasedBox = channel_pipeline::TypeErasedBox;
   using BytesPtr = channel_pipeline::BytesPtr;
@@ -52,6 +54,7 @@ class BenchContext {
 
   MockPipeline* pipeline() noexcept { return &pipeline_; }
   folly::EventBase* eventBase() noexcept { return &eventBase_; }
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   Result fireRead(TypeErasedBox&& msg) noexcept {
     lastReadMsg_ = std::move(msg);
@@ -93,6 +96,7 @@ class BenchContext {
 
  private:
   folly::EventBase eventBase_;
+  ExecutionDomainType executionDomain_{eventBase_};
   TypeErasedBox lastReadMsg_;
   TypeErasedBox lastWriteMsg_;
   TypeErasedBox lastEvent_;

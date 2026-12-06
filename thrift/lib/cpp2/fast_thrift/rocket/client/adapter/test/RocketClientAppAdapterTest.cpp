@@ -26,6 +26,7 @@
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -40,6 +41,7 @@ namespace apache::thrift::fast_thrift::rocket::client::test {
 
 namespace transport = apache::thrift::fast_thrift::transport;
 
+using channel_pipeline::EvbExecutionDomain;
 using channel_pipeline::Result;
 using channel_pipeline::StaticPipelineBuilder;
 using channel_pipeline::TypeErasedBox;
@@ -281,8 +283,7 @@ TEST(RocketClientAppAdapterTest, MetadataPushRelaysOwnedBytesAndResult) {
   auto pipeline = StaticPipelineBuilder<
                       StaticMockHeadHandler,
                       RocketClientAppAdapter,
-                      TestAllocator>()
-                      .setEventBase(&evb)
+                      TestAllocator>(EvbExecutionDomain{evb})
                       .setHead(&head)
                       .setTail(adapter.get())
                       .setAllocator(&allocator)
@@ -335,8 +336,7 @@ TEST(RocketClientAppAdapterTest, WriteWithPipelineCallsFireWrite) {
   auto pipeline = StaticPipelineBuilder<
                       StaticMockHeadHandler,
                       RocketClientAppAdapter,
-                      TestAllocator>()
-                      .setEventBase(&evb)
+                      TestAllocator>(EvbExecutionDomain{evb})
                       .setHead(&head)
                       .setTail(adapter.get())
                       .setAllocator(&allocator)
@@ -373,8 +373,7 @@ TEST(RocketClientAppAdapterTest, NotifyReadReadyFiresPipelineOnReadReady) {
   auto pipeline = StaticPipelineBuilder<
                       StaticMockHeadHandler,
                       RocketClientAppAdapter,
-                      TestAllocator>()
-                      .setEventBase(&evb)
+                      TestAllocator>(EvbExecutionDomain{evb})
                       .setHead(&head)
                       .setTail(adapter.get())
                       .setAllocator(&allocator)
@@ -410,8 +409,7 @@ TEST(RocketClientAppAdapterTest, RocketWriteCompleteDeliveredThroughPipeline) {
   auto pipeline = StaticPipelineBuilder<
                       StaticMockHeadHandler,
                       RocketClientAppAdapter,
-                      TestAllocator>()
-                      .setEventBase(&evb)
+                      TestAllocator>(EvbExecutionDomain{evb})
                       .setHead(&head)
                       .setTail(adapter.get())
                       .setAllocator(&allocator)

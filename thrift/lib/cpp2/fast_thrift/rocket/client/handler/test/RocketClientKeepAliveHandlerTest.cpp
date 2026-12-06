@@ -16,6 +16,7 @@
 
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GTest.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -92,8 +93,7 @@ TEST_F(ClientKeepAliveHandlerTest, SendsProbesAndTimesOutMissingReplies) {
     return cp::Result::Success;
   });
 
-  auto pipeline = StaticPipelineBuilder()
-                      .setEventBase(&eventBase_)
+  auto pipeline = StaticPipelineBuilder(cp::EvbExecutionDomain{eventBase_})
                       .setHead(&transport_)
                       .setTail(&app_)
                       .setAllocator(&allocator_)
@@ -129,8 +129,7 @@ TEST_F(ClientKeepAliveHandlerTest, RepliesKeepConnectionAlive) {
     return cp::Result::Success;
   });
 
-  auto pipeline = StaticPipelineBuilder()
-                      .setEventBase(&eventBase_)
+  auto pipeline = StaticPipelineBuilder(cp::EvbExecutionDomain{eventBase_})
                       .setHead(&transport_)
                       .setTail(&app_)
                       .setAllocator(&allocator_)
@@ -163,8 +162,7 @@ TEST_F(ClientKeepAliveHandlerTest, DeferredStartWaitsForFirstInboundFrame) {
   });
 
   auto pipeline =
-      StaticPipelineBuilder()
-          .setEventBase(&eventBase_)
+      StaticPipelineBuilder(cp::EvbExecutionDomain{eventBase_})
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)

@@ -26,6 +26,7 @@
 #include <gtest/gtest.h>
 
 #include <folly/io/async/EventBase.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/FrameLengthParser.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/server/RocketServerEventFactory.h>
@@ -36,6 +37,7 @@
 
 namespace apache::thrift::fast_thrift::rocket::server::test {
 
+using channel_pipeline::EvbExecutionDomain;
 using channel_pipeline::SimpleBufferAllocator;
 using channel_pipeline::StaticPipelineBuilder;
 using transport::test::TestAsyncTransport;
@@ -61,8 +63,7 @@ struct ConnectionFixture {
     auto pipeline = StaticPipelineBuilder<
                         transport::TransportHandlerT<RocketServerEventFactory>,
                         RocketServerAppAdapter,
-                        SimpleBufferAllocator>()
-                        .setEventBase(&evb)
+                        SimpleBufferAllocator>(EvbExecutionDomain{evb})
                         .setHead(transportHandler.get())
                         .setTail(conn.appAdapter.get())
                         .setAllocator(&conn.allocator)

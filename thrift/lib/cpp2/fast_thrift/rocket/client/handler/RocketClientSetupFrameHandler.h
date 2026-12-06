@@ -23,6 +23,7 @@
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/ComposedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/client/Messages.h>
@@ -82,6 +83,9 @@ class RocketClientSetupFrameHandler {
   // === HandlerLifecycle ===
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& /*ctx*/) noexcept {}
 
   template <typename Context>
@@ -113,7 +117,7 @@ class RocketClientSetupFrameHandler {
       // callback, after the activation returns.
       setupSent_ = false;
       deferredClose_.emplace([&ctx]() noexcept { ctx.close(); });
-      ctx.eventBase()->runInLoop(&*deferredClose_);
+      ctx.executionDomain().getExecutor()->runInLoop(&*deferredClose_);
       return;
     }
   }

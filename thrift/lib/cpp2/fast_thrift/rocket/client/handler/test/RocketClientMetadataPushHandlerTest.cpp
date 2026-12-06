@@ -28,6 +28,7 @@
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
@@ -48,6 +49,7 @@ namespace apache::thrift::fast_thrift::rocket::client::handler {
 namespace {
 
 using channel_pipeline::erase_and_box;
+using channel_pipeline::EvbExecutionDomain;
 using channel_pipeline::PipelineOwner;
 using channel_pipeline::Result;
 using channel_pipeline::StaticPipelineBuilder;
@@ -121,8 +123,7 @@ class RocketClientMetadataPushHandlerTest : public ::testing::Test {
             StaticPipelineBuilder<
                 MetadataPushHead,
                 MetadataPushReceiver,
-                TestAllocator>()
-                .setEventBase(&evb_)
+                TestAllocator>(EvbExecutionDomain{evb_})
                 .setHead(&head_)
                 .setTail(&receiver_)
                 .setAllocator(&allocator_)
@@ -200,8 +201,7 @@ TEST_F(
       StaticPipelineBuilder<
           MetadataPushHead,
           MetadataPushReceiver,
-          TestAllocator>()
-          .setEventBase(&evb_)
+          TestAllocator>(EvbExecutionDomain{evb_})
           .setHead(&otherHead)
           .setTail(&otherReceiver)
           .setAllocator(&otherAllocator)
@@ -220,8 +220,7 @@ TEST_F(
       StaticPipelineBuilder<
           MetadataPushHead,
           MetadataPushReceiver,
-          TestAllocator>()
-          .setEventBase(&evb_)
+          TestAllocator>(EvbExecutionDomain{evb_})
           .setHead(&erasedHead)
           .setTail(&erasedReceiver)
           .setAllocator(&erasedAllocator)

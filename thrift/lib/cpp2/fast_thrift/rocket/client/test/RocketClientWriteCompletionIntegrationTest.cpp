@@ -50,6 +50,7 @@
 #include <folly/portability/GMock.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -133,8 +134,7 @@ class RocketClientWriteCompletionIntegrationTest : public ::testing::Test {
     pipeline_ = cp::StaticPipelineBuilder<
                     TestTransportHandler,
                     EventCapturingAppHandler,
-                    cp::SimpleBufferAllocator>()
-                    .setEventBase(&evb_)
+                    cp::SimpleBufferAllocator>(cp::EvbExecutionDomain{evb_})
                     .setHead(transportHandler_.get())
                     .setTail(&app_)
                     .setAllocator(&allocator_)

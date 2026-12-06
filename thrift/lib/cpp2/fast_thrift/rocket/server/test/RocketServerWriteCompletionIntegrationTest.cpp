@@ -49,6 +49,7 @@
 #include <folly/portability/GMock.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -122,18 +123,15 @@ class RocketServerWriteCompletionIntegrationTest : public ::testing::Test {
     transportHandler_ =
         TestTransportHandler::create(std::move(socket), 256, 4096);
 
-    // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
     pipeline_ = cp::StaticPipelineBuilder<
                     TestTransportHandler,
                     EventCapturingAppHandler,
-                    cp::SimpleBufferAllocator>()
-                    .setEventBase(&evb_)
+                    cp::SimpleBufferAllocator>(cp::EvbExecutionDomain{evb_})
                     .setHead(transportHandler_.get())
                     .setTail(&app_)
                     .setAllocator(&allocator_)
                     .addNextOutbound<TestBatcher>(batching_tag)
                     .build();
-    // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
     transportHandler_->setPipeline(pipeline_.get());
     transportHandler_->onConnect();

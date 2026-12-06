@@ -34,6 +34,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -187,8 +188,7 @@ struct BenchmarkFixture {
                     NoOpWriteCompleteEventFactory,
                 apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
             AppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb)
+            TestAllocator>(EvbExecutionDomain{evb})
             .setHead(transportHandler.get())
             .setTail(appAdapter.get())
             .setAllocator(&allocator)
@@ -375,8 +375,7 @@ BENCHMARK(Rocket_Server_SetupFrame, iters) {
                     NoOpWriteCompleteEventFactory,
                 apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
             AppAdapter,
-            TestAllocator>()
-            .setEventBase(&fixture.evb)
+            TestAllocator>(EvbExecutionDomain{fixture.evb})
             .setHead(fixture.transportHandler.get())
             .setTail(fixture.appAdapter.get())
             .setAllocator(&fixture.allocator)

@@ -27,6 +27,7 @@
 #include <folly/portability/GMock.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -335,19 +336,17 @@ TEST(ServerKeepAliveTimerTest, MissingProbeTimesOutConnection) {
   cp::test::StaticMockHeadHandler transport;
   cp::test::StaticMockTailHandler app;
   cp::test::TestAllocator allocator;
-  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
-  auto pipeline = cp::StaticPipelineBuilder<
-                      cp::test::StaticMockHeadHandler,
-                      cp::test::StaticMockTailHandler,
-                      cp::test::TestAllocator>()
-                      .setEventBase(&eventBase)
-                      .setHead(&transport)
-                      .setTail(&app)
-                      .setAllocator(&allocator)
-                      .addNextDuplex<RocketServerKeepAliveHandler>(
-                          server_keepalive_tag, /*enforcePeerLiveness=*/true)
-                      .build();
-  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
+  auto pipeline =
+      cp::StaticPipelineBuilder<
+          cp::test::StaticMockHeadHandler,
+          cp::test::StaticMockTailHandler,
+          cp::test::TestAllocator>(cp::EvbExecutionDomain{eventBase})
+          .setHead(&transport)
+          .setTail(&app)
+          .setAllocator(&allocator)
+          .addNextDuplex<RocketServerKeepAliveHandler>(
+              server_keepalive_tag, /*enforcePeerLiveness=*/true)
+          .build();
 
   pipeline->activate();
   auto setup = frame::write::serialize(
@@ -377,19 +376,16 @@ TEST(ServerKeepAliveTimerTest, DefaultPolicyDoesNotTimeOutConnection) {
   cp::test::StaticMockHeadHandler transport;
   cp::test::StaticMockTailHandler app;
   cp::test::TestAllocator allocator;
-  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       cp::StaticPipelineBuilder<
           cp::test::StaticMockHeadHandler,
           cp::test::StaticMockTailHandler,
-          cp::test::TestAllocator>()
-          .setEventBase(&eventBase)
+          cp::test::TestAllocator>(cp::EvbExecutionDomain{eventBase})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
           .addNextDuplex<RocketServerKeepAliveHandler>(server_keepalive_tag)
           .build();
-  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
 
   pipeline->activate();
   auto setup = frame::write::serialize(
@@ -430,19 +426,17 @@ TEST(ServerKeepAliveTimerTest, ProbeExtendsLifetimeWithoutRearmingHotPath) {
     ++echoes;
     return Result::Success;
   });
-  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
-  auto pipeline = cp::StaticPipelineBuilder<
-                      cp::test::StaticMockHeadHandler,
-                      cp::test::StaticMockTailHandler,
-                      cp::test::TestAllocator>()
-                      .setEventBase(&eventBase)
-                      .setHead(&transport)
-                      .setTail(&app)
-                      .setAllocator(&allocator)
-                      .addNextDuplex<RocketServerKeepAliveHandler>(
-                          server_keepalive_tag, /*enforcePeerLiveness=*/true)
-                      .build();
-  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
+  auto pipeline =
+      cp::StaticPipelineBuilder<
+          cp::test::StaticMockHeadHandler,
+          cp::test::StaticMockTailHandler,
+          cp::test::TestAllocator>(cp::EvbExecutionDomain{eventBase})
+          .setHead(&transport)
+          .setTail(&app)
+          .setAllocator(&allocator)
+          .addNextDuplex<RocketServerKeepAliveHandler>(
+              server_keepalive_tag, /*enforcePeerLiveness=*/true)
+          .build();
 
   pipeline->activate();
   auto setup = frame::write::serialize(

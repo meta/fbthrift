@@ -21,6 +21,7 @@
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GMock.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/FrameParser.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/FrameHeaders.h>
@@ -45,6 +46,8 @@ namespace {
  */
 class MockContext {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+
   Result fireRead(TypeErasedBox&& msg) noexcept {
     readMessages_.push_back(std::move(msg));
     return Result::Success;
@@ -61,7 +64,7 @@ class MockContext {
 
   void close() noexcept { closeCalled_ = true; }
 
-  folly::EventBase* eventBase() noexcept { return &eventBase_; }
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   std::vector<TypeErasedBox>& readMessages() { return readMessages_; }
 
@@ -83,6 +86,7 @@ class MockContext {
 
  private:
   folly::EventBase eventBase_;
+  ExecutionDomainType executionDomain_{eventBase_};
   std::vector<TypeErasedBox> readMessages_;
   std::vector<TypeErasedBox> writeMessages_;
   folly::exception_wrapper exception_;
@@ -180,7 +184,7 @@ TEST_F(ClientSetupFrameHandlerTest, OnConnectClosesOnWriteFailure) {
   EXPECT_THAT(
       handler.onWrite(ctx_, erase_and_box(makeRequest())), Eq(Result::Error));
   EXPECT_THAT(ctx_.writeMessages(), SizeIs(1));
-  ctx_.eventBase()->loopOnce();
+  ctx_.executionDomain().getExecutor()->loopOnce();
   EXPECT_THAT(ctx_.closeCalled(), IsTrue());
 }
 
@@ -433,7 +437,7 @@ TEST_F(
   handler.onPipelineActive(ctx_);
 
   handler.handlerRemoved(ctx_);
-  ctx_.eventBase()->loopOnce();
+  ctx_.executionDomain().getExecutor()->loopOnce();
 
   EXPECT_THAT(ctx_.closeCalled(), IsFalse());
 }

@@ -28,6 +28,7 @@
 #include <folly/portability/GMock.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -50,6 +51,7 @@
 
 namespace apache::thrift::fast_thrift::rocket::client::test {
 
+using apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
 using apache::thrift::fast_thrift::channel_pipeline::PipelineOwner;
 using apache::thrift::fast_thrift::channel_pipeline::Result;
 using apache::thrift::fast_thrift::channel_pipeline::StaticPipelineBuilder;
@@ -214,8 +216,7 @@ class RocketClientIntegrationTest : public ::testing::Test {
                        NoOpWriteCompleteEventFactory,
                    apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
                rocket::client::RocketClientAppAdapter,
-               TestAllocator>()
-        .setEventBase(&evb_)
+               TestAllocator>(EvbExecutionDomain{evb_})
         .setHead(transportHandler_.get())
         .setTail(appAdapter_.get())
         .setAllocator(&allocator_)
@@ -342,8 +343,7 @@ class RocketClientIntegrationTest : public ::testing::Test {
                     NoOpWriteCompleteEventFactory,
                 apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
             rocket::client::RocketClientAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(appAdapter_.get())
             .setAllocator(&allocator_)
@@ -419,8 +419,7 @@ class RocketClientIntegrationTest : public ::testing::Test {
                     NoOpWriteCompleteEventFactory,
                 apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
             rocket::client::RocketClientAppAdapter,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(EvbExecutionDomain{evb_})
             .setHead(transportHandler_.get())
             .setTail(appAdapter_.get())
             .setAllocator(&allocator_)

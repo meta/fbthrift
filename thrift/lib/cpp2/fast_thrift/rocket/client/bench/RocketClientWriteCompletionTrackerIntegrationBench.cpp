@@ -46,6 +46,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
@@ -123,8 +124,7 @@ struct FixtureT {
     pipeline = StaticPipelineBuilder<
                    TransportHandler,
                    RocketClientAppAdapter,
-                   SimpleBufferAllocator>()
-                   .setEventBase(&evb)
+                   SimpleBufferAllocator>(EvbExecutionDomain{evb})
                    .setHead(transportHandler.get())
                    .setTail(appAdapter.get())
                    .setAllocator(&allocator)

@@ -34,6 +34,7 @@
 #include <folly/io/async/ScopedEventBaseThread.h>
 #include <folly/synchronization/Baton.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -64,6 +65,7 @@
 
 namespace apache::thrift::fast_thrift::rocket::test {
 
+using channel_pipeline::EvbExecutionDomain;
 using channel_pipeline::PipelineOwner;
 using channel_pipeline::Result;
 using channel_pipeline::StaticPipelineBuilder;
@@ -223,8 +225,7 @@ class RocketE2ETest : public ::testing::Test {
                       NoOpWriteCompleteEventFactory,
                   apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
               client::RocketClientAppAdapter,
-              TestAllocator>()
-              .setEventBase(evb)
+              TestAllocator>(EvbExecutionDomain{*evb})
               .setHead(clientTransport_.get())
               .setTail(clientAppAdapter_.get())
               .setAllocator(&clientAllocator_)
@@ -264,8 +265,7 @@ class RocketE2ETest : public ::testing::Test {
                       NoOpWriteCompleteEventFactory,
                   apache::thrift::fast_thrift::frame::read::FrameLengthParser>,
               server::RocketServerAppAdapter,
-              TestAllocator>()
-              .setEventBase(evb)
+              TestAllocator>(EvbExecutionDomain{*evb})
               .setHead(serverTransport_.get())
               .setTail(serverAppAdapter_.get())
               .setAllocator(&serverAllocator_)
@@ -367,7 +367,7 @@ TEST_F(RocketE2ETest, ClientRequestReachesServer) {
 
   setupPipelines();
 
-  evbThread_.getEventBase()->runInEventBaseThread([this]() {
+  clientPipeline_->executionDomain<EvbExecutionDomain>().post([this]() {
     auto request = createRequest(folly::IOBuf::copyBuffer("hello server"));
     (void)clientAppAdapter_->write(std::move(request));
   });
@@ -388,7 +388,7 @@ TEST_F(RocketE2ETest, RoundTripRequestResponse) {
 
   setupPipelines();
 
-  evbThread_.getEventBase()->runInEventBaseThread([this]() {
+  clientPipeline_->executionDomain<EvbExecutionDomain>().post([this]() {
     auto request = createRequest(folly::IOBuf::copyBuffer("ping"));
     (void)clientAppAdapter_->write(std::move(request));
   });
@@ -408,7 +408,7 @@ TEST_F(RocketE2ETest, MultipleRoundTrips) {
     folly::Baton<> responseReceived;
     clientResponseBaton_ = &responseReceived;
 
-    evbThread_.getEventBase()->runInEventBaseThread([this, i]() {
+    clientPipeline_->executionDomain<EvbExecutionDomain>().post([this, i]() {
       auto request = createRequest(
           folly::IOBuf::copyBuffer("request-" + std::to_string(i)));
       (void)clientAppAdapter_->write(std::move(request));

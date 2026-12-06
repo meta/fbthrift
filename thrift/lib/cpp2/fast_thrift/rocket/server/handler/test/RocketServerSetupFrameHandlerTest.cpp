@@ -27,6 +27,7 @@
 #include <folly/portability/GMock.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/ErrorCode.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
@@ -69,6 +70,8 @@ apache::thrift::fast_thrift::channel_pipeline::BytesPtr copyBuffer(
  */
 class MockContext {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+
   Result fireRead(TypeErasedBox&& msg) noexcept {
     if (readResult_ != Result::Success) {
       return readResult_;
@@ -108,6 +111,7 @@ class MockContext {
   size_t eventCount() const noexcept { return eventCount_; }
 
   folly::EventBase* eventBase() noexcept { return &evb_; }
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   // NOLINTNEXTLINE(clang-diagnostic-unused-member-function)
   apache::thrift::fast_thrift::channel_pipeline::BytesPtr allocate(
@@ -160,6 +164,7 @@ class MockContext {
   bool closeCalled_{false};
   size_t eventCount_{0};
   folly::EventBase evb_;
+  ExecutionDomainType executionDomain_{evb_};
   bool writeReadyCalled_{false};
 };
 
