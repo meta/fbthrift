@@ -463,9 +463,9 @@ TEST(
 
   started.wait();
   cancellation.requestCancellation();
-  eventBase.loopOnce();
-
-  EXPECT_EQ(std::move(completion).get(), Result::Success);
+  EXPECT_EQ(
+      std::move(completion).via(&eventBase).getVia(&eventBase),
+      Result::Success);
   EXPECT_EQ(tail.readCount(), 1);
 }
 
@@ -498,12 +498,9 @@ TEST(ContextHandleDirectAwaitableTest, DroppedFutureKeepsSuspendedFrameAlive) {
                 started))
             .start();
     started.wait();
-    const auto deadline =
-        std::chrono::steady_clock::now() + std::chrono::seconds(1);
-    while (eventBase.getNotificationQueueSize() == 0 &&
-           std::chrono::steady_clock::now() < deadline) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
+    folly::Baton<> suspended;
+    executor.add([&] { suspended.post(); });
+    suspended.wait();
     ASSERT_GT(eventBase.getNotificationQueueSize(), 0);
   }
 
