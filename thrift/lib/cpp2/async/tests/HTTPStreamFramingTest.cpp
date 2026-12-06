@@ -61,21 +61,17 @@ TEST(HTTPStreamFramingTest, FramesComeOutAsTheyWentIn) {
 }
 
 TEST(HTTPStreamFramingTest, IncompleteFrameWaitsForTheRest) {
-  auto frame = encodeFrame(FrameType::REQUEST, body("request"));
+  auto frame = encodeFrame(FrameType::FIRST_RESPONSE, body("response"));
   frame->coalesce();
   folly::IOBufQueue queue{folly::IOBufQueue::cacheChainLength()};
   for (size_t i = 0; i < frame->length(); ++i) {
-    EXPECT_EQ(peekFrameHeader(queue).has_value(), i >= 5) << i;
     EXPECT_FALSE(popFrame(queue)) << i;
     queue.append(folly::IOBuf::copyBuffer(frame->data() + i, 1));
   }
-  auto header = peekFrameHeader(queue);
-  ASSERT_TRUE(header);
-  EXPECT_EQ(header->type, FrameType::REQUEST);
-  EXPECT_EQ(header->length, 1 + std::string_view("request").size());
   auto popped = popFrame(queue);
   ASSERT_TRUE(popped);
-  EXPECT_EQ(toString(*popped->body), "request");
+  EXPECT_EQ(popped->type, FrameType::FIRST_RESPONSE);
+  EXPECT_EQ(toString(*popped->body), "response");
 }
 
 TEST(HTTPStreamFramingTest, EmptyFrameIsCorrupt) {
@@ -94,34 +90,6 @@ TEST(HTTPStreamFramingTest, BodyTooLargeForTheLengthThrows) {
   EXPECT_THROW(
       encodeFrame(FrameType::PAYLOAD, std::move(body)),
       transport::TTransportException);
-}
-
-TEST(HTTPStreamFramingTest, RequestCarriesItsCredits) {
-  folly::IOBufQueue queue{folly::IOBufQueue::cacheChainLength()};
-  queue.append(encodeRequestFrame(5, body("request")));
-  auto frame = popFrame(queue);
-  ASSERT_TRUE(frame);
-  EXPECT_EQ(frame->type, FrameType::REQUEST);
-  auto request = decodeRequest(std::move(frame->body));
-  EXPECT_EQ(request.credits, 5);
-  EXPECT_EQ(toString(*request.request), "request");
-}
-
-TEST(HTTPStreamFramingTest, RequestWithoutCreditsIsCorrupt) {
-  EXPECT_THROW(decodeRequest(body("ab")), transport::TTransportException);
-  EXPECT_THROW(
-      decodeRequest(body(std::string("\0\0\0\0request", 11))),
-      transport::TTransportException);
-}
-
-TEST(HTTPStreamFramingTest, RequestN) {
-  folly::IOBufQueue queue{folly::IOBufQueue::cacheChainLength()};
-  queue.append(encodeRequestNFrame(7));
-  auto frame = popFrame(queue);
-  ASSERT_TRUE(frame);
-  EXPECT_EQ(frame->type, FrameType::REQUEST_N);
-  EXPECT_EQ(decodeRequestN(*frame->body), 7);
-  EXPECT_THROW(decodeRequestN(*body("abc")), transport::TTransportException);
 }
 
 TEST(HTTPStreamFramingTest, Headers) {

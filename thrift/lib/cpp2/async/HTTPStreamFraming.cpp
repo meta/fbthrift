@@ -58,31 +58,6 @@ std::unique_ptr<folly::IOBuf> encodeHeadersFrame(
       CompactSerializer::serialize<folly::IOBufQueue>(headers).move());
 }
 
-std::unique_ptr<folly::IOBuf> encodeRequestFrame(
-    uint32_t credits, std::unique_ptr<folly::IOBuf> request) {
-  auto body = folly::IOBuf::create(sizeof(uint32_t));
-  folly::io::Appender(body.get(), 0).writeBE<uint32_t>(credits);
-  if (request) {
-    body->appendToChain(std::move(request));
-  }
-  return encodeFrame(FrameType::REQUEST, std::move(body));
-}
-
-std::unique_ptr<folly::IOBuf> encodeRequestNFrame(uint32_t credits) {
-  auto body = folly::IOBuf::create(sizeof(uint32_t));
-  folly::io::Appender(body.get(), 0).writeBE<uint32_t>(credits);
-  return encodeFrame(FrameType::REQUEST_N, std::move(body));
-}
-
-std::optional<FrameHeader> peekFrameHeader(const folly::IOBufQueue& queue) {
-  if (queue.chainLength() < sizeof(uint32_t) + 1) {
-    return std::nullopt;
-  }
-  folly::io::Cursor cursor(queue.front());
-  const auto length = cursor.readBE<uint32_t>();
-  return FrameHeader{static_cast<FrameType>(cursor.read<uint8_t>()), length};
-}
-
 std::optional<Frame> popFrame(folly::IOBufQueue& queue) {
   if (queue.chainLength() < sizeof(uint32_t)) {
     return std::nullopt;
@@ -100,26 +75,6 @@ std::optional<Frame> popFrame(folly::IOBufQueue& queue) {
   queue.trimStart(1);
   auto body = length > 1 ? queue.split(length - 1) : folly::IOBuf::create(0);
   return Frame{static_cast<FrameType>(type), std::move(body)};
-}
-
-StreamRequest decodeRequest(std::unique_ptr<folly::IOBuf> body) {
-  folly::io::Cursor cursor(body.get());
-  uint32_t credits = 0;
-  if (!cursor.tryReadBE(credits) || credits == 0) {
-    throw transport::TTransportException(
-        transport::TTransportException::CORRUPTED_DATA, "Bad REQUEST frame");
-  }
-  std::unique_ptr<folly::IOBuf> request;
-  cursor.clone(request, cursor.totalLength());
-  return {credits, std::move(request)};
-}
-
-uint32_t decodeRequestN(const folly::IOBuf& body) {
-  if (body.computeChainDataLength() != sizeof(uint32_t)) {
-    throw transport::TTransportException(
-        transport::TTransportException::CORRUPTED_DATA, "Bad REQUEST_N frame");
-  }
-  return folly::io::Cursor(&body).readBE<uint32_t>();
 }
 
 HeadersPayloadContent decodeHeaders(const folly::IOBuf& body) {
