@@ -632,8 +632,7 @@ TEST(ReadyPassModelTest, StaticPipelineMatchesTheModel) {
     auto pipeline = StaticPipelineBuilder<
                         ScriptedStaticHead,
                         ScriptedStaticTail,
-                        TestAllocator>()
-                        .setEventBase(&eventBase)
+                        TestAllocator>(EvbExecutionDomain{eventBase})
                         .setHead(&head)
                         .setTail(&tail)
                         .setAllocator(&allocator)

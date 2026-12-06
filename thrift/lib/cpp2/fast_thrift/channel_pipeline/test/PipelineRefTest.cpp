@@ -202,7 +202,7 @@ TEST(PipelineRefTest, ErasesStaticPipeline) {
 
   auto pipeline =
       StaticPipelineBuilder<RefHead, RefTail>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -249,7 +249,7 @@ TEST(PipelineRefTest, GuardDefersStaticPipelineDestruction) {
   RefTail tail(counts);
   auto pipeline =
       StaticPipelineBuilder<RefHead, RefTail>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -300,7 +300,7 @@ TEST(PipelineRefTest, OwnerErasesStaticPipeline) {
   RefTail tail(counts);
   auto pipeline =
       StaticPipelineBuilder<RefHead, RefTail>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
