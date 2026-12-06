@@ -17,6 +17,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/GenericAsyncTestHelpers.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 
@@ -132,6 +133,61 @@ class ContextHandleTest : public ::testing::Test {
   MockTailHandler tail_;
   TestAllocator allocator_;
 };
+
+class ContextHandleDeathTest : public ContextHandleTest {};
+
+TEST_F(ContextHandleDeathTest, CannotDropLiveHandleOutsideRunningDomain) {
+  auto pipeline = buildPipeline(
+      std::make_unique<MockHandler>(), std::make_unique<MockHandler>());
+  std::optional<ContextHandle> handle{
+      std::in_place, *pipeline->context(handle_source_tag)};
+
+  EXPECT_DEATH(handle.reset(), "discard");
+
+  eventBase_.runInEventBaseThreadAlwaysEnqueue([&] { handle.reset(); });
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+}
+
+TEST_F(ContextHandleDeathTest, CloseDoesNotPermitForeignHandleDrop) {
+  auto pipeline = buildPipeline(
+      std::make_unique<MockHandler>(), std::make_unique<MockHandler>());
+  std::optional<ContextHandle> handle{
+      std::in_place, *pipeline->context(handle_source_tag)};
+  eventBase_.runInEventBaseThreadAlwaysEnqueue([&] { pipeline->close(); });
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_TRUE(pipeline->isClosed());
+
+  EXPECT_DEATH(
+      {
+        std::thread worker([&handle] { handle.reset(); });
+        worker.join();
+      },
+      "discard");
+
+  eventBase_.runInEventBaseThreadAlwaysEnqueue([&] { handle.reset(); });
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+}
+
+TEST_F(ContextHandleTest, DiscardOnWorkerQueuesOnlyGuardRelease) {
+  int removedCount = 0;
+  auto source = std::make_unique<MockHandler>();
+  source->setHandlerRemoved(
+      [&](detail::ContextImpl&) noexcept { ++removedCount; });
+  auto pipeline =
+      buildPipeline(std::move(source), std::make_unique<MockHandler>());
+  ContextHandle handle{*pipeline->context(handle_source_tag)};
+
+  std::thread worker(
+      [handle = std::move(handle)]() mutable { std::move(handle).discard(); });
+  worker.join();
+  EXPECT_EQ(eventBase_.getNotificationQueueSize(), 1);
+
+  pipeline.reset();
+  EXPECT_EQ(removedCount, 0);
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_EQ(removedCount, 1);
+  EXPECT_EQ(tail_.readCount(), 0);
+}
 
 class ContextHandleChainTest
     : public ContextHandleTest,
@@ -549,6 +605,52 @@ TEST_F(ContextHandleTest, MultiplePendingHandoffsReleasePipelineExactlyOnce) {
   eventBase_.loop();
   EXPECT_EQ(removedCount, 1);
   EXPECT_EQ(tail_.readCount(), 2);
+}
+
+TEST(ContextHandleGenericDomainTest, ReleasesGuardBeforeCallableDestruction) {
+  folly::EventBase eventBase;
+  folly::Func retained;
+  TestAllocator allocator;
+  GenericAsyncHead head;
+  GenericAsyncTail tail;
+  GenericAsyncProbe source;
+  GenericAsyncProbe target;
+  auto pipeline =
+      GenericAsyncBuilder()
+          .setExecutionDomain(GenericAsyncDomain(eventBase, retained))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextInbound<GenericAsyncHandler>(handle_source_tag, &source)
+          .addNextInbound<GenericAsyncHandler>(handle_target_tag, &target)
+          .build();
+  ASSERT_EQ(&source.context->impl(), pipeline->context(handle_source_tag));
+  ASSERT_EQ(&target.context->impl(), pipeline->context(handle_target_tag));
+  EXPECT_EQ(source.domain, &pipeline->executionDomain<GenericAsyncDomain>());
+  EXPECT_EQ(target.domain, source.domain);
+
+  ContextHandle handle{*source.context};
+  std::thread worker([handle = std::move(handle)]() mutable {
+    std::move(handle).fireRead(TypeErasedBox(42));
+  });
+  worker.join();
+  EXPECT_EQ(target.reads, 0);
+  pipeline.reset();
+  EXPECT_EQ(source.removed, 0);
+  EXPECT_EQ(target.removed, 0);
+
+  eventBase.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_TRUE(retained);
+  EXPECT_EQ(source.reads, 0);
+  EXPECT_EQ(target.reads, 1);
+  EXPECT_EQ(target.readThread, std::this_thread::get_id());
+  EXPECT_EQ(tail.value, 42);
+  EXPECT_EQ(source.removed, 1);
+  EXPECT_EQ(target.removed, 1);
+  EXPECT_EQ(eventBase.loopKeepAliveCount(), 0);
+
+  eventBase.runInEventBaseThreadAlwaysEnqueue([&] { retained = nullptr; });
+  eventBase.loopOnce(EVLOOP_NONBLOCK);
 }
 
 } // namespace

@@ -17,6 +17,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/CoroContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/GenericAsyncTestHelpers.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 
@@ -31,6 +32,7 @@
 #include <folly/synchronization/Baton.h>
 
 #include <atomic>
+#include <concepts>
 #include <optional>
 #include <string>
 #include <thread>
@@ -509,6 +511,36 @@ TEST(ContextHandleDirectAwaitableTest, DroppedFutureKeepsSuspendedFrameAlive) {
   EXPECT_EQ(tail.readCount(), 1);
 }
 
+TEST(ContextHandleDirectAwaitableTest, InlineCompletionDoesNotQueueWork) {
+  folly::EventBase eventBase;
+  MockHeadHandler head;
+  MockTailHandler tail;
+  TestAllocator allocator;
+  auto pipeline =
+      PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextDuplex<MockHandler>(
+              coro_source_tag, std::make_unique<MockHandler>())
+          .build();
+  auto* context = pipeline->context(coro_source_tag);
+  auto read = coro::ContextHandle{*context}.co_fireRead(TypeErasedBox(42));
+  tail.setReadResult(Result::Backpressure);
+
+  eventBase.runInEventBaseThreadAlwaysEnqueue([&] {
+    const auto queuedBefore = eventBase.getNotificationQueueSize();
+    EXPECT_TRUE(read.await_ready());
+    EXPECT_EQ(read.await_resume(), Result::Backpressure);
+    EXPECT_EQ(eventBase.getNotificationQueueSize(), queuedBefore);
+  });
+  eventBase.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_EQ(eventBase.getNotificationQueueSize(), 0);
+
+  EXPECT_EQ(tail.readCount(), 1);
+}
+
 TEST_F(ContextHandleCoroTest, SameEventBaseAwaitablesCompleteInline) {
   auto pipeline = buildPipeline(
       std::make_unique<MockHandler>(), std::make_unique<MockHandler>());
@@ -579,6 +611,75 @@ TEST_F(ContextHandleCoroTest, CoFireExceptionAwaitsPropagation) {
   std::move(completion).get();
   EXPECT_EQ(tail_.exceptionCount(), 1);
   destroyPipeline(std::move(pipeline));
+}
+
+struct GenericAwaitingProbe {
+  folly::Baton<> started;
+  folly::Executor* before{nullptr};
+  folly::Executor* after{nullptr};
+  std::thread::id beforeThread;
+  std::thread::id afterThread;
+};
+
+folly::coro::Task<Result> genericAsyncFireRead(
+    coro::ContextHandle handle, GenericAwaitingProbe& awaiting) {
+  co_await folly::coro::co_reschedule_on_current_executor;
+  awaiting.before = co_await folly::coro::co_current_executor;
+  awaiting.beforeThread = std::this_thread::get_id();
+  awaiting.started.post();
+  auto result = co_await std::move(handle).co_fireRead(TypeErasedBox(42));
+  awaiting.after = co_await folly::coro::co_current_executor;
+  awaiting.afterThread = std::this_thread::get_id();
+  co_return result;
+}
+
+TEST(ContextHandleCoroGenericDomainTest, PreservesAwaitingExecutor) {
+  folly::EventBase eventBase;
+  TestAllocator allocator;
+  GenericAsyncHead head;
+  GenericAsyncTail tail;
+  GenericAsyncProbe source;
+  GenericAsyncProbe target;
+  auto pipeline =
+      GenericAsyncBuilder()
+          .setExecutionDomain(GenericAsyncDomain(eventBase))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextInbound<GenericAsyncHandler>(coro_source_tag, &source)
+          .addNextInbound<GenericAsyncHandler>(coro_target_tag, &target)
+          .build();
+  ASSERT_EQ(&source.context->impl(), pipeline->context(coro_source_tag));
+  ASSERT_EQ(&target.context->impl(), pipeline->context(coro_target_tag));
+  EXPECT_EQ(source.domain, &pipeline->executionDomain<GenericAsyncDomain>());
+  EXPECT_EQ(target.domain, source.domain);
+  EXPECT_EQ(pipeline->domain().getExecutor(), nullptr);
+
+  folly::CPUThreadPoolExecutor awaitingExecutor(1);
+  GenericAwaitingProbe awaiting;
+  auto completion =
+      folly::coro::co_withExecutor(
+          &awaitingExecutor,
+          genericAsyncFireRead(coro::ContextHandle{*source.context}, awaiting))
+          .start();
+  awaiting.started.wait();
+  pipeline.reset();
+  EXPECT_EQ(source.removed, 0);
+  EXPECT_EQ(target.removed, 0);
+
+  eventBase.loop();
+  EXPECT_EQ(std::move(completion).get(), Result::Success);
+  EXPECT_EQ(awaiting.before, &awaitingExecutor);
+  EXPECT_EQ(awaiting.after, &awaitingExecutor);
+  EXPECT_NE(awaiting.beforeThread, std::this_thread::get_id());
+  EXPECT_EQ(awaiting.afterThread, awaiting.beforeThread);
+  EXPECT_EQ(source.reads, 0);
+  EXPECT_EQ(target.reads, 1);
+  EXPECT_EQ(target.readThread, std::this_thread::get_id());
+  EXPECT_EQ(tail.value, 42);
+  EXPECT_EQ(source.removed, 1);
+  EXPECT_EQ(target.removed, 1);
+  EXPECT_EQ(eventBase.loopKeepAliveCount(), 0);
 }
 
 } // namespace

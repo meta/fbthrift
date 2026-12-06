@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/CoroContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -25,6 +27,9 @@
 #include <folly/portability/GTest.h>
 
 #include <memory>
+#include <optional>
+#include <thread>
+#include <utility>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
 
@@ -132,6 +137,41 @@ TEST_F(DelayedDestructionTest, DestructorGuardPreventsImmediateDestruction) {
   // When guard goes out of scope, pipeline is destroyed and handlerRemoved
   // called
   EXPECT_EQ(handlerRemovedCount, 1);
+}
+
+TEST_F(DelayedDestructionTest, HandlesReleaseInTurnsOnDifferentThreads) {
+  int removedCount = 0;
+  auto handler = std::make_unique<MockHandler>();
+  handler->setHandlerRemoved([&](detail::ContextImpl&) noexcept {
+    EXPECT_TRUE(evb_.inRunningEventBaseThread());
+    ++removedCount;
+  });
+  auto pipeline = buildSingleHandlerPipeline(std::move(handler));
+  auto* context = pipeline->context(handler1_tag);
+  std::optional<ContextHandle> baseHandle{std::in_place, *context};
+  coro::ContextHandle coroHandle{*context};
+  std::thread::id firstTurnThread;
+
+  evb_.runInEventBaseThreadAlwaysEnqueue([&] {
+    firstTurnThread = std::this_thread::get_id();
+    pipeline.reset();
+    baseHandle.reset();
+    EXPECT_EQ(removedCount, 0);
+  });
+  std::thread([&] { evb_.loopOnce(EVLOOP_NONBLOCK); }).join();
+  EXPECT_NE(firstTurnThread, std::thread::id{});
+
+  std::thread worker([handle = std::move(coroHandle)]() mutable {
+    std::move(handle).discard();
+  });
+  worker.join();
+  EXPECT_EQ(removedCount, 0);
+  EXPECT_EQ(evb_.getNotificationQueueSize(), 1);
+
+  EXPECT_NE(firstTurnThread, std::this_thread::get_id());
+  evb_.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_EQ(removedCount, 1);
+  EXPECT_EQ(app_.readCount(), 0);
 }
 
 // ==================== Close During Callback Tests ====================
