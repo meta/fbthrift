@@ -32,6 +32,7 @@
 #include <fmt/core.h>
 #include <folly/ExceptionString.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 
@@ -412,18 +413,9 @@ class ThriftExtensionPipelineHandler {
     handler_.onEgressDrained(view);
   }
 
-  // Reached only through a ReadResumer, which is documented to run on the
-  // connection's EventBase. That is what lets bp_ stay a plain struct: every
-  // reader and writer of it — this, onRead, handlerAdded, detachResumer — is
-  // that one thread. The check is the contract, not a defence against a race
-  // it could not fix anyway.
   void resumeReads() noexcept
     requires ThriftBackpressureExtensionHandler<H>
   {
-    DCHECK(
-        bp_.pipeline_ == nullptr ||
-        bp_.pipeline_.eventBase()->isInEventBaseThread())
-        << "ReadResumer::resume() must be called on the connection's EventBase";
     if (!bp_.paused_) {
       return;
     }
@@ -447,6 +439,7 @@ class ThriftExtensionPipelineHandler {
     bp_.arbiter_ = nullptr;
     if (bp_.resumeControl_ != nullptr) {
       bp_.resumeControl_->owner = nullptr;
+      bp_.resumeControl_.reset();
     }
   }
 
@@ -562,21 +555,37 @@ class ThriftExtensionPipelineHandler {
   void onReadReady(Context&) noexcept {}
   void onWriteReady(Context&) noexcept {}
 
-  void handlerAdded(Context& ctx) noexcept {
+  void handlerAdded(Context& ctx) noexcept
+    requires(
+        !ThriftBackpressureExtensionHandler<H> ||
+        std::same_as<
+            typename Context::ExecutionDomainType,
+            channel_pipeline::EvbExecutionDomain> ||
+        (!requires { typename Context::ExecutionDomainType; } &&
+         std::same_as<decltype(ctx.pipeline()), channel_pipeline::PipelineRef>))
+  {
     if constexpr (ThriftBackpressureExtensionHandler<H>) {
       if constexpr (std::is_pointer_v<decltype(ctx.pipeline())>) {
         bp_.pipeline_ = channel_pipeline::PipelineRef(*ctx.pipeline());
       } else {
         bp_.pipeline_ = ctx.pipeline();
       }
+      const auto& domain =
+          [&]() -> const channel_pipeline::EvbExecutionDomain& {
+        if constexpr (requires { ctx.executionDomain(); }) {
+          return ctx.executionDomain();
+        } else {
+          return bp_.pipeline_
+              .template executionDomain<channel_pipeline::EvbExecutionDomain>();
+        }
+      }();
       bp_.resumeControl_ =
-          std::make_shared<backpressure_detail::ResumeControl>();
+          std::make_shared<backpressure_detail::ResumeControl>(domain);
       bp_.resumeControl_->owner = this;
       bp_.resumeControl_->resumeFn = +[](void* owner) noexcept {
         static_cast<ThriftExtensionPipelineHandler*>(owner)->resumeReads();
       };
-      handler_.onBackpressureAttached(
-          ReadResumer(bp_.resumeControl_, ctx.eventBase()));
+      handler_.onBackpressureAttached(ReadResumer(bp_.resumeControl_));
     }
   }
 

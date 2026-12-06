@@ -28,6 +28,7 @@
 #include <folly/lang/Hint.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/MethodMetadata.h>
@@ -84,7 +85,11 @@ class ThriftServerRequestContextHandler {
         enableRequestHeaders_(enableRequestHeaders) {}
 
   // HandlerLifecycle
-  void handlerAdded(Context& /*ctx*/) noexcept {}
+  void handlerAdded(Context& /*ctx*/) noexcept
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
+  {}
   void handlerRemoved(Context& /*ctx*/) noexcept {}
 
   // InboundHandler
@@ -107,7 +112,8 @@ class ThriftServerRequestContextHandler {
     if (isStreamControlRequest(request.payload)) [[unlikely]] {
       return ctx.fireRead(std::move(msg));
     }
-    request.requestContext = makeThriftRequestContext(*ctx.eventBase());
+    request.requestContext =
+        makeThriftRequestContext(*ctx.executionDomain().getExecutor());
     request.requestContext->setConnectionContext(connContext_);
     if (requestExtensionLayout_ != nullptr) {
       request.requestContext->installExtensions(*requestExtensionLayout_);

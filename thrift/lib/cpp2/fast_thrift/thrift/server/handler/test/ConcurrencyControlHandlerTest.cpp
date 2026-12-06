@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -69,8 +70,8 @@ auto buildTestPipeline(
   return StaticPipelineBuilder<
              StaticMockHeadHandler,
              StaticMockTailHandler,
-             TestAllocator>()
-      .setEventBase(&resources.eventBase)
+             TestAllocator>(
+             channel_pipeline::EvbExecutionDomain{resources.eventBase})
       .setHead(&resources.head)
       .setTail(&resources.tail)
       .setAllocator(&resources.allocator)

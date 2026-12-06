@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include <folly/io/async/EventBase.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -169,17 +170,17 @@ TEST(
   cp::test::StaticMockTailHandler tail;
   cp::test::TestAllocator allocator;
   ReadBackpressureArbiter arbiter;
-  auto pipeline = cp::StaticPipelineBuilder<
-                      cp::test::StaticMockHeadHandler,
-                      cp::test::StaticMockTailHandler,
-                      cp::test::TestAllocator>()
-                      .setEventBase(&evb)
-                      .setHead(&head)
-                      .setTail(&tail)
-                      .setAllocator(&allocator)
-                      .addNextDuplexTemplate<ThriftServerBackpressureHandler>(
-                          read_backpressure_tag, &arbiter)
-                      .build();
+  auto pipeline =
+      cp::StaticPipelineBuilder<
+          cp::test::StaticMockHeadHandler,
+          cp::test::StaticMockTailHandler,
+          cp::test::TestAllocator>(channel_pipeline::EvbExecutionDomain{evb})
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextDuplexTemplate<ThriftServerBackpressureHandler>(
+              read_backpressure_tag, &arbiter)
+          .build();
   head.setOnWriteCallback([](TypeErasedBox&&) { return Result::Backpressure; });
 
   for (uint32_t streamId : {1u, 2u, 3u}) {

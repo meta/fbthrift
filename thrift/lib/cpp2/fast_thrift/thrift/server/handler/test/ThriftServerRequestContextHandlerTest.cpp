@@ -30,6 +30,7 @@
 #include <folly/io/async/Request.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -109,7 +110,9 @@ std::unique_ptr<apache::thrift::RequestRpcMetadata> makeMetadata(
 
 class FakeContext {
  public:
-  folly::EventBase* eventBase() noexcept { return &eventBase_; }
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   Result fireRead(TypeErasedBox&& msg) noexcept {
     forwardedRequestContexts.push_back(folly::RequestContext::saveContext());
@@ -128,6 +131,7 @@ class FakeContext {
   }
 
   folly::EventBase eventBase_;
+  ExecutionDomainType executionDomain_{eventBase_};
   std::vector<TypeErasedBox> forwarded;
   std::vector<TypeErasedBox> written;
   std::vector<std::shared_ptr<folly::RequestContext>> forwardedRequestContexts;
@@ -245,7 +249,9 @@ TEST(ThriftServerRequestContextHandlerTest, StampsTheMethodName) {
       makeMetadata(apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE);
   metadata->name() = "Service.method";
   auto req = makeRequestWithMetadata(
-      *ctx.eventBase(), /*streamId=*/1, std::move(metadata));
+      *ctx.executionDomain().getExecutor(),
+      /*streamId=*/1,
+      std::move(metadata));
 
   EXPECT_EQ(
       handler.onRead(ctx, erase_and_box(std::move(req))), Result::Success);
@@ -272,7 +278,9 @@ TEST(ThriftServerRequestContextHandlerTest, ResolvesMethodMetadataOnce) {
       makeMetadata(apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE);
   metadata->name() = "method";
   auto req = makeRequestWithMetadata(
-      *ctx.eventBase(), /*streamId=*/1, std::move(metadata));
+      *ctx.executionDomain().getExecutor(),
+      /*streamId=*/1,
+      std::move(metadata));
 
   EXPECT_EQ(
       handler.onRead(ctx, erase_and_box(std::move(req))), Result::Success);
@@ -350,8 +358,7 @@ TEST(
     auto pipeline =
         channel_pipeline::StaticPipelineBuilder<
             channel_pipeline::test::StaticMockHeadHandler,
-            CountingAppAdapter>()
-            .setEventBase(ctx.eventBase())
+            CountingAppAdapter>(ctx.executionDomain())
             .setHead(&head)
             .setTail(adapter.get())
             .emplaceAllocator()
@@ -369,7 +376,9 @@ TEST(
     metadata->otherMetadata().ensure()["request-header"] = "value";
     auto request = kind == kInitialRpcKinds.front()
         ? makeRequestWithMetadata(
-              *ctx.eventBase(), /*streamId=*/1, std::move(metadata))
+              *ctx.executionDomain().getExecutor(),
+              /*streamId=*/1,
+              std::move(metadata))
         : makeStreamRequestWithMetadata(/*streamId=*/1, std::move(metadata));
 
     EXPECT_EQ(
@@ -410,7 +419,9 @@ TEST(
     knownMetadata->name() = "known";
     auto knownRequest = kind == kInitialRpcKinds.front()
         ? makeRequestWithMetadata(
-              *ctx.eventBase(), /*streamId=*/3, std::move(knownMetadata))
+              *ctx.executionDomain().getExecutor(),
+              /*streamId=*/3,
+              std::move(knownMetadata))
         : makeStreamRequestWithMetadata(
               /*streamId=*/3, std::move(knownMetadata));
 
@@ -531,7 +542,9 @@ TEST(
       }
       auto request = kind == kInitialRpcKinds.front()
           ? makeRequestWithMetadata(
-                *ctx.eventBase(), /*streamId=*/1, std::move(metadata))
+                *ctx.executionDomain().getExecutor(),
+                /*streamId=*/1,
+                std::move(metadata))
           : makeStreamRequestWithMetadata(
                 /*streamId=*/1, std::move(metadata));
       folly::RequestContextScopeGuard callerGuard;
@@ -557,7 +570,9 @@ TEST(
     metadata->name() = "";
     auto request = kind == kInitialRpcKinds.front()
         ? makeRequestWithMetadata(
-              *ctx.eventBase(), /*streamId=*/1, std::move(metadata))
+              *ctx.executionDomain().getExecutor(),
+              /*streamId=*/1,
+              std::move(metadata))
         : makeStreamRequestWithMetadata(/*streamId=*/1, std::move(metadata));
 
     EXPECT_EQ(
@@ -608,7 +623,9 @@ TEST(ThriftServerRequestContextHandlerTest, PopulatesConnectionAndHeaders) {
       handler.onRead(
           ctx,
           erase_and_box(makeRequestWithMetadata(
-              *ctx.eventBase(), /*streamId=*/42, std::move(metadata)))),
+              *ctx.executionDomain().getExecutor(),
+              /*streamId=*/42,
+              std::move(metadata)))),
       Result::Success);
 
   ASSERT_EQ(ctx.forwarded.size(), 1);
@@ -637,7 +654,9 @@ TEST(ThriftServerRequestContextHandlerTest, DisabledHeadersStayInMetadata) {
       handler.onRead(
           ctx,
           erase_and_box(makeRequestWithMetadata(
-              *ctx.eventBase(), /*streamId=*/1, std::move(metadata)))),
+              *ctx.executionDomain().getExecutor(),
+              /*streamId=*/1,
+              std::move(metadata)))),
       Result::Success);
 
   ASSERT_EQ(ctx.forwarded.size(), 1);
@@ -694,7 +713,9 @@ TEST(
       handler.onRead(
           ctx,
           erase_and_box(makeRequestWithMetadata(
-              *ctx.eventBase(), /*streamId=*/7, std::move(metadata)))),
+              *ctx.executionDomain().getExecutor(),
+              /*streamId=*/7,
+              std::move(metadata)))),
       Result::Success);
 
   ASSERT_EQ(ctx.forwarded.size(), 1);
@@ -717,7 +738,9 @@ TEST(ThriftServerRequestContextHandlerTest, MovesMethodNameOutOfMetadata) {
       handler.onRead(
           ctx,
           erase_and_box(makeRequestWithMetadata(
-              *ctx.eventBase(), /*streamId=*/7, std::move(metadata)))),
+              *ctx.executionDomain().getExecutor(),
+              /*streamId=*/7,
+              std::move(metadata)))),
       Result::Success);
 
   ASSERT_EQ(ctx.forwarded.size(), 1);
@@ -736,7 +759,8 @@ TEST(
     FakeContext ctx;
     ThriftServerRequestContextHandler<FakeContext> handler{nullptr};
     auto request = kind == kInitialRpcKinds.front()
-        ? makeRequestWithMetadata(*ctx.eventBase(), /*streamId=*/7, nullptr)
+        ? makeRequestWithMetadata(
+              *ctx.executionDomain().getExecutor(), /*streamId=*/7, nullptr)
         : makeStreamRequestWithMetadata(/*streamId=*/7, nullptr);
     folly::RequestContextScopeGuard callerGuard;
     auto* const callerContext = folly::RequestContext::try_get();
@@ -756,7 +780,8 @@ TEST(ThriftServerRequestContextHandlerTest, DrainsResponseHeadersOnWrite) {
   FakeContext ctx;
   folly::RequestContextScopeGuard callerGuard;
   auto* const callerContext = folly::RequestContext::try_get();
-  auto requestContext = makeThriftRequestContext(*ctx.eventBase());
+  auto requestContext =
+      makeThriftRequestContext(*ctx.executionDomain().getExecutor());
   const auto requestFollyContext =
       requestContext->getFollyRequestContext().capture();
   requestContext->setResponseHeader("shard", "42");
@@ -782,7 +807,8 @@ TEST(
     DrainsResponseHeadersWrittenThroughBorrowedMap) {
   ThriftServerRequestContextHandler<FakeContext> handler{nullptr};
   FakeContext ctx;
-  auto requestContext = makeThriftRequestContext(*ctx.eventBase());
+  auto requestContext =
+      makeThriftRequestContext(*ctx.executionDomain().getExecutor());
   auto* responseHeaders = &requestContext->mutableResponseHeaders();
   responseHeaders->emplace("shard", "42");
 

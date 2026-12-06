@@ -28,6 +28,7 @@
 #include <folly/ExceptionWrapper.h>
 #include <folly/logging/xlog.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ConcurrencyControlState.h>
@@ -47,8 +48,12 @@ class ConcurrencyControlHandler final {
         maxOutstanding_(maxOutstanding),
         holder_(holder) {}
 
-  void handlerAdded(Context& ctx) noexcept {
-    state_ = &holder_.stateFor(*ctx.eventBase());
+  void handlerAdded(Context& ctx) noexcept
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
+  {
+    state_ = &holder_.stateFor(*ctx.executionDomain().getExecutor());
     state_->maxActiveSeen = std::max(state_->maxActiveSeen, maxActive_);
     state_->maxOutstandingSeen =
         std::max(state_->maxOutstandingSeen, maxOutstanding_);

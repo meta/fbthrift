@@ -28,6 +28,7 @@
 #include <folly/logging/xlog.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/common/ThriftControlPayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/common/ThriftRequestPayloads.h>
@@ -122,8 +123,12 @@ class ThriftServerConnectionCloseHandler {
       ThriftServerRequestCompletedEvent>;
 
   // HandlerLifecycle
-  void handlerAdded(Context& ctx) noexcept {
-    auto* evb = ctx.eventBase();
+  void handlerAdded(Context& ctx) noexcept
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
+  {
+    auto* evb = ctx.executionDomain().getExecutor();
     drainTimer_ = folly::AsyncTimeout::make(*evb, [this, &ctx]() noexcept {
       if (state_ != State::Draining) {
         return;

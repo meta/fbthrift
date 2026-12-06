@@ -61,6 +61,7 @@
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/util/ReusePortBpfProgram.h>
 #include <thrift/lib/cpp2/fast_thrift/security/FizzServerCertConfig.h>
@@ -2160,12 +2161,11 @@ struct BackpressureExtension {
       std::lock_guard<std::mutex> lock(rec->resumerMutex);
       resumer = rec->resumer;
     }
+    auto executionDomain = resumer.executionDomain();
     rec->resumerEvbLooping.store(
-        resumer.eventBase() != nullptr &&
-            resumer.eventBase()->inRunningEventBaseThread(),
+        executionDomain && executionDomain->inRunningDomainThread(),
         std::memory_order_relaxed);
-    resumer.eventBase()->runInLoop(
-        [resumer]() mutable noexcept { resumer.resume(); });
+    resumer.scheduleResume();
   }
 
   BackpressureRecorder* rec{nullptr};
@@ -2225,8 +2225,10 @@ struct ForwardingBackpressureExtension : BackpressureExtension {
 
 class ExtensionForwardingContext {
  public:
+  using ExecutionDomainType = cp::EvbExecutionDomain;
+
   explicit ExtensionForwardingContext(folly::EventBase& eventBase)
-      : eventBase_(&eventBase) {}
+      : executionDomain_(eventBase) {}
 
   cp::Result fireRead(cp::TypeErasedBox&&) noexcept {
     ++reads;
@@ -2251,7 +2253,9 @@ class ExtensionForwardingContext {
 
   void fireException(folly::exception_wrapper&&) noexcept {}
   cp::PipelineRef pipeline() const noexcept { return {}; }
-  folly::EventBase* eventBase() const noexcept { return eventBase_; }
+  const ExecutionDomainType& executionDomain() const noexcept {
+    return executionDomain_;
+  }
 
   int reads{0};
   int writes{0};
@@ -2262,7 +2266,7 @@ class ExtensionForwardingContext {
   std::function<void()> onFireRead;
 
  private:
-  folly::EventBase* eventBase_;
+  ExecutionDomainType executionDomain_;
 };
 
 class FastThriftServerForwardingTest : public testing::Test {
@@ -3582,6 +3586,17 @@ TEST(
   EXPECT_NO_THROW(server.addModule(
       ftt::FastServerModule("backpressure")
           .addThriftExtension<BackpressureExtension>(&rec)));
+}
+
+TEST_F(FastThriftServerForwardingTest, ResumerKeepsEventBaseAfterDetach) {
+  auto& resumer = recorder_.resumer;
+  ASSERT_EQ(resumer.eventBase(), &eventBase_);
+
+  handler_.onPipelineInactive(context_);
+
+  EXPECT_FALSE(static_cast<bool>(resumer));
+  EXPECT_EQ(resumer.eventBase(), &eventBase_);
+  EXPECT_FALSE(resumer.executionDomain().has_value());
 }
 
 TEST_F(

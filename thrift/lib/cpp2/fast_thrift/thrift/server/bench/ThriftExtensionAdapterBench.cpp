@@ -33,6 +33,7 @@
 #include <folly/init/Init.h>
 #include <folly/io/async/EventBase.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -176,7 +177,10 @@ class ExtensionCallbacks {
 // to be reused while measuring synchronous forwarding.
 class MockContext {
  public:
-  explicit MockContext(folly::EventBase& eventBase) : eventBase_(&eventBase) {}
+  using ExecutionDomainType = cp::EvbExecutionDomain;
+
+  explicit MockContext(folly::EventBase& eventBase)
+      : executionDomain_(eventBase) {}
 
   cp::Result fireRead(cp::TypeErasedBox&& message) noexcept {
     ++reads;
@@ -201,7 +205,9 @@ class MockContext {
 
   void fireException(folly::exception_wrapper&&) noexcept { ++exceptions; }
   cp::PipelineRef pipeline() const noexcept { return {}; }
-  folly::EventBase* eventBase() const noexcept { return eventBase_; }
+  const ExecutionDomainType& executionDomain() const noexcept {
+    return executionDomain_;
+  }
 
   void reset() noexcept {
     reads = 0;
@@ -224,7 +230,7 @@ class MockContext {
   cp::Result writeResult{cp::Result::Success};
 
  private:
-  folly::EventBase* eventBase_;
+  ExecutionDomainType executionDomain_;
 };
 
 struct EmptyBackpressureState {};
@@ -284,12 +290,13 @@ class NativeSafetyHandler {
   void handlerAdded(MockContext& context) noexcept {
     if constexpr (Backpressure) {
       bp_.pipeline = context.pipeline();
-      bp_.control = std::make_shared<backpressure_detail::ResumeControl>();
+      bp_.control = std::make_shared<backpressure_detail::ResumeControl>(
+          context.executionDomain());
       bp_.control->owner = this;
       bp_.control->resumeFn = +[](void* owner) noexcept {
         static_cast<NativeSafetyHandler*>(owner)->resumeReads();
       };
-      binding_.state->resumer = ReadResumer(bp_.control, context.eventBase());
+      binding_.state->resumer = ReadResumer(bp_.control);
     }
   }
 
@@ -368,9 +375,6 @@ class NativeSafetyHandler {
   void resumeReads() noexcept
     requires Backpressure
   {
-    DCHECK(
-        bp_.pipeline == nullptr ||
-        bp_.pipeline.eventBase()->isInEventBaseThread());
     if (!bp_.paused) {
       return;
     }

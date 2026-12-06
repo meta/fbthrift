@@ -23,6 +23,7 @@
 #include <folly/portability/GTest.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -55,8 +56,7 @@ auto buildPipeline(
   return cp::StaticPipelineBuilder<
              cp::test::StaticMockHeadHandler,
              cp::test::StaticMockTailHandler,
-             cp::test::TestAllocator>()
-      .setEventBase(&evb)
+             cp::test::TestAllocator>(cp::EvbExecutionDomain{evb})
       .setHead(&head)
       .setTail(&tail)
       .setAllocator(&allocator)

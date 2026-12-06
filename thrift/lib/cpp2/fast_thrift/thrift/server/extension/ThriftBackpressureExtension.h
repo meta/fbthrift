@@ -18,10 +18,12 @@
 
 #include <concepts>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include <folly/io/async/EventBase.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftConnContext.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/extension/ThriftConnectionExtension.h>
 
@@ -60,16 +62,20 @@ namespace apache::thrift::fast_thrift::thrift {
 namespace backpressure_detail {
 
 /**
- * Shared between the adapter and every resumer it handed out. The adapter
+ * Owned by the live adapter and queued resumes; resumer handles refer weakly
+ * to this state. The adapter
  * clears `owner` when its pipeline goes inactive, which is what makes a resume
  * arriving after teardown a no-op rather than a use-after-free. The indirection
  * through a function pointer keeps ReadResumer a concrete type an extension can
  * store as a plain member.
  *
- * Unsynchronized by design: both sides run on the connection's EventBase, so
- * the clear and the read of `owner` are ordered by that thread alone.
+ * The connection's EventBase serializes reads and clears of `owner`.
  */
 struct ResumeControl {
+  explicit ResumeControl(channel_pipeline::EvbExecutionDomain domain) noexcept
+      : executionDomain(std::move(domain)) {}
+
+  channel_pipeline::EvbExecutionDomain executionDomain;
   void (*resumeFn)(void* owner) noexcept {nullptr};
   void* owner{nullptr};
 };
@@ -79,10 +85,10 @@ struct ResumeControl {
 /**
  * Resumes a connection paused by onEgressDrained.
  *
- * Must be called on the connection's EventBase — the thread every extension
- * callback already runs on. Neither this resumer nor the connection state it
+ * Must be called in the connection's execution domain — where every extension
+ * callback already runs. Neither this resumer nor the connection state it
  * reaches is synchronized, so an extension that decides to resume from
- * elsewhere has to hop back onto that EventBase to do it.
+ * elsewhere has to submit the resume to that domain.
  *
  * Safe to hold for the life of the extension, and safe to call once the
  * connection has closed — a resume with nothing left to resume does nothing.
@@ -93,48 +99,65 @@ struct ResumeControl {
  * callback runs synchronously from the socket's write-completion path, so
  * resuming there restarts reads underneath the write that triggered it and can
  * begin the next request inside the tail of the previous one's reply. Defer to
- * the next loop iteration — eventBase()->runInLoop(...) — unless the handler is
- * known to tolerate it.
+ * the next loop iteration with scheduleResume() unless the
+ * handler is known to tolerate it.
  */
 class ReadResumer {
  public:
   ReadResumer() = default;
 
   explicit ReadResumer(
-      std::shared_ptr<backpressure_detail::ResumeControl> control,
-      folly::EventBase* eventBase) noexcept
-      : control_(std::move(control)), eventBase_(eventBase) {}
+      const std::shared_ptr<backpressure_detail::ResumeControl>&
+          control) noexcept
+      : control_(control),
+        eventBase_(
+            control != nullptr ? control->executionDomain.getExecutor()
+                               : nullptr) {}
 
   void resume() noexcept {
-    if (control_ == nullptr) {
-      return;
+    auto control = control_.lock();
+    if (control != nullptr) {
+      control->executionDomain.getExecutor()->dcheckIsInEventBaseThread();
+      if (void* owner = control->owner; owner != nullptr) {
+        control->resumeFn(owner);
+      }
     }
-    if (void* owner = control_->owner; owner != nullptr) {
-      control_->resumeFn(owner);
+  }
+
+  // Must be called in the connection's domain; resumes on a later iteration.
+  void scheduleResume() {
+    auto control = control_.lock();
+    if (control != nullptr) {
+      control->executionDomain.post([control = std::move(control)]() noexcept {
+        if (void* owner = control->owner; owner != nullptr) {
+          control->resumeFn(owner);
+        }
+      });
     }
   }
 
   // False once the connection this resumer belongs to has gone away.
   explicit operator bool() const noexcept {
-    return control_ != nullptr && control_->owner != nullptr;
+    auto control = control_.lock();
+    return control != nullptr && control->owner != nullptr;
   }
 
-  /**
-   * The connection's EventBase — the one resume() may be called on, and the
-   * one a deferred resume must be scheduled against. Null only on a
-   * default-constructed resumer.
-   *
-   * Outlives the connection, so it stays usable for as long as the resumer
-   * itself does. The thread-local EventBase an extension could reach for
-   * instead is not necessarily this one: a server driven by an
-   * IOThreadPoolExecutor built over a private EventBaseManager registers its
-   * loops nowhere the global manager can see them, and asking that manager on
-   * such a thread hands back a fresh EventBase that nothing ever loops.
-   */
+  // The borrowed EventBase remains available after connection teardown.
+  // Callers must ensure the EventBase itself is still alive before using it.
   folly::EventBase* eventBase() const noexcept { return eventBase_; }
 
+  // The returned binding retains the domain for its own lifetime.
+  std::optional<channel_pipeline::EvbExecutionDomain> executionDomain()
+      const noexcept {
+    auto control = control_.lock();
+    if (control != nullptr) {
+      return control->executionDomain;
+    }
+    return std::nullopt;
+  }
+
  private:
-  std::shared_ptr<backpressure_detail::ResumeControl> control_;
+  std::weak_ptr<backpressure_detail::ResumeControl> control_;
   folly::EventBase* eventBase_{nullptr};
 };
 

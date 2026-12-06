@@ -27,6 +27,7 @@
 
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/ErrorCode.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
@@ -75,12 +76,15 @@ class FakeContext {
     events.emplace_back();
   }
 
-  folly::EventBase* eventBase() noexcept { return &evb_; }
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
   void deactivate() noexcept { pipeline_.deactivate(); }
 
   Result writeResult{Result::Success};
   FakePipeline pipeline_;
   folly::EventBase evb_;
+  ExecutionDomainType executionDomain_{evb_};
   std::vector<TypeErasedBox> reads;
   std::vector<TypeErasedBox> writes;
   std::vector<folly::exception_wrapper> exceptions;
