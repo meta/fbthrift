@@ -31,6 +31,29 @@
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
 namespace {
 
+class PrivateEventBaseDomain {
+ public:
+  explicit PrivateEventBaseDomain(folly::EventBase& eventBase) noexcept
+      : domain_(eventBase) {}
+
+  bool operator==(const PrivateEventBaseDomain&) const noexcept = default;
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
+
+  template <typename Function>
+  void post(Function&& function) {
+    domain_.post(std::forward<Function>(function));
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+};
+
+static_assert(ExecutionDomain<PrivateEventBaseDomain>);
+static_assert(!std::same_as<PrivateEventBaseDomain, EvbExecutionDomain>);
+
 HANDLER_TAG(counter);
 
 // Small inline-eligible seam message.
@@ -216,8 +239,8 @@ TEST(StaticPipelineBindTest, UnboundTailForwardReturnsError) {
   SimpleBufferAllocator allocator;
   PlainStaticHead head;
   ForwardingStaticTail tail;
-  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
+  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>(
+                    EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -244,9 +267,9 @@ TEST(StaticPipelineBindTest, BindTailForwardsPastTailToPeer) {
 
   PlainStaticHead head;
   ForwardingStaticTail tail;
-  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
+  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>(
+                    EvbExecutionDomain(evb))
                     .withBinding()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -277,9 +300,9 @@ TEST(StaticPipelineBindTest, HandlersRunRegardlessOfBind) {
 
   PlainStaticHead head;
   ForwardingStaticTail tail;
-  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
+  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>(
+                    EvbExecutionDomain(evb))
                     .withBinding()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -311,8 +334,8 @@ TEST(StaticPipelineBindTest, UnboundHeadForwardReturnsError) {
   SimpleBufferAllocator allocator;
   ForwardingStaticHead head;
   PlainStaticTail tail;
-  auto source = StaticPipelineBuilder<ForwardingStaticHead, PlainStaticTail>()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
+  auto source = StaticPipelineBuilder<ForwardingStaticHead, PlainStaticTail>(
+                    EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -338,9 +361,9 @@ TEST(StaticPipelineBindTest, BindHeadForwardsPastHeadToPeer) {
 
   ForwardingStaticHead head;
   PlainStaticTail tail;
-  auto source = StaticPipelineBuilder<ForwardingStaticHead, PlainStaticTail>()
+  auto source = StaticPipelineBuilder<ForwardingStaticHead, PlainStaticTail>(
+                    EvbExecutionDomain(evb))
                     .withBinding()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -362,9 +385,9 @@ TEST(StaticPipelineBindTest, ExternalAdapterRetainsPeerAfterSourceDestruction) {
 
   PlainStaticHead head;
   ForwardingStaticTail tail;
-  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
+  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>(
+                    EvbExecutionDomain(evb))
                     .withBinding()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -395,9 +418,9 @@ TEST(StaticPipelineBindTest, BindTailAppliesAdapterConversion) {
 
   PlainStaticHead head;
   ForwardingStaticTail tail;
-  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
+  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>(
+                    EvbExecutionDomain(evb))
                     .withBinding()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -425,9 +448,9 @@ TEST(StaticPipelineBindTest, BindHeadAppliesAdapterConversion) {
 
   ForwardingStaticHead head;
   PlainStaticTail tail;
-  auto source = StaticPipelineBuilder<ForwardingStaticHead, PlainStaticTail>()
+  auto source = StaticPipelineBuilder<ForwardingStaticHead, PlainStaticTail>(
+                    EvbExecutionDomain(evb))
                     .withBinding()
-                    .setExecutionDomain(EvbExecutionDomain(evb))
                     .setHead(&head)
                     .setTail(&tail)
                     .setAllocator(&allocator)
@@ -444,8 +467,8 @@ TEST(StaticPipelineBindTest, BindingStorageIsOptInWithDefaultStaticPeer) {
   SimpleBufferAllocator allocator;
   PlainStaticHead peerHead;
   RecordingStaticTail peerTail;
-  auto peer = StaticPipelineBuilder<PlainStaticHead, RecordingStaticTail>()
-                  .setExecutionDomain(EvbExecutionDomain(evb))
+  auto peer = StaticPipelineBuilder<PlainStaticHead, RecordingStaticTail>(
+                  EvbExecutionDomain(evb))
                   .setHead(&peerHead)
                   .setTail(&peerTail)
                   .setAllocator(&allocator)
@@ -454,15 +477,15 @@ TEST(StaticPipelineBindTest, BindingStorageIsOptInWithDefaultStaticPeer) {
   PlainStaticHead head;
   ForwardingStaticTail unboundTail;
   ForwardingStaticTail boundTail;
-  auto unbound = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
-                     .setExecutionDomain(EvbExecutionDomain(evb))
+  auto unbound = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>(
+                     EvbExecutionDomain(evb))
                      .setHead(&head)
                      .setTail(&unboundTail)
                      .setAllocator(&allocator)
                      .build();
-  auto bound = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>()
+  auto bound = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>(
+                   EvbExecutionDomain(evb))
                    .withBinding()
-                   .setExecutionDomain(EvbExecutionDomain(evb))
                    .setHead(&head)
                    .setTail(&boundTail)
                    .setAllocator(&allocator)
@@ -490,9 +513,9 @@ struct StaticAdapterSource {
       ForwardingStaticHead& head,
       ForwardingStaticTail& tail,
       SimpleBufferAllocator& allocator) {
-    return StaticPipelineBuilder<ForwardingStaticHead, ForwardingStaticTail>()
+    return StaticPipelineBuilder<ForwardingStaticHead, ForwardingStaticTail>(
+               EvbExecutionDomain(evb))
         .withBinding()
-        .setExecutionDomain(EvbExecutionDomain(evb))
         .setHead(&head)
         .setTail(&tail)
         .setAllocator(&allocator)
@@ -1023,8 +1046,8 @@ TEST(StaticPipelineBindTest, UnboundPipelineRejectsAndDestroysOwnedAdapter) {
   ForwardingStaticHead head;
   ForwardingStaticTail tail;
   auto pipeline =
-      StaticPipelineBuilder<ForwardingStaticHead, ForwardingStaticTail>()
-          .setExecutionDomain(EvbExecutionDomain(evb))
+      StaticPipelineBuilder<ForwardingStaticHead, ForwardingStaticTail>(
+          EvbExecutionDomain(evb))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -1065,9 +1088,8 @@ TEST(
   auto pipeline = StaticPipelineBuilder<
                       AdapterLifetimeHead,
                       AdapterLifetimeTail,
-                      AdapterLifetimeAllocator>()
+                      AdapterLifetimeAllocator>(EvbExecutionDomain(evb))
                       .withBinding()
-                      .setExecutionDomain(EvbExecutionDomain(evb))
                       .emplaceHead(&state)
                       .emplaceTail(&state)
                       .emplaceAllocator(&state)
@@ -1411,13 +1433,12 @@ TEST(StaticPipelineBindTest, ExternalAdaptersReplaceBothTypedEndpoints) {
   SimpleBufferAllocator allocator;
   AdapterNotifications state;
   EventAdapter adapter{state};
-  auto pipeline =
-      StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>()
-          .withBinding()
-          .setExecutionDomain(EvbExecutionDomain(evb))
-          .setAllocator(&allocator)
-          .addNextDuplex<CountingDuplex>(counter_tag)
-          .build();
+  auto pipeline = StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>(
+                      EvbExecutionDomain(evb))
+                      .withBinding()
+                      .setAllocator(&allocator)
+                      .addNextDuplex<CountingDuplex>(counter_tag)
+                      .build();
   auto ref = PipelineRef(*pipeline);
   EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Error);
   EXPECT_EQ(ref.fireWrite(TypeErasedBox{}), Result::Error);
@@ -1445,9 +1466,9 @@ TEST(StaticPipelineBindTest, ExternalTailKeepsTypedTransportEndpoint) {
   PlainStaticHead head;
   AdapterNotifications state;
   EventAdapter adapter{state};
-  auto pipeline = StaticPipelineBuilder<PlainStaticHead, NoPipelineEndpoint>()
+  auto pipeline = StaticPipelineBuilder<PlainStaticHead, NoPipelineEndpoint>(
+                      EvbExecutionDomain(evb))
                       .withBinding()
-                      .setExecutionDomain(EvbExecutionDomain(evb))
                       .setHead(&head)
                       .setAllocator(&allocator)
                       .build();
@@ -1461,5 +1482,62 @@ TEST(StaticPipelineBindTest, ExternalTailKeepsTypedTransportEndpoint) {
 }
 
 } // namespace
+
+TEST(StaticPipelineBindTest, ExternalReadAdapterForwardsBetweenTypedPipelines) {
+  folly::EventBase eventBase;
+  SimpleBufferAllocator allocator;
+  PlainStaticHead sourceHead;
+  ForwardingStaticTail sourceTail;
+  PlainStaticHead peerHead;
+  PlainStaticTail peerTail;
+  auto peer = StaticPipelineBuilder<PlainStaticHead, PlainStaticTail>::
+                  forExecutionDomain(PrivateEventBaseDomain(eventBase))
+                      .setHead(&peerHead)
+                      .setTail(&peerTail)
+                      .setAllocator(&allocator)
+                      .addNextDuplex<CountingDuplex>(counter_tag)
+                      .build();
+  PeerForwardingAdapter adapter{PipelineRef(*peer)};
+  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>::
+                    forExecutionDomain(PrivateEventBaseDomain(eventBase))
+                        .withBinding()
+                        .setHead(&sourceHead)
+                        .setTail(&sourceTail)
+                        .setAllocator(&allocator)
+                        .build();
+
+  EXPECT_NE(&source->executionDomain(), &peer->executionDomain());
+  EXPECT_EQ(source->executionDomain(), peer->executionDomain());
+  ASSERT_TRUE(source->adaptRead(adapter));
+  EXPECT_EQ(source->fireRead(erase_and_box(Ping{1})), Result::Success);
+  EXPECT_EQ(peer->handler(counter_tag).readCount(), 1);
+}
+
+TEST(StaticPipelineBindTest, TypedRefsDistinguishDifferentDomains) {
+  folly::EventBase sourceEventBase;
+  folly::EventBase peerEventBase;
+  SimpleBufferAllocator allocator;
+  PlainStaticHead sourceHead;
+  ForwardingStaticTail sourceTail;
+  PlainStaticHead peerHead;
+  PlainStaticTail peerTail;
+  auto source = StaticPipelineBuilder<PlainStaticHead, ForwardingStaticTail>::
+                    forExecutionDomain(PrivateEventBaseDomain(sourceEventBase))
+                        .setHead(&sourceHead)
+                        .setTail(&sourceTail)
+                        .setAllocator(&allocator)
+                        .build();
+  auto peer = StaticPipelineBuilder<PlainStaticHead, PlainStaticTail>::
+                  forExecutionDomain(PrivateEventBaseDomain(peerEventBase))
+                      .setHead(&peerHead)
+                      .setTail(&peerTail)
+                      .setAllocator(&allocator)
+                      .build();
+  PipelineRef sourceRef(*source);
+  PipelineRef peerRef(*peer);
+  EXPECT_NE(
+      sourceRef.executionDomain<PrivateEventBaseDomain>(),
+      peerRef.executionDomain<PrivateEventBaseDomain>());
+}
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::test

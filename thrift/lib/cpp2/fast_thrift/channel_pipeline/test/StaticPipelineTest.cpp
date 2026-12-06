@@ -42,6 +42,29 @@ using namespace testing;
 
 static_assert(!std::is_default_constructible_v<detail::ErasedStaticHandler>);
 
+class PrivateEventBaseDomain {
+ public:
+  explicit PrivateEventBaseDomain(folly::EventBase& eventBase) noexcept
+      : domain_(eventBase) {}
+
+  bool operator==(const PrivateEventBaseDomain&) const noexcept = default;
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
+
+  template <typename Function>
+  void post(Function&& function) {
+    domain_.post(std::forward<Function>(function));
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+};
+
+static_assert(ExecutionDomain<PrivateEventBaseDomain>);
+static_assert(!std::same_as<PrivateEventBaseDomain, EvbExecutionDomain>);
+
 class StaticHeadHandler {
  public:
   template <typename Context>
@@ -111,6 +134,193 @@ class WriteReadyRecordingStaticTail : public StaticTailHandler {
   std::vector<std::string>* readiness_;
 };
 
+struct BaseOnlyDomain {
+  bool inRunningDomainThread() const noexcept;
+  void post(folly::Func);
+  bool operator==(const BaseOnlyDomain&) const noexcept;
+};
+
+struct GenericDomainHandler {
+  template <typename Ctx>
+  void handlerAdded(Ctx&) noexcept {}
+  template <typename Ctx>
+  void handlerRemoved(Ctx&) noexcept {}
+  template <typename Ctx>
+  void onPipelineActive(Ctx&) noexcept {}
+  template <typename Ctx>
+  void onPipelineInactive(Ctx&) noexcept {}
+  template <typename Ctx>
+  Result onRead(Ctx&, TypeErasedBox&&) noexcept {
+    return Result::Success;
+  }
+  template <typename Ctx>
+  Result onWrite(Ctx&, TypeErasedBox&&) noexcept {
+    return Result::Success;
+  }
+  template <typename Ctx>
+  void onReadReady(Ctx&) noexcept {}
+  template <typename Ctx>
+  void onWriteReady(Ctx&) noexcept {}
+  template <typename Ctx>
+  void onException(Ctx&, folly::exception_wrapper&&) noexcept {}
+};
+
+struct EvbDomainHandler : GenericDomainHandler {
+  template <typename Ctx>
+    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
+  void handlerAdded(Ctx&) noexcept {}
+};
+
+struct DomainProbePipeline;
+
+template <ExecutionDomain D>
+using ProbeContext = detail::StaticContext<DomainProbePipeline, D, 0, 0>;
+
+template <ExecutionDomain D, typename StateTuple = std::tuple<>>
+using GateBuilder =
+    decltype(StaticPipelineBuilder<
+             StaticHeadHandler,
+             StaticTailHandler,
+             SimpleBufferAllocator,
+             StateTuple>::forExecutionDomain(std::declval<D>()));
+
+struct GenericHandlerOverride {
+  using Tags = std::tuple<HandlerTag<1>>;
+
+  template <typename Builder>
+  static auto add(Builder&& builder, HandlerTag<1> tag) {
+    return std::forward<Builder>(builder)
+        .template addNextDuplex<GenericDomainHandler>(tag);
+  }
+};
+
+template <typename D>
+concept CanOverrideEvbHandler =
+    ExecutionDomain<D> && requires(GateBuilder<D>&& builder) {
+      std::move(builder)
+          .template withHandlerOverrides<GenericHandlerOverride>()
+          .template addNextDuplex<EvbDomainHandler>(HandlerTag<1>{});
+    };
+
+template <typename H>
+concept CanMakeErasedHandler = requires {
+  detail::ErasedStaticHandler::make<H>(0);
+  detail::makeErasedStaticHandler<H>(0);
+};
+
+template <typename>
+using EvbSegmentHandler = EvbDomainHandler;
+template <typename>
+using GenericSegmentHandler = GenericDomainHandler;
+using EvbSegmentEntry = detail::StaticSegmentEntry<EvbSegmentHandler>;
+using GenericSegmentEntry = detail::StaticSegmentEntry<GenericSegmentHandler>;
+
+template <typename Entry>
+concept CanMakeErasedSegment = requires(
+    const std::tuple<Entry>& entries,
+    const std::shared_ptr<const std::array<HandlerId, 1>>& ids) {
+  detail::ErasedStaticSegment::make<detail::TypedStaticSegment<Entry>>(
+      entries, ids);
+};
+
+template <typename Entry>
+concept CanBuildSegmentFactory =
+    requires(const StaticSegmentFactory<Entry>& factory) { factory.build(); };
+
+template <template <typename> typename H>
+concept CanAddSegmentHandler = requires(StaticSegmentBuilder<>&& builder) {
+  std::move(builder).template addHandler<H>(0);
+};
+
+template <typename Entry>
+concept CanFinishSegmentBuilder =
+    requires(StaticSegmentBuilder<Entry>&& builder) {
+      std::move(builder).seal();
+      std::move(builder).build();
+    };
+
+class EvbHeadHandler : public StaticHeadHandler {
+ public:
+  template <typename Ctx>
+    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
+  Result onWrite(Ctx&, TypeErasedBox&&) noexcept {
+    return Result::Success;
+  }
+};
+
+class EvbTailHandler : public StaticTailHandler {
+ public:
+  template <typename Ctx>
+    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
+  Result onRead(Ctx&, TypeErasedBox&&) noexcept {
+    return Result::Success;
+  }
+};
+
+template <ExecutionDomain D, typename Head, typename Tail>
+using EndpointOnlyPipeline = detail::StaticPipelineImpl<
+    Head,
+    Tail,
+    SimpleBufferAllocator,
+    std::tuple<>,
+    detail::NoErasedStaticHandlers,
+    detail::StaticPipelinePolicyForDomain<detail::StaticPipelinePolicy<>, D>>;
+
+template <typename D, typename Head, typename Tail>
+concept CanConstructEndpoints = ExecutionDomain<D> &&
+    requires(D&& domain,
+             detail::EndpointSource headSource,
+             detail::EndpointSource tailSource,
+             detail::EndpointSource allocatorSource,
+             std::tuple<>& factories,
+             std::vector<detail::ErasedStaticHandler>&& handlers,
+             std::vector<detail::ErasedStaticSegment>&& segments) {
+      new EndpointOnlyPipeline<D, Head, Tail>(
+          std::move(domain),
+          std::move(headSource),
+          std::move(tailSource),
+          std::move(allocatorSource),
+          std::tuple<>{},
+          factories,
+          std::move(handlers),
+          std::move(segments));
+    };
+
+static_assert(ExecutionDomain<BaseOnlyDomain>);
+static_assert(!std::same_as<BaseOnlyDomain, EvbExecutionDomain>);
+static_assert(
+    HandlerLifecycle<GenericDomainHandler, ProbeContext<BaseOnlyDomain>>);
+static_assert(
+    !HandlerLifecycle<EvbDomainHandler, ProbeContext<BaseOnlyDomain>>);
+static_assert(detail::StaticHandlerForDirection<
+              detail::StaticHandlerDirection::Duplex,
+              EvbDomainHandler,
+              ProbeContext<EvbExecutionDomain>>);
+static_assert(!detail::StaticHandlerForDirection<
+              detail::StaticHandlerDirection::Duplex,
+              EvbDomainHandler,
+              ProbeContext<BaseOnlyDomain>>);
+static_assert(CanOverrideEvbHandler<BaseOnlyDomain>);
+static_assert(CanMakeErasedHandler<GenericDomainHandler>);
+static_assert(!CanMakeErasedHandler<EvbDomainHandler>);
+static_assert(CanMakeErasedSegment<GenericSegmentEntry>);
+static_assert(!CanMakeErasedSegment<EvbSegmentEntry>);
+static_assert(CanBuildSegmentFactory<GenericSegmentEntry>);
+static_assert(!CanBuildSegmentFactory<EvbSegmentEntry>);
+static_assert(CanAddSegmentHandler<GenericSegmentHandler>);
+static_assert(!CanAddSegmentHandler<EvbSegmentHandler>);
+static_assert(CanFinishSegmentBuilder<GenericSegmentEntry>);
+static_assert(!CanFinishSegmentBuilder<EvbSegmentEntry>);
+static_assert(CanConstructEndpoints<
+              BaseOnlyDomain,
+              StaticHeadHandler,
+              StaticTailHandler>);
+static_assert(
+    CanConstructEndpoints<EvbExecutionDomain, EvbHeadHandler, EvbTailHandler>);
+static_assert(
+    !CanConstructEndpoints<BaseOnlyDomain, EvbHeadHandler, StaticTailHandler>);
+static_assert(
+    !CanConstructEndpoints<BaseOnlyDomain, StaticHeadHandler, EvbTailHandler>);
 // A tail handler with a private destructor, owned by the caller through a
 // custom deleter. Proves the pipeline never requires `~T` for an endpoint that
 // is only set externally (regression test for OwnedEndpointSlot odr-using ~T).
@@ -4075,6 +4285,134 @@ TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
   EXPECT_EQ(OwnedStaticAllocator::destructions, 1);
   ASSERT_FALSE(staticTeardownLog().empty());
   EXPECT_EQ(staticTeardownLog().back(), "allocator");
+}
+
+struct DomainTrace {
+  std::vector<PrivateEventBaseDomain*> domains;
+  int posted = 0;
+};
+
+class DomainTraceHandler : public TraceHandler {
+ public:
+  DomainTraceHandler(
+      std::vector<std::string>* trace,
+      std::string name,
+      DomainTrace* domainTrace)
+      : TraceHandler(trace, std::move(name)), domainTrace_(domainTrace) {}
+
+  template <typename Context>
+  void handlerAdded(Context& context) noexcept {
+    if constexpr (requires { context.executionDomain(); }) {
+      static_assert(std::same_as<
+                    decltype(context.executionDomain()),
+                    PrivateEventBaseDomain&>);
+      domainTrace_->domains.push_back(&context.executionDomain());
+    } else {
+      domainTrace_->domains.push_back(
+          &context.pipeline()
+               .template executionDomain<PrivateEventBaseDomain>());
+    }
+    EXPECT_FALSE(context.inRunningDomainThread());
+    context.post(
+        [&context, trace = domainTrace_, count = std::make_unique<int>(1)] {
+          EXPECT_TRUE(context.inRunningDomainThread());
+          trace->posted += *count;
+        });
+    TraceHandler::handlerAdded(context);
+  }
+
+ private:
+  DomainTrace* domainTrace_;
+};
+
+template <typename Context>
+class DomainSegmentTraceHandler : public DomainTraceHandler {
+ public:
+  using DomainTraceHandler::DomainTraceHandler;
+};
+
+class DomainTailHandler : public StaticTailHandler {
+ public:
+  explicit DomainTailHandler(PrivateEventBaseDomain*& domain) noexcept
+      : domain_(domain) {}
+
+  template <typename Context>
+  Result onRead(Context& context, TypeErasedBox&& message) noexcept {
+    static_assert(std::same_as<
+                  decltype(context.executionDomain()),
+                  PrivateEventBaseDomain&>);
+    domain_ = &context.executionDomain();
+    return StaticTailHandler::onRead(context, std::move(message));
+  }
+
+ private:
+  PrivateEventBaseDomain*& domain_;
+};
+
+TEST(StaticPipelineTest, ConcreteDomainSurvivesRebindingAndSegmentErasure) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  PrivateEventBaseDomain* tailDomain = nullptr;
+  DomainTailHandler tail(tailDomain);
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+  DomainTrace domainTrace;
+
+  auto factory =
+      StaticSegmentBuilder()
+          .addHandler<DomainSegmentTraceHandler>(
+              second_erased_static_tag.id, &trace, "segment", &domainTrace)
+          .seal();
+  std::vector<detail::ErasedStaticSegment> segments;
+  segments.push_back(makeErasedStaticHandlerSegment(
+      detail::makeErasedStaticHandler<DomainTraceHandler>(
+          first_erased_static_tag.id, &trace, "erased", &domainTrace)));
+  segments.push_back(factory.build());
+  auto pipeline = [&] {
+    auto builder = StaticPipelineBuilder<
+                       StaticHeadHandler,
+                       DomainTailHandler,
+                       TestAllocator>::
+                       forExecutionDomain(PrivateEventBaseDomain(eventBase))
+                           .setHead(&head)
+                           .setTail(&tail)
+                           .setAllocator(&allocator);
+    return std::move(builder)
+        .addState<int>(7)
+        .withHandlerOverrides<NoHandlerOverrides>()
+        .addNextDuplex<DomainTraceHandler>(
+            first_static_tag, &trace, "typed", &domainTrace)
+        .addStaticSegments(std::move(segments))
+        .build();
+  }();
+
+  ASSERT_EQ(domainTrace.domains.size(), 3);
+  for (auto* domain : domainTrace.domains) {
+    EXPECT_EQ(domain, &pipeline->executionDomain());
+  }
+  EXPECT_EQ(
+      &pipeline->context(first_static_tag)->executionDomain(),
+      &pipeline->executionDomain());
+  EXPECT_EQ(pipeline->executionDomain(), PrivateEventBaseDomain(eventBase));
+  EXPECT_EQ(pipeline->eventBase(), nullptr);
+  EXPECT_EQ(pipeline->state<int>(), 7);
+  EXPECT_EQ(domainTrace.posted, 0);
+  eventBase.loopOnce();
+  EXPECT_EQ(domainTrace.posted, 3);
+  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{1}), Result::Success);
+  EXPECT_EQ(tailDomain, &pipeline->executionDomain());
+}
+
+TEST(StaticPipelineTest, NullLegacyEventBaseClearsValueBinding) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  SimpleBufferAllocator allocator;
+  auto builder = StaticPipelineBuilder<StaticHeadHandler, StaticTailHandler>();
+  builder.setExecutionDomain(EvbExecutionDomain(eventBase));
+  builder.setHead(&head).setTail(&tail).setAllocator(&allocator);
+  builder.setEventBase(nullptr);
+  EXPECT_THROW(std::move(builder).build(), std::runtime_error);
 }
 
 } // namespace

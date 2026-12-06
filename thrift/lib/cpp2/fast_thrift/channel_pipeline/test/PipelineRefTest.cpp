@@ -27,6 +27,29 @@
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
 namespace {
 
+class PrivateEventBaseDomain {
+ public:
+  explicit PrivateEventBaseDomain(folly::EventBase& eventBase) noexcept
+      : domain_(eventBase) {}
+
+  bool operator==(const PrivateEventBaseDomain&) const noexcept = default;
+
+  bool inRunningDomainThread() const noexcept {
+    return domain_.inRunningDomainThread();
+  }
+
+  template <typename Function>
+  void post(Function&& function) {
+    domain_.post(std::forward<Function>(function));
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+};
+
+static_assert(ExecutionDomain<PrivateEventBaseDomain>);
+static_assert(!std::same_as<PrivateEventBaseDomain, EvbExecutionDomain>);
+
 HANDLER_TAG(pipeline_ref_handler);
 
 struct ValueEvent : EventTag<int> {};
@@ -308,6 +331,42 @@ TEST(PipelineRefTest, OwnerErasesStaticPipeline) {
           .build();
   using Pipeline = std::remove_reference_t<decltype(*pipeline)>;
   expectOwnerDestroysPipeline<Pipeline>(std::move(pipeline), counts);
+}
+
+TEST(PipelineRefTest, ConcreteDomainSurvivesOwnerReferenceAndGuard) {
+  folly::EventBase eventBase;
+  SimpleBufferAllocator allocator;
+  Counts counts;
+  RefHead head(counts);
+  RefTail tail(counts);
+  auto pipeline =
+      StaticPipelineBuilder<RefHead, RefTail>::forExecutionDomain(
+          PrivateEventBaseDomain(eventBase))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextDuplexTemplate<RefHandler>(pipeline_ref_handler_tag, &counts)
+          .build();
+  auto* domain = &pipeline->executionDomain();
+  PipelineOwner owner(std::move(pipeline));
+  auto ref = owner.ref();
+  static_assert(std::same_as<
+                decltype(ref.executionDomain<PrivateEventBaseDomain>()),
+                PrivateEventBaseDomain&>);
+  EXPECT_EQ(&ref.executionDomain<PrivateEventBaseDomain>(), domain);
+  EXPECT_EQ(
+      ref.executionDomain<PrivateEventBaseDomain>(),
+      PrivateEventBaseDomain(eventBase));
+  EXPECT_EQ(ref.eventBase(), nullptr);
+  EXPECT_EQ(ref.fireRead(TypeErasedBox{1}), Result::Success);
+  auto publisher = ref.bindEvents<Events<ValueEvent>>();
+  publisher.fire<ValueEvent>(42);
+  EXPECT_EQ(counts.eventValue, 42);
+  auto guard = ref.guard();
+  owner.reset();
+  EXPECT_EQ(counts.removed, 0);
+  guard.reset();
+  EXPECT_EQ(counts.removed, 1);
 }
 
 } // namespace
