@@ -61,7 +61,7 @@ static bool isPyFinalizing() noexcept {
 #endif
 }
 
-THRIFT_FLAG_DEFINE_bool(allow_resource_pools_in_cpp_server_wrapper, false);
+THRIFT_FLAG_DEFINE_bool(allow_resource_pools_in_cpp_server_wrapper, true);
 
 namespace {
 
