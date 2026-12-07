@@ -132,6 +132,7 @@ class PipelineRef {
   // every invocation, including dispatch while a guard retains the pipeline
   // after owner release. Guards do not retain external adapters.
   template <ReadAdapter A>
+    requires(!requires { typename A::ExecutionDomainType; })
   bool adaptRead(A& adapter) const noexcept {
     return ops_->adaptRead(instance_, detail::AdapterStorage::forRead(adapter));
   }
@@ -140,18 +141,21 @@ class PipelineRef {
   // handler teardown. Rejection (including a null pointer) preserves the
   // binding and destroys the candidate.
   template <ReadAdapter A>
+    requires(!requires { typename A::ExecutionDomainType; })
   bool adaptRead(std::unique_ptr<A> adapter) const noexcept {
     return ops_->adaptRead(
         instance_, detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
   template <WriteAdapter A>
+    requires(!requires { typename A::ExecutionDomainType; })
   bool adaptWrite(A& adapter) const noexcept {
     return ops_->adaptWrite(
         instance_, detail::AdapterStorage::forWrite(adapter));
   }
 
   template <WriteAdapter A>
+    requires(!requires { typename A::ExecutionDomainType; })
   bool adaptWrite(std::unique_ptr<A> adapter) const noexcept {
     return ops_->adaptWrite(
         instance_, detail::AdapterStorage::forWrite(std::move(adapter)));

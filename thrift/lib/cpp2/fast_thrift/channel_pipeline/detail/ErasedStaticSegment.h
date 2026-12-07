@@ -134,7 +134,9 @@ class ErasedStaticSegment {
   }
 
   template <typename Segment, typename... Args>
-    requires std::is_constructible_v<Segment, Args...>
+    requires(
+        std::is_constructible_v<Segment, Args...> &&
+        HandlerDomainCompatible<Segment, StaticHandlerContext>)
   static ErasedStaticSegment make(Args&&... args) {
     auto segment = std::make_unique<Segment>(std::forward<Args>(args)...);
     return ErasedStaticSegment(segment.release(), &opsFor<Segment>());

@@ -64,7 +64,8 @@ concept EndpointHandlerLifecycle = requires(H h) {
  * - Plus all EndpointHandlerLifecycle methods
  */
 template <typename H, typename Ctx = detail::ContextImpl>
-concept HeadEndpointHandler = EndpointHandlerLifecycle<H> &&
+concept HeadEndpointHandler =
+    HandlerDomainCompatible<H, Ctx> && EndpointHandlerLifecycle<H> &&
     requires(H h, Ctx& ctx, TypeErasedBox&& msg) {
       { h.onWrite(ctx, std::move(msg)) } noexcept -> std::same_as<Result>;
       { h.onReadReady() } noexcept -> std::same_as<void>;
@@ -89,7 +90,7 @@ concept HeadEndpointHandler = EndpointHandlerLifecycle<H> &&
  */
 template <typename T, typename Ctx = detail::ContextImpl>
 concept TailEndpointHandler =
-    EndpointHandlerLifecycle<T> &&
+    HandlerDomainCompatible<T, Ctx> && EndpointHandlerLifecycle<T> &&
     requires(
         T t, Ctx& ctx, TypeErasedBox&& msg, folly::exception_wrapper&& ex) {
       { t.onRead(ctx, std::move(msg)) } noexcept -> std::same_as<Result>;

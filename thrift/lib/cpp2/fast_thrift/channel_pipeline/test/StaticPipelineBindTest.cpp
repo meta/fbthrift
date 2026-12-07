@@ -195,6 +195,23 @@ struct PeerForwardingAdapter {
   }
 };
 
+template <typename Domain>
+class DomainRestrictedAdapter {
+ public:
+  using ExecutionDomainType = Domain;
+
+  Result adaptRead(TypeErasedBox&&) noexcept {
+    ++readCount;
+    return Result::Success;
+  }
+  Result adaptWrite(TypeErasedBox&&) noexcept {
+    ++writeCount;
+    return Result::Success;
+  }
+  int readCount{0};
+  int writeCount{0};
+};
+
 struct OwnedPeerAdapter {
   PipelineOwner peer;
   Result adaptRead(TypeErasedBox&& msg) noexcept {
@@ -616,6 +633,44 @@ template <typename P, typename A>
 concept AcceptsTemporaryWriteAdapter = requires(P& pipeline) {
   pipeline.template adaptWrite<A>(std::declval<A>());
 };
+
+template <typename P, typename A>
+concept AcceptsBorrowedReadAdapter =
+    requires(P& pipeline, A& adapter) { pipeline.adaptRead(adapter); };
+
+template <typename P, typename A>
+concept AcceptsOwnedReadAdapter =
+    requires(P& pipeline, std::unique_ptr<A> adapter) {
+      pipeline.adaptRead(std::move(adapter));
+    };
+
+template <typename P, typename A>
+concept AcceptsBorrowedWriteAdapter =
+    requires(P& pipeline, A& adapter) { pipeline.adaptWrite(adapter); };
+
+template <typename P, typename A>
+concept AcceptsOwnedWriteAdapter =
+    requires(P& pipeline, std::unique_ptr<A> adapter) {
+      pipeline.adaptWrite(std::move(adapter));
+    };
+
+template <typename P, typename A>
+concept AcceptsAdapterBindings =
+    AcceptsBorrowedReadAdapter<P, A> && AcceptsOwnedReadAdapter<P, A> &&
+    AcceptsBorrowedWriteAdapter<P, A> && AcceptsOwnedWriteAdapter<P, A>;
+
+template <typename P, typename A>
+concept RejectsAdapterBindings =
+    !AcceptsBorrowedReadAdapter<P, A> && !AcceptsOwnedReadAdapter<P, A> &&
+    !AcceptsBorrowedWriteAdapter<P, A> && !AcceptsOwnedWriteAdapter<P, A>;
+
+template <typename P>
+concept AcceptsRawAdapterBindings =
+    requires(P& pipeline, detail::AdapterStorage adapter) {
+      pipeline.bindReadAdapter(std::move(adapter));
+    } || requires(P& pipeline, detail::AdapterStorage adapter) {
+      pipeline.bindWriteAdapter(std::move(adapter));
+    };
 
 TYPED_TEST(
     PipelineAdapterReferenceTest, BorrowsImmovableAdaptersInBothDirections) {
@@ -1479,6 +1534,44 @@ TEST(StaticPipelineBindTest, ExternalTailKeepsTypedTransportEndpoint) {
   EXPECT_EQ(state.exceptions, 1);
   pipeline->close();
   EXPECT_EQ(state.removed, 1);
+}
+
+TEST(StaticPipelineBindTest, RestrictedAdaptersRequireTypedMatchingDomains) {
+  folly::EventBase eventBase;
+  auto native = StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>(
+                    EvbExecutionDomain(eventBase))
+                    .withBinding()
+                    .emplaceAllocator()
+                    .build();
+  auto other = StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>::
+                   forExecutionDomain(PrivateEventBaseDomain(eventBase))
+                       .withBinding()
+                       .emplaceAllocator()
+                       .build();
+  using NativePipeline = std::remove_reference_t<decltype(*native)>;
+  using OtherPipeline = std::remove_reference_t<decltype(*other)>;
+  using NativeAdapter = DomainRestrictedAdapter<EvbExecutionDomain>;
+  using OtherAdapter = DomainRestrictedAdapter<PrivateEventBaseDomain>;
+  static_assert(AcceptsAdapterBindings<NativePipeline, NativeAdapter>);
+  static_assert(AcceptsAdapterBindings<OtherPipeline, OtherAdapter>);
+  static_assert(RejectsAdapterBindings<NativePipeline, OtherAdapter>);
+  static_assert(RejectsAdapterBindings<OtherPipeline, NativeAdapter>);
+  static_assert(RejectsAdapterBindings<PipelineRef, NativeAdapter>);
+  static_assert(RejectsAdapterBindings<PipelineRef, OtherAdapter>);
+  static_assert(AcceptsAdapterBindings<PipelineRef, PeerForwardingAdapter>);
+  static_assert(!AcceptsRawAdapterBindings<NativePipeline>);
+  static_assert(!AcceptsRawAdapterBindings<OtherPipeline>);
+
+  NativeAdapter nativeAdapter;
+  OtherAdapter otherAdapter;
+  ASSERT_TRUE(native->adaptRead(nativeAdapter));
+  ASSERT_TRUE(other->adaptWrite(otherAdapter));
+  EXPECT_EQ(native->fireRead(TypeErasedBox{}), Result::Success);
+  EXPECT_EQ(other->fireWrite(TypeErasedBox{}), Result::Success);
+  EXPECT_EQ(nativeAdapter.readCount, 1);
+  EXPECT_EQ(otherAdapter.writeCount, 1);
+  native->close();
+  other->close();
 }
 
 } // namespace

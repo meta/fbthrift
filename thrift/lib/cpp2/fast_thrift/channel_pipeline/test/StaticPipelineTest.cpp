@@ -166,9 +166,7 @@ struct GenericDomainHandler {
 };
 
 struct EvbDomainHandler : GenericDomainHandler {
-  template <typename Ctx>
-    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
-  void handlerAdded(Ctx&) noexcept {}
+  using ExecutionDomainType = EvbExecutionDomain;
 };
 
 struct DomainProbePipeline;
@@ -215,12 +213,19 @@ using GenericSegmentHandler = GenericDomainHandler;
 using EvbSegmentEntry = detail::StaticSegmentEntry<EvbSegmentHandler>;
 using GenericSegmentEntry = detail::StaticSegmentEntry<GenericSegmentHandler>;
 
-template <typename Entry>
+class EvbDomainSegment
+    : public detail::TypedStaticSegment<GenericSegmentEntry> {
+ public:
+  using ExecutionDomainType = EvbExecutionDomain;
+  using Base = detail::TypedStaticSegment<GenericSegmentEntry>;
+  using Base::Base;
+};
+
+template <typename Segment, typename Entry>
 concept CanMakeErasedSegment = requires(
     const std::tuple<Entry>& entries,
     const std::shared_ptr<const std::array<HandlerId, 1>>& ids) {
-  detail::ErasedStaticSegment::make<detail::TypedStaticSegment<Entry>>(
-      entries, ids);
+  detail::ErasedStaticSegment::make<Segment>(entries, ids);
 };
 
 template <typename Entry>
@@ -241,20 +246,12 @@ concept CanFinishSegmentBuilder =
 
 class EvbHeadHandler : public StaticHeadHandler {
  public:
-  template <typename Ctx>
-    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
-  Result onWrite(Ctx&, TypeErasedBox&&) noexcept {
-    return Result::Success;
-  }
+  using ExecutionDomainType = EvbExecutionDomain;
 };
 
 class EvbTailHandler : public StaticTailHandler {
  public:
-  template <typename Ctx>
-    requires std::same_as<typename Ctx::ExecutionDomainType, EvbExecutionDomain>
-  Result onRead(Ctx&, TypeErasedBox&&) noexcept {
-    return Result::Success;
-  }
+  using ExecutionDomainType = EvbExecutionDomain;
 };
 
 template <ExecutionDomain D, typename Head, typename Tail>
@@ -291,7 +288,15 @@ static_assert(!std::same_as<BaseOnlyDomain, EvbExecutionDomain>);
 static_assert(
     HandlerLifecycle<GenericDomainHandler, ProbeContext<BaseOnlyDomain>>);
 static_assert(
+    HandlerLifecycle<GenericDomainHandler, ProbeContext<EvbExecutionDomain>>);
+static_assert(
+    HandlerLifecycle<GenericDomainHandler, detail::StaticHandlerContext>);
+static_assert(
+    HandlerLifecycle<EvbDomainHandler, ProbeContext<EvbExecutionDomain>>);
+static_assert(
     !HandlerLifecycle<EvbDomainHandler, ProbeContext<BaseOnlyDomain>>);
+static_assert(
+    !HandlerLifecycle<EvbDomainHandler, detail::StaticHandlerContext>);
 static_assert(detail::StaticHandlerForDirection<
               detail::StaticHandlerDirection::Duplex,
               EvbDomainHandler,
@@ -303,8 +308,17 @@ static_assert(!detail::StaticHandlerForDirection<
 static_assert(CanOverrideEvbHandler<BaseOnlyDomain>);
 static_assert(CanMakeErasedHandler<GenericDomainHandler>);
 static_assert(!CanMakeErasedHandler<EvbDomainHandler>);
-static_assert(CanMakeErasedSegment<GenericSegmentEntry>);
-static_assert(!CanMakeErasedSegment<EvbSegmentEntry>);
+static_assert(CanMakeErasedSegment<
+              detail::TypedStaticSegment<GenericSegmentEntry>,
+              GenericSegmentEntry>);
+static_assert(!CanMakeErasedSegment<
+              detail::TypedStaticSegment<EvbSegmentEntry>,
+              EvbSegmentEntry>);
+static_assert(std::is_constructible_v<
+              EvbDomainSegment,
+              const std::tuple<GenericSegmentEntry>&,
+              const std::shared_ptr<const std::array<HandlerId, 1>>&>);
+static_assert(!CanMakeErasedSegment<EvbDomainSegment, GenericSegmentEntry>);
 static_assert(CanBuildSegmentFactory<GenericSegmentEntry>);
 static_assert(!CanBuildSegmentFactory<EvbSegmentEntry>);
 static_assert(CanAddSegmentHandler<GenericSegmentHandler>);
@@ -315,6 +329,10 @@ static_assert(CanConstructEndpoints<
               BaseOnlyDomain,
               StaticHeadHandler,
               StaticTailHandler>);
+static_assert(
+    !HeadEndpointHandler<EvbHeadHandler, detail::StaticHandlerContext>);
+static_assert(
+    !TailEndpointHandler<EvbTailHandler, detail::StaticHandlerContext>);
 static_assert(
     CanConstructEndpoints<EvbExecutionDomain, EvbHeadHandler, EvbTailHandler>);
 static_assert(
@@ -402,6 +420,12 @@ class TraceHandler {
  private:
   std::vector<std::string>* trace_;
   std::string name_;
+};
+
+class EvbTraceHandler : public TraceHandler {
+ public:
+  using ExecutionDomainType = EvbExecutionDomain;
+  using TraceHandler::TraceHandler;
 };
 
 // Shared teardown log so tests can assert the relative destruction order of
@@ -1779,21 +1803,18 @@ class ReentrantCloseHandler {
 
 TEST(StaticPipelineTest, RoutesAndOwnsNonMovableHandlers) {
   folly::EventBase eventBase;
-  StaticHeadHandler head;
-  StaticTailHandler tail;
+  EvbHeadHandler head;
+  EvbTailHandler tail;
   TestAllocator allocator;
   std::vector<std::string> trace;
 
   auto pipeline =
-      StaticPipelineBuilder<
-          StaticHeadHandler,
-          StaticTailHandler,
-          TestAllocator>()
+      StaticPipelineBuilder<EvbHeadHandler, EvbTailHandler, TestAllocator>()
           .setExecutionDomain(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
-          .addNextDuplex<TraceHandler>(first_static_tag, &trace, "first")
+          .addNextDuplex<EvbTraceHandler>(first_static_tag, &trace, "first")
           .addNextDuplex<TraceHandler>(second_static_tag, &trace, "second")
           .build();
 

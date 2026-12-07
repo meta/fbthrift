@@ -35,13 +35,16 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
  * - Between these calls, ctx.pipeline() is guaranteed non-null
  */
 template <typename H, typename Ctx>
-concept HandlerLifecycle = requires(H h, Ctx& ctx) {
-  // Called after handler is added to pipeline - safe to cache other contexts
-  { h.handlerAdded(ctx) } noexcept -> std::same_as<void>;
+concept HandlerLifecycle =
+    HandlerDomainCompatible<H, Ctx> && requires(H h, Ctx& ctx) {
+      // Called after handler is added to pipeline - safe to cache other
+      // contexts
+      { h.handlerAdded(ctx) } noexcept -> std::same_as<void>;
 
-  // Called before handler is removed (reverse order) - clear cached pointers
-  { h.handlerRemoved(ctx) } noexcept -> std::same_as<void>;
-};
+      // Called before handler is removed (reverse order) - clear cached
+      // pointers
+      { h.handlerRemoved(ctx) } noexcept -> std::same_as<void>;
+    };
 
 /**
  * A handler with onWriteReady() may wait for write ready with

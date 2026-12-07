@@ -1239,7 +1239,8 @@ class StaticPipelineImpl final {
   // including dispatch after owner release while a guard retains the pipeline.
   // Guards do not retain external adapters.
   template <ReadAdapter A>
-    requires(Policy::enableBinding)
+    requires(
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
   bool adaptRead(A& adapter) noexcept {
     return bindReadAdapter(detail::AdapterStorage::forRead(adapter));
   }
@@ -1247,19 +1248,22 @@ class StaticPipelineImpl final {
   // Owning overloads retain adapters until destruction, after handler teardown.
   // Rejection destroys the candidate and preserves the existing binding.
   template <ReadAdapter A>
-    requires(Policy::enableBinding)
+    requires(
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
   bool adaptRead(std::unique_ptr<A> adapter) noexcept {
     return bindReadAdapter(detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
   template <WriteAdapter A>
-    requires(Policy::enableBinding)
+    requires(
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
   bool adaptWrite(A& adapter) noexcept {
     return bindWriteAdapter(detail::AdapterStorage::forWrite(adapter));
   }
 
   template <WriteAdapter A>
-    requires(Policy::enableBinding)
+    requires(
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
   bool adaptWrite(std::unique_ptr<A> adapter) noexcept {
     return bindWriteAdapter(
         detail::AdapterStorage::forWrite(std::move(adapter)));

@@ -44,6 +44,15 @@ constexpr HandlerId operator""_hid(const char* str, size_t len) {
 template <typename T>
 concept MoveOnly = std::movable<T> && !std::copyable<T>;
 
+template <typename H, typename Context>
+concept HandlerDomainCompatible =
+    !requires { typename H::ExecutionDomainType; } || requires {
+      typename Context::ExecutionDomainType;
+      requires std::same_as<
+          typename H::ExecutionDomainType,
+          typename Context::ExecutionDomainType>;
+    };
+
 // Result type for all data-path operations.
 // [[nodiscard]] ensures callers handle backpressure and errors.
 enum class [[nodiscard]] Result { Success, Backpressure, Error };
