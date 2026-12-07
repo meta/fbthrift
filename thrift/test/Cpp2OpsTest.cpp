@@ -52,7 +52,40 @@ struct Celsius {
   auto operator<=>(const Celsius&) const = default;
 };
 
+// Serialized only by the Cpp2Ops specialization below, as the container it
+// wraps.
+template <class C>
+struct Wrapped {
+  C value;
+  auto operator<=>(const Wrapped&) const = default;
+};
+
 } // namespace thrift::test::cpp2ops
+
+template <class C>
+class apache::thrift::Cpp2Ops<::thrift::test::cpp2ops::Wrapped<C>> {
+ public:
+  using Type = ::thrift::test::cpp2ops::Wrapped<C>;
+  static constexpr protocol::TType thriftType() {
+    return Cpp2Ops<C>::thriftType();
+  }
+  template <class Protocol>
+  static uint32_t write(Protocol* prot, const Type* value) {
+    return Cpp2Ops<C>::write(prot, &value->value);
+  }
+  template <class Protocol>
+  static void read(Protocol* prot, Type* value) {
+    Cpp2Ops<C>::read(prot, &value->value);
+  }
+  template <class Protocol>
+  static uint32_t serializedSize(Protocol* prot, const Type* value) {
+    return Cpp2Ops<C>::serializedSize(prot, &value->value);
+  }
+  template <class Protocol>
+  static uint32_t serializedSizeZC(Protocol* prot, const Type* value) {
+    return Cpp2Ops<C>::serializedSizeZC(prot, &value->value);
+  }
+};
 
 template <>
 class apache::thrift::Cpp2Ops<::thrift::test::cpp2ops::Celsius> {
@@ -438,7 +471,8 @@ cpp2::Native native(int32_t num, std::string str) {
   return ret;
 }
 
-// SimpleJSON omits container sizes, which Cpp2Ops does not support for reading.
+// SimpleJSON omits container sizes, which Cpp2Ops does not read for sets and
+// maps.
 using SizedContainerWriters = testing::Types<
     apache::thrift::BinaryProtocolWriter,
     apache::thrift::CompactProtocolWriter,
@@ -446,7 +480,7 @@ using SizedContainerWriters = testing::Types<
 
 template <class Writer>
 class Cpp2OpsListTest : public testing::Test {};
-TYPED_TEST_SUITE(Cpp2OpsListTest, SizedContainerWriters);
+TYPED_TEST_SUITE(Cpp2OpsListTest, Writers);
 
 template <class Writer>
 class Cpp2OpsSetTest : public testing::Test {};
@@ -486,6 +520,9 @@ TYPED_TEST(Cpp2OpsListTest, Elements) {
 TYPED_TEST(Cpp2OpsListTest, ElementsWithUserCpp2Ops) {
   expectSerializesLike<TypeParam, type::list<type::double_t>>(
       std::vector<Celsius>{{1.5}, {-40}}, std::vector<double>{1.5, -40});
+  expectSerializesLike<TypeParam, type::list<type::list<type::i32_t>>>(
+      std::vector<Wrapped<std::vector<int32_t>>>{{{1, 2}}, {{}}},
+      std::vector<std::vector<int32_t>>{{1, 2}, {}});
 }
 
 TYPED_TEST(Cpp2OpsSetTest, Elements) {
@@ -508,6 +545,9 @@ TYPED_TEST(Cpp2OpsSetTest, Elements) {
 TYPED_TEST(Cpp2OpsSetTest, ElementsWithUserCpp2Ops) {
   expectSerializesLike<TypeParam, type::set<type::double_t>>(
       std::set<Celsius>{{1.5}, {-40}}, std::set<double>{1.5, -40});
+  expectSerializesLike<TypeParam, type::set<type::set<type::i32_t>>>(
+      std::set<Wrapped<std::set<int32_t>>>{{{1, 2}}, {{}}},
+      std::set<std::set<int32_t>>{{1, 2}, {}});
 }
 
 TYPED_TEST(Cpp2OpsMapTest, Elements) {
@@ -542,6 +582,12 @@ TYPED_TEST(Cpp2OpsMapTest, ElementsWithUserCpp2Ops) {
   expectSerializesLike<TypeParam, type::map<type::double_t, type::double_t>>(
       std::map<Celsius, Celsius>{{{1.5}, {-40}}, {{3}, {4}}},
       std::map<double, double>{{1.5, -40}, {3, 4}});
+  expectSerializesLike<
+      TypeParam,
+      type::map<type::i32_t, type::map<type::i32_t, type::i32_t>>>(
+      std::map<int32_t, Wrapped<std::map<int32_t, int32_t>>>{
+          {1, {{{2, 3}}}}, {4, {}}},
+      std::map<int32_t, std::map<int32_t, int32_t>>{{1, {{2, 3}}}, {4, {}}});
 }
 
 template <class T>
@@ -551,6 +597,20 @@ std::string writeCompact(const T& value) {
   writer.setOutput(&queue);
   apache::thrift::Cpp2Ops<T>::write(&writer, &value);
   return queue.move()->toString();
+}
+
+// Writes `written` with Compact, which writes every integer width as the same
+// varint, and checks that Cpp2Ops reads it back as `expected`.
+template <class W, class T>
+void expectReadsAs(const W& written, const T& expected) {
+  const std::string bytes = writeCompact(written);
+  const auto buf = folly::IOBuf::wrapBuffer(bytes.data(), bytes.size());
+  apache::thrift::CompactProtocolReader reader;
+  reader.setInput(buf.get());
+  T read;
+  apache::thrift::Cpp2Ops<T>::read(&reader, &read);
+  EXPECT_EQ(read, expected);
+  EXPECT_EQ(reader.getCursorPosition(), bytes.size());
 }
 
 template <class T>
@@ -572,6 +632,16 @@ TEST(Cpp2OpsTest, ConcurrentHashMapWritesLikeMap) {
   EXPECT_EQ(
       sizeCompact(map),
       sizeCompact(std::map<std::string, std::string>{{"key", "value"}}));
+}
+
+// Unlike generated structs, which skip it, Cpp2Ops reads a list whose wire
+// element type differs from the C++ one as the C++ type, as it always has.
+TEST(Cpp2OpsTest, ListOfOtherElementTypeIsReadAsTheCppType) {
+  expectReadsAs(
+      std::vector<int64_t>{1, -2, 300}, std::vector<int32_t>{1, -2, 300});
+  expectReadsAs(
+      std::vector<std::vector<int64_t>>{{1, -2}, {300}},
+      std::vector<std::vector<int32_t>>{{1, -2}, {300}});
 }
 
 TEST(Cpp2OpsTest, StringWithCustomAllocator) {

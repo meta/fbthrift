@@ -26,6 +26,7 @@
 #include <thrift/lib/cpp2/op/Encode.h>
 #include <thrift/lib/cpp2/op/detail/AllocatorPropagation.h>
 #include <thrift/lib/cpp2/protocol/Cpp2Ops.h>
+#include <thrift/lib/cpp2/type/NativeType.h>
 #include <thrift/lib/cpp2/type/Tag.h>
 
 namespace apache {
@@ -195,69 +196,124 @@ class Cpp2Ops<E, typename std::enable_if<std::is_enum<E>::value>::type>
 
 namespace detail {
 
-template <class Protocol, class V>
-void readIntoVector(Protocol* prot, V& vec) {
-  using ElemType = typename V::value_type;
-  for (auto& e : vec) {
-    Cpp2Ops<ElemType>::read(prot, &e);
+template <class T, class Tag>
+Tag viaOpTag(const Cpp2OpsViaOp<T, Tag>*);
+
+template <class T>
+using via_op_tag_t =
+    decltype(viaOpTag(static_cast<const Cpp2Ops<T>*>(nullptr)));
+
+// Serializes, inside a container that op serializes, an element whose Cpp2Ops
+// does not forward to op: a Thrift class, through its generated methods as in
+// generated container fields; a `cpp.indirection` type; or a type with a user
+// specialization of Cpp2Ops.
+template <class T>
+struct Cpp2OpsElementAdapter {
+  // Declared only, so that T is the native type of the adapted tag.
+  template <class U>
+  static T fromThrift(U&&);
+  static const T& toThrift(const T& value) { return value; }
+  // Elements are decoded into a new value, as Cpp2Ops always decoded them.
+  static void clear(T&) {}
+
+  template <class Tag, class Protocol>
+  static uint32_t encode(Protocol& prot, const T& value) {
+    return Cpp2Ops<T>::write(&prot, &value);
   }
-}
-
-template <class Protocol>
-void readIntoVector(Protocol* prot, std::vector<bool>& vec) {
-  for (auto e : vec) {
-    // e is a proxy object because the elements don't have distinct addresses
-    // (packed into a bitvector). We actually copy the proxy during iteration
-    // (can't use non-const reference because iteration returns by value, can't
-    // use const reference because we modify it), but it still points to the
-    // actual element.
-    bool b;
-    Cpp2Ops<bool>::read(prot, &b);
-    e = b;
+  template <class Tag, class Protocol>
+  static void decode(Protocol& prot, T& value) {
+    Cpp2Ops<T>::read(&prot, &value);
   }
-}
-
-// Define the operation types
-struct writeOp {};
-struct serializedSizeOp {};
-struct serializedSizeZCOp {};
-
-template <class Operation, class Protocol, class V>
-uint32_t forEachElement(Protocol* prot, const V* vec) {
-  using ElemType = typename V::value_type;
-  uint32_t xfer = 0;
-  for (const auto& e : *vec) {
-    if constexpr (std::is_same_v<Operation, writeOp>) {
-      xfer += Cpp2Ops<ElemType>::write(prot, &e);
-    } else if constexpr (std::is_same_v<Operation, serializedSizeOp>) {
-      xfer += Cpp2Ops<ElemType>::serializedSize(prot, &e);
+  template <bool ZeroCopy, class Tag, class Protocol>
+  static uint32_t serializedSize(Protocol& prot, const T& value) {
+    if constexpr (ZeroCopy) {
+      return Cpp2Ops<T>::serializedSizeZC(&prot, &value);
     } else {
-      static_assert(
-          std::is_same_v<Operation, serializedSizeZCOp>, "Invalid operation!");
-      xfer += Cpp2Ops<ElemType>::serializedSizeZC(prot, &e);
+      return Cpp2Ops<T>::serializedSize(&prot, &value);
     }
   }
-  return xfer;
-}
+};
 
-template <class Operation, class Protocol>
-uint32_t forEachElement(Protocol* prot, const std::vector<bool>* vec) {
-  uint32_t xfer = 0;
-  // libc++ uses __bit_const_reference<vector>, a proxy type, as const_reference
-  // for std::vector<bool>. Treating it like other types can lead to compilation
-  // errors on macOS, hence the std::vector<bool> overload for compatibility.
-  for (bool e : *vec) {
-    if constexpr (std::is_same_v<Operation, writeOp>) {
-      xfer += Cpp2Ops<bool>::write(prot, &e);
-    } else if constexpr (std::is_same_v<Operation, serializedSizeOp>) {
-      xfer += Cpp2Ops<bool>::serializedSize(prot, &e);
-    } else {
-      static_assert(
-          std::is_same_v<Operation, serializedSizeZCOp>, "Invalid operation!");
-      xfer += Cpp2Ops<bool>::serializedSizeZC(prot, &e);
-    }
+// A tag with wire type `Type`, for an element of type T that is not a Thrift
+// class. Cpp2OpsElementAdapter serializes the element, so only the wire type
+// of this tag matters; container tags have void_t elements so that nothing can
+// use their native type.
+template <protocol::TType Type, class T>
+struct WireTypeTag;
+template <class T>
+struct WireTypeTag<protocol::T_BOOL, T> : std::type_identity<type::bool_t> {};
+template <class T>
+struct WireTypeTag<protocol::T_BYTE, T> : std::type_identity<type::byte_t> {};
+template <class T>
+struct WireTypeTag<protocol::T_I16, T> : std::type_identity<type::i16_t> {};
+template <class T>
+struct WireTypeTag<protocol::T_I32, T> : std::type_identity<type::i32_t> {};
+template <class T>
+struct WireTypeTag<protocol::T_I64, T> : std::type_identity<type::i64_t> {};
+template <class T>
+struct WireTypeTag<protocol::T_FLOAT, T> : std::type_identity<type::float_t> {};
+template <class T>
+struct WireTypeTag<protocol::T_DOUBLE, T> : std::type_identity<type::double_t> {
+};
+// binary_t, not string_t, so that op writes a map key of this type as Cpp2Ops
+// does, without the alternative key form of strings.
+template <class T>
+struct WireTypeTag<protocol::T_STRING, T> : std::type_identity<type::binary_t> {
+};
+template <class T>
+struct WireTypeTag<protocol::T_STRUCT, T>
+    : std::type_identity<type::struct_t<T>> {};
+template <class T>
+struct WireTypeTag<protocol::T_LIST, T>
+    : std::type_identity<type::list<type::void_t>> {};
+template <class T>
+struct WireTypeTag<protocol::T_SET, T>
+    : std::type_identity<type::set<type::void_t>> {};
+template <class T>
+struct WireTypeTag<protocol::T_MAP, T>
+    : std::type_identity<type::map<type::void_t, type::void_t>> {};
+
+template <class T>
+struct Cpp2OpsElementTag
+    : std::type_identity<type::adapted<
+          Cpp2OpsElementAdapter<T>,
+          typename WireTypeTag<Cpp2Ops<T>::thriftType(), T>::type>> {};
+// An unsigned integer gets the cpp_type tag of a `@cpp.Type{name = "uint32_t"}`
+// field, so that op reads and writes its elements as the unsigned type, in bulk
+// too.
+template <class T>
+  requires requires { typename via_op_tag_t<T>; }
+struct Cpp2OpsElementTag<T>
+    : std::conditional<
+          std::is_integral_v<T> &&
+              !std::is_same_v<T, type::native_type<via_op_tag_t<T>>>,
+          type::cpp_type<T, via_op_tag_t<T>>,
+          via_op_tag_t<T>> {};
+template <class T>
+  requires(
+      is_thrift_class_v<T> &&
+      !folly::is_detected_v<detect_indirection_fn_t, T> &&
+      !requires { typename via_op_tag_t<T>; })
+struct Cpp2OpsElementTag<T>
+    : std::type_identity<
+          type::adapted<Cpp2OpsElementAdapter<T>, type::infer_tag<T>>> {};
+
+// The tag with which op serializes a container element of type T as Cpp2Ops<T>
+// does.
+template <class T>
+using cpp2_ops_element_tag_t =
+    typename Cpp2OpsElementTag<std::remove_cvref_t<T>>::type;
+
+// Cpp2Ops reads a container whose wire element type differs from the C++ one
+// as the C++ type, so a container element is read through its Cpp2Ops, which
+// does the same, rather than through op, which skips it.
+template <class Tag, class Protocol, class T>
+void readCpp2OpsElement(Protocol& prot, T&& elem) {
+  if constexpr (type::is_a_v<Tag, type::container_c>) {
+    Cpp2Ops<std::remove_cvref_t<T>>::read(&prot, &elem);
+  } else {
+    op::detail::Decode<Tag>{}(prot, elem);
   }
-  return xfer;
 }
 
 } // namespace detail
@@ -267,65 +323,21 @@ class Cpp2Ops<
     L,
     std::enable_if_t<
         apache::thrift::detail::has_push_back_v<L> &&
-        !apache::thrift::detail::is_char_string_v<L>>> {
- private:
-  // Need a resize func instead of c.resize(size, defaultElement(C)), because
-  // some non-standard vectors do not support resize(size_type, T value = T()).
-  template <typename C = L>
-  std::enable_if_t<
-      detail::alloc_should_propagate<C, typename C::value_type>,
-      void> static resize(C& c, uint32_t size) {
-    c.resize(size, typename C::value_type(c.get_allocator()));
-  }
-  template <typename C = L>
-  std::enable_if_t<
-      !detail::alloc_should_propagate<C, typename C::value_type>,
-      void> static resize(C& c, uint32_t size) {
-    c.resize(size);
-  }
+        !apache::thrift::detail::is_char_string_v<L>>>
+    : public detail::Cpp2OpsViaOp<
+          L,
+          type::list<detail::cpp2_ops_element_tag_t<typename L::value_type>>> {
+  using ElemTag = detail::cpp2_ops_element_tag_t<typename L::value_type>;
 
  public:
-  using Type = L;
-  static constexpr protocol::TType thriftType() { return protocol::T_LIST; }
   template <class Protocol>
-  static uint32_t write(Protocol* prot, const Type* value) {
-    using ElemType = typename Type::value_type;
-    uint32_t xfer = 0;
-    xfer += prot->writeListBegin(
-        Cpp2Ops<ElemType>::thriftType(), folly::to_narrow(value->size()));
-    xfer += detail::forEachElement<detail::writeOp>(prot, value);
-    xfer += prot->writeListEnd();
-    return xfer;
-  }
-  template <class Protocol>
-  static void read(Protocol* prot, Type* value) {
-    value->clear();
-    uint32_t size;
-    protocol::TType etype;
-    prot->readListBegin(etype, size);
-    resize(*value, size);
-    apache::thrift::detail::readIntoVector(prot, *value);
-    prot->readListEnd();
-  }
-  template <class Protocol>
-  static uint32_t serializedSize(Protocol* prot, const Type* value) {
-    using ElemType = typename Type::value_type;
-    uint32_t xfer = 0;
-    xfer += prot->serializedSizeListBegin(
-        Cpp2Ops<ElemType>::thriftType(), value->size());
-    xfer += detail::forEachElement<detail::serializedSizeOp>(prot, value);
-    xfer += prot->serializedSizeListEnd();
-    return xfer;
-  }
-  template <class Protocol>
-  static uint32_t serializedSizeZC(Protocol* prot, const Type* value) {
-    using ElemType = typename Type::value_type;
-    uint32_t xfer = 0;
-    xfer += prot->serializedSizeListBegin(
-        Cpp2Ops<ElemType>::thriftType(), folly::to_narrow(value->size()));
-    xfer += detail::forEachElement<detail::serializedSizeZCOp>(prot, value);
-    xfer += prot->serializedSizeListEnd();
-    return xfer;
+  static void read(Protocol* prot, L* value) {
+    op::detail::ListDecodeImpl<
+        op::typeTagToTType<ElemTag>,
+        op::detail::kIsUnadaptedNumber<ElemTag>,
+        /*kReadsMismatchedElements=*/true>{}(*prot, *value, [&](auto&& elem) {
+      detail::readCpp2OpsElement<ElemTag>(*prot, elem);
+    });
   }
 };
 

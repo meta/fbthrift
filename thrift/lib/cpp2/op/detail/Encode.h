@@ -1224,7 +1224,13 @@ struct Decode<type::enum_t<T>> {
   }
 };
 
-template <TType ElemType, bool kMayReadInBulk = true>
+// kReadsMismatchedElements reads a list whose wire element type is not
+// ElemType element by element as if it were, as Cpp2Ops always has. Otherwise
+// such a list is skipped.
+template <
+    TType ElemType,
+    bool kMayReadInBulk = true,
+    bool kReadsMismatchedElements = false>
 struct ListDecodeImpl {
   template <typename Protocol, typename ListType, typename ElementRead>
   void operator()(
@@ -1306,6 +1312,14 @@ struct ListDecodeImpl {
         while (s--) {
           consumeElem();
         }
+      }
+    } else if constexpr (kReadsMismatchedElements) {
+      if (!canReadNElements(prot, s, {t})) {
+        TProtocolException::throwTruncatedData();
+      }
+      folly::reserve_if_available(list, s);
+      while (s--) {
+        consumeElem();
       }
     } else {
       apache::thrift::skip_n(prot, s, {t});
