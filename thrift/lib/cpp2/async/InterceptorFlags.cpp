@@ -28,7 +28,7 @@ THRIFT_FLAG_DEFINE_bool(disable_all_service_interceptors, false);
 
 THRIFT_FLAG_DEFINE_string(disabled_service_interceptors, "");
 
-THRIFT_FLAG_DEFINE_bool(enable_rust_client_interceptors, false);
+THRIFT_FLAG_DEFINE_bool(enable_rust_client_interceptors, true);
 
 THRIFT_FLAG_DEFINE_bool(enable_interceptor_metrics, false);
 
