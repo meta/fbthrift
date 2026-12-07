@@ -682,8 +682,7 @@ FOLLY_ALWAYS_INLINE void readVarintAfterPairs(Cursor& c, T& value) {
 
 // Function used with data types that are decoded from compacted zigzag
 template <class Cursor, typename T>
-static inline void readEncodedArithmeticVector(
-    Cursor& c, T* outputPtr, size_t numElements) {
+void readEncodedArithmeticVector(Cursor& c, T* outputPtr, size_t numElements) {
   size_t i = 0;
   size_t loopBound = numElements - 1;
   while (i < numElements) {
@@ -773,18 +772,8 @@ static inline void readUnencodedArithmeticVector(
   }
 }
 
-template <>
-void CompactProtocolReader::readArithmeticVector<int64_t>(
-    int64_t* outputPtr, size_t numElements) {
-  return readEncodedArithmeticVector<Cursor, int64_t>(
-      in_, outputPtr, numElements);
-}
-template <>
-void CompactProtocolReader::readArithmeticVector<uint64_t>(
-    uint64_t* outputPtr, size_t numElements) {
-  return readEncodedArithmeticVector<Cursor, int64_t>(
-      in_, reinterpret_cast<int64_t*>(outputPtr), numElements);
-}
+template void readEncodedArithmeticVector<Cursor, int64_t>(
+    Cursor&, int64_t*, size_t);
 template <>
 void CompactProtocolReader::readArithmeticVector<int32_t>(
     int32_t* outputPtr, size_t numElements) {

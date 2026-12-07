@@ -762,6 +762,31 @@ inline void CompactProtocolReader::readI64(int64_t& i64) {
   apache::thrift::util::readZigzaggedVarint(in_, i64);
 }
 
+template <class Cursor, typename T>
+void readEncodedArithmeticVector(Cursor& c, T* outputPtr, size_t numElements);
+
+template <>
+inline void CompactProtocolReader::readArithmeticVector<int64_t>(
+    int64_t* outputPtr, size_t numElements) {
+#if THRIFT_UTIL_VARINTUTILS_BMI2_DECODER
+  // Reading each element is faster than the bulk reader on short lists.
+  constexpr size_t kMinListSizeToReadInBulk = 16;
+  if (numElements < kMinListSizeToReadInBulk) {
+    for (size_t i = 0; i < numElements; ++i) {
+      readI64(outputPtr[i]);
+    }
+    return;
+  }
+#endif
+  readEncodedArithmeticVector<Cursor, int64_t>(in_, outputPtr, numElements);
+}
+
+template <>
+inline void CompactProtocolReader::readArithmeticVector<uint64_t>(
+    uint64_t* outputPtr, size_t numElements) {
+  readArithmeticVector(reinterpret_cast<int64_t*>(outputPtr), numElements);
+}
+
 inline void CompactProtocolReader::readDouble(double& dub) {
   static_assert(sizeof(double) == sizeof(uint64_t));
   static_assert(std::numeric_limits<double>::is_iec559);

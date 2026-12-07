@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <numeric>
 #include <random>
@@ -59,12 +60,16 @@ class CompactProtocolArithmeticVectorTest : public testing::Test {
   }
 
   // `inputBufferSize` limits the size of each input buffer, so that the bulk
-  // path crosses buffer boundaries.
+  // path crosses buffer boundaries. `trailing` follows the list in the input.
   template <typename T>
   static void expectBulkReadMatchesEachElement(
-      const std::vector<T>& values, size_t inputBufferSize) {
+      const std::vector<T>& values,
+      size_t inputBufferSize,
+      const std::string& trailing = "") {
     const std::string encoded = writeEachElement(values);
-    const auto input = splitIntoBuffers(encoded, inputBufferSize);
+    // splitIntoBuffers does not copy, so the bytes must outlive the reader.
+    const std::string bytes = encoded + trailing;
+    const auto input = splitIntoBuffers(bytes, inputBufferSize);
     CompactProtocolReader reader;
     reader.setInput(input.get());
     std::vector<T> decoded(values.size());
@@ -211,12 +216,70 @@ TEST_P(CompactProtocol64BitValuesTest, ZigzagWidth) {
 INSTANTIATE_TEST_SUITE_P(
     AllWidths, CompactProtocol64BitValuesTest, testing::Range(0, 65));
 
+// The reader picks how to read a list<i64> from its length and its first
+// varints: lists of every length up to 40 and of 200, of each kind of value it
+// tells apart, through input buffers that split them at different offsets, and
+// followed by bytes that are not part of the list.
+TEST_F(CompactProtocolArithmeticVectorTest, I64ListKinds) {
+  std::mt19937_64 rng(1);
+  // A positive or negative value whose varint takes exactly `bytes` bytes.
+  const auto exactBytes = [&](int bytes) {
+    const int lowBit = 7 * (bytes - 1);
+    const int topBit =
+        lowBit + static_cast<int>(rng() % (std::min(7 * bytes, 64) - lowBit));
+    const uint64_t top = uint64_t{1} << topBit;
+    return util::zigzagToI64(top | (rng() & (top - 1)));
+  };
+  std::vector<std::function<int64_t(size_t)>> kinds;
+  for (int bytes = 1; bytes <= 10; ++bytes) {
+    kinds.emplace_back([&, bytes](size_t) { return exactBytes(bytes); });
+  }
+  kinds.emplace_back([&](size_t) { return exactBytes(1 + rng() % 10); });
+  // One length, then varying lengths from various positions.
+  for (size_t switchAt : {8, 16, 19}) {
+    for (int bytes : {1, 3}) {
+      kinds.emplace_back([&, switchAt, bytes](size_t i) {
+        return exactBytes(i < switchAt ? bytes : 1 + rng() % 10);
+      });
+    }
+  }
+  // Pairs of every two lengths, separated by 1-byte varints.
+  for (int a = 1; a <= 10; ++a) {
+    for (int b = 1; b <= 10; ++b) {
+      kinds.emplace_back([&, a, b](size_t i) {
+        const int cycle[] = {a, b, 1};
+        return exactBytes(cycle[i % 3]);
+      });
+    }
+  }
+  std::vector<size_t> sizes(41);
+  std::iota(sizes.begin(), sizes.end(), 0);
+  sizes.push_back(200);
+  for (const auto& kind : kinds) {
+    for (size_t size : sizes) {
+      std::vector<int64_t> values(size);
+      for (size_t i = 0; i < size; ++i) {
+        values[i] = kind(i);
+      }
+      const std::vector<uint64_t> unsignedValues(values.begin(), values.end());
+      for (const std::string& trailing :
+           {std::string(), std::string(16, '\x02'), std::string(16, '\xff')}) {
+        for (size_t bufferSize : {4096, 7, 17, 25, 61}) {
+          expectBulkReadMatchesEachElement(values, bufferSize, trailing);
+        }
+      }
+      expectBulkReadMatchesEachElement(unsignedValues, 4096);
+    }
+  }
+}
+
 template <typename T>
-void expectReadArithmeticVectorThrows(const std::string& encoded) {
+void expectReadArithmeticVectorThrows(
+    const std::string& encoded, size_t size = 2) {
   const auto buf = folly::IOBuf::copyBuffer(encoded);
   CompactProtocolReader reader;
   reader.setInput(buf.get());
-  std::vector<T> decoded(2);
+  std::vector<T> decoded(size);
   EXPECT_THROW(
       reader.readArithmeticVector(decoded.data(), decoded.size()),
       std::out_of_range);
@@ -231,6 +294,25 @@ TEST_F(CompactProtocolArithmeticVectorTest, RejectsOverlongVarints) {
   expectReadArithmeticVectorThrows<int64_t>(elevenBytes);
   expectReadArithmeticVectorThrows<int32_t>(sixBytes + padding);
   expectReadArithmeticVectorThrows<int32_t>(sixBytes);
+  // In lists of 16 or more elements, which are read in bulk: first, or after
+  // varints of one length, or after varints of two lengths.
+  const std::string oneLength(20, '\x02');
+  std::string twoLengths;
+  for (int i = 0; i < 10; ++i) {
+    twoLengths += std::string("\x02\x80\x01");
+  }
+  for (const std::string& prefix : {std::string(), oneLength, twoLengths}) {
+    expectReadArithmeticVectorThrows<int64_t>(
+        std::string(prefix).append(elevenBytes).append(padding), 40);
+    expectReadArithmeticVectorThrows<int64_t>(
+        std::string(prefix)
+            .append(elevenBytes)
+            .append(elevenBytes)
+            .append(padding),
+        40);
+  }
+  // Input that ends before the list does.
+  expectReadArithmeticVectorThrows<int64_t>(oneLength, 30);
 }
 
 } // namespace
