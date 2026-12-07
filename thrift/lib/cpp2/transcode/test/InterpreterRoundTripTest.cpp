@@ -42,6 +42,7 @@ using type_system::TypeIds;
 
 // Raw Thrift Binary-protocol TType bytes, used to hand-encode a sample message.
 constexpr uint8_t kTStop = 0;
+constexpr uint8_t kTBool = 2;
 constexpr uint8_t kTByte = 3;
 constexpr uint8_t kTI16 = 6;
 constexpr uint8_t kTI32 = 8;
@@ -157,6 +158,16 @@ struct InterpreterRoundTripTest : ::testing::Test {
                     TypeIds::uri("test.Color"), TypeIds::uri("test.Inner"))),
         }));
     builder.addType(
+        "test.BoolSample",
+        def::Struct({
+            def::Field(
+                def::Identity(1, "flag"), def::AlwaysPresent, TypeIds::Bool),
+            def::Field(
+                def::Identity(2, "flags"),
+                def::AlwaysPresent,
+                TypeIds::list(TypeIds::Bool)),
+        }));
+    builder.addType(
         "test.BoolContainers",
         def::Struct({
             def::Field(
@@ -202,6 +213,10 @@ struct InterpreterRoundTripTest : ::testing::Test {
 
   const type_system::StructNode& containersNode() {
     return typeSystem->getUserDefinedTypeOrThrow("test.Containers").asStruct();
+  }
+
+  const type_system::StructNode& boolNode() {
+    return typeSystem->getUserDefinedTypeOrThrow("test.BoolSample").asStruct();
   }
 
   const type_system::StructNode& boolContainersNode() {
@@ -869,6 +884,47 @@ TEST_F(InterpreterRoundTripTest, CompactContainerBoolByteAboveTwoYieldsError) {
       folly::IOBuf::wrapBufferAsValue(input.data(), input.size()));
   ASSERT_TRUE(result.hasError());
   EXPECT_EQ(result.error().code, TranscodeErrc::Malformed);
+}
+
+// A Binary test.BoolSample with `flag` set to `fieldByte` and `flags` holding
+// one element `elementByte`.
+std::vector<uint8_t> binaryBoolMessage(uint8_t fieldByte, uint8_t elementByte) {
+  std::vector<uint8_t> b;
+
+  b.push_back(kTBool);
+  putI16BE(b, 1);
+  b.push_back(fieldByte);
+
+  b.push_back(kTList);
+  putI16BE(b, 2);
+  b.push_back(kTBool);
+  putI32BE(b, 1);
+  b.push_back(elementByte);
+
+  b.push_back(kTStop);
+  return b;
+}
+
+TEST_F(InterpreterRoundTripTest, BinaryBoolByteAboveOneYieldsError) {
+  auto binary = makeCodec(WireProtocol::ThriftBinary, boolNode());
+  auto compact = makeCodec(WireProtocol::ThriftCompact, boolNode());
+  TranscodeInterpreter binaryToCompact{fuse(binary, compact)};
+
+  auto transcode = [&](const std::vector<uint8_t>& input) {
+    return binaryToCompact.transcode(
+        folly::IOBuf::wrapBufferAsValue(input.data(), input.size()));
+  };
+
+  auto valid = transcode(binaryBoolMessage(1, 0));
+  EXPECT_FALSE(valid.hasError()) << valid.error().message;
+
+  auto badField = transcode(binaryBoolMessage(2, 0));
+  ASSERT_TRUE(badField.hasError());
+  EXPECT_EQ(badField.error().code, TranscodeErrc::Malformed);
+
+  auto badElement = transcode(binaryBoolMessage(1, 0xFF));
+  ASSERT_TRUE(badElement.hasError());
+  EXPECT_EQ(badElement.error().code, TranscodeErrc::Malformed);
 }
 
 constexpr uint8_t kProtobufVarint = 0;

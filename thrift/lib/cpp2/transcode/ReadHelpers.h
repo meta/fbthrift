@@ -75,6 +75,15 @@ FOLLY_ALWAYS_INLINE int64_t readCompactByteAsBool(TranscodeCursor* c) {
   return 0;
 }
 
+FOLLY_ALWAYS_INLINE int64_t readBinaryByteAsBool(TranscodeCursor* c) {
+  const uint8_t byte = thrift_transcode_read_byte_checked(c);
+  if (byte > 1) {
+    setCursorError(c, kMalformedBool);
+    return 0;
+  }
+  return byte;
+}
+
 FOLLY_ALWAYS_INLINE bool readScalarInt(
     TranscodeCursor* c,
     const ScalarOp& op,
@@ -114,7 +123,7 @@ FOLLY_ALWAYS_INLINE bool readScalarInt(
       *value = fieldTypeInfo == 1 ? 1 : 0;
       break;
     case ReadFn::ByteAsBool:
-      *value = thrift_transcode_read_byte_checked(c) != 0 ? 1 : 0;
+      *value = readBinaryByteAsBool(c);
       break;
     case ReadFn::CompactByteAsBool:
       *value = readCompactByteAsBool(c);
