@@ -220,7 +220,7 @@ inline uint32_t JSONProtocolWriterCommon::serializedSizeBinary(
 
 inline uint32_t JSONProtocolWriterCommon::serializedSizeBinary(
     const std::unique_ptr<folly::IOBuf>& v) const {
-  return (v ? serializedSizeBinary(*v) * 6 : 0) + 3;
+  return v ? serializedSizeBinary(*v) : 3;
 }
 
 inline uint32_t JSONProtocolWriterCommon::serializedSizeBinary(

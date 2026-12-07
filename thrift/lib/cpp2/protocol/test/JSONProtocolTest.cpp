@@ -316,6 +316,14 @@ TEST_F(JSONProtocolTest, serializedSizeFloat) {
   EXPECT_EQ(25, W().serializedSizeFloat(5.25f));
 }
 
+TEST_F(JSONProtocolTest, serializedSizeBinaryUniquePtrMatchesIOBuf) {
+  auto buf = folly::IOBuf::copyBuffer("abcd");
+  EXPECT_EQ(W().serializedSizeBinary(*buf), W().serializedSizeBinary(buf));
+  EXPECT_EQ(
+      W().serializedSizeBinary(folly::ByteRange()),
+      W().serializedSizeBinary(std::unique_ptr<folly::IOBuf>()));
+}
+
 TEST_F(JSONProtocolTest, serializedSizeStop) {
   EXPECT_EQ(0, W().serializedSizeStop());
 }
