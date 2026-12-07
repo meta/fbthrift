@@ -106,6 +106,46 @@ TYPED_TEST(ProtocolTruncatedDataTest, TruncatedMap) {
       s, 3 /* headers */ + 30 * 2 /* 2b / kv pair */);
 }
 
+// Writes `i64_list` as a list of 30 doubles, which a reader skips, leaving the
+// field empty.
+template <class Writer>
+std::unique_ptr<folly::IOBuf> writeListOfDoublesAsField1() {
+  Writer writer;
+  folly::IOBufQueue queue;
+  writer.setOutput(&queue);
+  writer.writeStructBegin("");
+  writer.writeFieldBegin("", protocol::T_LIST, 1);
+  writer.writeListBegin(protocol::T_DOUBLE, 30);
+  for (int i = 0; i < 30; ++i) {
+    writer.writeDouble(i);
+  }
+  writer.writeListEnd();
+  writer.writeFieldEnd();
+  writer.writeFieldStop();
+  writer.writeStructEnd();
+  auto buf = queue.move();
+  buf->coalesce();
+  return buf;
+}
+
+template <class Serializer, class T>
+void testTruncatedSkippedList() {
+  auto buf = writeListOfDoublesAsField1<typename Serializer::ProtocolWriter>();
+  EXPECT_EQ(
+      Serializer::template deserialize<T>(buf.get()).i64_list(),
+      std::vector<int64_t>{});
+
+  buf->trimEnd(8);
+  EXPECT_THROW(
+      Serializer::template deserialize<T>(buf.get()),
+      protocol::TProtocolException);
+}
+
+TYPED_TEST(ProtocolTruncatedDataTest, TruncatedSkippedList) {
+  testTruncatedSkippedList<CompactSerializer, TypeParam>();
+  testTruncatedSkippedList<BinarySerializer, TypeParam>();
+}
+
 TYPED_TEST(ProtocolTruncatedDataTest, TuncatedString_Compact) {
   TypeParam s;
   s.a_string() = "foobarbazstring";

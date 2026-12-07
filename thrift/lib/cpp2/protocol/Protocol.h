@@ -22,6 +22,7 @@
 #include <concepts>
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 #include <glog/logging.h>
@@ -422,7 +423,13 @@ void skip_n(
     allFixedSizes = allFixedSizes && size;
   }
   if (allFixedSizes) {
-    prot.skipBytes(sum * n);
+    // A truncated container fails as the size checks of a container that is
+    // read do, rather than with the cursor's std::out_of_range.
+    try {
+      prot.skipBytes(sum * n);
+    } catch (const std::out_of_range&) {
+      protocol::TProtocolException::throwTruncatedData();
+    }
     return;
   }
 
