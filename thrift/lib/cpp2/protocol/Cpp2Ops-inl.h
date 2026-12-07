@@ -24,7 +24,6 @@
 #include <folly/io/IOBuf.h>
 #include <thrift/lib/cpp2/IOBufChain.h>
 #include <thrift/lib/cpp2/op/Encode.h>
-#include <thrift/lib/cpp2/op/detail/AllocatorPropagation.h>
 #include <thrift/lib/cpp2/protocol/Cpp2Ops.h>
 #include <thrift/lib/cpp2/type/NativeType.h>
 #include <thrift/lib/cpp2/type/Tag.h>
@@ -55,14 +54,6 @@ template <
     typename T =
         decltype(std::declval<C&>()[std::declval<typename C::key_type>()])>
 struct subscript_key_result {
-  using type = T;
-};
-
-template <
-    typename C,
-    typename T = decltype(std::declval<C&>().reserve(
-        std::declval<typename C::size_type>()))>
-struct reserve_result {
   using type = T;
 };
 
@@ -100,18 +91,6 @@ template <typename Alloc>
 inline constexpr bool
     is_char_string_v<std::basic_string<char, std::char_traits<char>, Alloc>> =
         true;
-
-template <typename C, typename = void>
-struct Reserver {
-  static void reserve(C&, typename C::size_type) {}
-};
-
-template <typename C>
-struct Reserver<C, std::void_t<typename reserve_result<C>::type>> {
-  static void reserve(C& container, typename C::size_type size) {
-    container.reserve(size);
-  }
-};
 
 #if defined(__clang__) && __clang_major__ >= 17
 #define FBTHRIFT_ALWAYS_INLINE_CALLSITE(...)            \
@@ -359,103 +338,39 @@ class Cpp2Ops<S, std::enable_if_t<apache::thrift::detail::has_insert_key_v<S>>>
   }
 };
 
+namespace detail {
+
+// Not M::mapped_type, which some maps, such as Google's dense_hash_map, call
+// data_type.
+template <class M>
+using map_value_t =
+    std::remove_cvref_t<decltype(std::declval<const M&>().begin()->second)>;
+
+} // namespace detail
+
 template <class M>
 class Cpp2Ops<
     M,
-    std::enable_if_t<apache::thrift::detail::has_subscript_key_v<M>>> {
- private:
-  template <typename Map, typename ValueType>
-  std::enable_if_t<
-      detail::alloc_should_propagate_map<Map>,
-      ValueType&> static emplaceKey(Map& m, typename Map::key_type&& key) {
-    return m.emplace(std::move(key), detail::default_map_value(m))
-        .first->second;
-  }
-  template <typename Map, typename ValueType>
-  std::enable_if_t<
-      !detail::alloc_should_propagate_map<Map>,
-      ValueType&> static emplaceKey(Map& m, typename Map::key_type&& key) {
-    return m[std::move(key)];
-  }
+    std::enable_if_t<apache::thrift::detail::has_subscript_key_v<M>>>
+    : public detail::Cpp2OpsViaOp<
+          M,
+          type::map<
+              detail::cpp2_ops_element_tag_t<typename M::key_type>,
+              detail::cpp2_ops_element_tag_t<detail::map_value_t<M>>>> {
+  using KeyTag = detail::cpp2_ops_element_tag_t<typename M::key_type>;
+  using ValueTag = detail::cpp2_ops_element_tag_t<detail::map_value_t<M>>;
 
  public:
-  using Type = M;
-  static constexpr protocol::TType thriftType() { return protocol::T_MAP; }
   template <class Protocol>
-  static uint32_t write(Protocol* prot, const Type* value) {
-    using KeyType = typename Type::key_type;
-    using PairType = typename std::remove_cv<
-        typename std::remove_reference<decltype(*value->begin())>::type>::type;
-    using ValueType = std::remove_cvref_t<typename PairType::second_type>;
-    uint32_t xfer = 0;
-    xfer += prot->writeMapBegin(
-        Cpp2Ops<KeyType>::thriftType(),
-        Cpp2Ops<ValueType>::thriftType(),
-        value->size());
-    for (const auto& e : *value) {
-      xfer += Cpp2Ops<KeyType>::write(prot, &e.first);
-      xfer += Cpp2Ops<ValueType>::write(prot, &e.second);
-    }
-    xfer += prot->writeMapEnd();
-    return xfer;
-  }
-  template <class Protocol>
-  static void read(Protocol* prot, Type* value) {
-    using KeyType = typename Type::key_type;
-    // We do this dance with decltype rather than just using Type::mapped_type
-    // because different map implementations (such as Google's dense_hash_map)
-    // call it data_type.
-    using PairType = typename std::remove_cv<
-        typename std::remove_reference<decltype(*value->begin())>::type>::type;
-    using ValueType = std::remove_cvref_t<typename PairType::second_type>;
-    value->clear();
-    uint32_t size;
-    protocol::TType keytype, valuetype;
-    prot->readMapBegin(keytype, valuetype, size);
-    apache::thrift::detail::Reserver<Type>::reserve(*value, size);
-    for (uint32_t i = 0; i < size; i++) {
-      KeyType key = detail::default_map_key(*value);
-      Cpp2Ops<KeyType>::read(prot, &key);
-      ValueType& val = emplaceKey<Type, ValueType>(*value, std::move(key));
-      Cpp2Ops<ValueType>::read(prot, &val);
-    }
-    prot->readMapEnd();
-  }
-  template <class Protocol>
-  static uint32_t serializedSize(Protocol* prot, const Type* value) {
-    using KeyType = typename Type::key_type;
-    using PairType = typename std::remove_cv<
-        typename std::remove_reference<decltype(*value->begin())>::type>::type;
-    using ValueType = std::remove_cvref_t<typename PairType::second_type>;
-    uint32_t xfer = 0;
-    xfer += prot->serializedSizeMapBegin(
-        Cpp2Ops<KeyType>::thriftType(),
-        Cpp2Ops<ValueType>::thriftType(),
-        value->size());
-    for (const auto& e : *value) {
-      xfer += Cpp2Ops<KeyType>::serializedSize(prot, &e.first);
-      xfer += Cpp2Ops<ValueType>::serializedSize(prot, &e.second);
-    }
-    xfer += prot->serializedSizeMapEnd();
-    return xfer;
-  }
-  template <class Protocol>
-  static uint32_t serializedSizeZC(Protocol* prot, const Type* value) {
-    using KeyType = typename Type::key_type;
-    using PairType = typename std::remove_cv<
-        typename std::remove_reference<decltype(*value->begin())>::type>::type;
-    using ValueType = std::remove_cvref_t<typename PairType::second_type>;
-    uint32_t xfer = 0;
-    xfer += prot->serializedSizeMapBegin(
-        Cpp2Ops<KeyType>::thriftType(),
-        Cpp2Ops<ValueType>::thriftType(),
-        value->size());
-    for (const auto& e : *value) {
-      xfer += Cpp2Ops<KeyType>::serializedSizeZC(prot, &e.first);
-      xfer += Cpp2Ops<ValueType>::serializedSizeZC(prot, &e.second);
-    }
-    xfer += prot->serializedSizeMapEnd();
-    return xfer;
+  static void read(Protocol* prot, M* value) {
+    op::detail::decode_map<
+        op::typeTagToTType<KeyTag>,
+        op::typeTagToTType<ValueTag>,
+        /*kReadsMismatchedEntries=*/true>(
+        *prot,
+        *value,
+        [&](auto& key) { detail::readCpp2OpsElement<KeyTag>(*prot, key); },
+        [&](auto& val) { detail::readCpp2OpsElement<ValueTag>(*prot, val); });
   }
 };
 

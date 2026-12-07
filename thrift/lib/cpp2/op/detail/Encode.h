@@ -1392,9 +1392,13 @@ struct Decode<type::set<Tag>> {
   }
 };
 
+// kReadsMismatchedEntries reads a map whose wire key or value type is not
+// KeyType or ValueType as if they were, as Cpp2Ops always has. Otherwise such
+// a map is skipped.
 template <
     TType KeyType,
     TType ValueType,
+    bool kReadsMismatchedEntries = false,
     typename Protocol,
     typename MapType,
     typename KeyRead,
@@ -1413,8 +1417,9 @@ void decode_map(
       deserialize_key_val_into_map(map, keyRead, valueRead);
     }
   } else if (
-      WireTypeInfo::fromTType(KeyType) == keyType &&
-      WireTypeInfo::fromTType(ValueType) == valueType) {
+      kReadsMismatchedEntries ||
+      (WireTypeInfo::fromTType(KeyType) == keyType &&
+       WireTypeInfo::fromTType(ValueType) == valueType)) {
     if (!canReadNElements(prot, s, {keyType, valueType})) {
       TProtocolException::throwTruncatedData();
     }

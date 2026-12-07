@@ -471,12 +471,6 @@ cpp2::Native native(int32_t num, std::string str) {
   return ret;
 }
 
-// SimpleJSON omits container sizes, which Cpp2Ops does not read for maps.
-using SizedContainerWriters = testing::Types<
-    apache::thrift::BinaryProtocolWriter,
-    apache::thrift::CompactProtocolWriter,
-    apache::thrift::JSONProtocolWriter>;
-
 template <class Writer>
 class Cpp2OpsListTest : public testing::Test {};
 TYPED_TEST_SUITE(Cpp2OpsListTest, Writers);
@@ -487,7 +481,7 @@ TYPED_TEST_SUITE(Cpp2OpsSetTest, Writers);
 
 template <class Writer>
 class Cpp2OpsMapTest : public testing::Test {};
-TYPED_TEST_SUITE(Cpp2OpsMapTest, SizedContainerWriters);
+TYPED_TEST_SUITE(Cpp2OpsMapTest, Writers);
 
 TYPED_TEST(Cpp2OpsListTest, Elements) {
   expectSerializesAs<TypeParam, type::list<type::i32_t>>(
@@ -595,6 +589,13 @@ TYPED_TEST(Cpp2OpsMapTest, ElementsWithUserCpp2Ops) {
       std::map<int32_t, std::map<int32_t, int32_t>>{{1, {{2, 3}}}, {4, {}}});
 }
 
+// As in generated structs, F14 vector maps are written in insertion order.
+TYPED_TEST(Cpp2OpsMapTest, F14VectorMapInInsertionOrder) {
+  expectSerializesLike<TypeParam, type::map<type::i32_t, type::i32_t>>(
+      folly::F14VectorMap<int32_t, int32_t>{{1, 10}, {2, 20}, {3, 30}},
+      std::vector<std::pair<int32_t, int32_t>>{{1, 10}, {2, 20}, {3, 30}});
+}
+
 template <class T>
 std::string writeCompact(const T& value) {
   apache::thrift::CompactProtocolWriter writer;
@@ -656,6 +657,45 @@ TEST(Cpp2OpsTest, SetOfOtherElementTypeIsReadAsTheCppType) {
   expectReadsAs(
       std::vector<std::set<int64_t>>{{1, -2}, {300}},
       std::vector<std::set<int32_t>>{{1, -2}, {300}});
+}
+
+// As for lists, Cpp2Ops reads a map whose wire key or value type differs from
+// the C++ one as the C++ type.
+TEST(Cpp2OpsTest, MapOfOtherValueTypeIsReadAsTheCppType) {
+  expectReadsAs(
+      std::map<int32_t, int64_t>{{1, 10}, {2, -20}},
+      std::map<int32_t, int32_t>{{1, 10}, {2, -20}});
+  expectReadsAs(
+      std::map<int64_t, std::map<int32_t, int64_t>>{{1, {{2, 3}}}},
+      std::map<int32_t, std::map<int64_t, int32_t>>{{1, {{2, 3}}}});
+}
+
+// As in generated structs, the first of duplicate map keys wins.
+template <class Map>
+void expectFirstDuplicateKeyWins() {
+  apache::thrift::CompactProtocolWriter writer;
+  folly::IOBufQueue queue;
+  writer.setOutput(&queue);
+  writer.writeMapBegin(TType::T_I32, TType::T_STRING, 2);
+  writer.writeI32(1);
+  writer.writeString("first");
+  writer.writeI32(1);
+  writer.writeString("second");
+  writer.writeMapEnd();
+  const auto buf = queue.move();
+
+  apache::thrift::CompactProtocolReader reader;
+  reader.setInput(buf.get());
+  Map read;
+  apache::thrift::Cpp2Ops<Map>::read(&reader, &read);
+  EXPECT_EQ(read, (Map{{1, "first"}}));
+  EXPECT_EQ(reader.getCursorPosition(), buf->computeChainDataLength());
+}
+
+TEST(Cpp2OpsTest, FirstDuplicateMapKeyWins) {
+  expectFirstDuplicateKeyWins<std::map<int32_t, std::string>>();
+  expectFirstDuplicateKeyWins<std::unordered_map<int32_t, std::string>>();
+  expectFirstDuplicateKeyWins<folly::F14FastMap<int32_t, std::string>>();
 }
 
 TEST(Cpp2OpsTest, StringWithCustomAllocator) {
