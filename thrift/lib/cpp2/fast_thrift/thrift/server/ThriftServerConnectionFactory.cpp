@@ -1012,75 +1012,63 @@ PipelineOwner detail::ThriftServerConnectionFactoryT<Mode>::buildRocketPipeline(
   }
 
   else {
-    // addState rebinds: it returns a builder of an extended type and leaves the
-    // original moved-from, so the chain up to and including it must be bound
-    // here rather than continued on a pre-declared builder.
     auto builder =
-        PipelineBuilder<
+        channel_pipeline::StaticPipelineBuilder<
             TransportHandler,
             rocket::server::RocketServerAppAdapter,
-            SimpleBufferAllocator,
-            Storage>()
-            .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
+            SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(transportHandler)
             .setTail(appAdapter)
             .setAllocator(&rocketAllocator_)
-            .template addState<rocket::RocketStreamContexts>();
-    // The completion tracker turns the transport's per-writev completions into
-    // one event per rocket-frame batch. The fragmentation handler below turns
-    // that into the rocket-level completion relayed to the thrift pipeline.
-    builder.template addNextOutbound<ServerBatchingFrameHandler>(
-        batching_frame_handler_tag, config_.batchingConfig);
-    builder
-        .template addNextOutbound<
-            frame::write::handler::FrameLengthEncoderHandler>(
-            frame_length_encoder_handler_tag)
-        .template addNextDuplex<frame::handler::FrameCodecHandler>(
-            frame_codec_handler_tag)
-        .template addNextInbound<
-            frame::read::handler::FrameDefragmentationHandler>(
-            frame_defragmentation_handler_tag);
-    // Fragmenter composed with the fragment-completion tracker. It records each
-    // frame's streamId on the way down — below this handler the frame is
-    // serialized bytes and the stream is no longer recoverable — and fans the
-    // batcher's batch event back out into one completion per original frame.
-    //
-    // It holds no frame between writes. While it splits a frame, the fragments
-    // it has not written yet are invisible from below, so it is the only
-    // handler that can narrow the batcher's quiescence verdict.
-    builder.template addNextOutbound<ServerFragmentationFrameHandler>(
-        frame_fragmentation_handler_tag);
-    builder
-        // Restates the fragmenter's frame-layer completion as the rocket
-        // layer's own, so nothing above the rocket boundary subscribes to a
-        // frame event.
-        .template addNextDuplex<
-            rocket::server::handler::RocketServerWriteCompletionHandler>(
-            server_write_completion_handler_tag)
-        .template addNextDuplex<
-            rocket::server::handler::RocketServerMessageMarshalHandler>(
-            rocket_server_message_marshal_handler_tag)
-        .template addNextDuplex<
-            rocket::server::handler::RocketServerSetupFrameHandler>(
-            server_setup_frame_handler_tag)
-        .template addNextDuplex<
-            rocket::server::handler::RocketServerKeepAliveHandler>(
-            server_keepalive_handler_tag)
-        .template addNextDuplex<
-            rocket::server::handler::RocketServerStreamStateHandler>(
-            server_stream_state_handler_tag, config_.enableCancellation)
-        .template addNextDuplex<
-            rocket::server::handler::RocketServerRequestResponseHandler>(
-            server_request_response_frame_handler_tag);
-    // Sits closest to the tail, so inbound it counts frames that survived
-    // parsing/defragmentation and outbound it counts frames as the app emits
-    // them, before batching or fragmentation can change the frame count.
+            .template addState<rocket::RocketStreamContexts>()
+            // The batcher turns the transport's per-writev completions into
+            // one event per Rocket-frame batch. The fragmenter uses those
+            // events to report one completion per original frame.
+            .template addNextOutbound<ServerBatchingFrameHandler>(
+                batching_frame_handler_tag, config_.batchingConfig)
+            .template addNextOutbound<
+                frame::write::handler::FrameLengthEncoderHandler>(
+                frame_length_encoder_handler_tag)
+            .template addNextDuplex<frame::handler::FrameCodecHandler>(
+                frame_codec_handler_tag)
+            .template addNextInbound<
+                frame::read::handler::FrameDefragmentationHandler>(
+                frame_defragmentation_handler_tag)
+            // The fragmenter records stream IDs before serialization. While
+            // it splits a frame, only it can see fragments it has yet to
+            // write and prevent a premature quiescence notification.
+            .template addNextOutbound<ServerFragmentationFrameHandler>(
+                frame_fragmentation_handler_tag)
+            // Translate frame-layer completions at the Rocket boundary so
+            // handlers above it only subscribe to Rocket completion events.
+            .template addNextDuplex<
+                rocket::server::handler::RocketServerWriteCompletionHandler>(
+                server_write_completion_handler_tag)
+            .template addNextDuplex<
+                rocket::server::handler::RocketServerMessageMarshalHandler>(
+                rocket_server_message_marshal_handler_tag)
+            .template addNextDuplex<
+                rocket::server::handler::RocketServerSetupFrameHandler>(
+                server_setup_frame_handler_tag)
+            .template addNextDuplex<
+                rocket::server::handler::RocketServerKeepAliveHandler>(
+                server_keepalive_handler_tag)
+            .template addNextDuplex<
+                rocket::server::handler::RocketServerStreamStateHandler>(
+                server_stream_state_handler_tag, config_.enableCancellation)
+            .template addNextDuplex<
+                rocket::server::handler::RocketServerRequestResponseHandler>(
+                server_request_response_frame_handler_tag);
+    // Count inbound frames after defragmentation and outbound frames before
+    // fragmentation and batching change the count.
     if (statsShard != nullptr) {
-      builder.template addNextDuplex<
-          RocketMetricsHandler<Direction::Server, ServerStatsShard>>(
-          rocket_metrics_handler_tag, statsShard);
+      return detail::buildCheckedRocketPipeline(
+          std::move(builder)
+              .template addNextDuplex<
+                  RocketMetricsHandler<Direction::Server, ServerStatsShard>>(
+                  rocket_metrics_handler_tag, statsShard));
     }
-    return PipelineOwner(builder.build());
+    return detail::buildCheckedRocketPipeline(std::move(builder));
   }
 }
 

@@ -37,6 +37,7 @@
 #include <folly/net/NetworkSocket.h>
 #include <folly/observer/SimpleObservable.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/ConnectionHandler.h>
@@ -253,8 +254,8 @@ TEST_F(
     auto pipeline =
         channel_pipeline::StaticPipelineBuilder<
             channel_pipeline::test::StaticMockHeadHandler,
-            channel_pipeline::test::StaticMockTailHandler>()
-            .setEventBase(evb_)
+            channel_pipeline::test::StaticMockTailHandler>(
+            channel_pipeline::EvbExecutionDomain{*evb_})
             .setHead(&head)
             .setTail(&tail)
             .setAllocator(&allocator)

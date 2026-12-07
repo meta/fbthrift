@@ -34,6 +34,7 @@
 #endif
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -53,6 +54,14 @@ using namespace testing;
 // These tests exercise the transport itself, not any wire protocol, so they
 // pair it with a parser that does no framing.
 using TransportHandler = test::PassthroughTransportHandler;
+
+static_assert(
+    std::same_as<TransportHandler::ExecutionDomainType, EvbExecutionDomain>);
+static_assert(requires(
+    TransportHandler& handler, PipelineRef pipeline, PipelineImpl* dynamic) {
+  handler.setPipeline(pipeline);
+  handler.setPipeline(dynamic);
+});
 
 namespace {
 // Build a simple byte buffer for testing
@@ -192,8 +201,8 @@ class TransportHandlerTest : public ::testing::Test {
     auto handler = Handler::create(std::move(socket), 256, 4096);
 
     auto pipeline =
-        StaticPipelineBuilder<Handler, MockAppHandler, SimpleBufferAllocator>()
-            .setEventBase(&evb_)
+        StaticPipelineBuilder<Handler, MockAppHandler, SimpleBufferAllocator>(
+            EvbExecutionDomain{evb_})
             .setHead(handler.get())
             .setTail(&appHandler_)
             .setAllocator(&allocator_)
@@ -242,8 +251,7 @@ class TransportHandlerTest : public ::testing::Test {
         StaticPipelineBuilder<
             TransportHandler,
             MockAppHandler,
-            SimpleBufferAllocator>()
-            .setEventBase(&evb_)
+            SimpleBufferAllocator>(EvbExecutionDomain{evb_})
             .setHead(handler.get())
             .setTail(&appHandler_)
             .setAllocator(&allocator_)
@@ -886,8 +894,8 @@ TEST_F(TransportHandlerTest, ReadBufferComesFromPipelineAllocator) {
 
   TestAllocator allocator;
   auto pipeline =
-      StaticPipelineBuilder<TransportHandler, MockAppHandler, TestAllocator>()
-          .setEventBase(&evb_)
+      StaticPipelineBuilder<TransportHandler, MockAppHandler, TestAllocator>(
+          EvbExecutionDomain{evb_})
           .setHead(handler.get())
           .setTail(&appHandler_)
           .setAllocator(&allocator)
@@ -1021,8 +1029,7 @@ TEST_F(TransportHandlerTest, SetPipelineWithoutResetDeath) {
   auto pipeline2 = StaticPipelineBuilder<
                        TransportHandler,
                        MockAppHandler,
-                       SimpleBufferAllocator>()
-                       .setEventBase(&evb_)
+                       SimpleBufferAllocator>(EvbExecutionDomain{evb_})
                        .setHead(handler.get())
                        .setTail(&appHandler2)
                        .setAllocator(&allocator_)
@@ -1100,8 +1107,7 @@ TEST_F(TransportHandlerTest, RejectsANonMovableParserOnNativeIoUring) {
       StaticPipelineBuilder<
           NonMovableTransportHandler,
           MockAppHandler,
-          SimpleBufferAllocator>()
-          .setEventBase(&evb)
+          SimpleBufferAllocator>(EvbExecutionDomain{evb})
           .setHead(handler.get())
           .setTail(&appHandler_)
           .setAllocator(&allocator_)
@@ -1156,8 +1162,7 @@ TEST_F(TransportHandlerTest, SetPipelineIsInert) {
       StaticPipelineBuilder<
           TransportHandler,
           MockAppHandler,
-          SimpleBufferAllocator>()
-          .setEventBase(&evb_)
+          SimpleBufferAllocator>(EvbExecutionDomain{evb_})
           .setHead(handler.get())
           .setTail(&appHandler_)
           .setAllocator(&allocator_)
@@ -1189,8 +1194,7 @@ TEST_F(TransportHandlerTest, OnConnectActivatesPipelineWhenSocketGood) {
       StaticPipelineBuilder<
           TransportHandler,
           MockAppHandler,
-          SimpleBufferAllocator>()
-          .setEventBase(&evb_)
+          SimpleBufferAllocator>(EvbExecutionDomain{evb_})
           .setHead(handler.get())
           .setTail(&appHandler_)
           .setAllocator(&allocator_)
@@ -1425,8 +1429,7 @@ TEST_F(TransportHandlerTest, StateTransitions) {
   auto pipeline = StaticPipelineBuilder<
                       TransportHandler,
                       MockAppHandler,
-                      SimpleBufferAllocator>()
-                      .setEventBase(&evb_)
+                      SimpleBufferAllocator>(EvbExecutionDomain{evb_})
                       .setHead(handler.get())
                       .setTail(&appHandler_)
                       .setAllocator(&allocator_)
@@ -1547,8 +1550,7 @@ TEST_F(TransportHandlerTest, MultiWriteErrCascadeReachesClosed) {
   auto pipeline = StaticPipelineBuilder<
                       TransportHandler,
                       MockAppHandler,
-                      SimpleBufferAllocator>()
-                      .setEventBase(&evb_)
+                      SimpleBufferAllocator>(EvbExecutionDomain{evb_})
                       .setHead(handler.get())
                       .setTail(&appHandler_)
                       .setAllocator(&allocator_)
@@ -1649,8 +1651,7 @@ TEST_F(TransportHandlerTest, DrainTimeoutForcesClose) {
   auto pipeline = StaticPipelineBuilder<
                       TransportHandler,
                       MockAppHandler,
-                      SimpleBufferAllocator>()
-                      .setEventBase(&evb_)
+                      SimpleBufferAllocator>(EvbExecutionDomain{evb_})
                       .setHead(handler.get())
                       .setTail(&appHandler_)
                       .setAllocator(&allocator_)
@@ -1745,8 +1746,8 @@ class TransportHandlerEventTest : public ::testing::Test {
 
     auto handler = HandlerT::create(std::move(socket), 256, 4096);
     auto pipeline =
-        StaticPipelineBuilder<HandlerT, MockAppHandler, SimpleBufferAllocator>()
-            .setEventBase(&evb_)
+        StaticPipelineBuilder<HandlerT, MockAppHandler, SimpleBufferAllocator>(
+            EvbExecutionDomain{evb_})
             .setHead(handler.get())
             .setTail(&appHandler_)
             .setAllocator(&allocator_)

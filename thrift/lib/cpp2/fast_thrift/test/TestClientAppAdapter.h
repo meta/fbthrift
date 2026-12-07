@@ -21,9 +21,12 @@
 #include <folly/io/async/EventBase.h>
 #include <folly/synchronization/Baton.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 
 #include <mutex>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace apache::thrift::fast_thrift::test {
@@ -40,6 +43,7 @@ namespace apache::thrift::fast_thrift::test {
  */
 class TestClientAppAdapter {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
   using BytesPtr = apache::thrift::fast_thrift::channel_pipeline::BytesPtr;
   using TypeErasedBox =
       apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox;
@@ -50,7 +54,10 @@ class TestClientAppAdapter {
   // --- TailEndpointHandler lifecycle ---
 
   void handlerAdded() noexcept {}
-  void handlerRemoved() noexcept {}
+  void handlerRemoved() noexcept {
+    pipeline_ = {};
+    executionDomain_.reset();
+  }
   void onPipelineActive() noexcept {}
   void onPipelineInactive() noexcept {}
   void onWriteReady() noexcept {}
@@ -84,18 +91,19 @@ class TestClientAppAdapter {
    * Dispatches the write to the EventBase thread for thread safety.
    */
   Result send(std::unique_ptr<folly::IOBuf> data) {
-    if (!pipeline_ || !evb_) {
+    if (!pipeline_ || !executionDomain_) {
       return Result::Error;
     }
 
     Result result = Result::Success;
-    evb_->runInEventBaseThreadAndWait([this, &data, &result]() {
-      std::lock_guard lock(responsesMutex_);
-      sentCount_++;
+    executionDomain_->getExecutor()->runInEventBaseThreadAndWait(
+        [this, &data, &result]() {
+          std::lock_guard lock(responsesMutex_);
+          sentCount_++;
 
-      auto msg = TypeErasedBox(std::move(data));
-      result = pipeline_.fireWrite(std::move(msg));
-    });
+          auto msg = TypeErasedBox(std::move(data));
+          result = pipeline_.fireWrite(std::move(msg));
+        });
 
     return result;
   }
@@ -118,9 +126,11 @@ class TestClientAppAdapter {
   }
 
   /**
-   * Set the EventBase for dispatching writes.
+   * Set the native domain for dispatching writes.
    */
-  void setEventBase(folly::EventBase* evb) { evb_ = evb; }
+  void setExecutionDomain(ExecutionDomainType executionDomain) {
+    executionDomain_ = std::move(executionDomain);
+  }
 
   /**
    * Set the result to return from onRead.
@@ -184,7 +194,7 @@ class TestClientAppAdapter {
  private:
   // Client state
   apache::thrift::fast_thrift::channel_pipeline::PipelineRef pipeline_;
-  folly::EventBase* evb_{nullptr};
+  std::optional<ExecutionDomainType> executionDomain_;
   mutable std::mutex responsesMutex_;
   int responseCount_{0};
   int sentCount_{0};

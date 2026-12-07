@@ -33,6 +33,7 @@
 #include <folly/portability/GMock.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/TransportHandler.h>
@@ -157,8 +158,7 @@ auto createHandlerAndPipeline(
                       apache::thrift::fast_thrift::transport::test::
                           PassthroughTransportHandler,
                       BenchEndpointHandler,
-                      BenchAllocator>()
-                      .setEventBase(&evb)
+                      BenchAllocator>(EvbExecutionDomain{evb})
                       .setHead(handler.get())
                       .setTail(&appHandler)
                       .setAllocator(&allocator)

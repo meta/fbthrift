@@ -32,6 +32,7 @@
 #include <folly/observer/Observer.h>
 #include <folly/synchronization/Baton.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -248,8 +249,8 @@ void ConnectionHandler::setConnectionFactory(
   // exist. The local `c` is moved into the map, so start() is invoked via
   // the stored AnyConnection.
   auto builder =
-      channel_pipeline::StaticPipelineBuilder<ConnectionListener, Installer>()
-          .setEventBase(evb_.get())
+      channel_pipeline::StaticPipelineBuilder<ConnectionListener, Installer>(
+          channel_pipeline::EvbExecutionDomain{*evb_.get()})
           .setHead(&listener_)
           .setAllocator(&allocator_)
           .emplaceTail(typename Installer::RegisterFn{[this](Conn c) noexcept {

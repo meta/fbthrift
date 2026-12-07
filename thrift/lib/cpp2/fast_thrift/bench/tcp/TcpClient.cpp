@@ -19,6 +19,7 @@
 #include <folly/container/F14Map.h>
 #include <folly/logging/xlog.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/TransportHandler.h>
@@ -102,7 +103,7 @@ class TcpClient::AppAdapter {
    */
   folly::Future<std::unique_ptr<folly::IOBuf>> echo(
       std::unique_ptr<folly::IOBuf> data) {
-    DCHECK(evb_->isInEventBaseThread());
+    evb_->dcheckIsInEventBaseThread();
 
     folly::Promise<std::unique_ptr<folly::IOBuf>> promise;
     auto future = promise.getFuture();
@@ -187,10 +188,9 @@ void TcpClient::connect(
           apache::thrift::fast_thrift::transport::test::
               PassthroughTransportHandler,
           AppAdapter,
-          apache::thrift::fast_thrift::channel_pipeline::
-              SimpleBufferAllocator>()
+          apache::thrift::fast_thrift::channel_pipeline::SimpleBufferAllocator>(
+          channel_pipeline::EvbExecutionDomain{*evb})
           .setAllocator(appAdapter_->bufferAllocator())
-          .setEventBase(evb)
           .setHead(appAdapter_->transportHandler())
           .setTail(appAdapter_.get())
           .build();

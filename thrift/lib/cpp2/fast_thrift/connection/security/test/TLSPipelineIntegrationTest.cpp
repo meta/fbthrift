@@ -51,6 +51,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -351,8 +352,8 @@ class TLSPipelineIntegrationTest : public ::testing::Test {
 
     evb_->runInEventBaseThreadAndWait([&] {
       pipeline_ =
-          channel_pipeline::StaticPipelineBuilder<NoopHead, CapturingTail>()
-              .setEventBase(evb_)
+          channel_pipeline::StaticPipelineBuilder<NoopHead, CapturingTail>(
+              channel_pipeline::EvbExecutionDomain{*evb_})
               .setHead(head_.get())
               .setTail(tail_.get())
               .setAllocator(&allocator_)

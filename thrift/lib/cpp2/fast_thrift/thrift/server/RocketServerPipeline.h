@@ -96,7 +96,7 @@ inline constexpr bool kFragmenterTracksCompletion = !std::same_as<
     typename Fragmenter::SubscribedEvents,
     channel_pipeline::Events<>>;
 
-// The dynamic pipeline adds this alias as its fragmenter.
+// The server pipeline adds this alias as its fragmenter.
 static_assert(
     kFragmenterTracksCompletion<ServerFragmentationFrameHandler>,
     "the fragmenter is the batcher's only BatchWriteComplete subscriber in "

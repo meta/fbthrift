@@ -37,6 +37,7 @@
 #include <folly/net/NetworkSocket.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/SocketOptions.h>
@@ -44,7 +45,7 @@
 #include <thrift/lib/cpp2/fast_thrift/connection/endpoint/ConnectionInstaller.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/endpoint/ConnectionListener.h>
 
-using namespace folly;
+using apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
 using apache::thrift::fast_thrift::channel_pipeline::PipelineRef;
 using apache::thrift::fast_thrift::channel_pipeline::SimpleBufferAllocator;
 using apache::thrift::fast_thrift::channel_pipeline::StaticPipelineBuilder;
@@ -52,6 +53,7 @@ using apache::thrift::fast_thrift::connection::ConnectionInstaller;
 using apache::thrift::fast_thrift::connection::ConnectionListener;
 using apache::thrift::fast_thrift::connection::ConnectionMessage;
 using apache::thrift::fast_thrift::connection::SocketOptions;
+using namespace folly;
 
 namespace {
 
@@ -74,14 +76,14 @@ BENCHMARK(Plaintext_AcceptToTail, iters) {
       [&](ConnectionMessage) { ++readCount; });
   SimpleBufferAllocator allocator;
   ConnectionListener listener(*evb, SocketOptions{});
-  auto pipeline = StaticPipelineBuilder<
-                      ConnectionListener,
-                      ConnectionInstaller<ConnectionMessage>>()
-                      .setEventBase(evb)
-                      .setHead(&listener)
-                      .setTail(&tail)
-                      .setAllocator(&allocator)
-                      .build();
+  auto pipeline =
+      StaticPipelineBuilder<
+          ConnectionListener,
+          ConnectionInstaller<ConnectionMessage>>(EvbExecutionDomain{*evb})
+          .setHead(&listener)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .build();
   listener.setPipeline(PipelineRef(*pipeline));
   evb->runInEventBaseThreadAndWait([&] { pipeline->activate(); });
 

@@ -17,6 +17,7 @@
 #include <thrift/lib/cpp2/fast_thrift/test/IntegrationTestFixture.h>
 
 #include <folly/io/async/AsyncSocket.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/test/PassthroughParser.h>
 
@@ -57,9 +58,8 @@ TestServerConnection TestServerConnectionFactory::getConnection(
       apache::thrift::fast_thrift::channel_pipeline::StaticPipelineBuilder<
           ServerTransportHandler,
           TestServerAppAdapter,
-          apache::thrift::fast_thrift::channel_pipeline::
-              SimpleBufferAllocator>()
-          .setEventBase(evb)
+          apache::thrift::fast_thrift::channel_pipeline::SimpleBufferAllocator>(
+          channel_pipeline::EvbExecutionDomain{*evb})
           .setHead(transportHandler.get())
           .setTail(appAdapter_)
           .setAllocator(allocator_)
@@ -115,8 +115,8 @@ ClientConnection& IntegrationTestFixture::connectClient() {
             ClientTransportHandler,
             TestClientAppAdapter,
             apache::thrift::fast_thrift::channel_pipeline::
-                SimpleBufferAllocator>()
-            .setEventBase(evb)
+                SimpleBufferAllocator>(
+            channel_pipeline::EvbExecutionDomain{*evb})
             .setHead(transportHandler.get())
             .setTail(&clientConnection_.appAdapter)
             .setAllocator(&clientAllocator_)
@@ -125,7 +125,8 @@ ClientConnection& IntegrationTestFixture::connectClient() {
     transportHandler->setPipeline(channel_pipeline::PipelineRef(*pipeline));
     clientConnection_.appAdapter.setPipeline(
         channel_pipeline::PipelineRef(*pipeline));
-    clientConnection_.appAdapter.setEventBase(evb);
+    clientConnection_.appAdapter.setExecutionDomain(
+        channel_pipeline::EvbExecutionDomain{*evb});
 
     clientConnection_.transportHandler = std::move(transportHandler);
     clientConnection_.pipeline = std::move(pipeline);

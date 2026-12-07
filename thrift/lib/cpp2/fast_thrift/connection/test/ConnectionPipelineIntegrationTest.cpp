@@ -28,6 +28,7 @@
 #include <folly/io/async/ScopedEventBaseThread.h>
 #include <folly/net/NetworkSocket.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/SocketOptions.h>
@@ -108,8 +109,8 @@ TEST_F(ConnectionPipelineIntegrationTest, ListenerDeliversConfiguredSocket) {
   ConnectionListener listener(*evb_, socketOptions);
   auto pipeline = channel_pipeline::StaticPipelineBuilder<
                       ConnectionListener,
-                      ConnectionInstaller<ConnectionMessage>>()
-                      .setEventBase(evb_)
+                      ConnectionInstaller<ConnectionMessage>>(
+                      channel_pipeline::EvbExecutionDomain{*evb_})
                       .setHead(&listener)
                       .setTail(&tail)
                       .setAllocator(&allocator_)

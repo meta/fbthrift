@@ -41,6 +41,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
@@ -113,8 +114,8 @@ class TLSFinalizerTest : public ::testing::Test {
     tail_ = std::make_unique<CapturingTail>(std::move(onRead));
     evb_->runInEventBaseThreadAndWait([&] {
       pipeline_ =
-          channel_pipeline::StaticPipelineBuilder<TLSFinalizer, CapturingTail>()
-              .setEventBase(evb_)
+          channel_pipeline::StaticPipelineBuilder<TLSFinalizer, CapturingTail>(
+              channel_pipeline::EvbExecutionDomain{*evb_})
               .setHead(&finalizer_)
               .setTail(tail_.get())
               .setAllocator(&allocator_)

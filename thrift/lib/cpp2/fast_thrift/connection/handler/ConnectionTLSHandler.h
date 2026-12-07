@@ -24,6 +24,7 @@
 #include <folly/observer/Observer.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -72,19 +73,19 @@ inline channel_pipeline::PipelineOwner buildTLSConnectionPipeline(
     tls_handler::TLSConnectionAdapter::ExceptionFn onException) {
   using channel_pipeline::PipelineOwner;
   using tls_handler::TLSConnectionAdapter;
-  auto builder = channel_pipeline::StaticPipelineBuilder<
-                     tls_handler::TLSFinalizer,
-                     TLSConnectionAdapter>()
-                     .setEventBase(&evb)
-                     .emplaceHead()
-                     .emplaceTail(owner, onResolved, onException)
-                     .emplaceAllocator()
-                     .addState<tls_pipeline::PendingConnectionState>(
-                         maxPendingConnectionsPerWorker)
-                     .addNextDuplexTemplate<tls_handler::StopTLSV1Handler>(
-                         tls_inner_stoptls_v1_tag, capture)
-                     .addNextDuplexTemplate<tls_handler::FizzHandshakeHandler>(
-                         tls_inner_fizz_handshake_tag);
+  auto builder =
+      channel_pipeline::StaticPipelineBuilder<
+          tls_handler::TLSFinalizer,
+          TLSConnectionAdapter>(channel_pipeline::EvbExecutionDomain{evb})
+          .emplaceHead()
+          .emplaceTail(owner, onResolved, onException)
+          .emplaceAllocator()
+          .addState<tls_pipeline::PendingConnectionState>(
+              maxPendingConnectionsPerWorker)
+          .addNextDuplexTemplate<tls_handler::StopTLSV1Handler>(
+              tls_inner_stoptls_v1_tag, capture)
+          .addNextDuplexTemplate<tls_handler::FizzHandshakeHandler>(
+              tls_inner_fizz_handshake_tag);
 
   const auto finish = [](auto current) {
     return PipelineOwner(
@@ -164,6 +165,8 @@ inline channel_pipeline::PipelineOwner buildTLSConnectionPipeline(
 template <typename StaticContext>
 class ConnectionTLSHandler {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+
   // sslPolicy must not be DISABLED — caller (ConnectionHandler) doesn't
   // install this handler at all in that case. tlsParamsObserver supplies
   // fizz context + thrift extension params + handshake timeout per accept.
@@ -221,10 +224,7 @@ class ConnectionTLSHandler {
   ConnectionTLSHandler(ConnectionTLSHandler&&) = delete;
   ConnectionTLSHandler& operator=(ConnectionTLSHandler&&) = delete;
 
-  template <typename Context>
-  void handlerAdded(Context& ctx) noexcept {
-    outerCtx_ = &ctx;
-  }
+  void handlerAdded(StaticContext& ctx) noexcept { outerCtx_ = &ctx; }
 
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {

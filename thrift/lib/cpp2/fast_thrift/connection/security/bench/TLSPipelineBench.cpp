@@ -42,6 +42,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
@@ -164,8 +165,8 @@ struct Harness {
 
     evb->runInEventBaseThreadAndWait([&] {
       pipeline =
-          channel_pipeline::StaticPipelineBuilder<NoopHead, CapturingTail>()
-              .setEventBase(evb)
+          channel_pipeline::StaticPipelineBuilder<NoopHead, CapturingTail>(
+              channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(head.get())
               .setTail(tail.get())
               .setAllocator(&allocator)

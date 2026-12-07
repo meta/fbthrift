@@ -20,6 +20,7 @@
 
 #include <folly/logging/xlog.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/test/PassthroughParser.h>
@@ -179,8 +180,8 @@ TcpServer::TcpServer(
                                     PassthroughTransportHandler,
                                 ServerAppAdapter,
                                 apache::thrift::fast_thrift::channel_pipeline::
-                                    SimpleBufferAllocator>()
-                                .setEventBase(evb)
+                                    SimpleBufferAllocator>(
+                                channel_pipeline::EvbExecutionDomain{*evb})
                                 .setHead(transportHandler.get())
                                 .setTail(adapter.get())
                                 .setAllocator(&allocator_)

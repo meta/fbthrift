@@ -32,6 +32,7 @@
 #include <folly/logging/xlog.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/Parser.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/WriteCompletion.h>
@@ -92,6 +93,7 @@ class TransportHandlerT : public folly::DelayedDestruction,
                           public folly::AsyncTransport::WriteCallback,
                           public folly::AsyncTransport::BufferCallback {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
   using BytesPtr = apache::thrift::fast_thrift::channel_pipeline::BytesPtr;
   using Result = apache::thrift::fast_thrift::channel_pipeline::Result;
   using TypeErasedBox =
