@@ -18,7 +18,7 @@ import threading
 import unittest
 import warnings
 import weakref
-from collections.abc import Awaitable
+from collections.abc import AsyncIterator, Awaitable
 from typing import TypedDict
 from unittest import mock
 
@@ -286,3 +286,373 @@ class AsyncioWorkerTest(unittest.TestCase):
         self.assertEqual(
             expected_unawaited_coroutine_warnings, actual_unawaited_coroutine_warnings
         )
+
+    def test_close_cancels_leftover_task_and_waits_for_it(self) -> None:
+        # GIVEN
+        leftover_tasks: list[asyncio.Task[None]] = []
+        leftover_task_saw_cancel = threading.Event()
+
+        async def wait_until_cancelled(started: asyncio.Event) -> None:
+            try:
+                started.set()
+                await asyncio.get_running_loop().create_future()
+            except asyncio.CancelledError:
+                leftover_task_saw_cancel.set()
+                raise
+
+        async def initialize() -> None:
+            started = asyncio.Event()
+            leftover_tasks.append(
+                asyncio.get_running_loop().create_task(wait_until_cancelled(started))
+            )
+            await started.wait()
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        worker.close()
+        actual_leftover_task_saw_cancel = leftover_task_saw_cancel.is_set()
+        actual_leftover_task_cancelled = leftover_tasks[0].cancelled()
+
+        # THEN
+        self.assertTrue(actual_leftover_task_saw_cancel)
+        self.assertTrue(actual_leftover_task_cancelled)
+
+    def test_close_waits_for_leftover_task_that_catches_cancel(self) -> None:
+        # GIVEN
+        leftover_tasks: list[asyncio.Task[None]] = []
+        cancel_cleanup_finished = threading.Event()
+
+        async def finish_cleanup_after_cancel(started: asyncio.Event) -> None:
+            try:
+                started.set()
+                await asyncio.get_running_loop().create_future()
+            except asyncio.CancelledError:
+                await asyncio.sleep(0)
+                cancel_cleanup_finished.set()
+
+        async def initialize() -> None:
+            started = asyncio.Event()
+            leftover_tasks.append(
+                asyncio.get_running_loop().create_task(
+                    finish_cleanup_after_cancel(started)
+                )
+            )
+            await started.wait()
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        worker.close()
+        actual_cleanup_finished_before_close_returns = cancel_cleanup_finished.is_set()
+        actual_leftover_task_done = leftover_tasks[0].done()
+
+        # THEN
+        self.assertTrue(actual_cleanup_finished_before_close_returns)
+        self.assertTrue(actual_leftover_task_done)
+
+    def test_worker_cleanup_runs_before_leftover_tasks_are_cancelled(self) -> None:
+        # GIVEN
+        leftover_tasks: list[asyncio.Task[None]] = []
+        worker_cleanup_finished = threading.Event()
+        cleanup_finished_when_cancel_arrived: list[bool] = []
+        expected_cleanup_finished_when_cancel_arrived = [True]
+
+        async def wait_until_cancelled(started: asyncio.Event) -> None:
+            try:
+                started.set()
+                await asyncio.get_running_loop().create_future()
+            except asyncio.CancelledError:
+                cleanup_finished_when_cancel_arrived.append(
+                    worker_cleanup_finished.is_set()
+                )
+                raise
+
+        class InitializationResult:
+            async def aclose(self) -> None:
+                worker_cleanup_finished.set()
+
+        async def initialize() -> InitializationResult:
+            started = asyncio.Event()
+            leftover_tasks.append(
+                asyncio.get_running_loop().create_task(wait_until_cancelled(started))
+            )
+            await started.wait()
+            return InitializationResult()
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        worker.close()
+        actual_cleanup_finished_when_cancel_arrived = list(
+            cleanup_finished_when_cancel_arrived
+        )
+
+        # THEN
+        self.assertEqual(
+            expected_cleanup_finished_when_cancel_arrived,
+            actual_cleanup_finished_when_cancel_arrived,
+        )
+
+    def test_close_runs_finally_of_open_async_generator(self) -> None:
+        # GIVEN
+        open_generators: list[AsyncIterator[int]] = []
+        generator_finally_ran = threading.Event()
+
+        async def stream() -> AsyncIterator[int]:
+            try:
+                yield 1
+                yield 2
+            finally:
+                generator_finally_ran.set()
+
+        async def initialize() -> None:
+            generator = stream()
+            open_generators.append(generator)
+            await anext(generator)
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        worker.close()
+        actual_finally_ran_before_close_returns = generator_finally_ran.is_set()
+
+        # THEN
+        self.assertTrue(actual_finally_ran_before_close_returns)
+
+    def test_close_waits_for_default_executor_job(self) -> None:
+        # GIVEN
+        leftover_tasks: list[asyncio.Task[None]] = []
+        job_released = threading.Event()
+        job_finished = threading.Event()
+        self.addCleanup(job_released.set)
+
+        def job() -> None:
+            job_released.wait()
+            job_finished.set()
+
+        # The job can finish only once teardown cancels this task, so the job
+        # finishes before close() returns only if teardown joins the default
+        # executor.
+        async def release_job_on_cancel(started: asyncio.Event) -> None:
+            try:
+                started.set()
+                await asyncio.get_running_loop().create_future()
+            finally:
+                job_released.set()
+
+        async def initialize() -> None:
+            loop = asyncio.get_running_loop()
+            loop.run_in_executor(None, job)
+            started = asyncio.Event()
+            leftover_tasks.append(loop.create_task(release_job_on_cancel(started)))
+            await started.wait()
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        worker.close()
+        actual_job_finished_before_close_returns = job_finished.is_set()
+
+        # THEN
+        self.assertTrue(actual_job_finished_before_close_returns)
+
+    def test_leftover_task_failure_goes_to_loop_exception_handler(self) -> None:
+        # GIVEN
+        leftover_failure = ValueError("leftover task failed on cancel")
+        leftover_tasks: list[asyncio.Task[None]] = []
+        reported_contexts: list[dict[str, object]] = []
+        expected_reported_exceptions = [leftover_failure]
+
+        async def fail_on_cancel(started: asyncio.Event) -> None:
+            try:
+                started.set()
+                await asyncio.get_running_loop().create_future()
+            except asyncio.CancelledError:
+                raise leftover_failure
+
+        def record_exception(
+            _loop: asyncio.AbstractEventLoop, context: dict[str, object]
+        ) -> None:
+            reported_contexts.append(context)
+
+        async def initialize() -> None:
+            loop = asyncio.get_running_loop()
+            loop.set_exception_handler(record_exception)
+            started = asyncio.Event()
+            leftover_tasks.append(loop.create_task(fail_on_cancel(started)))
+            await started.wait()
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        worker.close()
+        actual_reported_exceptions = [
+            context.get("exception") for context in reported_contexts
+        ]
+        actual_worker_alive_after_close = worker.is_alive()
+
+        # THEN
+        self.assertEqual(expected_reported_exceptions, actual_reported_exceptions)
+        self.assertFalse(actual_worker_alive_after_close)
+
+    def test_startup_failure_cancels_leftover_task_and_closes_open_async_generator(
+        self,
+    ) -> None:
+        # GIVEN
+        initialization_failure = ValueError("initializer failed after it started work")
+        leftover_tasks: list[asyncio.Task[None]] = []
+        open_generators: list[AsyncIterator[int]] = []
+        leftover_task_saw_cancel = threading.Event()
+        generator_finally_ran = threading.Event()
+
+        async def wait_until_cancelled(started: asyncio.Event) -> None:
+            try:
+                started.set()
+                await asyncio.get_running_loop().create_future()
+            except asyncio.CancelledError:
+                leftover_task_saw_cancel.set()
+                raise
+
+        async def stream() -> AsyncIterator[int]:
+            try:
+                yield 1
+            finally:
+                generator_finally_ran.set()
+
+        async def initialize() -> None:
+            started = asyncio.Event()
+            leftover_tasks.append(
+                asyncio.get_running_loop().create_task(wait_until_cancelled(started))
+            )
+            await started.wait()
+            generator = stream()
+            open_generators.append(generator)
+            await anext(generator)
+            raise initialization_failure
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+
+        # WHEN
+        raised_exception: BaseException | None = None
+        try:
+            worker.start()
+        except ValueError as exception:
+            raised_exception = exception
+        actual_same_exception_propagated = raised_exception is initialization_failure
+        actual_leftover_task_saw_cancel = leftover_task_saw_cancel.is_set()
+        actual_leftover_task_cancelled = leftover_tasks[0].cancelled()
+        actual_generator_finally_ran = generator_finally_ran.is_set()
+        actual_worker_alive_after_failure = worker.is_alive()
+
+        # THEN
+        self.assertTrue(actual_same_exception_propagated)
+        self.assertTrue(actual_leftover_task_saw_cancel)
+        self.assertTrue(actual_leftover_task_cancelled)
+        self.assertTrue(actual_generator_finally_ran)
+        self.assertFalse(actual_worker_alive_after_failure)
+
+    def test_cleanup_failure_still_cancels_leftover_task_and_closes_open_async_generator(
+        self,
+    ) -> None:
+        # GIVEN
+        cleanup_failure = ValueError("worker cleanup failed")
+        leftover_tasks: list[asyncio.Task[None]] = []
+        open_generators: list[AsyncIterator[int]] = []
+        leftover_task_saw_cancel = threading.Event()
+        generator_finally_ran = threading.Event()
+
+        async def wait_until_cancelled(started: asyncio.Event) -> None:
+            try:
+                started.set()
+                await asyncio.get_running_loop().create_future()
+            except asyncio.CancelledError:
+                leftover_task_saw_cancel.set()
+                raise
+
+        async def stream() -> AsyncIterator[int]:
+            try:
+                yield 1
+            finally:
+                generator_finally_ran.set()
+
+        class InitializationResult:
+            async def aclose(self) -> None:
+                raise cleanup_failure
+
+        async def initialize() -> InitializationResult:
+            started = asyncio.Event()
+            leftover_tasks.append(
+                asyncio.get_running_loop().create_task(wait_until_cancelled(started))
+            )
+            await started.wait()
+            generator = stream()
+            open_generators.append(generator)
+            await anext(generator)
+            return InitializationResult()
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        raised_exception: BaseException | None = None
+        try:
+            worker.close()
+        except ValueError as exception:
+            raised_exception = exception
+        actual_same_exception_propagated = raised_exception is cleanup_failure
+        actual_leftover_task_saw_cancel = leftover_task_saw_cancel.is_set()
+        actual_leftover_task_cancelled = leftover_tasks[0].cancelled()
+        actual_generator_finally_ran = generator_finally_ran.is_set()
+
+        # THEN
+        self.assertTrue(actual_same_exception_propagated)
+        self.assertTrue(actual_leftover_task_saw_cancel)
+        self.assertTrue(actual_leftover_task_cancelled)
+        self.assertTrue(actual_generator_finally_ran)
+
+    def test_cleanup_failure_propagates_from_close(self) -> None:
+        # GIVEN
+        initialization: WorkerInitializationState = {}
+        cleanup_failure = ValueError("worker cleanup failed")
+
+        class InitializationResult:
+            async def aclose(self) -> None:
+                raise cleanup_failure
+
+        def initialize() -> InitializationResult:
+            initialization["loop"] = asyncio.get_running_loop()
+            return InitializationResult()
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+
+        # WHEN
+        raised_exception: BaseException | None = None
+        try:
+            worker.close()
+        except ValueError as exception:
+            raised_exception = exception
+        actual_same_exception_propagated = raised_exception is cleanup_failure
+        actual_loop_closed_after_close = initialization["loop"].is_closed()
+        actual_worker_alive_after_close = worker.is_alive()
+
+        # THEN
+        self.assertTrue(actual_same_exception_propagated)
+        self.assertTrue(actual_loop_closed_after_close)
+        self.assertFalse(actual_worker_alive_after_close)
