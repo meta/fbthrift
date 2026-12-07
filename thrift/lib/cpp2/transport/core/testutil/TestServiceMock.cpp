@@ -122,7 +122,7 @@ IntermHeaderService::IntermHeaderService(
     const std::string& host, int16_t port) {
   if (FLAGS_transport == "header") {
     HeaderClientChannel::Ptr channel;
-    evbThread_.getEventBase()->runInEventBaseThreadAndWait([&]() {
+    evbThread_.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&]() {
       channel = HeaderClientChannel::newChannel(
           folly::AsyncSocket::UniquePtr(
               new folly::AsyncSocket(evbThread_.getEventBase(), host, port)));
@@ -130,7 +130,7 @@ IntermHeaderService::IntermHeaderService(
     client_ = std::make_unique<TestServiceAsyncClient>(std::move(channel));
   } else if (FLAGS_transport == "rocket") {
     RocketClientChannel::Ptr channel;
-    evbThread_.getEventBase()->runInEventBaseThreadAndWait([&]() {
+    evbThread_.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&]() {
       channel = RocketClientChannel::newChannel(
           folly::AsyncSocket::UniquePtr(
               new folly::AsyncSocket(evbThread_.getEventBase(), host, port)));
