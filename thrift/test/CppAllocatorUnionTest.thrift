@@ -200,3 +200,17 @@ union SharedRefUnionPmr {
   @thrift.DeprecatedUnvalidatedAnnotations{items = {"cpp.use_allocator": "1"}}
   3: NotAAPmrString field_aa_s;
 }
+
+@thrift.DeprecatedUnvalidatedAnnotations{
+  items = {"cpp.allocator": "PmrByteAlloc"},
+}
+union SharedRefAggregateUnionPmr {
+  @cpp.Ref{type = cpp.RefType.SharedMutable}
+  1: UnionChildPmrAA child;
+  @cpp.Ref{type = cpp.RefType.Shared}
+  2: UPmrIntList ints;
+  // `cpp.use_allocator` on the field rather than its typedef.
+  @cpp.Ref{type = cpp.RefType.SharedMutable}
+  @thrift.DeprecatedUnvalidatedAnnotations{items = {"cpp.use_allocator": "1"}}
+  3: UnionChildPmr field_aa_child;
+}

@@ -815,6 +815,18 @@ TEST(CppAllocatorUnionTest, SharedRefMembersUseUnionAllocator) {
   EXPECT_EQ(resourceOf(*copy.shared_s_ref()), &res2);
 }
 
+TEST(CppAllocatorUnionTest, SharedRefAggregateMembersUseUnionAllocator) {
+  auto res = makeResource();
+  DefaultResourceGuard guard(std::pmr::null_memory_resource());
+  SharedRefAggregateUnionPmr u{PmrByteAlloc(&res)};
+  u.child_ref().emplace().name_ref() = kTooLong;
+  EXPECT_EQ(resourceOf(*u.child_ref()->name_ref()), &res);
+  u.ints_ref().ensure();
+  EXPECT_EQ(resourceOf(*u.ints_ref()), &res);
+  u.field_aa_child_ref().emplace().name_ref() = kTooLong;
+  EXPECT_EQ(resourceOf(*u.field_aa_child_ref()->name_ref()), &res);
+}
+
 // Moves take the pointer over between equal allocators, and otherwise copy the
 // pointee, which other owners may share, onto the target's allocator.
 TEST(CppAllocatorUnionTest, MovesOfSharedRefMembers) {

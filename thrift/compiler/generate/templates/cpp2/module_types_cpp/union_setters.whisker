@@ -16,7 +16,8 @@
 
 }}
 {{#each struct.fields as |field|}}
-  {{#if (and (or field.type.container? field.type.structured?) field.cpp_ref?)}}
+  {{#if (not (and (object.notnull? struct.cpp_allocator) field.cpp_use_allocator?))}}
+    {{#if (and (or field.type.container? field.type.structured?) field.cpp_ref?)}}
 
 {{!deprecated}}{{field.cpp_storage_type}}& {{struct.cpp_underlying_name}}::set_{{field.cpp_name}}({{field.cpp_storage_type}} t) {
   __fbthrift_destruct();
@@ -32,5 +33,6 @@
 {{!deprecated}}{{field.cpp_storage_type}}& {{struct.cpp_underlying_name}}::set_{{field.cpp_name}}({{field.cpp_type}}&& t) {
   return set_{{field.cpp_name}}({{field.cpp_storage_type}}({{#if (not field.boxed_ref?)}}new {{/if}}{{field.cpp_storage_type}}::element_type(std::move(t))));
 }
-  {{/if (and (or field.type.container? field.type.structured?) field.cpp_ref?)}}
+    {{/if (and (or field.type.container? field.type.structured?) field.cpp_ref?)}}
+  {{/if (not (and (object.notnull? struct.cpp_allocator) field.cpp_use_allocator?))}}
 {{/each}}
