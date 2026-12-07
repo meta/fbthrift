@@ -159,12 +159,15 @@ concept iterates_in_native_ascending_order = is_ordered_container<Container> &&
                        std::less<typename Container::key_type>,
                        std::less<>>;
 
-// For integers, the `StableLessThan<KeyTag>` order is the `std::less` order.
+// For integers of the tag's native type, the `StableLessThan<KeyTag>` order is
+// the `std::less` order. Another integer type, such as `uint32_t` keys under
+// `i32_t`, can order differently.
 template <typename KeyTag, typename Container>
 concept iterates_in_stable_ascending_order =
     iterates_in_native_ascending_order<Container> &&
     type::is_a_v<KeyTag, type::integral_c> &&
-    std::is_integral_v<typename Container::key_type>;
+    std::is_integral_v<typename Container::key_type> &&
+    std::is_same_v<typename Container::key_type, type::native_type<KeyTag>>;
 
 template <typename T>
 constexpr bool map_emplace_hint_is_invocable_v = std::is_invocable_v<

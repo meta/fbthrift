@@ -2201,6 +2201,48 @@ TEST(EncodeTest, stableKeyOrder) {
   EXPECT_EQ(writeAndRead(std::unordered_set<int>{3, 1, 2}), ascending);
 }
 
+TEST(EncodeTest, stableKeyOrderForUnsignedKeysUnderSignedTag) {
+  struct StableOrderProtocolWriter : CompactProtocolWriter {
+    static constexpr KeyOrder keyOrder() { return KeyOrder::StableAscending; }
+  };
+  struct OrderPreservingSet : std::vector<int32_t> {
+    void insert(int32_t i) { push_back(i); }
+  };
+  struct OrderPreservingMap : std::vector<std::pair<int64_t, int32_t>> {
+    using key_type = int64_t;
+    using mapped_type = int32_t;
+    int32_t& operator[](int64_t k) {
+      push_back({k, 0});
+      return back().second;
+    }
+  };
+  using SetTag = type::set<type::i32_t>;
+  using MapTag = type::map<type::i64_t, type::i32_t>;
+
+  folly::IOBufQueue setQueue;
+  folly::IOBufQueue mapQueue;
+  StableOrderProtocolWriter writer;
+  writer.setOutput(&setQueue);
+  op::encode<SetTag>(writer, std::set<uint32_t>{1, 0x80000000});
+  writer.setOutput(&mapQueue);
+  op::encode<MapTag>(
+      writer, std::map<uint64_t, int32_t>{{1, 0}, {uint64_t{1} << 63, 0}});
+
+  CompactProtocolReader reader;
+  OrderPreservingSet readSet;
+  reader.setInput(setQueue.front());
+  op::decode<SetTag>(reader, readSet);
+  OrderPreservingMap readMap;
+  reader.setInput(mapQueue.front());
+  op::decode<MapTag>(reader, readMap);
+
+  EXPECT_EQ(
+      readSet, (OrderPreservingSet{{std::numeric_limits<int32_t>::min(), 1}}));
+  EXPECT_EQ(
+      readMap,
+      (OrderPreservingMap{{{std::numeric_limits<int64_t>::min(), 0}, {1, 0}}}));
+}
+
 TEST(EncodeTest, SerializeInFieldIdOrder) {
   static_assert(::apache::thrift::detail::st::private_access::
                     has_serialize_in_field_id_order<test::Foo>);
