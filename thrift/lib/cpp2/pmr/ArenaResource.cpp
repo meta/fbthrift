@@ -24,7 +24,8 @@ namespace apache::thrift::pmr {
 
 ArenaResource::~ArenaResource() = default;
 
-bool isArenaResource(const std::pmr::memory_resource& resource) noexcept {
+bool detail::isArenaResourceSlow(
+    const std::pmr::memory_resource& resource) noexcept {
   return typeid(resource) == typeid(std::pmr::monotonic_buffer_resource) ||
       dynamic_cast<const ArenaResource*>(&resource) != nullptr;
 }

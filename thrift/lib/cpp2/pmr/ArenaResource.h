@@ -37,6 +37,10 @@ class FOLLY_EXPORT ArenaResource : public std::pmr::memory_resource {
   ~ArenaResource() override;
 };
 
+namespace detail {
+bool isArenaResourceSlow(const std::pmr::memory_resource& resource) noexcept;
+} // namespace detail
+
 /**
  * True for std::pmr::monotonic_buffer_resource (but not classes derived from
  * it, which may override do_deallocate) and for classes derived from
@@ -47,7 +51,12 @@ class FOLLY_EXPORT ArenaResource : public std::pmr::memory_resource {
  * holding an IOBuf, a @cpp.Ref or @cpp.Box field, or a std::string still need
  * destroying.
  */
-bool isArenaResource(const std::pmr::memory_resource& resource) noexcept;
+inline bool isArenaResource(
+    const std::pmr::memory_resource& resource) noexcept {
+  static std::pmr::memory_resource* const newDelete =
+      std::pmr::new_delete_resource();
+  return &resource != newDelete && detail::isArenaResourceSlow(resource);
+}
 
 template <class T>
 bool isArenaResource(const std::pmr::polymorphic_allocator<T>& alloc) noexcept {
