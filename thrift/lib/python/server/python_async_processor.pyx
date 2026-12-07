@@ -912,9 +912,11 @@ cdef class PythonAsyncProcessorFactory(AsyncProcessorFactory):
         is entered. The factory applies the count on any build. A count below
         one raises ValueError.
 
-        Worker threads run only request-response methods outside interactions.
-        A service without such methods serves every request on the control
-        thread, whatever count it requests.
+        Worker threads run request-response and server-streaming methods outside
+        interactions. A server stream stays on its selected worker through
+        iteration and cleanup. Other methods stay on the control thread.
+        A service without worker-capable methods serves every request on the
+        control thread, whatever count it requests.
 
         A factory from create() shares one handler across every thread. Objects
         that the handler creates on the control thread's event loop, such as
@@ -970,7 +972,10 @@ cdef class PythonAsyncProcessorFactory(AsyncProcessorFactory):
             name_view = bytes_to_string_view(name)
             controlMethods[<bytes>name] = <PyObject*>entry.handler
             if (
-                entry.rpc_kind == RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE
+                entry.rpc_kind in (
+                    RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE,
+                    RpcKind.SINGLE_REQUEST_STREAMING_RESPONSE,
+                )
                 and not entry.interaction
             ):
                 workerCapableMethodNames.add(name)

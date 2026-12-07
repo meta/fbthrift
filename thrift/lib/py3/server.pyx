@@ -247,10 +247,12 @@ cdef class ThriftServer:
         """Turns on CPU worker threads for a thrift-python handler and sets how
         many the server uses.
 
-        Call it before serve(); the last call before serve() wins. A count of
-        one or more gives that many CPU worker threads, and a count below one
-        raises ValueError. A server without a thrift-python handler raises
-        TypeError.
+        Call it before serve(); the last call before serve() wins. One, the
+        default, serves requests on control. Larger counts run request-response
+        and server-streaming methods outside interactions on workers. Each
+        stream stays on its selected worker through iteration and cleanup.
+        Other methods stay on control. A count below one raises ValueError.
+        A server without a thrift-python handler raises TypeError.
         """
         if not isinstance(self.factory, PythonAsyncProcessorFactory):
             raise TypeError(
