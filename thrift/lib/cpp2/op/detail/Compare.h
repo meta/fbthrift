@@ -218,12 +218,7 @@ template <typename UTag>
 struct EqualTo<type::cpp_type<std::unique_ptr<folly::IOBuf>, UTag>>
     : CheckIOBufOp<UTag>, folly::IOBufEqualTo {};
 
-struct IOBufCompareToStd {
-  template <typename T>
-  std::partial_ordering operator()(const T& a, const T& b) const {
-    return folly::to_underlying(folly::IOBufCompare{}(a, b)) <=> 0;
-  }
-};
+using IOBufCompareToStd = folly::IOBufCompareStrong;
 
 template <typename UTag, template <class...> class ComparePolicy>
 struct CompareThreeWay<type::cpp_type<folly::IOBuf, UTag>, ComparePolicy>
