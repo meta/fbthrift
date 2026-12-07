@@ -88,7 +88,7 @@ ScalarOp compactScalarOp(
             WriteFn::CompactBoolInType);
       }
       return makeScalar(
-          ValueKind::Bool, ReadFn::ByteAsBool, WriteFn::ByteAsBool);
+          ValueKind::Bool, ReadFn::CompactByteAsBool, WriteFn::ByteAsBool);
     case Kind::BYTE:
       return makeScalar(ValueKind::I8, ReadFn::Fixed8, WriteFn::Fixed8);
     case Kind::I16:

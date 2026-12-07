@@ -18,6 +18,7 @@
 
 #include <thrift/lib/cpp2/transcode/Codec.h>
 #include <thrift/lib/cpp2/transcode/Intrinsics.h>
+#include <thrift/lib/cpp2/transcode/WireType.h>
 
 #include <folly/CPortability.h>
 #include <folly/lang/Assume.h>
@@ -29,6 +30,7 @@
 namespace apache::thrift::transcode {
 
 inline constexpr int64_t kMalformedContainerHeader = 1;
+inline constexpr int64_t kMalformedBool = 1;
 
 FOLLY_ALWAYS_INLINE bool checkedContainerCount(
     TranscodeCursor* c, uint64_t rawCount, uint32_t* count) {
@@ -58,6 +60,19 @@ FOLLY_ALWAYS_INLINE bool readFnIsBytes(ReadFn fn) {
 
 FOLLY_ALWAYS_INLINE bool readFnIsJsonBytes(ReadFn fn) {
   return fn == ReadFn::ParseQuotedString || fn == ReadFn::ParseBase64String;
+}
+
+// The cpp2 Compact writer emits 2 for false; 0 is what this transcoder's own
+// `WriteFn::ByteAsBool` emits for a Compact container element.
+FOLLY_ALWAYS_INLINE int64_t readCompactByteAsBool(TranscodeCursor* c) {
+  const uint8_t byte = thrift_transcode_read_byte_checked(c);
+  if (byte == wire::kCompactBooleanTrue) {
+    return 1;
+  }
+  if (byte != wire::kCompactBooleanFalse && byte != 0) {
+    setCursorError(c, kMalformedBool);
+  }
+  return 0;
 }
 
 FOLLY_ALWAYS_INLINE bool readScalarInt(
@@ -100,6 +115,9 @@ FOLLY_ALWAYS_INLINE bool readScalarInt(
       break;
     case ReadFn::ByteAsBool:
       *value = thrift_transcode_read_byte_checked(c) != 0 ? 1 : 0;
+      break;
+    case ReadFn::CompactByteAsBool:
+      *value = readCompactByteAsBool(c);
       break;
     case ReadFn::VarintAsBool:
       *value = thrift_transcode_read_unsigned_varint(c) != 0 ? 1 : 0;
@@ -161,6 +179,7 @@ FOLLY_ALWAYS_INLINE bool readScalarFloat(
     case ReadFn::LengthPrefixedI32:
     case ReadFn::CompactBoolFromType:
     case ReadFn::ByteAsBool:
+    case ReadFn::CompactByteAsBool:
     case ReadFn::VarintAsBool:
     case ReadFn::ParseDecimalInt:
     case ReadFn::ParseEnumNameOrDecimalText:
@@ -192,6 +211,7 @@ FOLLY_ALWAYS_INLINE bool readScalarBytes(
     case ReadFn::Fixed64LE:
     case ReadFn::CompactBoolFromType:
     case ReadFn::ByteAsBool:
+    case ReadFn::CompactByteAsBool:
     case ReadFn::VarintAsBool:
     case ReadFn::ParseDecimalInt:
     case ReadFn::ParseEnumNameOrDecimalText:

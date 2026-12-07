@@ -39,3 +39,9 @@ struct Containers {
   4: map<string, i32> scores;
   5: map<Color, Item> itemsByColor;
 }
+
+struct BoolContainers {
+  1: list<bool> flags;
+  2: set<bool> flagSet;
+  3: map<bool, i32> countsByFlag;
+}

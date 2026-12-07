@@ -105,6 +105,7 @@ enum class ReadFn : uint8_t {
   // Bool
   CompactBoolFromType, // Thrift Compact: encoded in field type byte
   ByteAsBool, // single byte 0/1
+  CompactByteAsBool, // Thrift Compact container element: 1 true, 2 (or 0) false
   VarintAsBool, // varint 0/1 (Protobuf)
 
   // Text protocol parsing (fused extract+decode)

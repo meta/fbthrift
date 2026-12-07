@@ -156,6 +156,22 @@ struct InterpreterRoundTripTest : ::testing::Test {
                 TypeIds::map(
                     TypeIds::uri("test.Color"), TypeIds::uri("test.Inner"))),
         }));
+    builder.addType(
+        "test.BoolContainers",
+        def::Struct({
+            def::Field(
+                def::Identity(1, "flags"),
+                def::AlwaysPresent,
+                TypeIds::list(TypeIds::Bool)),
+            def::Field(
+                def::Identity(2, "flagSet"),
+                def::AlwaysPresent,
+                TypeIds::set(TypeIds::Bool)),
+            def::Field(
+                def::Identity(3, "countsByFlag"),
+                def::AlwaysPresent,
+                TypeIds::map(TypeIds::Bool, TypeIds::I32)),
+        }));
     typeSystem = std::move(builder).build();
   }
 
@@ -186,6 +202,11 @@ struct InterpreterRoundTripTest : ::testing::Test {
 
   const type_system::StructNode& containersNode() {
     return typeSystem->getUserDefinedTypeOrThrow("test.Containers").asStruct();
+  }
+
+  const type_system::StructNode& boolContainersNode() {
+    return typeSystem->getUserDefinedTypeOrThrow("test.BoolContainers")
+        .asStruct();
   }
 
   folly::Expected<std::unique_ptr<folly::IOBuf>, TranscodeError> transcode(
@@ -791,6 +812,63 @@ TEST_F(InterpreterRoundTripTest, BinaryEnumTranscodesToJsonNumberWhenUnknown) {
 
   auto jsonBytes = toBytes(**result);
   EXPECT_EQ(std::string(jsonBytes.begin(), jsonBytes.end()), R"({"color":99})");
+}
+
+TEST_F(InterpreterRoundTripTest, CompactContainerBoolsKeepTheirValues) {
+  auto compact = makeCodec(WireProtocol::ThriftCompact, boolContainersNode());
+  auto binary = makeCodec(WireProtocol::ThriftBinary, boolContainersNode());
+  TranscodeInterpreter compactToBinary{fuse(compact, binary)};
+
+  fixture::BoolContainers value;
+  value.flags() = {false, true};
+  value.flagSet() = {false};
+  value.countsByFlag() = {{false, 1}, {true, -1}};
+  const auto input = CompactSerializer::serialize<std::string>(value);
+
+  auto result = compactToBinary.transcode(
+      folly::IOBuf::wrapBufferAsValue(input.data(), input.size()));
+  ASSERT_FALSE(result.hasError()) << result.error().message;
+
+  EXPECT_EQ(
+      BinarySerializer::deserialize<fixture::BoolContainers>(result->get()),
+      value);
+}
+
+// A Compact test.BoolContainers whose `flags` holds one element byte.
+std::vector<uint8_t> compactBoolListMessage(uint8_t element) {
+  return {
+      static_cast<uint8_t>((1 << 4) | wire::kCompactList),
+      static_cast<uint8_t>((1 << 4) | wire::kCompactBooleanTrue),
+      element,
+      wire::kCompactStop,
+  };
+}
+
+TEST_F(InterpreterRoundTripTest, CompactContainerBoolByteZeroReadsAsFalse) {
+  auto compact = makeCodec(WireProtocol::ThriftCompact, boolContainersNode());
+  auto binary = makeCodec(WireProtocol::ThriftBinary, boolContainersNode());
+  TranscodeInterpreter compactToBinary{fuse(compact, binary)};
+
+  auto input = compactBoolListMessage(0);
+  auto result = compactToBinary.transcode(
+      folly::IOBuf::wrapBufferAsValue(input.data(), input.size()));
+  ASSERT_FALSE(result.hasError()) << result.error().message;
+
+  auto back =
+      BinarySerializer::deserialize<fixture::BoolContainers>(result->get());
+  EXPECT_EQ(*back.flags(), std::vector<bool>{false});
+}
+
+TEST_F(InterpreterRoundTripTest, CompactContainerBoolByteAboveTwoYieldsError) {
+  auto compact = makeCodec(WireProtocol::ThriftCompact, boolContainersNode());
+  auto binary = makeCodec(WireProtocol::ThriftBinary, boolContainersNode());
+  TranscodeInterpreter compactToBinary{fuse(compact, binary)};
+
+  auto input = compactBoolListMessage(3);
+  auto result = compactToBinary.transcode(
+      folly::IOBuf::wrapBufferAsValue(input.data(), input.size()));
+  ASSERT_TRUE(result.hasError());
+  EXPECT_EQ(result.error().code, TranscodeErrc::Malformed);
 }
 
 constexpr uint8_t kProtobufVarint = 0;
