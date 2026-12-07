@@ -34,11 +34,22 @@ import re
 from collections.abc import Iterator
 from typing import assert_never, NoReturn, overload, TypeVar
 
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._datum import resolved, true_type, type_name
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._errors import DecodeError, EncodeError
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._simple_json_protocol import parse_json_prefix
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema.dynamic_value import DynamicValue, MutableDynamicValue
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema.serialization import deserialize, Protocol, serialize
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema.type_system import (
     FieldDefinition,
     ListTypeRef,
@@ -52,6 +63,8 @@ from thrift.lib.python.schema.type_system import (
     TypeSystem,
     UnionTypeRef,
 )
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema.type_system_builder import _resolve, UnresolvedTypeRef
 
 __all__ = [

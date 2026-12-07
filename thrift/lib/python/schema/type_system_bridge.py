@@ -53,7 +53,11 @@ from collections.abc import Mapping, Sequence
 from typing import Protocol
 
 from apache.thrift.protocol.detail.protocol_detail.thrift_types import Value
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema import syntax_graph as _ast
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._record import (
     BoolRecord,
     ByteArrayRecord,
@@ -70,6 +74,8 @@ from thrift.lib.python.schema._record import (
     SetRecord,
     TextRecord,
 )
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema.type_system import (
     _type_ref_for_node,
     DefinitionNode,

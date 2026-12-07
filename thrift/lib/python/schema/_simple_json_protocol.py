@@ -30,8 +30,13 @@ import itertools
 import json
 from typing import cast, ClassVar, NoReturn
 
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._errors import DecodeError, EncodeError
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._protocol_common import decode_utf8
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._simple_json_scalars import (
     binary_from_json,
     bool_from_json_key,
@@ -45,6 +50,8 @@ from thrift.lib.python.schema._simple_json_scalars import (
     special_floating_from_json,
     utf8_text,
 )
+
+# pyrefly: ignore [missing-import]
 from thrift.lib.python.schema._ttypes import (
     NO_FIELD_ID,
     Protocol,
