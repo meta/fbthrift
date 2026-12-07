@@ -171,6 +171,20 @@ TEST_F(BinaryProtocolTest, readInvalidBool) {
   EXPECT_THROW(inprot.readBool(value), TProtocolException);
 }
 
+TEST_F(BinaryProtocolTest, skipTruncatedStringThrowsProtocolException) {
+  // A length of 8 followed by 4 to 7 payload bytes: short by fewer bytes than
+  // the length prefix itself.
+  for (size_t payload = 4; payload < 8; ++payload) {
+    SCOPED_TRACE(payload);
+    std::array<uint8_t, 11> data{0, 0, 0, 8, 'a', 'b', 'c', 'd', 'e', 'f', 'g'};
+    auto buf = folly::IOBuf::wrapBufferAsValue(data.data(), 4 + payload);
+
+    BinaryProtocolReader inprot;
+    inprot.setInput(&buf);
+    EXPECT_THROW(inprot.skip(TType::T_STRING), TProtocolException);
+  }
+}
+
 FOLLY_DISABLE_UNDEFINED_BEHAVIOR_SANITIZER("undefined")
 bool makeInvalidBool() {
   // NOLINTNEXTLINE(modernize-raw-string-literal)

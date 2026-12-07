@@ -212,9 +212,8 @@ void BinaryProtocolReaderBase<Cursor>::skip(TType type, int depth) {
     case TType::T_UTF16:
     case TType::T_STRING: {
       int32_t size = 0;
-      auto in = getCursor();
       readI32(size);
-      if (!in.canAdvance(static_cast<int32_t>(size))) [[unlikely]] {
+      if (!getCursor().canAdvance(static_cast<int32_t>(size))) [[unlikely]] {
         protocol::TProtocolException::throwTruncatedData();
       }
       bytesToSkip = size;
