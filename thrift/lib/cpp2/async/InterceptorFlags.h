@@ -50,13 +50,6 @@ THRIFT_FLAG_DECLARE_bool(disable_all_service_interceptors);
 THRIFT_FLAG_DECLARE_string(disabled_service_interceptors);
 
 /**
- * This flag controls whether Rust thrift clients use global client
- * interceptors. Defaults to false for gradual rollout. When false, Rust
- * clients will not invoke any global client interceptors.
- */
-THRIFT_FLAG_DECLARE_bool(enable_rust_client_interceptors);
-
-/**
  * Controls whether InterceptorMetricCallback implementations record interceptor
  * timing metrics. Defaults to false because recording these metrics bumps
  * quantile stats on the request hot path. When false, both the timing clock
