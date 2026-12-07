@@ -3481,7 +3481,7 @@ TEST(ThriftServer, PooledRocketSyncChannel) {
   auto channel = apache::thrift::PooledRequestChannel::newSyncChannel(
       [clientEvbThread = std::move(
            clientEvbThread)]() -> folly::Executor::KeepAlive<folly::EventBase> {
-        return {clientEvbThread->getEventBase()};
+        return clientEvbThread->getEventBaseKeepAlive();
       },
       [port](folly::EventBase& evb) mutable {
         folly::SocketAddress loopback("::1", port);
