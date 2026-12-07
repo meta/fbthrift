@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/Adapter.h>
 
+#include <compare>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -151,7 +152,7 @@ struct ConceptAdapter {
   template <typename = void>
   static bool less(const FullType&, const FullType&);
   template <typename = void>
-  static folly::ordering compareThreeWay(const FullType&, const FullType&);
+  static std::strong_ordering compareThreeWay(const FullType&, const FullType&);
   template <typename = void>
   static size_t hash(const FullType&);
   template <typename = void>
@@ -184,7 +185,7 @@ struct ConceptFieldAdapter {
   template <typename = void>
   static bool less(const FullType&, const FullType&);
   template <typename = void>
-  static folly::ordering compareThreeWay(const FullType&, const FullType&);
+  static std::strong_ordering compareThreeWay(const FullType&, const FullType&);
   template <typename = void>
   static size_t hash(const FullType&);
   template <typename Struct, int16_t FieldId>
@@ -308,7 +309,7 @@ struct CustomizationOnlyAdapter {
   template <typename = void>
   static bool less(const FullType&, const FullType&);
   template <typename = void>
-  static folly::ordering compareThreeWay(const FullType&, const FullType&);
+  static std::strong_ordering compareThreeWay(const FullType&, const FullType&);
   template <typename = void>
   static size_t hash(const FullType&);
   template <typename = void>

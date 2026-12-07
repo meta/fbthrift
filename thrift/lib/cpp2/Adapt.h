@@ -17,12 +17,12 @@
 #pragma once
 
 #include <stddef.h>
+#include <compare>
 #include <functional>
 #include <type_traits>
 #include <utility>
 
 #include <folly/Traits.h>
-#include <folly/lang/Ordering.h>
 #include <thrift/lib/cpp/Field.h>
 #include <thrift/lib/cpp2/Thrift.h>
 
@@ -256,14 +256,14 @@ struct adapter_less<Adapter, AdaptedT> {
 // CompareThreeWay op based on the thrift types.
 template <typename Adapter, typename AdaptedT>
 struct thrift_compare_three_way {
-  constexpr folly::ordering operator()(
+  constexpr std::strong_ordering operator()(
       const AdaptedT& lhs, const AdaptedT& rhs) const {
     if (Adapter::toThrift(lhs) == Adapter::toThrift(rhs)) {
-      return folly::ordering::eq;
+      return std::strong_ordering::equal;
     } else if (Adapter::toThrift(lhs) < Adapter::toThrift(rhs)) {
-      return folly::ordering::lt;
+      return std::strong_ordering::less;
     }
-    return folly::ordering::gt;
+    return std::strong_ordering::greater;
   }
 };
 
@@ -275,14 +275,14 @@ struct adapted_compare_three_way : thrift_compare_three_way<Adapter, AdaptedT> {
 template <typename Adapter, typename AdaptedT>
   requires requires(const AdaptedT& lhs, const AdaptedT& rhs) { lhs < rhs; }
 struct adapted_compare_three_way<Adapter, AdaptedT> {
-  constexpr folly::ordering operator()(
+  constexpr std::strong_ordering operator()(
       const AdaptedT& lhs, const AdaptedT& rhs) const {
     if (lhs == rhs) {
-      return folly::ordering::eq;
+      return std::strong_ordering::equal;
     } else if (lhs < rhs) {
-      return folly::ordering::lt;
+      return std::strong_ordering::less;
     }
-    return folly::ordering::gt;
+    return std::strong_ordering::greater;
   }
 };
 
@@ -294,7 +294,7 @@ struct adapter_compare_three_way
 template <typename Adapter, typename AdaptedT>
   requires CompareThreeWayAdapter<Adapter, AdaptedT>
 struct adapter_compare_three_way<Adapter, AdaptedT> {
-  constexpr folly::ordering operator()(
+  constexpr std::strong_ordering operator()(
       const AdaptedT& lhs, const AdaptedT& rhs) const {
     return Adapter::compareThreeWay(lhs, rhs);
   }
