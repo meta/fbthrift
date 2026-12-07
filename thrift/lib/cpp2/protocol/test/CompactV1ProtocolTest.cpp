@@ -86,3 +86,29 @@ TEST_F(CompactV1ProtocolTest, double_byteswap) {
       sizeof(double_rep));
   EXPECT_EQ(orig, get<0>(deserialized_size));
 }
+
+TEST_F(CompactV1ProtocolTest, messageBeginRoundTripsEveryType) {
+  for (auto type :
+       {MessageType::T_CALL,
+        MessageType::T_REPLY,
+        MessageType::T_EXCEPTION,
+        MessageType::T_ONEWAY}) {
+    SCOPED_TRACE(static_cast<int>(type));
+    folly::IOBufQueue queue;
+    CompactV1ProtocolWriter writer;
+    writer.setOutput(&queue);
+    writer.writeMessageBegin("method", type, 7);
+    writer.writeMessageEnd();
+    auto buf = queue.move();
+
+    CompactV1ProtocolReader reader;
+    reader.setInput(buf.get());
+    std::string name;
+    MessageType readType;
+    int32_t seqid;
+    reader.readMessageBegin(name, readType, seqid);
+    EXPECT_EQ(readType, type);
+    EXPECT_EQ(name, "method");
+    EXPECT_EQ(seqid, 7);
+  }
+}
