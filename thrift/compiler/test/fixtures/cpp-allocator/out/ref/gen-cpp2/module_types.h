@@ -112,7 +112,7 @@ class Child final  {
   explicit Child(const allocator_type& alloc) noexcept;
   explicit Child(const Child& other, const allocator_type& alloc);
   explicit Child(Child&& other, const allocator_type& alloc);
-  Child& operator=(Child&&) noexcept;
+  Child& operator=(Child&&) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>);
   Child& operator=(const Child&);
  private:
   ::std::int32_t __fbthrift_field_value;
@@ -254,7 +254,7 @@ class FieldUseAllocatorRef final  {
   explicit FieldUseAllocatorRef(const allocator_type& alloc) noexcept;
   explicit FieldUseAllocatorRef(const FieldUseAllocatorRef& other, const allocator_type& alloc);
   explicit FieldUseAllocatorRef(FieldUseAllocatorRef&& other, const allocator_type& alloc);
-  FieldUseAllocatorRef& operator=(FieldUseAllocatorRef&&) noexcept;
+  FieldUseAllocatorRef& operator=(FieldUseAllocatorRef&&) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>);
   FieldUseAllocatorRef& operator=(const FieldUseAllocatorRef&);
 
   ~FieldUseAllocatorRef();

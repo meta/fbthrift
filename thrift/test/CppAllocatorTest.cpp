@@ -1253,4 +1253,20 @@ TEST(CppAllocatorTest, CopyAssignPmrTypedFieldsOnDifferentResources) {
   expectResource(a, &res1);
 }
 
+// Move assignment copies onto the target's allocator when the two compare
+// unequal and don't propagate, so only allocators that always steal keep it
+// noexcept.
+static_assert(!std::is_nothrow_move_assignable_v<HasContainerFieldsPmr>);
+static_assert(!std::is_nothrow_move_assignable_v<OptionalRefPmr>);
+static_assert(std::is_nothrow_move_assignable_v<PropagateOnlyMoveAllocStruct>);
+
+TEST(CppAllocatorTest, MoveAssignAcrossResourcesPropagatesBadAlloc) {
+  std::pmr::monotonic_buffer_resource res;
+  HasContainerFieldsPmr src{PmrByteAlloc(&res)};
+  src.aa_list()->push_back(42);
+  HasContainerFieldsPmr dst{PmrByteAlloc(std::pmr::null_memory_resource())};
+
+  EXPECT_THROW(dst = std::move(src), std::bad_alloc);
+}
+
 } // namespace apache::thrift::test

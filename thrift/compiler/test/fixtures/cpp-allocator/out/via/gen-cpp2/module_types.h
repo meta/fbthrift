@@ -126,7 +126,7 @@ class AllocatorVia final  {
   explicit AllocatorVia(const allocator_type& alloc) noexcept;
   explicit AllocatorVia(const AllocatorVia& other, const allocator_type& alloc);
   explicit AllocatorVia(AllocatorVia&& other, const allocator_type& alloc);
-  AllocatorVia& operator=(AllocatorVia&&) noexcept;
+  AllocatorVia& operator=(AllocatorVia&&) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>);
   AllocatorVia& operator=(const AllocatorVia&);
 
   ~AllocatorVia();

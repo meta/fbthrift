@@ -206,10 +206,10 @@ case Type::{{field.cpp_name}}:
 {{/let partial}}
 
 
-{{! A move assignment between unequal allocators that don't propagate copies the
-    member onto the target's allocator, which can throw, and so can moving
-    `@cpp.Arena` fields to another memory resource. }}
-{{#let export partial union_move_assign_noexcept |struct|}}
+{{! A move assignment between unequal allocators that don't propagate copies
+    fields or the union member onto the target's allocator, which can throw,
+    and so can moving `@cpp.Arena` fields to another memory resource. }}
+{{#let export partial move_assign_noexcept |struct|}}
 {{#pragma ignore-newlines}}
   {{#if (not struct.holds_arena_fields?)}}
  noexcept

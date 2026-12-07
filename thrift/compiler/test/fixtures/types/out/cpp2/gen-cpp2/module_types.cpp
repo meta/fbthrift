@@ -2349,7 +2349,7 @@ AllocatorAware::AllocatorAware([[maybe_unused]] AllocatorAware&& other) noexcept
     __isset(other.__isset) {
 }
 
-AllocatorAware& AllocatorAware::operator=([[maybe_unused]] AllocatorAware&& other) noexcept {
+AllocatorAware& AllocatorAware::operator=([[maybe_unused]] AllocatorAware&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {
     if (!::apache::thrift::detail::move_assign_can_steal(get_allocator(), other.get_allocator())) {
       AllocatorAware tmp(std::move(other), get_allocator());
       ::apache::thrift::detail::adl_swap(*this, tmp);
@@ -2502,7 +2502,7 @@ AllocatorAware2::AllocatorAware2([[maybe_unused]] AllocatorAware2&& other) noexc
     __isset(other.__isset) {
 }
 
-AllocatorAware2& AllocatorAware2::operator=([[maybe_unused]] AllocatorAware2&& other) noexcept {
+AllocatorAware2& AllocatorAware2::operator=([[maybe_unused]] AllocatorAware2&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {
     this->__fbthrift_field_not_a_container = std::move(other.__fbthrift_field_not_a_container);
     this->__fbthrift_field_box_field = std::move(other.__fbthrift_field_box_field);
     __isset = other.__isset;

@@ -66,7 +66,7 @@ Child::Child([[maybe_unused]] Child&& other) noexcept :
     __isset(other.__isset) {
 }
 
-Child& Child::operator=([[maybe_unused]] Child&& other) noexcept {
+Child& Child::operator=([[maybe_unused]] Child&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {
     this->__fbthrift_field_value = std::move(other.__fbthrift_field_value);
     __isset = other.__isset;
   ::apache::thrift::detail::move_allocator(__fbthrift_alloc, other.__fbthrift_alloc);
@@ -162,7 +162,7 @@ FieldUseAllocatorRef::FieldUseAllocatorRef([[maybe_unused]] FieldUseAllocatorRef
     __fbthrift_field_child(std::move(other.__fbthrift_field_child)) {
 }
 
-FieldUseAllocatorRef& FieldUseAllocatorRef::operator=([[maybe_unused]] FieldUseAllocatorRef&& other) noexcept {
+FieldUseAllocatorRef& FieldUseAllocatorRef::operator=([[maybe_unused]] FieldUseAllocatorRef&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {
     if (!::apache::thrift::detail::move_assign_can_steal(get_allocator(), other.get_allocator())) {
       FieldUseAllocatorRef tmp(std::move(other), get_allocator());
       ::apache::thrift::detail::adl_swap(*this, tmp);

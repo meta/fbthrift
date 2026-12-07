@@ -76,7 +76,7 @@ AllocatorVia::AllocatorVia([[maybe_unused]] AllocatorVia&& other) noexcept :
     __isset(other.__isset) {
 }
 
-AllocatorVia& AllocatorVia::operator=([[maybe_unused]] AllocatorVia&& other) noexcept {
+AllocatorVia& AllocatorVia::operator=([[maybe_unused]] AllocatorVia&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {
     this->__fbthrift_field_aa_string = std::move(other.__fbthrift_field_aa_string);
     this->__fbthrift_field_aa_list = std::move(other.__fbthrift_field_aa_list);
     this->__fbthrift_field_plain_int = std::move(other.__fbthrift_field_plain_int);

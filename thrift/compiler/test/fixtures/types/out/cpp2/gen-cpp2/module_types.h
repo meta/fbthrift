@@ -6244,7 +6244,7 @@ class AllocatorAware final  {
   explicit AllocatorAware(const allocator_type& alloc) noexcept;
   explicit AllocatorAware(const AllocatorAware& other, const allocator_type& alloc);
   explicit AllocatorAware(AllocatorAware&& other, const allocator_type& alloc);
-  AllocatorAware& operator=(AllocatorAware&&) noexcept;
+  AllocatorAware& operator=(AllocatorAware&&) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>);
   AllocatorAware& operator=(const AllocatorAware&);
 
   ~AllocatorAware();
@@ -6693,7 +6693,7 @@ class AllocatorAware2 final  {
   explicit AllocatorAware2(const allocator_type& alloc) noexcept;
   explicit AllocatorAware2(const AllocatorAware2& other, const allocator_type& alloc);
   explicit AllocatorAware2(AllocatorAware2&& other, const allocator_type& alloc);
-  AllocatorAware2& operator=(AllocatorAware2&&) noexcept;
+  AllocatorAware2& operator=(AllocatorAware2&&) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>);
   AllocatorAware2& operator=(const AllocatorAware2&);
 
   ~AllocatorAware2();
