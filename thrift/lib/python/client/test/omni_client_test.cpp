@@ -33,7 +33,6 @@
 #include <thrift/lib/cpp2/async/ClientBufferedStream.h>
 #include <thrift/lib/cpp2/async/ClientCompressionFlags.h>
 #include <thrift/lib/cpp2/async/ClientInterceptor.h>
-#include <thrift/lib/cpp2/async/InterceptorFlags.h>
 #include <thrift/lib/cpp2/async/PooledRequestChannel.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
@@ -1205,9 +1204,6 @@ TEST_F(OmniClientTest, GetChannelProtocolIdReturnsValidProtocol) {
 }
 
 TEST_F(OmniClientTest, GlobalClientInterceptorInvoked) {
-  // Verify that the interceptor registered via runtime::init() is actually
-  // used by OmniClient when the flag is enabled.
-
   AddRequest request;
   request.num1() = 1;
   request.num2() = 41;
@@ -1230,26 +1226,6 @@ TEST_F(OmniClientTest, GlobalClientInterceptorInvoked) {
       std::get<2>(gTracingInterceptor->responses()[0]));
 }
 
-TEST_F(OmniClientTest, GlobalClientInterceptorNotInvokedWhenFlagDisabled) {
-  // Verify that even though an interceptor is registered, it is NOT used
-  // when the flag is disabled.
-
-  // Flag defaults to false, but be explicit
-  THRIFT_FLAG_SET_MOCK(enable_python_client_interceptors, false);
-
-  AddRequest request;
-  request.num1() = 1;
-  request.num2() = 41;
-
-  testSend<CompactSerializer>("TestService", "add", request, 42);
-
-  // Verify the interceptor was NOT called despite being registered
-  EXPECT_TRUE(gTracingInterceptor->requests().empty());
-  EXPECT_TRUE(gTracingInterceptor->responses().empty());
-
-  THRIFT_FLAG_UNMOCK(enable_python_client_interceptors);
-}
-
 TEST_F(OmniClientTest, GlobalClientInterceptorOnResponseNotInvokedOneWayRpc) {
   // Verify that one way requests do not invoke the onResponse interceptor
 
@@ -1266,9 +1242,6 @@ TEST_F(OmniClientTest, GlobalClientInterceptorOnResponseNotInvokedOneWayRpc) {
 }
 
 TEST_F(OmniClientTest, GlobalClientInterceptorTestHeader) {
-  // Verify that the interceptor registered via runtime::init() is actually
-  // used by OmniClient when the flag is enabled.
-
   ReadHeaderRequest request;
   request.key() = kTestHeaderKey;
 
@@ -1349,9 +1322,6 @@ int main(int argc, char** argv) {
   thriftOptions.clientInterceptors.push_back(gTracingInterceptor);
   apache::thrift::runtime::init(std::move(thriftOptions));
   folly::Init follyInit(&argc, &argv);
-
-  // Enable the client interceptor flag.
-  THRIFT_FLAG_SET_MOCK(enable_python_client_interceptors, true);
 
   return RUN_ALL_TESTS();
 }

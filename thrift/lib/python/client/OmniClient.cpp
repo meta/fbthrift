@@ -32,7 +32,6 @@
 #include <thrift/lib/cpp2/GeneratedCodeHelper.h>
 #include <thrift/lib/cpp2/async/ClientInterceptorStorage.h>
 #include <thrift/lib/cpp2/async/FutureRequest.h>
-#include <thrift/lib/cpp2/async/InterceptorFlags.h>
 #include <thrift/lib/cpp2/async/RequestCallback.h>
 #include <thrift/lib/cpp2/async/RequestChannel.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
@@ -469,9 +468,7 @@ void OmniClient::sendImpl(
       protocolId,
       rpcOptions.getWriteHeaders(),
       handlers_,
-      THRIFT_FLAG(enable_python_client_interceptors)
-          ? apache::thrift::runtime::getGlobalClientInterceptors()
-          : nullptr,
+      apache::thrift::runtime::getGlobalClientInterceptors(),
       serviceName,
       functionName);
   RequestCallback::Context callbackContext;
