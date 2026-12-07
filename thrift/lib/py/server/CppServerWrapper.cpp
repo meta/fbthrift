@@ -26,7 +26,6 @@
 #include <folly/Utility.h>
 #include <folly/container/F14Map.h>
 
-#include <thrift/lib/cpp/concurrency/PosixThreadFactory.h>
 #include <thrift/lib/cpp/concurrency/ThreadManager.h>
 #include <thrift/lib/cpp/protocol/TProtocolTypes.h>
 #include <thrift/lib/cpp2/async/AsyncProcessor.h>
@@ -39,7 +38,6 @@
 
 using namespace apache::thrift;
 using apache::thrift::ThriftServer;
-using apache::thrift::concurrency::PosixThreadFactory;
 using apache::thrift::concurrency::ThreadManager;
 using apache::thrift::server::TConnectionContext;
 using apache::thrift::server::TServerEventHandler;
@@ -60,8 +58,6 @@ static bool isPyFinalizing() noexcept {
   return Py_IsFinalizing();
 #endif
 }
-
-THRIFT_FLAG_DEFINE_bool(allow_resource_pools_in_cpp_server_wrapper, true);
 
 namespace {
 
@@ -795,39 +791,15 @@ class CppServerWrapper : public ThriftServer {
   }
 
   void setNewSimpleThreadManager(size_t count, size_t) {
-    if (THRIFT_FLAG(allow_resource_pools_in_cpp_server_wrapper)) {
-      setNumCPUWorkerThreads(count);
-      setThreadManagerType(
-          apache::thrift::ThriftServer::ThreadManagerType::SIMPLE);
-    } else {
-      auto tm = ThreadManager::newSimpleThreadManager(count);
-      auto poolThreadName = getCPUWorkerThreadName();
-      if (!poolThreadName.empty()) {
-        tm->setNamePrefix(poolThreadName);
-      }
-
-      tm->threadFactory(std::make_shared<PosixThreadFactory>());
-      tm->start();
-      setThreadManager_deprecated(std::move(tm));
-    }
+    setNumCPUWorkerThreads(count);
+    setThreadManagerType(
+        apache::thrift::ThriftServer::ThreadManagerType::SIMPLE);
   }
 
   void setNewPriorityQueueThreadManager(size_t numThreads) {
-    if (THRIFT_FLAG(allow_resource_pools_in_cpp_server_wrapper)) {
-      setNumCPUWorkerThreads(numThreads);
-      setThreadManagerType(
-          apache::thrift::ThriftServer::ThreadManagerType::PRIORITY_QUEUE);
-    } else {
-      auto tm = ThreadManager::newPriorityQueueThreadManager(numThreads);
-      auto poolThreadName = getCPUWorkerThreadName();
-      if (!poolThreadName.empty()) {
-        tm->setNamePrefix(poolThreadName);
-      }
-
-      tm->threadFactory(std::make_shared<PosixThreadFactory>());
-      tm->start();
-      setThreadManager_deprecated(std::move(tm));
-    }
+    setNumCPUWorkerThreads(numThreads);
+    setThreadManagerType(
+        apache::thrift::ThriftServer::ThreadManagerType::PRIORITY_QUEUE);
   }
 
   void setNewPriorityThreadManager(
@@ -837,24 +809,10 @@ class CppServerWrapper : public ThriftServer {
       size_t normal,
       size_t best_effort,
       size_t) {
-    if (THRIFT_FLAG(allow_resource_pools_in_cpp_server_wrapper)) {
-      setThreadManagerType(
-          apache::thrift::ThriftServer::ThreadManagerType::PRIORITY);
-      setThreadManagerPoolSizes(
-          {{high_important, high, important, normal, best_effort}});
-    } else {
-      auto tm = PriorityThreadManager::newPriorityThreadManager(
-          {{high_important, high, important, normal, best_effort}});
-      tm->enableCodel(getEnableCodel());
-      auto poolThreadName = getCPUWorkerThreadName();
-      if (!poolThreadName.empty()) {
-        tm->setNamePrefix(poolThreadName);
-      }
-
-      tm->threadFactory(std::make_shared<PosixThreadFactory>());
-      tm->start();
-      setThreadManager_deprecated(std::move(tm));
-    }
+    setThreadManagerType(
+        apache::thrift::ThriftServer::ThreadManagerType::PRIORITY);
+    setThreadManagerPoolSizes(
+        {{high_important, high, important, normal, best_effort}});
   }
 
   // this adapts from a std::shared_ptr, which boost::python does not (yet)
