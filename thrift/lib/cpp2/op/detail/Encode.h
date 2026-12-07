@@ -1351,7 +1351,9 @@ struct Decode<type::list<Tag>> {
   }
 };
 
-template <TType ElemType>
+// kReadsMismatchedElements reads a set whose wire element type is not ElemType
+// as if it were, as Cpp2Ops always has. Otherwise such a set is skipped.
+template <TType ElemType, bool kReadsMismatchedElements = false>
 struct SetDecodeImpl {
   template <typename Protocol, typename SetType, typename ElementRead>
   void operator()(Protocol& prot, SetType& set, ElementRead elementRead) const {
@@ -1367,7 +1369,8 @@ struct SetDecodeImpl {
         elementRead(value);
         set.insert(std::move(value));
       }
-    } else if (WireTypeInfo::fromTType(ElemType) == t) {
+    } else if (
+        kReadsMismatchedElements || WireTypeInfo::fromTType(ElemType) == t) {
       if (!canReadNElements(prot, s, {t})) {
         TProtocolException::throwTruncatedData();
       }

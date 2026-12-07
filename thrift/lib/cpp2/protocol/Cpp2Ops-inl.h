@@ -342,75 +342,20 @@ class Cpp2Ops<
 };
 
 template <class S>
-class Cpp2Ops<
-    S,
-    std::enable_if_t<apache::thrift::detail::has_insert_key_v<S>>> {
- private:
-  template <typename C = S>
-  std::enable_if_t<
-      detail::alloc_should_propagate<C, typename C::key_type>,
-      typename C::key_type> static defaultElement(C& c) {
-    return typename C::key_type(c.get_allocator());
-  }
-  template <typename C = S>
-  std::enable_if_t<
-      !detail::alloc_should_propagate<C, typename C::key_type>,
-      typename C::key_type> static defaultElement(C&) {
-    return typename C::key_type{};
-  }
+class Cpp2Ops<S, std::enable_if_t<apache::thrift::detail::has_insert_key_v<S>>>
+    : public detail::Cpp2OpsViaOp<
+          S,
+          type::set<detail::cpp2_ops_element_tag_t<typename S::key_type>>> {
+  using ElemTag = detail::cpp2_ops_element_tag_t<typename S::key_type>;
 
  public:
-  using Type = S;
-  static constexpr protocol::TType thriftType() { return protocol::T_SET; }
   template <class Protocol>
-  static uint32_t write(Protocol* prot, const Type* value) {
-    using ElemType = typename Type::key_type;
-    uint32_t xfer = 0;
-    xfer += prot->writeSetBegin(Cpp2Ops<ElemType>::thriftType(), value->size());
-    for (const auto& e : *value) {
-      xfer += Cpp2Ops<ElemType>::write(prot, &e);
-    }
-    xfer += prot->writeSetEnd();
-    return xfer;
-  }
-  template <class Protocol>
-  static void read(Protocol* prot, Type* value) {
-    using ElemType = typename Type::key_type;
-    value->clear();
-    uint32_t size;
-    protocol::TType etype;
-    prot->readSetBegin(etype, size);
-    apache::thrift::detail::Reserver<Type>::reserve(*value, size);
-    for (uint32_t i = 0; i < size; i++) {
-      ElemType elem = defaultElement(*value);
-      Cpp2Ops<ElemType>::read(prot, &elem);
-      value->insert(std::move(elem));
-    }
-    prot->readSetEnd();
-  }
-  template <class Protocol>
-  static uint32_t serializedSize(Protocol* prot, const Type* value) {
-    using ElemType = typename Type::key_type;
-    uint32_t xfer = 0;
-    xfer += prot->serializedSizeSetBegin(
-        Cpp2Ops<ElemType>::thriftType(), value->size());
-    for (const auto& e : *value) {
-      xfer += Cpp2Ops<ElemType>::serializedSize(prot, &e);
-    }
-    xfer += prot->serializedSizeSetEnd();
-    return xfer;
-  }
-  template <class Protocol>
-  static uint32_t serializedSizeZC(Protocol* prot, const Type* value) {
-    using ElemType = typename Type::key_type;
-    uint32_t xfer = 0;
-    xfer += prot->serializedSizeSetBegin(
-        Cpp2Ops<ElemType>::thriftType(), value->size());
-    for (const auto& e : *value) {
-      xfer += Cpp2Ops<ElemType>::serializedSizeZC(prot, &e);
-    }
-    xfer += prot->serializedSizeSetEnd();
-    return xfer;
+  static void read(Protocol* prot, S* value) {
+    op::detail::SetDecodeImpl<
+        op::typeTagToTType<ElemTag>,
+        /*kReadsMismatchedElements=*/true>{}(*prot, *value, [&](auto& elem) {
+      detail::readCpp2OpsElement<ElemTag>(*prot, elem);
+    });
   }
 };
 

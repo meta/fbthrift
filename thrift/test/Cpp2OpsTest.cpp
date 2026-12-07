@@ -471,8 +471,7 @@ cpp2::Native native(int32_t num, std::string str) {
   return ret;
 }
 
-// SimpleJSON omits container sizes, which Cpp2Ops does not read for sets and
-// maps.
+// SimpleJSON omits container sizes, which Cpp2Ops does not read for maps.
 using SizedContainerWriters = testing::Types<
     apache::thrift::BinaryProtocolWriter,
     apache::thrift::CompactProtocolWriter,
@@ -484,7 +483,7 @@ TYPED_TEST_SUITE(Cpp2OpsListTest, Writers);
 
 template <class Writer>
 class Cpp2OpsSetTest : public testing::Test {};
-TYPED_TEST_SUITE(Cpp2OpsSetTest, SizedContainerWriters);
+TYPED_TEST_SUITE(Cpp2OpsSetTest, Writers);
 
 template <class Writer>
 class Cpp2OpsMapTest : public testing::Test {};
@@ -548,6 +547,12 @@ TYPED_TEST(Cpp2OpsSetTest, ElementsWithUserCpp2Ops) {
   expectSerializesLike<TypeParam, type::set<type::set<type::i32_t>>>(
       std::set<Wrapped<std::set<int32_t>>>{{{1, 2}}, {{}}},
       std::set<std::set<int32_t>>{{1, 2}, {}});
+}
+
+// As in generated structs, F14 vector sets are written in insertion order.
+TYPED_TEST(Cpp2OpsSetTest, F14VectorSetInInsertionOrder) {
+  expectSerializesLike<TypeParam, type::set<type::i32_t>>(
+      folly::F14VectorSet<int32_t>{1, 2, 3}, std::vector<int32_t>{1, 2, 3});
 }
 
 TYPED_TEST(Cpp2OpsMapTest, Elements) {
@@ -642,6 +647,15 @@ TEST(Cpp2OpsTest, ListOfOtherElementTypeIsReadAsTheCppType) {
   expectReadsAs(
       std::vector<std::vector<int64_t>>{{1, -2}, {300}},
       std::vector<std::vector<int32_t>>{{1, -2}, {300}});
+}
+
+// As for lists, Cpp2Ops reads a set whose wire element type differs from the
+// C++ one as the C++ type.
+TEST(Cpp2OpsTest, SetOfOtherElementTypeIsReadAsTheCppType) {
+  expectReadsAs(std::set<int64_t>{1, -2, 300}, std::set<int32_t>{1, -2, 300});
+  expectReadsAs(
+      std::vector<std::set<int64_t>>{{1, -2}, {300}},
+      std::vector<std::set<int32_t>>{{1, -2}, {300}});
 }
 
 TEST(Cpp2OpsTest, StringWithCustomAllocator) {
