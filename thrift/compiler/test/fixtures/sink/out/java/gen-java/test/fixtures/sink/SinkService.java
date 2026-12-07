@@ -8,8 +8,10 @@
 package test.fixtures.sink;
 
 import com.facebook.swift.codec.*;
+import com.facebook.swift.codec.SwiftGenerated;
 import com.facebook.swift.codec.ThriftField.Requiredness;
 import com.facebook.swift.service.*;
+import com.facebook.swift.service.ThriftMethod;
 import com.facebook.thrift.client.*;
 import com.facebook.thrift.client.ResponseWrapper;
 import com.facebook.thrift.client.RpcOptions;

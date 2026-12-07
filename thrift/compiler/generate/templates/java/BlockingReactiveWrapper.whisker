@@ -22,6 +22,8 @@
 package {{service.program.javaPackage}};
 
 import com.facebook.thrift.client.*;
+import com.facebook.thrift.client.ResponseWrapper;
+import com.facebook.thrift.client.RpcOptions;
 import java.util.*;
 
 public class {{service.javaCapitalName}}BlockingReactiveWrapper {{#if (object.notnull? service.extends)}} extends {{service.extends.java_qualified_name}}BlockingReactiveWrapper{{/if}}

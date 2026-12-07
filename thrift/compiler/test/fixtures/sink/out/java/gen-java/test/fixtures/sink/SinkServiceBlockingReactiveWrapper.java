@@ -8,6 +8,8 @@
 package test.fixtures.sink;
 
 import com.facebook.thrift.client.*;
+import com.facebook.thrift.client.ResponseWrapper;
+import com.facebook.thrift.client.RpcOptions;
 import java.util.*;
 
 public class SinkServiceBlockingReactiveWrapper 
