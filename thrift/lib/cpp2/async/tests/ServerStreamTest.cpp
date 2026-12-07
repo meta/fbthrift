@@ -198,10 +198,11 @@ TEST(ServerStreamTest, PropagatedCancel) {
             clientEb.getEventBase());
       });
   clientCallback.started.wait();
-  clientEb.getEventBase()->add(
+  clientEb.getEventBaseKeepAlive()->add(
       [&] { std::ignore = clientCallback.cb->onStreamRequestN(1); });
   setup.wait();
-  clientEb.getEventBase()->add([&] { clientCallback.cb->onStreamCancel(); });
+  clientEb.getEventBaseKeepAlive()->add(
+      [&] { clientCallback.cb->onStreamCancel(); });
   ASSERT_TRUE(canceled.try_wait_for(std::chrono::seconds(1)));
 }
 

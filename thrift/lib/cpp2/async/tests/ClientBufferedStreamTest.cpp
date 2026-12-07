@@ -92,7 +92,7 @@ struct ClientBufferedStreamTest : public Test {
 TEST_F(ClientBufferedStreamTest, Inline) {
   ClientBufferedStream<int> stream(
       std::move(firstResponseCb.ptr), decode, {2, 0});
-  ebt.getEventBase()->runInEventBaseThreadAndWait([&] {
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&] {
     for (int i = 1; i <= 10; ++i) {
       std::ignore = client->onStreamNext(*encode(folly::Try(i)));
     }
@@ -111,7 +111,7 @@ TEST_F(ClientBufferedStreamTest, Inline) {
 TEST_F(ClientBufferedStreamTest, InlineCancel) {
   ClientBufferedStream<int> stream(
       std::move(firstResponseCb.ptr), decode, {2, 0});
-  ebt.getEventBase()->runInEventBaseThreadAndWait([&] {
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&] {
     for (int i = 1; i <= 10; ++i) {
       std::ignore = client->onStreamNext(*encode(folly::Try(i)));
     }
@@ -149,10 +149,10 @@ TEST_F(ClientBufferedStreamTest, RefillByCount) {
                   }))
                   .start();
   for (int i = 1; i <= 10; ++i) {
-    ebt.getEventBase()->runInEventBaseThreadAndWait(
+    ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
         [&] { std::ignore = client->onStreamNext(*encode(folly::Try(i))); });
   }
-  ebt.getEventBase()->runInEventBaseThreadAndWait(
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
       [&] { client->onStreamComplete(); });
   std::move(task).get();
 }
@@ -181,10 +181,10 @@ TEST_F(ClientBufferedStreamTest, RefillByCountCustomThreshold) {
                   }))
                   .start();
   for (int i = 1; i <= 10; ++i) {
-    ebt.getEventBase()->runInEventBaseThreadAndWait(
+    ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
         [&] { std::ignore = client->onStreamNext(*encode(folly::Try(i))); });
   }
-  ebt.getEventBase()->runInEventBaseThreadAndWait(
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
       [&] { client->onStreamComplete(); });
   std::move(task).get();
 }
@@ -209,11 +209,11 @@ TEST_F(ClientBufferedStreamTest, RefillByCumulativeSize) {
                   }))
                   .start();
   for (int i = 1; i <= 10; ++i) {
-    ebt.getEventBase()->runInEventBaseThreadAndWait([&] {
+    ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&] {
       std::ignore = client->onStreamNext(*encode(folly::Try(1 << 12)));
     });
   }
-  ebt.getEventBase()->runInEventBaseThreadAndWait(
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
       [&] { client->onStreamComplete(); });
   std::move(task).get();
 }
@@ -239,10 +239,10 @@ TEST_F(ClientBufferedStreamTest, RefillBySizeTarget) {
                   }))
                   .start();
   for (int i = 1; i <= 10; ++i) {
-    ebt.getEventBase()->runInEventBaseThreadAndWait(
+    ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
         [&] { std::ignore = client->onStreamNext(*encode(folly::Try(8))); });
   }
-  ebt.getEventBase()->runInEventBaseThreadAndWait(
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
       [&] { client->onStreamComplete(); });
   std::move(task).get();
 }
@@ -279,10 +279,10 @@ TEST_F(ClientBufferedStreamTest, MaxChunkSize) {
     waitForCredits();
     ASSERT_LT(0, serverCb.credits_);
     serverCb.credits_--;
-    ebt.getEventBase()->runInEventBaseThreadAndWait(
+    ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
         [&] { std::ignore = client->onStreamNext(*encode(folly::Try(8))); });
   }
-  ebt.getEventBase()->runInEventBaseThreadAndWait(
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
       [&] { client->onStreamComplete(); });
   std::move(task).get();
 }

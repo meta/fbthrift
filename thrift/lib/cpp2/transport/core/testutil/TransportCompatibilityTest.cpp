@@ -226,7 +226,7 @@ void SampleServer<Service>::connectToServer(
   ASSERT_GT(port_, 0) << "Check if the server has started already";
   if (transport == "header") {
     std::shared_ptr<ClientChannel> channel;
-    evbThread_.getEventBase()->runInEventBaseThreadAndWait([&]() {
+    evbThread_.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&]() {
       if (withUpgrade) {
         channel = HeaderClientChannel::newChannel(
             folly::AsyncSocket::UniquePtr(new TAsyncSocketIntercepted(
@@ -249,7 +249,7 @@ void SampleServer<Service>::connectToServer(
     callMe(std::move(destroyInEvbChannel), nullptr);
   } else if (transport == "rocket") {
     std::shared_ptr<RocketClientChannel> channel;
-    evbThread_.getEventBase()->runInEventBaseThreadAndWait([&]() {
+    evbThread_.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&]() {
       channel = RocketClientChannel::newChannel(
           folly::AsyncSocket::UniquePtr(new TAsyncSocketIntercepted(
               evbThread_.getEventBase(), FLAGS_host, port_)));
@@ -490,10 +490,11 @@ void TransportCompatibilityTest::TestRequestResponse_MultipleClients() {
   for (int i = 0; i < clientCount; ++i) {
     auto& promise = promises[i];
     futures.emplace_back(promise.getFuture());
-    threads[i].getEventBase()->runInEventBaseThread([&promise, lambda, this]() {
-      connectToServer(lambda);
-      promise.setValue();
-    });
+    threads[i].getEventBaseKeepAlive()->runInEventBaseThread(
+        [&promise, lambda, this]() {
+          connectToServer(lambda);
+          promise.setValue();
+        });
   }
   folly::collectAll(futures).get();
   threads.clear();
@@ -1138,14 +1139,14 @@ void TransportCompatibilityTest::TestEvbSwitch() {
       channel->detachEventBase();
     });
 
-    sevbt.getEventBase()->runInEventBaseThreadAndWait(
+    sevbt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait(
         [&]() { channel->attachEventBase(sevbt.getEventBase()); });
 
     // Execution happens on the new event base
     EXPECT_EQ(3, client->future_sumTwoNumbers(1, 2).get());
 
     // Attach the old one back
-    sevbt.getEventBase()->runInEventBaseThreadAndWait([&]() {
+    sevbt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&]() {
       EXPECT_TRUE(channel->isDetachable());
       channel->detachEventBase();
     });
