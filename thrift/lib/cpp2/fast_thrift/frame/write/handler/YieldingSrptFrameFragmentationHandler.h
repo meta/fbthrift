@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/QuantumFragmentationHandlerConfig.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FragmentCompletionTracker.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/QuantumFragmentationHandlerBase.h>
@@ -54,6 +55,9 @@ class YieldingSrptFrameFragmentationHandlerT
           YieldingSrptFrameFragmentationHandlerState,
           Tracker> {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+  using State = YieldingSrptFrameFragmentationHandlerState;
+
   explicit YieldingSrptFrameFragmentationHandlerT(
       QuantumFragmentationHandlerConfig config = {}) noexcept
       : QuantumFragmentationHandlerBase<

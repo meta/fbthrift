@@ -43,6 +43,7 @@
  */
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/ComposedFrame.h>
@@ -85,6 +86,8 @@ struct RemainingBytesFn {
 template <FragmentCompletionTracker Tracker = NoOpFragmentCompletionTracker>
 class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+
   explicit FrameFragmentationHandlerT(
       FragmentationHandlerConfig config = {}) noexcept
       : config_(config) {}
@@ -98,8 +101,11 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
   FrameFragmentationHandlerT& operator=(FrameFragmentationHandlerT&&) = delete;
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
-    eventBase_ = ctx.eventBase();
+    executionDomain_ = &ctx.executionDomain();
     ctxPtr_ = &ctx;
     // Type-erase the templated doFlush via a context-typed trampoline.
     // No std::function allocation; pure function pointer indirection.
@@ -114,7 +120,7 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
     immediateQueue_.clear();
     streams_.clear();
     resetPending();
-    eventBase_ = nullptr;
+    executionDomain_ = nullptr;
     ctxPtr_ = nullptr;
     flushTrampoline_ = nullptr;
   }
@@ -301,8 +307,8 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
   }
 
   void scheduleFlushIfNeeded() noexcept {
-    if (!isScheduled_ && eventBase_) {
-      eventBase_->runInLoop(this);
+    if (!isScheduled_ && executionDomain_) {
+      executionDomain_->getExecutor()->runInLoop(this, false);
       isScheduled_ = true;
     }
   }
@@ -466,7 +472,7 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
   }
 
   FragmentationHandlerConfig config_;
-  folly::EventBase* eventBase_{nullptr};
+  channel_pipeline::EvbExecutionDomain* executionDomain_{nullptr};
 
   // Type-erased context dispatch for runLoopCallback. The trampoline
   // restores the original Context type captured in handlerAdded.

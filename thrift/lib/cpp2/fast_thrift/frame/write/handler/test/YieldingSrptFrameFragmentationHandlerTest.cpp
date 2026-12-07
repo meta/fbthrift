@@ -39,6 +39,7 @@
 #include <folly/logging/test/TestLogHandler.h>
 #include <folly/portability/GMock.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
@@ -242,9 +243,12 @@ struct CapturedFrame {
 
 class TestContext {
  public:
-  explicit TestContext(folly::EventBase* eventBase) : eventBase_(eventBase) {}
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const noexcept { return eventBase_; }
+  explicit TestContext(folly::EventBase* eventBase)
+      : executionDomain_(*eventBase) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   channel_pipeline::Result fireWrite(
       channel_pipeline::TypeErasedBox&& msg) noexcept {
@@ -322,7 +326,7 @@ class TestContext {
   }
 
  private:
-  folly::EventBase* const eventBase_;
+  ExecutionDomainType executionDomain_;
   std::vector<channel_pipeline::Result> results_;
   std::function<void()> reentrantWrite_;
   std::function<void()> writeAttemptObserver_;
@@ -1451,8 +1455,7 @@ class YieldingSrptFrameFragmentationHandlerPipelineTest : public Test {
     return cp::StaticPipelineBuilder<
                PipelineHeadHandler,
                PipelineTailHandler,
-               TestAllocator>()
-        .setEventBase(&eventBase_)
+               TestAllocator>(channel_pipeline::EvbExecutionDomain{eventBase_})
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_)
@@ -1490,8 +1493,7 @@ class YieldingSrptFrameFragmentationHandlerPipelineTest : public Test {
     return cp::StaticPipelineBuilder<
                PipelineHeadHandler,
                PipelineTailHandler,
-               TestAllocator>()
-        .setEventBase(&eventBase_)
+               TestAllocator>(channel_pipeline::EvbExecutionDomain{eventBase_})
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_)

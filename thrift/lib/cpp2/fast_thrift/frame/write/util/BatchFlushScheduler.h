@@ -20,14 +20,18 @@
 #include <folly/io/async/HHWheelTimer.h>
 
 #include <chrono>
+#include <concepts>
 #include <functional>
+#include <optional>
 #include <utility>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 
 namespace apache::thrift::fast_thrift::frame::write::util {
 
 class BatchFlushScheduler : private folly::EventBase::LoopCallback,
                             private folly::HHWheelTimer::Callback {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
   using FlushList = folly::EventBase::LoopCallbackList;
 
   enum class DeferredFlushMode {
@@ -44,8 +48,21 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
   BatchFlushScheduler(BatchFlushScheduler&&) = delete;
   BatchFlushScheduler& operator=(BatchFlushScheduler&&) = delete;
 
+  void setExecutionDomain(
+      channel_pipeline::EvbExecutionDomain* executionDomain) noexcept {
+    executionDomain_ = executionDomain;
+    legacyDomain_.reset();
+  }
+
+  [[deprecated("Use setExecutionDomain instead.")]]
   void setEventBase(folly::EventBase* eventBase) noexcept {
-    eventBase_ = eventBase;
+    if (eventBase != nullptr) {
+      legacyDomain_.emplace(*eventBase);
+      executionDomain_ = &*legacyDomain_;
+    } else {
+      executionDomain_ = nullptr;
+      legacyDomain_.reset();
+    }
   }
 
   void setFlushFunction(std::function<void()> flushFn) noexcept {
@@ -63,15 +80,15 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
   }
 
   void scheduleDeferredFlush() noexcept {
-    // Flush-list scheduling still requires an attached EventBase lifecycle:
+    // Flush-list scheduling still requires an attached handler lifecycle:
     // the flush function is owned by handlerAdded/handlerRemoved.
-    if (deferredFlushScheduled_ || eventBase_ == nullptr) {
+    if (deferredFlushScheduled_ || executionDomain_ == nullptr) {
       return;
     }
     if (flushList_ != nullptr) {
       flushList_->push_back(*this);
     } else {
-      eventBase_->runInLoop(this, true);
+      executionDomain_->getExecutor()->runInLoop(this, true);
     }
     deferredFlushScheduled_ = true;
   }
@@ -81,10 +98,10 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
       scheduleDeferredFlush();
       return;
     }
-    if (eventBase_ == nullptr || timeoutScheduled_) {
+    if (executionDomain_ == nullptr || timeoutScheduled_) {
       return;
     }
-    eventBase_->timer().scheduleTimeout(this, timeout);
+    executionDomain_->getExecutor()->timer().scheduleTimeout(this, timeout);
     timeoutScheduled_ = true;
   }
 
@@ -99,7 +116,7 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
 
   void cancelDeferredFlush() noexcept {
     if (deferredFlushScheduled_) {
-      cancelLoopCallback();
+      this->cancelLoopCallback();
       deferredFlushScheduled_ = false;
       rescheduled_ = false;
     }
@@ -139,7 +156,7 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
 
     if (mode_ == DeferredFlushMode::EndOfNextLoop &&
         !std::exchange(rescheduled_, true)) {
-      eventBase_->runInLoop(this, true);
+      executionDomain_->getExecutor()->runInLoop(this, true);
       return;
     }
 
@@ -165,7 +182,8 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
   }
 
   DeferredFlushMode mode_;
-  folly::EventBase* eventBase_{nullptr};
+  channel_pipeline::EvbExecutionDomain* executionDomain_{nullptr};
+  std::optional<channel_pipeline::EvbExecutionDomain> legacyDomain_;
   FlushList* flushList_{nullptr};
   std::function<void()> flushFn_;
   bool deferredFlushScheduled_{false};

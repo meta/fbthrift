@@ -21,6 +21,7 @@
  */
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/BatchingFrameHandler.h>
 
@@ -46,9 +47,11 @@ namespace {
 
 class BenchContext {
  public:
-  explicit BenchContext(folly::EventBase* evb) : evb_(evb) {}
+  using ExecutionDomainType = EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const { return evb_; }
+  explicit BenchContext(folly::EventBase* evb) : executionDomain_(*evb) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   Result fireWrite(TypeErasedBox&& msg) noexcept {
     auto batch = msg.take<std::unique_ptr<folly::IOBuf>>();
@@ -67,7 +70,7 @@ class BenchContext {
   size_t bytesWritten() const { return bytesWritten_; }
 
  private:
-  folly::EventBase* evb_;
+  ExecutionDomainType executionDomain_;
   size_t writeCount_{0};
   size_t bytesWritten_{0};
 };

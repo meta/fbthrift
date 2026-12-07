@@ -61,6 +61,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
@@ -73,6 +74,7 @@
 #include <thrift/lib/cpp2/fast_thrift/transport/bench/BenchAsyncTransport.h>
 
 using apache::thrift::fast_thrift::channel_pipeline::BytesPtr;
+using apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
 using apache::thrift::fast_thrift::channel_pipeline::PipelineOwner;
 using apache::thrift::fast_thrift::channel_pipeline::Result;
 using apache::thrift::fast_thrift::channel_pipeline::SimpleBufferAllocator;
@@ -187,8 +189,7 @@ class HandlerFixture {
     pipeline_ = StaticPipelineBuilder<
                     TransportHandler,
                     FrameSink,
-                    SimpleBufferAllocator>()
-                    .setEventBase(&eventBase_)
+                    SimpleBufferAllocator>(EvbExecutionDomain{eventBase_})
                     .setHead(transportHandler_.get())
                     .setTail(&frameSink_)
                     .setAllocator(&allocator_)

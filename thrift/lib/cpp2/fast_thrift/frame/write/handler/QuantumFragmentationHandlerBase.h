@@ -24,9 +24,9 @@
 
 #include <folly/ExceptionWrapper.h>
 #include <folly/Utility.h>
-#include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
@@ -60,9 +60,14 @@ template <typename State, FragmentCompletionTracker Tracker>
 class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
                                         private folly::NonCopyableNonMovable {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
-    eventBase_ = ctx.eventBase();
+    executionDomain_ = &ctx.executionDomain();
     context_ = &ctx;
     flushTrampoline_ =
         +[](QuantumFragmentationHandlerBase& handler, void* context) noexcept {
@@ -74,7 +79,7 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
   void handlerRemoved(Context& ctx) noexcept {
     cancelAwaitWriteReady(ctx);
     clearPending();
-    eventBase_ = nullptr;
+    executionDomain_ = nullptr;
     context_ = nullptr;
     flushTrampoline_ = nullptr;
   }
@@ -250,15 +255,16 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
   }
 
   void scheduleFlushIfNeeded() noexcept {
-    if (!isScheduled_ && eventBase_ != nullptr && state_.needsFlushCallback()) {
-      eventBase_->runInLoop(this);
+    if (!isScheduled_ && executionDomain_ != nullptr &&
+        state_.needsFlushCallback()) {
+      executionDomain_->getExecutor()->runInLoop(this, false);
       isScheduled_ = true;
     }
   }
 
   void cancelLoopCallbackIfScheduled() noexcept {
     if (isScheduled_) {
-      cancelLoopCallback();
+      this->cancelLoopCallback();
       isScheduled_ = false;
     }
   }
@@ -266,7 +272,7 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
   bool backpressured_{false};
   [[no_unique_address]] Tracker tracker_{};
   State state_;
-  folly::EventBase* eventBase_{nullptr};
+  channel_pipeline::EvbExecutionDomain* executionDomain_{nullptr};
   void* context_{nullptr};
   FlushTrampoline flushTrampoline_{nullptr};
   bool isScheduled_{false};

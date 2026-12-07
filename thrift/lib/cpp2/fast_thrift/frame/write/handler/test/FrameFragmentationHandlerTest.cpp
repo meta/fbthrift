@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FrameFragmentationHandler.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -102,9 +103,11 @@ struct TestEventFactory {
 
 class MockContext {
  public:
-  explicit MockContext(folly::EventBase* evb) : evb_(evb) {}
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const { return evb_; }
+  explicit MockContext(folly::EventBase* evb) : executionDomain_(*evb) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   apache::thrift::fast_thrift::channel_pipeline::Result fireWrite(
       apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&&
@@ -173,7 +176,7 @@ class MockContext {
   }
 
  private:
-  folly::EventBase* evb_;
+  ExecutionDomainType executionDomain_;
   std::vector<CapturedFrame> written_;
   std::map<uint32_t, std::string> dataByStream_;
   std::function<void()> writeObserver_;
@@ -628,8 +631,8 @@ class FrameFragmentationHandlerPipelineTest : public Test {
     return cp::StaticPipelineBuilder<
                PipelineHeadHandler,
                PipelineTailHandler,
-               cp::test::TestAllocator>()
-        .setEventBase(&eventBase_)
+               cp::test::TestAllocator>(
+               channel_pipeline::EvbExecutionDomain{eventBase_})
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_)
@@ -642,8 +645,8 @@ class FrameFragmentationHandlerPipelineTest : public Test {
     return cp::StaticPipelineBuilder<
                PipelineHeadHandler,
                PipelineTailHandler,
-               cp::test::TestAllocator>()
-        .setEventBase(&eventBase_)
+               cp::test::TestAllocator>(
+               channel_pipeline::EvbExecutionDomain{eventBase_})
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_)

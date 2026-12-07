@@ -31,7 +31,7 @@
 
 namespace apache::thrift::fast_thrift::frame::write::handler {
 
-/** Keeps yielding SRPT work between EventBase callbacks. */
+/** Keeps yielding SRPT work between execution domain callbacks. */
 class YieldingSrptFrameFragmentationHandlerState final
     : private folly::NonCopyableNonMovable {
  public:

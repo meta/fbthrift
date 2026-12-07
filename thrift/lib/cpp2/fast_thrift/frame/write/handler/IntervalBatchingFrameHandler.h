@@ -39,6 +39,7 @@
 #include <folly/io/IOBufQueue.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/IntervalBatchingHandlerConfig.h>
@@ -56,11 +57,13 @@ template <
     typename FlushEvent = typename Tracker::FlushWritesEventType>
 class IntervalBatchingFrameHandlerT {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+  using Scheduler = util::BatchFlushScheduler;
+
   explicit IntervalBatchingFrameHandlerT(
       IntervalBatchingHandlerConfig config = {}) noexcept
       : config_(std::move(config)),
-        scheduler_(
-            util::BatchFlushScheduler::DeferredFlushMode::EndOfCurrentLoop) {}
+        scheduler_(Scheduler::DeferredFlushMode::EndOfCurrentLoop) {}
 
   ~IntervalBatchingFrameHandlerT() { scheduler_.cancelAll(); }
 
@@ -76,8 +79,11 @@ class IntervalBatchingFrameHandlerT {
   // ===========================================================================
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
-    scheduler_.setEventBase(ctx.eventBase());
+    scheduler_.setExecutionDomain(&ctx.executionDomain());
     scheduler_.setFlushFunction(
         [this, &ctx]() { flushAndPropagateErrors(ctx); });
   }
@@ -85,7 +91,7 @@ class IntervalBatchingFrameHandlerT {
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {
     clearPendingState();
-    scheduler_.setEventBase(nullptr);
+    scheduler_.setExecutionDomain(nullptr);
     scheduler_.clearFlushFunction();
     scheduler_.setFlushList(nullptr);
   }
@@ -175,7 +181,7 @@ class IntervalBatchingFrameHandlerT {
 
   // An intrusive list of deferred flush callbacks. Each handler enqueues at
   // most one scheduler-owned entry.
-  using FlushList = util::BatchFlushScheduler::FlushList;
+  using FlushList = typename Scheduler::FlushList;
 
   // Redirects the deferred (end-of-loop) flush from the EventBase to a
   // caller-owned list.
@@ -281,7 +287,7 @@ class IntervalBatchingFrameHandlerT {
   }
 
   IntervalBatchingHandlerConfig config_;
-  util::BatchFlushScheduler scheduler_;
+  Scheduler scheduler_;
 
   // When set, deferred flushes enqueue here instead of on the EventBase.
   // Non-owning; the list outlives this handler (reset in handlerRemoved).

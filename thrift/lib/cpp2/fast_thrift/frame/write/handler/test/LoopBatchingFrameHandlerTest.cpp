@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/LoopBatchingFrameHandler.h>
 
 #include <gtest/gtest.h>
@@ -63,9 +64,11 @@ size_t drainFlushList(LoopBatchingFrameHandler::FlushList& list) {
 
 class MockContext {
  public:
-  explicit MockContext(folly::EventBase* evb) : evb_(evb) {}
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const { return evb_; }
+  explicit MockContext(folly::EventBase* evb) : executionDomain_(*evb) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   channel_pipeline::Result fireWrite(channel_pipeline::TypeErasedBox&& msg) {
     auto batch = msg.take<std::unique_ptr<folly::IOBuf>>();
@@ -104,7 +107,7 @@ class MockContext {
   }
 
  private:
-  folly::EventBase* evb_;
+  ExecutionDomainType executionDomain_;
   std::vector<std::unique_ptr<folly::IOBuf>> writtenBatches_;
   bool forceWriteError_{false};
   size_t exceptionCount_{0};

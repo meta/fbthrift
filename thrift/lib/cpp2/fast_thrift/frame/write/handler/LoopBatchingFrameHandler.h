@@ -36,6 +36,7 @@
 #include <folly/io/async/EventBase.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/WriteCompletionTracker.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/util/BatchFlushScheduler.h>
@@ -48,9 +49,10 @@ namespace apache::thrift::fast_thrift::frame::write::handler {
 template <WriteCompletionTracker Tracker = NoOpWriteCompletionTracker>
 class LoopBatchingFrameHandlerT {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+  using Scheduler = util::BatchFlushScheduler;
   LoopBatchingFrameHandlerT() noexcept
-      : scheduler_(
-            util::BatchFlushScheduler::DeferredFlushMode::EndOfNextLoop) {}
+      : scheduler_(Scheduler::DeferredFlushMode::EndOfNextLoop) {}
 
   ~LoopBatchingFrameHandlerT() { scheduler_.cancelAll(); }
 
@@ -65,8 +67,11 @@ class LoopBatchingFrameHandlerT {
   // ===========================================================================
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
-    scheduler_.setEventBase(ctx.eventBase());
+    scheduler_.setExecutionDomain(&ctx.executionDomain());
     scheduler_.setFlushFunction(
         [this, &ctx]() { flushAndPropagateErrors(ctx); });
   }
@@ -74,7 +79,7 @@ class LoopBatchingFrameHandlerT {
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {
     clearPendingState();
-    scheduler_.setEventBase(nullptr);
+    scheduler_.setExecutionDomain(nullptr);
     scheduler_.clearFlushFunction();
     scheduler_.setFlushList(nullptr);
   }
@@ -132,7 +137,7 @@ class LoopBatchingFrameHandlerT {
 
   // An intrusive list of deferred flush callbacks. Each handler enqueues at
   // most one scheduler-owned entry.
-  using FlushList = util::BatchFlushScheduler::FlushList;
+  using FlushList = typename Scheduler::FlushList;
 
   // Redirects the end-of-loop flush from the EventBase to a caller-owned list.
   //
@@ -195,7 +200,7 @@ class LoopBatchingFrameHandlerT {
         channel_pipeline::TypeErasedBox(std::move(batchToSend)));
   }
 
-  util::BatchFlushScheduler scheduler_;
+  Scheduler scheduler_;
 
   folly::IOBufQueue bufferedWritesQueue_{folly::IOBufQueue::cacheChainLength()};
 

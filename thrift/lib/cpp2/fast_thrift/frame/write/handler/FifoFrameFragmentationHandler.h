@@ -18,6 +18,7 @@
 
 #include <cstddef>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/QuantumFragmentationHandlerConfig.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FifoFrameFragmentationHandlerState.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FragmentCompletionTracker.h>
@@ -48,6 +49,9 @@ class FifoFrameFragmentationHandlerT : public QuantumFragmentationHandlerBase<
                                            FifoFrameFragmentationHandlerState,
                                            Tracker> {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+  using State = FifoFrameFragmentationHandlerState;
+
   explicit FifoFrameFragmentationHandlerT(
       QuantumFragmentationHandlerConfig config = {}) noexcept
       : QuantumFragmentationHandlerBase<

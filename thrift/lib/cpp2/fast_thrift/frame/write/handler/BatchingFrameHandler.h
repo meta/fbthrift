@@ -32,6 +32,7 @@
  */
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/BatchingHandlerConfig.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/WriteCompletionTracker.h>
@@ -64,10 +65,12 @@ template <
     typename FlushEvent = typename Tracker::FlushWritesEventType>
 class BatchingFrameHandlerT {
  public:
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
+  using Scheduler = util::BatchFlushScheduler;
+
   explicit BatchingFrameHandlerT(BatchingHandlerConfig config = {}) noexcept
       : config_(config),
-        scheduler_(
-            util::BatchFlushScheduler::DeferredFlushMode::EndOfCurrentLoop) {}
+        scheduler_(Scheduler::DeferredFlushMode::EndOfCurrentLoop) {}
 
   ~BatchingFrameHandlerT() { scheduler_.cancelAll(); }
 
@@ -81,8 +84,11 @@ class BatchingFrameHandlerT {
   // ===========================================================================
 
   template <typename Context>
+    requires std::same_as<
+        typename Context::ExecutionDomainType,
+        channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
-    scheduler_.setEventBase(ctx.eventBase());
+    scheduler_.setExecutionDomain(&ctx.executionDomain());
     scheduler_.setFlushFunction(
         [this, &ctx]() { flushAndPropagateErrors(ctx); });
   }
@@ -90,7 +96,7 @@ class BatchingFrameHandlerT {
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {
     clearPendingState();
-    scheduler_.setEventBase(nullptr);
+    scheduler_.setExecutionDomain(nullptr);
     scheduler_.clearFlushFunction();
     scheduler_.setFlushList(nullptr);
   }
@@ -168,7 +174,7 @@ class BatchingFrameHandlerT {
 
   // An intrusive list of deferred flush callbacks. Each handler enqueues at
   // most one scheduler-owned entry.
-  using FlushList = util::BatchFlushScheduler::FlushList;
+  using FlushList = typename Scheduler::FlushList;
 
   // Redirects the end-of-loop flush from the EventBase to a caller-owned list.
   //
@@ -282,7 +288,7 @@ class BatchingFrameHandlerT {
   }
 
   BatchingHandlerConfig config_;
-  util::BatchFlushScheduler scheduler_;
+  Scheduler scheduler_;
 
   size_t pendingBytes_{0};
   size_t pendingFrames_{0};

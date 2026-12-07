@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/BatchingFrameHandler.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -72,9 +73,11 @@ size_t drainFlushList(BatchingFrameHandler::FlushList& list) {
 
 class MockContext {
  public:
-  explicit MockContext(folly::EventBase* evb) : evb_(evb) {}
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const { return evb_; }
+  explicit MockContext(folly::EventBase* evb) : executionDomain_(*evb) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   apache::thrift::fast_thrift::channel_pipeline::Result fireWrite(
       apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&& msg) {
@@ -126,7 +129,7 @@ class MockContext {
   }
 
  private:
-  folly::EventBase* evb_;
+  ExecutionDomainType executionDomain_;
   std::vector<std::unique_ptr<folly::IOBuf>> writtenBatches_;
   size_t backpressureAt_{SIZE_MAX}; // Default: never backpressure
   bool awaitWriteReadyCalled_{false};
@@ -770,8 +773,7 @@ class BatchingFrameHandlerPipelineTest : public ::testing::Test {
         cp::StaticPipelineBuilder<
             StaticMockHeadHandler,
             StaticMockTailHandler,
-            TestAllocator>()
-            .setEventBase(&evb_)
+            TestAllocator>(cp::EvbExecutionDomain{evb_})
             .setHead(&transport_)
             .setTail(&app_)
             .setAllocator(&allocator_)

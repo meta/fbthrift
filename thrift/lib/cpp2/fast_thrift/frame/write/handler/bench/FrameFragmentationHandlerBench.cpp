@@ -21,6 +21,7 @@
  * All message allocation happens outside the timing loop.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/ComposedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/PerStreamState.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FrameFragmentationHandler.h>
@@ -47,9 +48,11 @@ namespace {
 
 class BenchContext {
  public:
-  explicit BenchContext(folly::EventBase* evb) : evb_(evb) {}
+  using ExecutionDomainType = EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const { return evb_; }
+  explicit BenchContext(folly::EventBase* evb) : executionDomain_(*evb) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   Result fireWrite(TypeErasedBox&&) {
     ++writeCount_;
@@ -65,7 +68,7 @@ class BenchContext {
   void resetWriteCount() { writeCount_ = 0; }
 
  private:
-  folly::EventBase* evb_;
+  ExecutionDomainType executionDomain_;
   size_t writeCount_{0};
 };
 

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/IntervalBatchingFrameHandler.h>
 
 #include <gtest/gtest.h>
@@ -72,9 +74,11 @@ size_t drainFlushList(IntervalBatchingFrameHandler::FlushList& list) {
 
 class MockContext {
  public:
-  explicit MockContext(folly::EventBase* evb) : evb_(evb) {}
+  using ExecutionDomainType = channel_pipeline::EvbExecutionDomain;
 
-  folly::EventBase* eventBase() const { return evb_; }
+  explicit MockContext(folly::EventBase* evb) : executionDomain_(*evb) {}
+
+  ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   channel_pipeline::Result fireWrite(channel_pipeline::TypeErasedBox&& msg) {
     auto batch = msg.take<std::unique_ptr<folly::IOBuf>>();
@@ -121,7 +125,7 @@ class MockContext {
   }
 
  private:
-  folly::EventBase* evb_;
+  ExecutionDomainType executionDomain_;
   std::vector<std::unique_ptr<folly::IOBuf>> writtenBatches_;
   size_t backpressureAt_{SIZE_MAX}; // Default: never backpressure
   size_t errorAt_{SIZE_MAX}; // Default: never error
@@ -210,7 +214,7 @@ TEST_F(IntervalBatchingFrameHandlerTest, Interval_FlushOnTimeout) {
   EXPECT_EQ(ctx_->writtenBatches().size(), 0);
 
   // Run the event loop until the timer fires and flushes
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
 
   EXPECT_TRUE(handler.empty());
   ASSERT_EQ(ctx_->writtenBatches().size(), 1);
@@ -553,7 +557,7 @@ TEST_F(IntervalBatchingFrameHandlerTest, Error_TimeoutExpiredFiresException) {
   ctx_->setErrorAt(0);
 
   (void)handler.onWrite(*ctx_, wrapFrame(makePayload(100)));
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
 
   ASSERT_TRUE(ctx_->firedException().has_value());
   EXPECT_TRUE(ctx_->firedException()->is_compatible_with<std::runtime_error>());
@@ -704,7 +708,7 @@ TEST_F(IntervalBatchingFrameHandlerTest, FlushListRedirectsEarlyFlush) {
 
   // The timer was cancelled by the early flush — running the loop does not
   // produce a second batch.
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
   EXPECT_EQ(ctx_->writtenBatches().size(), 1);
 }
 
@@ -729,7 +733,7 @@ TEST_F(
   EXPECT_TRUE(flushList.empty());
 
   // The timer fires and flushes without any drain.
-  evb_->loop();
+  channel_pipeline::test::loopUntilIdle(*evb_);
   EXPECT_TRUE(handler.empty());
   ASSERT_EQ(ctx_->writtenBatches().size(), 1);
   EXPECT_EQ(ctx_->totalBytesWritten(), 100);
