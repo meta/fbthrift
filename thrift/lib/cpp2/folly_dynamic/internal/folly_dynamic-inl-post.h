@@ -27,6 +27,7 @@
 #include <thrift/lib/cpp2/op/Clear.h>
 #include <thrift/lib/cpp2/op/Create.h>
 #include <thrift/lib/cpp2/op/Get.h>
+#include <thrift/lib/cpp2/op/detail/AllocatorPropagation.h>
 #include <thrift/lib/cpp2/type/Tag.h>
 
 namespace facebook {
@@ -196,7 +197,7 @@ struct dynamic_converter_impl<apache::thrift::type::map<KTag, VTag>> {
     }
 
     for (const auto& [name, entry] : input.items()) {
-      typename T::key_type key;
+      auto key = apache::thrift::detail::default_map_key(out);
       dynamic_converter_impl<KTag>::from(key, name, format, adherence);
 
       dynamic_converter_impl<VTag>::from(
@@ -229,7 +230,7 @@ struct dynamic_converter_impl<apache::thrift::type::set<VTag>> {
     }
 
     for (const auto& i : input) {
-      typename T::value_type value;
+      auto value = apache::thrift::detail::default_set_element(out);
       dynamic_converter_impl<VTag>::from(value, i, format, adherence);
       out.insert(std::move(value));
     }

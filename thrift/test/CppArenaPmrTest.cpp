@@ -36,6 +36,7 @@
 #include <gtest/gtest.h>
 #include <folly/io/IOBuf.h>
 
+#include <thrift/lib/cpp2/folly_dynamic/folly_dynamic.h>
 #include <thrift/lib/cpp2/op/Compare.h>
 #include <thrift/lib/cpp2/op/Get.h>
 #include <thrift/lib/cpp2/op/Hash.h>
@@ -869,6 +870,29 @@ TEST(CppArenaPmrTest, AnyRoundTripLandsOnTheResource) {
   expectAnyRoundTripLandsOnTheResource<Members>();
   expectAnyRoundTripLandsOnTheResource<WholeMembers>();
   expectAnyRoundTripLandsOnTheResource<MemberUnion>();
+}
+
+template <class T>
+void expectDynamicRoundTripLandsOnTheResource() {
+  using facebook::thrift::dynamic_format;
+  T in;
+  fill(in);
+  const folly::dynamic dyn =
+      facebook::thrift::to_dynamic(in, dynamic_format::PORTABLE);
+  Arena arena;
+  T out{&arena};
+  {
+    NoDefaultResource noDefault;
+    facebook::thrift::from_dynamic(out, dyn, dynamic_format::PORTABLE);
+  }
+  EXPECT_EQ(out, in);
+  expectOn(out, &arena);
+}
+
+TEST(CppArenaPmrTest, DynamicRoundTripLandsOnTheResource) {
+  expectDynamicRoundTripLandsOnTheResource<Containers>();
+  expectDynamicRoundTripLandsOnTheResource<StructElements>();
+  expectDynamicRoundTripLandsOnTheResource<Members>();
 }
 
 TEST(CppArenaPmrTest, CopyGoesToTheDefaultResource) {
