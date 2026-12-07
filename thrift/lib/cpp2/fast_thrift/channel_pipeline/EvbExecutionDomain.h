@@ -40,6 +40,8 @@ class EvbExecutionDomain final {
     return eventBase_->inRunningEventBaseThread();
   }
 
+  bool isRunning() const noexcept { return eventBase_->isRunning(); }
+
   // Always queues work, including on the EventBase thread and while idle.
   // Invokes callbacks in happens-before submission order; concurrent
   // submissions without that relationship have unspecified order.

@@ -121,6 +121,7 @@ TEST(EvbExecutionDomainTest, AffinityAndForeignSubmission) {
   folly::EventBase eventBase;
   EvbExecutionDomain domain(eventBase);
   EXPECT_EQ(domain.getExecutor(), &eventBase);
+  EXPECT_FALSE(domain.isRunning());
   EXPECT_FALSE(domain.inRunningDomainThread());
 
   const auto loopThread = std::this_thread::get_id();
@@ -129,7 +130,13 @@ TEST(EvbExecutionDomainTest, AffinityAndForeignSubmission) {
     EXPECT_FALSE(domain.inRunningDomainThread());
     domain.post([&] {
       EXPECT_EQ(std::this_thread::get_id(), loopThread);
+      EXPECT_TRUE(domain.isRunning());
       EXPECT_TRUE(domain.inRunningDomainThread());
+      std::thread observer([&] {
+        EXPECT_TRUE(domain.isRunning());
+        EXPECT_FALSE(domain.inRunningDomainThread());
+      });
+      observer.join();
       submittedRan = true;
     });
   });
@@ -138,6 +145,7 @@ TEST(EvbExecutionDomainTest, AffinityAndForeignSubmission) {
 
   drainLoop(eventBase);
   EXPECT_TRUE(submittedRan);
+  EXPECT_FALSE(domain.isRunning());
   EXPECT_FALSE(domain.inRunningDomainThread());
 }
 
