@@ -35,12 +35,6 @@ AsyncioWorkerInitializer = Callable[
 ]
 
 
-async def _await_initialization(
-    initialization: Awaitable[AsyncioWorkerInitializationResult],
-) -> AsyncioWorkerInitializationResult:
-    return await initialization
-
-
 def launch_worker_task(
     release_lease: Callable[[], None],
     coroutine_factory: Callable[[], Awaitable[_T]],
@@ -65,17 +59,16 @@ def launch_worker_task(
 class AsyncioWorker:
     def __init__(self, initializer: AsyncioWorkerInitializer) -> None:
         self.__initializer = initializer
-        self.__initialization_result: AsyncioWorkerInitializationResult = None
         self.__loop: asyncio.AbstractEventLoop | None = None
+        self.__stop_requested = asyncio.Event()
         self.__initialization_exception: BaseException | None = None
         self.__cleanup_exception: BaseException | None = None
-        self.__ready = threading.Event()
-        self.__close_requested = False
+        self.__startup_has_an_outcome = threading.Event()
         self.__thread = threading.Thread(target=self.__run)
 
     def start(self) -> None:
         self.__thread.start()
-        self.__ready.wait()
+        self.__startup_has_an_outcome.wait()
         initialization_exception = self.__initialization_exception
         if initialization_exception is not None:
             self.__thread.join()
@@ -83,9 +76,10 @@ class AsyncioWorker:
 
     def close(self) -> None:
         loop = self.__loop
+        # A successful start() has already set the loop; the assert narrows
+        # its type for the type checker.
         assert loop is not None
-        self.__close_requested = True
-        loop.call_soon_threadsafe(loop.stop)
+        loop.call_soon_threadsafe(self.__stop_requested.set)
         self.__thread.join()
         cleanup_exception = self.__cleanup_exception
         self.__cleanup_exception = None
@@ -96,77 +90,38 @@ class AsyncioWorker:
         return self.__thread.is_alive()
 
     def __run(self) -> None:
+        # asyncio.Runner is the runner asyncio.run uses, so core Python owns
+        # the loop's teardown. Once __serve returns or raises, the runner
+        # cancels each task still on the loop and waits for it to end; a task
+        # gets the cancel at the await where it waits, or before its first
+        # step. Then it closes open native async generators, joins the default
+        # executor, and closes the loop. The with statement creates the loop
+        # before self.__serve() creates the coroutine; asyncio.run would get
+        # the coroutine first, so a failed loop creation would leave it never
+        # awaited.
         try:
-            loop = asyncio.new_event_loop()
-        except BaseException as exception:  # noqa: B036 - publish startup failure
-            self.__initialization_exception = exception
-            self.__ready.set()
-            return
-
-        try:
-            self.__run_event_loop(loop)
-        finally:
-            try:
-                self.__close_initialization_result(loop)
-            finally:
-                self.__close_event_loop(loop)
-
-    def __run_event_loop(self, loop: asyncio.AbstractEventLoop) -> None:
-        self.__loop = loop
-        asyncio.set_event_loop(loop)
-        loop.call_soon(self.__initialize)
-        loop.run_forever()
-
-    def __close_initialization_result(self, loop: asyncio.AbstractEventLoop) -> None:
-        try:
-            initialization_result = self.__initialization_result
-            self.__initialization_result = None
-            if self.__close_requested and initialization_result is not None:
-                loop.run_until_complete(initialization_result.aclose())
-        except BaseException as exception:  # noqa: B036 - report in close
-            self.__cleanup_exception = exception
-
-    def __close_event_loop(self, loop: asyncio.AbstractEventLoop) -> None:
-        try:
-            asyncio.set_event_loop(None)
-        finally:
-            loop.close()
-
-    def __initialize(self) -> None:
-        try:
-            initialization_result = self.__initializer()
-            if inspect.isawaitable(initialization_result):
-                loop = self.__loop
-                assert loop is not None
-                # create_task() requires a coroutine, but an initializer may
-                # return any awaitable.
-                initialization_task = loop.create_task(
-                    _await_initialization(initialization_result)
-                )
-                initialization_task.add_done_callback(
-                    self.__finish_async_initialization
-                )
-                return
+            with asyncio.Runner() as runner:
+                runner.run(self.__serve())
         except BaseException as exception:  # noqa: B036 - propagate across threads
-            self.__fail_initialization(exception)
-            return
+            # When startup already has an outcome, this failure comes from
+            # cleanup, and close() raises it. Otherwise it is the startup's
+            # outcome, and start() raises it.
+            if self.__startup_has_an_outcome.is_set():
+                self.__cleanup_exception = exception
+            else:
+                self.__initialization_exception = exception
+                self.__startup_has_an_outcome.set()
 
-        self.__initialization_result = initialization_result
-        self.__ready.set()
-
-    def __finish_async_initialization(
-        self, task: asyncio.Future[AsyncioWorkerInitializationResult]
-    ) -> None:
-        try:
-            self.__initialization_result = task.result()
-        except BaseException as exception:  # noqa: B036 - propagate across threads
-            self.__fail_initialization(exception)
-            return
-        self.__ready.set()
-
-    def __fail_initialization(self, exception: BaseException) -> None:
-        self.__initialization_exception = exception
-        loop = self.__loop
-        assert loop is not None
-        loop.stop()
-        self.__ready.set()
+    async def __serve(self) -> None:
+        self.__loop = asyncio.get_running_loop()
+        initialization_result = self.__initializer()
+        if inspect.isawaitable(initialization_result):
+            initialization_result = await initialization_result
+        self.__startup_has_an_outcome.set()
+        await self.__stop_requested.wait()
+        # The initializer result's cleanup runs here, while other tasks on
+        # this loop, such as a request handler or a stream's cleanup, still
+        # run. The runner cancels those tasks only after __serve returns or
+        # raises, so this cleanup ends before any of them gets a cancel.
+        if initialization_result is not None:
+            await initialization_result.aclose()

@@ -13,8 +13,11 @@
 # limitations under the License.
 
 import asyncio
+import gc
 import threading
 import unittest
+import warnings
+import weakref
 from collections.abc import Awaitable
 from typing import TypedDict
 from unittest import mock
@@ -40,6 +43,11 @@ class AsyncioWorkerTest(unittest.TestCase):
         for worker in reversed(self.__workers):
             if worker.is_alive():
                 worker.close()
+
+    def __close_if_alive(self, worker_ref: weakref.ref[AsyncioWorker]) -> None:
+        worker = worker_ref()
+        if worker is not None and worker.is_alive():
+            worker.close()
 
     def test_worker_creates_and_owns_asyncio_loop_thread(self) -> None:
         # GIVEN
@@ -214,26 +222,43 @@ class AsyncioWorkerTest(unittest.TestCase):
         # GIVEN
         creation_failure = RuntimeError("event-loop creation failed")
         raised_exception: BaseException | None = None
+        # A worker that created its coroutine before its loop existed would
+        # leave that coroutine never awaited when loop creation fails. Python
+        # warns about such a coroutine when it frees it, and this test expects
+        # no such warning.
+        expected_unawaited_coroutine_warnings: list[str] = []
 
         def initialize() -> None:
             pass
 
-        worker = AsyncioWorker(initialize)
-        self.__register_worker(worker)
+        # The worker and the failure's traceback would keep that coroutine
+        # alive, so before it checks, the test drops its references to the
+        # worker and clears the failure's traceback. The list lets the test
+        # drop its own reference to the worker, and the cleanup holds only a
+        # weak one.
+        workers = [AsyncioWorker(initialize)]
+        self.addCleanup(self.__close_if_alive, weakref.ref(workers[0]))
 
         def start_worker() -> None:
             nonlocal raised_exception
             try:
-                worker.start()
+                workers[0].start()
             except RuntimeError as exception:
                 raised_exception = exception
 
-        with mock.patch.object(
-            asyncio,
-            "new_event_loop",
-            autospec=True,
-            side_effect=creation_failure,
+        with (
+            # Collect the warnings from this block in a list for the test to read.
+            warnings.catch_warnings(record=True) as caught_warnings,
+            # asyncio.Runner looks up new_event_loop in asyncio.events.
+            mock.patch.object(
+                asyncio.events,
+                "new_event_loop",
+                autospec=True,
+                side_effect=creation_failure,
+            ),
         ):
+            # Record a warning even when Python has already shown it once.
+            warnings.simplefilter("always")
             start_thread = threading.Thread(target=start_worker, daemon=True)
 
             # WHEN
@@ -241,9 +266,23 @@ class AsyncioWorkerTest(unittest.TestCase):
             start_thread.join(timeout=1.0)
             actual_same_exception_propagated = raised_exception is creation_failure
             actual_start_waiter_released = not start_thread.is_alive()
-            actual_worker_alive_after_failure = worker.is_alive()
+            actual_worker_alive_after_failure = workers[0].is_alive()
+            # The failure's traceback keeps the worker thread's frames alive,
+            # so a never-awaited coroutine warns only once they go.
+            creation_failure.__traceback__ = None
+            raised_exception = None
+            workers.clear()
+            gc.collect()
+            actual_unawaited_coroutine_warnings = [
+                str(caught.message)
+                for caught in caught_warnings
+                if "was never awaited" in str(caught.message)
+            ]
 
         # THEN
         self.assertTrue(actual_same_exception_propagated)
         self.assertTrue(actual_start_waiter_released)
         self.assertFalse(actual_worker_alive_after_failure)
+        self.assertEqual(
+            expected_unawaited_coroutine_warnings, actual_unawaited_coroutine_warnings
+        )
