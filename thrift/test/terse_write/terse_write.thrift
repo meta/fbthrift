@@ -226,6 +226,11 @@ struct ThreeLevelTerseStructs {
 }
 
 @thrift.TerseWrite
+struct NestedTerseFloats {
+  1: StructLevelTerseStruct inner;
+}
+
+@thrift.TerseWrite
 struct TerseStructs {
   1: MyStruct field1;
   2: MyStruct field2;

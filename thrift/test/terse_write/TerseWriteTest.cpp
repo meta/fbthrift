@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 #include <folly/Traits.h>
 #include <folly/io/IOBuf.h>
+#include <thrift/lib/cpp2/op/Hash.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
 #include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 #include <thrift/lib/cpp2/protocol/JSONProtocol.h>
@@ -187,8 +188,28 @@ TYPED_TEST_P(TerseWriteTests, empty) {
   EXPECT_TRUE(apache::thrift::empty(obj));
 }
 
+TYPED_TEST_P(TerseWriteTests, signed_zero_is_empty) {
+  TypeParam negativeZero;
+  negativeZero.float_field() = -0.0f;
+  negativeZero.double_field() = -0.0;
+  EXPECT_TRUE(apache::thrift::empty(negativeZero));
+  EXPECT_EQ(
+      CompactSerializer::serialize<std::string>(negativeZero),
+      CompactSerializer::serialize<std::string>(terse_write::EmptyStruct{}));
+
+  TypeParam positiveZero;
+  EXPECT_EQ(
+      op::hash<type::infer_tag<TypeParam>>(negativeZero),
+      op::hash<type::infer_tag<TypeParam>>(positiveZero));
+}
+
 REGISTER_TYPED_TEST_CASE_P(
-    TerseWriteTests, assign, serialize_and_deserialize, serialize_empty, empty);
+    TerseWriteTests,
+    assign,
+    serialize_and_deserialize,
+    serialize_empty,
+    empty,
+    signed_zero_is_empty);
 
 using TerseWriteStructs = ::testing::Types<
     terse_write::FieldLevelTerseStruct,
@@ -562,6 +583,22 @@ using Serializers = ::testing::Types<
     SimpleJSONSerializer>;
 INSTANTIATE_TYPED_TEST_CASE_P(
     TerseWriteTest, TerseWriteSerializerTests, Serializers);
+
+TEST(TerseWriteTest, NestedSignedZeroIsEmpty) {
+  terse_write::NestedTerseFloats obj;
+  obj.inner()->float_field() = -0.0f;
+  obj.inner()->double_field() = -0.0;
+
+  // The inner fields aren't written, so the inner struct is rolled back too.
+  EXPECT_TRUE(apache::thrift::empty(obj));
+  EXPECT_EQ(
+      CompactSerializer::serialize<std::string>(obj),
+      CompactSerializer::serialize<std::string>(terse_write::EmptyStruct{}));
+  EXPECT_EQ(
+      op::hash<type::struct_t<terse_write::NestedTerseFloats>>(obj),
+      op::hash<type::struct_t<terse_write::NestedTerseFloats>>(
+          terse_write::NestedTerseFloats{}));
+}
 
 // Test CompactProtocol's bookkeeping of previously serialized field id for
 // multiple-level nested fields.

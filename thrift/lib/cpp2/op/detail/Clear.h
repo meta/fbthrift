@@ -115,9 +115,11 @@ struct IsEmpty {
   static bool empty(const T& val, type::string_c) {
     return val.empty();
   }
+  // The object model omits a terse field that is equal, not identical, to its
+  // default, so -0.0 is empty. NaN is equal to nothing, so it is not.
   template <typename T>
   constexpr static bool empty(const T& val, type::all_c) {
-    return op::identical<Tag>(val, GetIntrinsicDefault<Tag>{}());
+    return op::equal<Tag>(val, GetIntrinsicDefault<Tag>{}());
   }
   template <typename ATag>
   static bool empty(const std::unique_ptr<folly::IOBuf>& val, ATag tag) {
@@ -284,11 +286,11 @@ struct IsEmpty<type::adapted<Adapter, UTag>> {
     return AdapterT::isEmpty(value);
   }
 
-  // Delegate to op::identical.
+  // Delegate to op::equal.
   template <typename AdapterT = Adapter>
     requires(!adapt_detail::EmptyAdapter<AdapterT, type::native_type<Tag>>)
   constexpr bool operator()(const type::native_type<Tag>& value) const {
-    return op::identical<Tag>(value, GetIntrinsicDefault<Tag>{}());
+    return op::equal<Tag>(value, GetIntrinsicDefault<Tag>{}());
   }
 };
 template <typename Adapter, typename UTag, typename Struct, int16_t FieldId>
@@ -304,7 +306,10 @@ struct IsEmpty<adapted_field_tag<Adapter, UTag, Struct, FieldId>> {
   template <typename AdapterT = Adapter>
     requires(!adapt_detail::EmptyAdapter<AdapterT, type::native_type<Tag>>)
   constexpr bool operator()(const type::native_type<Tag>& value) const {
-    return op::identical<Tag>(value, GetIntrinsicDefault<Tag>{}());
+    // `type::field` has no `EqualTo` of its own, so compare as the adapted
+    // type, which uses the adapter's `equal` when it has one.
+    return op::equal<type::adapted<Adapter, UTag>>(
+        value, GetIntrinsicDefault<Tag>{}());
   }
 };
 

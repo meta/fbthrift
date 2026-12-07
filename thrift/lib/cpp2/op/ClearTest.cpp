@@ -16,6 +16,8 @@
 
 #include <thrift/lib/cpp2/op/Clear.h>
 
+#include <limits>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <folly/io/IOBuf.h>
@@ -83,8 +85,15 @@ TEST(ClearTest, Integral) {
 }
 
 TEST(ClearTest, FloatingPoint) {
-  testClear<type::float_t>(0, -0.0);
-  testClear<type::double_t>(0, -0.0);
+  testClear<type::float_t>(0, 1.5);
+  testClear<type::double_t>(0, 1.5);
+
+  // Emptiness is equality with the default, so -0.0 is empty and NaN isn't.
+  EXPECT_TRUE(isEmpty<type::float_t>(-0.0f));
+  EXPECT_TRUE(isEmpty<type::double_t>(-0.0));
+  EXPECT_FALSE(isEmpty<type::float_t>(std::numeric_limits<float>::quiet_NaN()));
+  EXPECT_FALSE(
+      isEmpty<type::double_t>(std::numeric_limits<double>::quiet_NaN()));
 }
 
 TEST(ClearTest, String) {

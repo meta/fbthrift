@@ -16,6 +16,8 @@
 
 #include <thrift/lib/cpp2/type/AnyValue.h>
 
+#include <limits>
+
 #include <gtest/gtest.h>
 
 #include <folly/Poly.h>
@@ -64,7 +66,10 @@ TEST(AnyValueTest, Float) {
   value.clear();
   EXPECT_TRUE(value.empty());
   EXPECT_EQ(value.as<float_t>(), 0.0f);
+  // -0.0 equals the default, so it is empty. NaN equals nothing.
   value = AnyValue::create<float_t>(-0.0f);
+  EXPECT_TRUE(value.empty());
+  value = AnyValue::create<float_t>(std::numeric_limits<float>::quiet_NaN());
   EXPECT_FALSE(value.empty());
 }
 
