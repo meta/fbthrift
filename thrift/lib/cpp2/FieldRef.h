@@ -1831,12 +1831,22 @@ class union_field_ref {
   FOLLY_ERASE union_field_ref& operator=(U&& other) noexcept(
       detail::
           is_nothrow_union_member_constructible<value_type, Allocator, U>() &&
-      std::is_nothrow_assignable_v<value_type, U>) {
+      std::is_nothrow_assignable_v<value_type, U> &&
+      (is_cpp_ref_or_boxed::value ||
+       detail::is_nothrow_union_member_constructible<
+           value_type,
+           Allocator,
+           value_type>())) {
     if (has_value() &&
         !detail::is_shared_or_unique_ptr_v<std::remove_cvref_t<T>>) {
       get_value() = static_cast<U&&>(other);
     } else {
-      emplace(static_cast<U&&>(other));
+      // `other` may live inside the active member, which the reset frees.
+      auto storage =
+          make_storage(is_cpp_ref_or_boxed{}, static_cast<U&&>(other));
+      vtable_.reset(owner_);
+      emplace_impl(std::false_type{}, std::move(storage));
+      type_ = field_type_;
     }
     return *this;
   }
@@ -2060,13 +2070,31 @@ class union_field_ref {
 
   template <class... Args>
   FOLLY_ERASE void emplace_impl(std::true_type, Args&&... args) {
+    ::new (&storage_value_) storage_value_type(
+        make_storage(std::true_type{}, static_cast<Args&&>(args)...));
+  }
+
+  template <class... Args>
+  FOLLY_ERASE storage_value_type
+  make_storage(std::false_type, Args&&... args) const {
     if constexpr (std::is_void_v<Allocator>) {
-      ::new (&storage_value_) storage_value_type();
-      storage_value_.reset(new element_type(static_cast<Args&&>(args)...));
+      return storage_value_type(static_cast<Args&&>(args)...);
     } else {
-      ::new (&storage_value_) storage_value_type(
-          std::allocate_shared<element_type>(
-              alloc_, static_cast<Args&&>(args)...));
+      return std::make_obj_using_allocator<storage_value_type>(
+          alloc_, static_cast<Args&&>(args)...);
+    }
+  }
+
+  template <class... Args>
+  FOLLY_ERASE storage_value_type
+  make_storage(std::true_type, Args&&... args) const {
+    if constexpr (std::is_void_v<Allocator>) {
+      storage_value_type ptr;
+      ptr.reset(new element_type(static_cast<Args&&>(args)...));
+      return ptr;
+    } else {
+      return std::allocate_shared<element_type>(
+          alloc_, static_cast<Args&&>(args)...);
     }
   }
 

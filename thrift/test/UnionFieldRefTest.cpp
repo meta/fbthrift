@@ -812,6 +812,26 @@ TEST(UnionFieldTest, CppRefAssignFromOwnMember) {
   EXPECT_EQ(s.shared_mutable()->str(), "w");
 }
 
+TEST(UnionFieldTest, AssignFieldFromOwnMember) {
+  CppRef s;
+  s.cppref().emplace().str() = std::string(100, 'x');
+  s.str() = *s.cppref()->str();
+  EXPECT_EQ(s.str(), std::string(100, 'x'));
+
+  s.cppref().emplace().str() = std::string(100, 'y');
+  s.cppref() = *s.cppref();
+  EXPECT_EQ(s.cppref()->str(), std::string(100, 'y'));
+
+  s.cppref().emplace().cppref().emplace().str() = std::string(100, 'z');
+  s.cppref() = std::move(*s.cppref()->cppref());
+  EXPECT_EQ(s.cppref()->str(), std::string(100, 'z'));
+
+  Boxed b;
+  b.box().emplace().str() = std::string(100, 'w');
+  b.str() = std::move(*b.box()->str());
+  EXPECT_EQ(b.str(), std::string(100, 'w'));
+}
+
 TEST(UnionFieldTest, NullCppRefCopyAndMove) {
   CppRef s;
   s.set_cppref(std::unique_ptr<CppRef>());
