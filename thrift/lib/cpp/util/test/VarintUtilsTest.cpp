@@ -20,6 +20,7 @@
 #include <folly/io/Cursor.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
+#include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp/util/test/VarintUtilsTestUtil.h>
 
 #if !THRIFT_UTIL_VARINTUTILS_BRANCH_FREE_ENCODER
@@ -369,3 +370,27 @@ INSTANTIATE_TYPED_TEST_SUITE_P(
     SIMDU64Impl, ReadVarintMediumSlowTest, SIMDU64Impl);
 INSTANTIATE_TYPED_TEST_SUITE_P(
     BMI2U64Impl, ReadVarintMediumSlowTest, BMI2U64Impl);
+
+TEST_F(VarintUtilsTest, PointerReadersCapLength) {
+  const uint8_t bytes[] = {
+      0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01};
+  int16_t i16;
+  int32_t i32;
+  int64_t i64;
+  EXPECT_THROW(
+      readVarint16(bytes + 7, &i16, std::end(bytes)),
+      apache::thrift::TApplicationException);
+  EXPECT_THROW(
+      readVarint32(bytes + 5, &i32, std::end(bytes)),
+      apache::thrift::TApplicationException);
+  EXPECT_THROW(
+      readVarint64(bytes, &i64, std::end(bytes)),
+      apache::thrift::TApplicationException);
+
+  EXPECT_EQ(readVarint16(bytes + 8, &i16, std::end(bytes)), 3);
+  EXPECT_EQ(i16, 1 << 14);
+  EXPECT_EQ(readVarint32(bytes + 6, &i32, std::end(bytes)), 5);
+  EXPECT_EQ(i32, 1 << 28);
+  EXPECT_EQ(readVarint64(bytes + 1, &i64, std::end(bytes)), 10);
+  EXPECT_EQ(i64, int64_t(1) << 63);
+}

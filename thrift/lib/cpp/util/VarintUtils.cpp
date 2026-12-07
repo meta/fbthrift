@@ -22,14 +22,47 @@
 
 namespace apache::thrift::util {
 
+namespace {
+uint32_t readVarintUpTo(
+    const uint8_t* ptr,
+    uint64_t* out,
+    const uint8_t* boundary,
+    uint32_t maxBytes) {
+  uint32_t rsize = 0;
+  uint64_t val = 0;
+  int shift = 0;
+
+  while (true) {
+    if (ptr == boundary) {
+      throw TApplicationException(
+          TApplicationException::INVALID_MESSAGE_TYPE,
+          "Trying to read past header boundary");
+    }
+    if (rsize == maxBytes) {
+      throw TApplicationException(
+          TApplicationException::INVALID_MESSAGE_TYPE,
+          "Variable-length int is too long");
+    }
+    uint8_t byte = *(ptr++);
+    rsize++;
+    val |= (uint64_t)(byte & 0x7f) << shift;
+    shift += 7;
+    if (!(byte & 0x80)) {
+      *out = val;
+      return rsize;
+    }
+  }
+}
+} // namespace
+
 /**
  * Read an i16 from the wire as a varint. The MSB of each byte is set
  * if there is another byte to follow. This can read up to 3 bytes.
  */
 uint32_t readVarint16(
     const uint8_t* ptr, int16_t* i16, const uint8_t* boundary) {
-  int64_t val;
-  uint32_t rsize = readVarint64(ptr, &val, boundary);
+  uint64_t val;
+  uint32_t rsize = readVarintUpTo(ptr, &val, boundary, 3);
   *i16 = (int16_t)val;
   return rsize;
 }
@@ -40,8 +73,8 @@ uint32_t readVarint16(
  */
 uint32_t readVarint32(
     const uint8_t* ptr, int32_t* i32, const uint8_t* boundary) {
-  int64_t val;
-  uint32_t rsize = readVarint64(ptr, &val, boundary);
+  uint64_t val;
+  uint32_t rsize = readVarintUpTo(ptr, &val, boundary, 5);
   *i32 = (int32_t)val;
   return rsize;
 }
@@ -53,25 +86,10 @@ uint32_t readVarint32(
  */
 uint32_t readVarint64(
     const uint8_t* ptr, int64_t* i64, const uint8_t* boundary) {
-  uint32_t rsize = 0;
-  uint64_t val = 0;
-  int shift = 0;
-
-  while (true) {
-    if (ptr == boundary) {
-      throw TApplicationException(
-          TApplicationException::INVALID_MESSAGE_TYPE,
-          "Trying to read past header boundary");
-    }
-    uint8_t byte = *(ptr++);
-    rsize++;
-    val |= (uint64_t)(byte & 0x7f) << shift;
-    shift += 7;
-    if (!(byte & 0x80)) {
-      *i64 = val;
-      return rsize;
-    }
-  }
+  uint64_t val;
+  uint32_t rsize = readVarintUpTo(ptr, &val, boundary, 10);
+  *i64 = (int64_t)val;
+  return rsize;
 }
 
 /**
