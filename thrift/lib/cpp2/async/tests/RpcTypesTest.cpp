@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <compare>
 #include <thrift/lib/cpp/protocol/TProtocolTypes.h>
 #include <thrift/lib/cpp2/async/RpcTypes.h>
 
@@ -39,7 +40,9 @@ IOBufChain chainPayload() {
 
 void expectSameBuffer(
     const folly::IOBuf& expected, const folly::IOBuf& actual) {
-  EXPECT_EQ(folly::ordering::eq, folly::IOBufCompare()(expected, actual));
+  EXPECT_EQ(
+      std::strong_ordering::equal,
+      folly::IOBufCompareStrong{}(expected, actual));
 }
 
 TEST_P(RpcTypesTest, Responses) {
@@ -90,8 +93,8 @@ TEST_P(RpcTypesTest, Responses) {
 
   auto check = [](auto&& lsrPayload, auto&& srPayload) {
     EXPECT_EQ(
-        folly::ordering::eq,
-        folly::IOBufCompare()(*lsrPayload.buffer(), *srPayload.buffer()));
+        std::strong_ordering::equal,
+        folly::IOBufCompareStrong{}(*lsrPayload.buffer(), *srPayload.buffer()));
   };
 
   check(lsrep(lsr1()), srep(sr1(), 0));
@@ -197,8 +200,8 @@ TEST_P(RpcTypesTest, Exceptions) {
 
   auto check = [](auto&& lsrPayload, auto&& srPayload) {
     EXPECT_EQ(
-        folly::ordering::eq,
-        folly::IOBufCompare()(*lsrPayload.buffer(), *srPayload.buffer()));
+        std::strong_ordering::equal,
+        folly::IOBufCompareStrong{}(*lsrPayload.buffer(), *srPayload.buffer()));
   };
 
   check(lsrep(lsr1()), srep(sr1()));
