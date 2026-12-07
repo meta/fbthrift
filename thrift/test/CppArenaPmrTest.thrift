@@ -304,3 +304,19 @@ struct HoldsOrderableSet {
   // @lint-ignore THRIFTCHECKS bad-key-type
   1: set<Orderable> items;
 }
+
+@cpp.DeclareHashSpecialization
+@cpp.DeclareEqualToSpecialization
+struct HashKey {
+  @cpp.Arena
+  1: string name;
+}
+
+struct HashKeys {
+  @cpp.Arena
+  @cpp.Type{template = "std::unordered_set"}
+  1: set<HashKey> keys;
+  @cpp.Arena
+  @cpp.Type{template = "std::unordered_map"}
+  2: map<HashKey, string> by_key;
+}

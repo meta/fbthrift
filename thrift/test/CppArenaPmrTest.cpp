@@ -51,6 +51,19 @@
 #include <thrift/test/gen-cpp2/CppArenaPmrTest_types.h>
 #include <thrift/test/gen-cpp2/CppArenaPmrTest_types_custom_protocol.h>
 
+std::size_t std::hash<apache::thrift::test::arena_pmr::HashKey>::operator()(
+    const apache::thrift::test::arena_pmr::HashKey& key) const {
+  return apache::thrift::op::hash<
+      apache::thrift::type::struct_t<apache::thrift::test::arena_pmr::HashKey>>(
+      key);
+}
+
+bool std::equal_to<apache::thrift::test::arena_pmr::HashKey>::operator()(
+    const apache::thrift::test::arena_pmr::HashKey& a,
+    const apache::thrift::test::arena_pmr::HashKey& b) const {
+  return a == b;
+}
+
 namespace apache::thrift::test::arena_pmr {
 namespace {
 
@@ -645,6 +658,23 @@ void fill(PmrWithoutArena& p) {
   p.on_default_resource()->emplace_back(kOther);
 }
 
+void fill(HashKeys& h) {
+  HashKey key;
+  key.name() = kLong;
+  h.keys()->insert(key);
+  h.keys()->insert(key);
+  (*h.by_key())[key] = kOther;
+}
+
+void expectOn(const HashKeys& h, std::pmr::memory_resource* r) {
+  EXPECT_EQ(resource(h), r);
+  EXPECT_EQ(resource(*h.keys()), r);
+  EXPECT_EQ(resource(*h.keys()->begin()->name()), r);
+  EXPECT_EQ(resource(*h.by_key()), r);
+  EXPECT_EQ(resource(*h.by_key()->begin()->first.name()), r);
+  EXPECT_EQ(resource(h.by_key()->begin()->second), r);
+}
+
 TEST(CppArenaPmrTest, AllocatorConstructorPutsEverythingOnTheResource) {
   Arena arena;
   NoDefaultResource noDefault;
@@ -727,6 +757,7 @@ void expectRoundTrip() {
   expectRoundTrip<BinarySerializer, T>();
   expectRoundTrip<CompactSerializer, T>();
   expectRoundTrip<SimpleJSONSerializer, T>();
+  expectRoundTrip<JSONSerializer, T>();
 }
 
 TEST(CppArenaPmrTest, SerializationRoundTrips) {
@@ -762,6 +793,7 @@ void expectDeserializationLandsOnTheResource() {
   expectDeserializationLandsOnTheResource<BinarySerializer, T>();
   expectDeserializationLandsOnTheResource<CompactSerializer, T>();
   expectDeserializationLandsOnTheResource<SimpleJSONSerializer, T>();
+  expectDeserializationLandsOnTheResource<JSONSerializer, T>();
 }
 
 TEST(CppArenaPmrTest, DeserializationLandsOnTheResource) {
@@ -1128,6 +1160,28 @@ TEST(CppArenaPmrTest, StructsWithArenaSetsAndMapsStayOrderable) {
       CompactSerializer::deserialize<HoldsOrderableSet>(
           CompactSerializer::serialize<std::string>(holder)),
       holder);
+}
+
+TEST(CppArenaPmrTest, DeclaredHashAndEqualToKeyArenaContainers) {
+  Arena arena;
+  HashKeys h{&arena};
+  fill(h);
+  EXPECT_EQ(h.keys()->size(), 1);
+  EXPECT_EQ(h.by_key()->size(), 1);
+  expectOn(h, &arena);
+  expectDeserializationLandsOnTheResource<HashKeys>();
+}
+
+TEST(CppArenaPmrTest, VisitingTheActiveUnionField) {
+  Arena arena;
+  ArenaUnion u{&arena};
+  u.name() = kLong;
+  op::visit_union_with_tag(
+      u,
+      [](folly::tag_t<ident::name>, std::pmr::string& name) { name = kOther; },
+      [](auto&&...) { ADD_FAILURE(); });
+  EXPECT_EQ(*u.name(), kOther);
+  EXPECT_EQ(resource(*u.name()), &arena);
 }
 
 TEST(CppArenaPmrTest, DebugStringAndJson5) {
