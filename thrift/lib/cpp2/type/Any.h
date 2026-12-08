@@ -79,8 +79,7 @@ class AnyData : public detail::Wrap<AnyStruct> {
 
   template <typename Tag>
   bool contains() const {
-    // TODO(dokwon): Check the type hash.
-    return type() == Type::get<Tag>();
+    return identicalType(type(), Type::get<Tag>());
   }
 
   template <typename TagOrT>

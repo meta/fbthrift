@@ -22,6 +22,7 @@
 #include <folly/io/IOBuf.h>
 #include <thrift/lib/cpp2/type/Protocol.h>
 #include <thrift/lib/cpp2/type/Tag.h>
+#include <thrift/lib/cpp2/type/UniversalName.h>
 #include <thrift/test/gen-cpp2/AnyTest1_types.h>
 
 using namespace apache::thrift::type;
@@ -159,6 +160,24 @@ TEST(AnyTest, GetTypeMismatch) {
     EXPECT_TRUE(contains(e.what(), "i16Type"));
     EXPECT_TRUE(contains(e.what(), "i32Type"));
   }
+}
+
+TEST(AnyTest, ContainsTypeNamedByHashPrefix) {
+  constexpr auto kUri = "facebook.com/thrift/test/AnyTestStruct";
+  TypeStruct byHash;
+  byHash.name()->structType().ensure().typeHashPrefixSha2_256() =
+      getUniversalHashPrefix(
+          getUniversalHash(UniversalHashAlgorithm::Sha2_256, kUri),
+          kDefaultTypeHashBytes)
+          .toString();
+  test::AnyTestStruct value;
+  value.foo() = 42;
+  SemiAny builder = AnyData::toAny(value).moveToSemiAny();
+  builder.type() = Type(std::move(byHash));
+  AnyData any(builder);
+
+  EXPECT_TRUE(any.contains<struct_t<test::AnyTestStruct>>());
+  EXPECT_EQ(any.get<struct_t<test::AnyTestStruct>>(), value);
 }
 
 TEST(AnyTest, UnsupportedProtocol) {
