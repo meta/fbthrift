@@ -47,6 +47,11 @@ class PrivateEventBaseDomain {
   explicit PrivateEventBaseDomain(folly::EventBase& eventBase) noexcept
       : domain_(eventBase) {}
 
+  PrivateEventBaseDomain(PrivateEventBaseDomain&&) noexcept = default;
+  PrivateEventBaseDomain(const PrivateEventBaseDomain&) = delete;
+  PrivateEventBaseDomain& operator=(const PrivateEventBaseDomain&) = delete;
+  PrivateEventBaseDomain& operator=(PrivateEventBaseDomain&&) = delete;
+
   bool operator==(const PrivateEventBaseDomain&) const noexcept = default;
 
   bool inRunningDomainThread() const noexcept {
@@ -181,6 +186,16 @@ using GateBuilder =
              StaticTailHandler,
              SimpleBufferAllocator,
              StateTuple>::forExecutionDomain(std::declval<D>()));
+
+static_assert(std::constructible_from<
+              GateBuilder<EvbExecutionDomain>,
+              EvbExecutionDomain>);
+static_assert(std::constructible_from<
+              GateBuilder<PrivateEventBaseDomain>,
+              PrivateEventBaseDomain>);
+static_assert(
+    std::is_nothrow_move_constructible_v<GateBuilder<PrivateEventBaseDomain>>);
+static_assert(!std::is_move_assignable_v<GateBuilder<PrivateEventBaseDomain>>);
 
 struct GenericHandlerOverride {
   using Tags = std::tuple<HandlerTag<1>>;
@@ -1809,8 +1824,8 @@ TEST(StaticPipelineTest, RoutesAndOwnsNonMovableHandlers) {
   std::vector<std::string> trace;
 
   auto pipeline =
-      StaticPipelineBuilder<EvbHeadHandler, EvbTailHandler, TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+      StaticPipelineBuilder<EvbHeadHandler, EvbTailHandler, TestAllocator>(
+          EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -1865,8 +1880,7 @@ TEST(StaticPipelineTest, DestructionDeactivatesActiveHandlers) {
         StaticPipelineBuilder<
             StaticHeadHandler,
             StaticTailHandler,
-            TestAllocator>()
-            .setExecutionDomain(EvbExecutionDomain(eventBase))
+            TestAllocator>(EvbExecutionDomain(eventBase))
             .setHead(&head)
             .setTail(&tail)
             .setAllocator(&allocator)
@@ -1903,8 +1917,7 @@ TEST(StaticPipelineTest, ReentrantCloseRemovesHandlersOnce) {
         StaticPipelineBuilder<
             StaticHeadHandler,
             StaticTailHandler,
-            TestAllocator>()
-            .setExecutionDomain(EvbExecutionDomain(eventBase))
+            TestAllocator>(EvbExecutionDomain(eventBase))
             .setHead(&head)
             .setTail(&tail)
             .setAllocator(&allocator)
@@ -1944,8 +1957,7 @@ TEST(StaticPipelineTest, ReadReadyCallbackCanCancelNextHandler) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -1971,8 +1983,7 @@ TEST(StaticPipelineTest, DefersReentrantReadReadyDispatch) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -2000,8 +2011,7 @@ TEST(StaticPipelineTest, ReadReadyWakesHandlersFromTailToHead) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -2031,8 +2041,7 @@ TEST(StaticPipelineTest, FreedHandlerLetsHandlerBelowReadInSamePass) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2060,8 +2069,7 @@ TEST(StaticPipelineTest, ReaderArmedBehindThePassWakesInTheNextPass) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2115,8 +2123,7 @@ TEST(StaticPipelineTest, ReaderThatArmsAgainInItsCallbackWakesOncePerPass) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2141,8 +2148,7 @@ TEST(StaticPipelineTest, ReaderArmedBelowThePassWakesInIt) {
   auto pipeline = StaticPipelineBuilder<
                       ReadReadyRecordingStaticHead,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -2169,8 +2175,7 @@ TEST(StaticPipelineTest, ReadReadyCallbackThatClosesPipelineSkipsHead) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -2193,8 +2198,7 @@ TEST(StaticPipelineTest, ReadReadyWakesHandlerBelowOneThatStaysArmed) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -2255,8 +2259,7 @@ TEST(StaticPipelineTest, SplicesErasedHandlersInOrder) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2316,8 +2319,7 @@ TEST(StaticPipelineTest, SplicesTypedSegmentAsLogicalHandlers) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2377,8 +2379,7 @@ TEST(StaticPipelineTest, SplicesErasedHandlerAsSingletonSegment) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2449,8 +2450,7 @@ TEST(StaticPipelineTest, TargetsHandlersWithoutCrossingSplice) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2523,8 +2523,7 @@ TEST(StaticPipelineTest, ReportsLogicalHandlerIndicesAcrossSplice) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           IndexRecordingTail,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2555,8 +2554,7 @@ TEST(StaticPipelineTest, TypedDeactivateDoesNotCrossSplice) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2589,8 +2587,7 @@ TEST(StaticPipelineTest, EventsHonorOrderAcrossErasedHandlers) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -2624,8 +2621,7 @@ TEST(StaticPipelineTest, RejectsDuplicateHandlerIds) {
       (StaticPipelineBuilder<
            StaticHeadHandler,
            StaticTailHandler,
-           TestAllocator>()
-           .setExecutionDomain(EvbExecutionDomain(eventBase))
+           TestAllocator>(EvbExecutionDomain(eventBase))
            .setHead(&head)
            .setTail(&tail)
            .setAllocator(&allocator)
@@ -2644,11 +2640,8 @@ TEST(StaticPipelineTest, RejectsDuplicateHandlerIds) {
   auto builder = StaticPipelineBuilder<
       StaticHeadHandler,
       StaticTailHandler,
-      TestAllocator>();
-  builder.setExecutionDomain(EvbExecutionDomain(eventBase))
-      .setHead(&head)
-      .setTail(&tail)
-      .setAllocator(&allocator);
+      TestAllocator>(EvbExecutionDomain(eventBase));
+  builder.setHead(&head).setTail(&tail).setAllocator(&allocator);
   EXPECT_THROW(
       std::move(builder)
           .addStaticHandlers(std::move(duplicateErasedIds))
@@ -2666,8 +2659,7 @@ TEST(StaticPipelineTest, RejectsMoreThan63Handlers) {
     return StaticPipelineBuilder<
                StaticHeadHandler,
                StaticTailHandler,
-               TestAllocator>()
-        .setExecutionDomain(EvbExecutionDomain(eventBase))
+               TestAllocator>(EvbExecutionDomain(eventBase))
         .setHead(&head)
         .setTail(&tail)
         .setAllocator(&allocator)
@@ -2738,8 +2730,8 @@ auto withStaticForms(Use use) {
   TestAllocator allocator;
 
   const auto builder = [&] {
-    return StaticPipelineBuilder<Head, Tail, TestAllocator>()
-        .setExecutionDomain(EvbExecutionDomain(eventBase))
+    return StaticPipelineBuilder<Head, Tail, TestAllocator>(
+               EvbExecutionDomain{eventBase})
         .setHead(&head)
         .setTail(&tail)
         .setAllocator(&allocator);
@@ -2945,8 +2937,7 @@ TEST(StaticPipelineTest, HeadWithoutWriteReadyCallbackCannotAwaitIt) {
   auto pipeline = StaticPipelineBuilder<
                       ArmingHeadWithoutWriteReady,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -2991,8 +2982,7 @@ TEST(StaticPipelineTest, WriteReadyWakesSegmentHandlersFromHeadToTail) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3035,8 +3025,7 @@ TEST(StaticPipelineTest, SegmentHandlersAwaitReady) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3071,8 +3060,7 @@ TEST(StaticPipelineTest, StaticHandlersDispatchReadyAndEvents) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3105,8 +3093,7 @@ TEST(StaticPipelineTest, ExposesTypedState) {
   auto builder = StaticPipelineBuilder<
                      StaticHeadHandler,
                      StaticTailHandler,
-                     TestAllocator>()
-                     .setExecutionDomain(EvbExecutionDomain(eventBase))
+                     TestAllocator>(EvbExecutionDomain(eventBase))
                      .setHead(&head)
                      .setTail(&tail)
                      .setAllocator(&allocator)
@@ -3134,8 +3121,7 @@ TEST(StaticPipelineTest, DispatchesReadyAndTypedEvents) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3170,8 +3156,7 @@ TEST(StaticPipelineTest, HeadReceivesWriteReadyBeforeHandlers) {
   auto pipeline = StaticPipelineBuilder<
                       BlockingStaticHead,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3198,8 +3183,7 @@ TEST(StaticPipelineTest, HandlersWaitWhileHeadStaysBlocked) {
   auto pipeline = StaticPipelineBuilder<
                       BlockingStaticHead,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3230,8 +3214,7 @@ TEST(StaticPipelineTest, WriteReadyWakesHandlersFromHeadToTail) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3263,8 +3246,7 @@ TEST(StaticPipelineTest, FreedHandlerLetsHandlerAboveWriteInSamePass) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3294,8 +3276,7 @@ TEST(StaticPipelineTest, HandlerArmedBehindThePassWakesInTheNextPass) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3353,8 +3334,7 @@ TEST(StaticPipelineTest, HandlerThatArmsAgainInItsCallbackWakesOncePerPass) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3382,8 +3362,7 @@ TEST(StaticPipelineTest, HandlerArmedAboveThePassWakesInIt) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       WriteReadyRecordingStaticTail,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3411,8 +3390,7 @@ TEST(StaticPipelineTest, WriteReadyWakesHandlerAboveOneThatStaysArmed) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3445,8 +3423,7 @@ TEST(StaticPipelineTest, NestedWriteReadyWakesAHandlerThatStaysArmedAgain) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -3483,8 +3460,7 @@ TEST(StaticPipelineTest, PassStopsWhenAHandlerMakesTheHeadWaitAgain) {
       StaticPipelineBuilder<
           BlockingStaticHead,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3517,8 +3493,7 @@ TEST(StaticPipelineTest, WriteReadyRequestedDuringAPassThatStopsIsDropped) {
       StaticPipelineBuilder<
           BlockingStaticHead,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3549,8 +3524,7 @@ TEST(StaticPipelineTest, WriteReadyCallbackThatClosesPipelineSkipsTail) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3643,8 +3617,8 @@ static_assert(
 template <typename Head, typename Tail, typename Allocator>
 auto makeBorrowedStoragePipeline(
     folly::EventBase& eventBase, Head& head, Tail& tail, Allocator& allocator) {
-  return StaticPipelineBuilder<Head, Tail, Allocator>()
-      .setExecutionDomain(EvbExecutionDomain(eventBase))
+  return StaticPipelineBuilder<Head, Tail, Allocator>(
+             EvbExecutionDomain(eventBase))
       .setHead(&head)
       .setTail(&tail)
       .setAllocator(&allocator)
@@ -3721,8 +3695,8 @@ TEST(StaticPipelineTest, BorrowedComponentSizeAndAlignmentDoNotGrowPipeline) {
 template <typename Tail, typename Allocator>
 auto makeOwnedHeadStoragePipeline(
     folly::EventBase& eventBase, Tail& tail, Allocator& allocator) {
-  return StaticPipelineBuilder<OwnedStaticHead, Tail, Allocator>()
-      .setExecutionDomain(EvbExecutionDomain(eventBase))
+  return StaticPipelineBuilder<OwnedStaticHead, Tail, Allocator>(
+             EvbExecutionDomain(eventBase))
       .emplaceHead(42, std::string("owned"))
       .setTail(&tail)
       .setAllocator(&allocator)
@@ -3770,8 +3744,7 @@ TEST(StaticPipelineTest, EmplacedHeadIsOwnedAndDestroyedWithPipeline) {
     auto pipeline = StaticPipelineBuilder<
                         OwnedStaticHead,
                         StaticTailHandler,
-                        TestAllocator>()
-                        .setExecutionDomain(EvbExecutionDomain(eventBase))
+                        TestAllocator>(EvbExecutionDomain(eventBase))
                         .emplaceHead()
                         .setTail(&tail)
                         .setAllocator(&allocator)
@@ -3790,8 +3763,7 @@ TEST(StaticPipelineTest, ExternalTailWithPrivateDestructorRemainsCallerOwned) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       PrivateDestructorStaticTail,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(tail.get())
                       .setAllocator(&allocator)
@@ -3811,8 +3783,7 @@ TEST(StaticPipelineTest, EmplacedTailIsOwnedAndDestroyedWithPipeline) {
     auto pipeline = StaticPipelineBuilder<
                         StaticHeadHandler,
                         OwnedStaticTail,
-                        TestAllocator>()
-                        .setExecutionDomain(EvbExecutionDomain(eventBase))
+                        TestAllocator>(EvbExecutionDomain(eventBase))
                         .setHead(&head)
                         .emplaceTail()
                         .setAllocator(&allocator)
@@ -3832,8 +3803,7 @@ TEST(StaticPipelineTest, EmplacedAllocatorIsOwnedAndDestroyedWithPipeline) {
     auto pipeline = StaticPipelineBuilder<
                         StaticHeadHandler,
                         StaticTailHandler,
-                        OwnedStaticAllocator>()
-                        .setExecutionDomain(EvbExecutionDomain(eventBase))
+                        OwnedStaticAllocator>(EvbExecutionDomain(eventBase))
                         .setHead(&head)
                         .setTail(&tail)
                         .emplaceAllocator()
@@ -3849,8 +3819,8 @@ TEST(StaticPipelineTest, EmplaceForwardsConstructorArguments) {
   StaticTailHandler tail;
   TestAllocator allocator;
   auto pipeline =
-      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>(
+          EvbExecutionDomain(eventBase))
           .emplaceHead(42, std::string("codec"))
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3866,8 +3836,8 @@ TEST(StaticPipelineTest, EmplaceForwardsMoveOnlyConstructorArgument) {
   StaticTailHandler tail;
   TestAllocator allocator;
   auto pipeline =
-      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>(
+          EvbExecutionDomain(eventBase))
           .emplaceHead(std::make_unique<int>(7))
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -3885,8 +3855,7 @@ TEST(StaticPipelineTest, OwnedAllocatorDestroyedAfterHandlers) {
         StaticPipelineBuilder<
             StaticHeadHandler,
             StaticTailHandler,
-            OwnedStaticAllocator>()
-            .setExecutionDomain(EvbExecutionDomain(eventBase))
+            OwnedStaticAllocator>(EvbExecutionDomain(eventBase))
             .emplaceHead()
             .emplaceTail()
             .emplaceAllocator()
@@ -3913,8 +3882,7 @@ TEST(StaticPipelineTest, MixedOwnedAndExternalComponents) {
     auto pipeline = StaticPipelineBuilder<
                         OwnedStaticHead,
                         StaticTailHandler,
-                        OwnedStaticAllocator>()
-                        .setExecutionDomain(EvbExecutionDomain(eventBase))
+                        OwnedStaticAllocator>(EvbExecutionDomain(eventBase))
                         .emplaceHead()
                         .setTail(&tail)
                         .setAllocator(&externalAllocator)
@@ -3931,8 +3899,8 @@ TEST(StaticPipelineTest, SetterAfterEmplaceDropsDeferredConstruction) {
   StaticTailHandler tail;
   TestAllocator allocator;
   auto pipeline =
-      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>(
+          EvbExecutionDomain(eventBase))
           .emplaceHead(99, std::string("dropped"))
           .setHead(&externalHead)
           .setTail(&tail)
@@ -3950,8 +3918,7 @@ TEST(StaticPipelineTest, InlineAllocatorConstructedWithoutHeap) {
     auto pipeline = StaticPipelineBuilder<
                         StaticHeadHandler,
                         StaticTailHandler,
-                        OwnedStaticAllocator>()
-                        .setExecutionDomain(EvbExecutionDomain(eventBase))
+                        OwnedStaticAllocator>(EvbExecutionDomain(eventBase))
                         .setHead(&head)
                         .setTail(&tail)
                         .emplaceAllocator()
@@ -3970,11 +3937,10 @@ TEST(StaticPipelineTest, ExplicitOwnershipDefersLvalueConstructorArguments) {
     auto builder = StaticPipelineBuilder<
                        OwnedStaticHead,
                        OwnedStaticTail,
-                       OwnedStaticAllocator>()
+                       OwnedStaticAllocator>(EvbExecutionDomain(eventBase))
                        .withHeadOwnership()
                        .withTailOwnership()
                        .withAllocatorOwnership();
-    builder.setExecutionDomain(EvbExecutionDomain(eventBase));
     {
       std::string name("deferred");
       builder.emplaceHead(42, name);
@@ -4005,12 +3971,10 @@ TEST(StaticPipelineTest, LvalueSetterDropsDeferredOwnership) {
   StaticTailHandler tail;
   TestAllocator allocator;
   auto builder =
-      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>()
+      StaticPipelineBuilder<OwnedStaticHead, StaticTailHandler, TestAllocator>(
+          EvbExecutionDomain(eventBase))
           .withHeadOwnership();
-  builder.setExecutionDomain(EvbExecutionDomain(eventBase))
-      .setHead(&externalHead)
-      .setTail(&tail)
-      .setAllocator(&allocator);
+  builder.setHead(&externalHead).setTail(&tail).setAllocator(&allocator);
   builder.emplaceHead(99, std::string("dropped"));
   builder.setHead(&externalHead);
 
@@ -4064,8 +4028,7 @@ auto buildTracePipeline(
   return StaticPipelineBuilder<
              StaticHeadHandler,
              StaticTailHandler,
-             TestAllocator>()
-      .setExecutionDomain(EvbExecutionDomain(eventBase))
+             TestAllocator>(EvbExecutionDomain(eventBase))
       .setHead(&head)
       .setTail(&tail)
       .setAllocator(&allocator)
@@ -4145,8 +4108,7 @@ TEST(StaticPipelineTest, HandlerOverridesReplaceHandlersAroundAKeptOne) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -4188,8 +4150,7 @@ TEST(StaticPipelineTest, HandlerOverridesReplaceTemplateHandler) {
   auto pipeline = StaticPipelineBuilder<
                       StaticHeadHandler,
                       StaticTailHandler,
-                      TestAllocator>()
-                      .setExecutionDomain(EvbExecutionDomain(eventBase))
+                      TestAllocator>(EvbExecutionDomain(eventBase))
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -4213,8 +4174,7 @@ TEST(StaticPipelineTest, HandlerOverridesStayOutOfPipelineType) {
       StaticPipelineBuilder<
           StaticHeadHandler,
           StaticTailHandler,
-          TestAllocator>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+          TestAllocator>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -4250,8 +4210,7 @@ TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
   auto peer = StaticPipelineBuilder<
                   StaticHeadHandler,
                   StaticTailHandler,
-                  TestAllocator>()
-                  .setExecutionDomain(EvbExecutionDomain(eventBase))
+                  TestAllocator>(EvbExecutionDomain(eventBase))
                   .setHead(&peerHead)
                   .setTail(&peerTail)
                   .setAllocator(&peerAllocator)
@@ -4275,8 +4234,7 @@ TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
         StaticPipelineBuilder<
             OwnedStaticHead,
             ForwardingPolicyTail,
-            OwnedStaticAllocator>()
-            .setExecutionDomain(EvbExecutionDomain(eventBase))
+            OwnedStaticAllocator>(EvbExecutionDomain(eventBase))
             .emplaceHead(42, std::string("owned"))
             .setTail(&tail)
             .emplaceAllocator()
@@ -4415,25 +4373,12 @@ TEST(StaticPipelineTest, ConcreteDomainSurvivesRebindingAndSegmentErasure) {
       &pipeline->context(first_static_tag)->executionDomain(),
       &pipeline->executionDomain());
   EXPECT_EQ(pipeline->executionDomain(), PrivateEventBaseDomain(eventBase));
-  EXPECT_EQ(pipeline->eventBase(), nullptr);
   EXPECT_EQ(pipeline->state<int>(), 7);
   EXPECT_EQ(domainTrace.posted, 0);
   eventBase.loopOnce();
   EXPECT_EQ(domainTrace.posted, 3);
   EXPECT_EQ(pipeline->fireRead(TypeErasedBox{1}), Result::Success);
   EXPECT_EQ(tailDomain, &pipeline->executionDomain());
-}
-
-TEST(StaticPipelineTest, NullLegacyEventBaseClearsValueBinding) {
-  folly::EventBase eventBase;
-  StaticHeadHandler head;
-  StaticTailHandler tail;
-  SimpleBufferAllocator allocator;
-  auto builder = StaticPipelineBuilder<StaticHeadHandler, StaticTailHandler>();
-  builder.setExecutionDomain(EvbExecutionDomain(eventBase));
-  builder.setHead(&head).setTail(&tail).setAllocator(&allocator);
-  builder.setEventBase(nullptr);
-  EXPECT_THROW(std::move(builder).build(), std::runtime_error);
 }
 
 } // namespace

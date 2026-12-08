@@ -224,14 +224,16 @@ TEST(PipelineRefTest, ErasesStaticPipeline) {
   RefTail tail(counts);
 
   auto pipeline =
-      StaticPipelineBuilder<RefHead, RefTail>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+      StaticPipelineBuilder<RefHead, RefTail>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
           .addNextDuplexTemplate<RefHandler>(pipeline_ref_handler_tag, &counts)
           .build();
 
+  EXPECT_DEATH_IF_SUPPORTED(
+      (void)PipelineRef(*pipeline).executionDomain<InlineExecution>(),
+      "execution domain type does not match pipeline");
   exerciseRef(*pipeline, counts, eventBase);
   pipeline.reset();
   EXPECT_EQ(counts.removed, 1);
@@ -271,8 +273,7 @@ TEST(PipelineRefTest, GuardDefersStaticPipelineDestruction) {
   RefHead head(counts);
   RefTail tail(counts);
   auto pipeline =
-      StaticPipelineBuilder<RefHead, RefTail>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+      StaticPipelineBuilder<RefHead, RefTail>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -322,8 +323,7 @@ TEST(PipelineRefTest, OwnerErasesStaticPipeline) {
   RefHead head(counts);
   RefTail tail(counts);
   auto pipeline =
-      StaticPipelineBuilder<RefHead, RefTail>()
-          .setExecutionDomain(EvbExecutionDomain(eventBase))
+      StaticPipelineBuilder<RefHead, RefTail>(EvbExecutionDomain(eventBase))
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -357,7 +357,6 @@ TEST(PipelineRefTest, ConcreteDomainSurvivesOwnerReferenceAndGuard) {
   EXPECT_EQ(
       ref.executionDomain<PrivateEventBaseDomain>(),
       PrivateEventBaseDomain(eventBase));
-  EXPECT_EQ(ref.eventBase(), nullptr);
   EXPECT_EQ(ref.fireRead(TypeErasedBox{1}), Result::Success);
   auto publisher = ref.bindEvents<Events<ValueEvent>>();
   publisher.fire<ValueEvent>(42);

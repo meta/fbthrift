@@ -19,7 +19,6 @@
 #include <folly/CppAttributes.h>
 #include <folly/io/async/DelayedDestruction.h>
 #include <folly/io/async/DelayedDestructionBase.h>
-#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EndpointAdapter.h>
@@ -202,26 +201,6 @@ class alignas(detail::ContextImpl) PipelineImpl
     pipeline->initializeTypedViews<std::tuple<>, D>();
     return pipeline;
   }
-
-  template <typename Storage, typename HandlerContainer>
-    requires std::same_as<
-        typename std::remove_cvref_t<HandlerContainer>::value_type,
-        detail::HandlerNodeT<EvbExecutionDomain>>
-  static Ptr create(
-      folly::EventBase* eventBase,
-      HandlerContainer&& handlers,
-      detail::EndpointSource headHandler,
-      detail::EndpointSource tailHandler,
-      detail::EndpointSource allocator) {
-    return create<Storage>(
-        EvbExecutionDomain(*CHECK_NOTNULL(eventBase)),
-        std::forward<HandlerContainer>(handlers),
-        std::move(headHandler),
-        std::move(tailHandler),
-        std::move(allocator));
-  }
-
-  folly::EventBase* eventBase() const noexcept;
 
   detail::OwnedExecutionDomain& domain() noexcept { return domain_; }
   const detail::OwnedExecutionDomain& domain() const noexcept {
@@ -561,7 +540,6 @@ class alignas(detail::ContextImpl) PipelineImpl
 
   void* contextExecutionDomain(
       const std::type_info& requestedType) const noexcept;
-  folly::EventBase* contextEventBase() const noexcept;
 
   detail::ReadyWaiters& writeReadyWaiters() noexcept {
     return writeReadyWaiters_;

@@ -101,7 +101,6 @@ class StaticSegmentContext {
   bool inRunningDomainThread() const noexcept {
     return segment_->inRunningDomainThread();
   }
-  folly::EventBase* eventBase() const noexcept { return segment_->eventBase(); }
   void close() noexcept { segment_->close(); }
 
   void awaitWriteReady() noexcept { segment_->awaitWriteReady(Index); }
@@ -316,9 +315,6 @@ class TypedStaticSegmentImpl<std::index_sequence<Index...>, IdStorage, Entry...>
   }
   bool inRunningDomainThread() const noexcept {
     return outerOps_->inRunningDomainThread(pipeline_);
-  }
-  folly::EventBase* eventBase() const noexcept {
-    return outerOps_->eventBase(pipeline_);
   }
   void close() noexcept { outerOps_->close(pipeline_); }
   void awaitWriteReady(std::size_t index) noexcept {

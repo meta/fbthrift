@@ -71,7 +71,8 @@ class ThriftClientAppAdapter : public folly::DelayedDestruction,
   ThriftClientAppAdapter(ThriftClientAppAdapter&&) = delete;
   ThriftClientAppAdapter& operator=(ThriftClientAppAdapter&&) = delete;
 
-  template <channel_pipeline::PipelineRefTarget P>
+  template <channel_pipeline::PipelineRefTarget<
+      channel_pipeline::EvbExecutionDomain> P>
   void setPipeline(P* pipeline) {
     DCHECK(pipeline != nullptr);
     setPipeline(channel_pipeline::PipelineRef(*pipeline));

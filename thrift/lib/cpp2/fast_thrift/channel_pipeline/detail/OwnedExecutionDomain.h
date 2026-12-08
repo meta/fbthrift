@@ -18,8 +18,7 @@
 
 #include <folly/Executor.h>
 #include <folly/Function.h>
-#include <folly/io/async/EventBase.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/FollyExecutorDomain.h>
 
 #include <glog/logging.h>
@@ -88,13 +87,6 @@ class OwnedExecutionDomain {
   OwnedExecutionDomain& operator=(OwnedExecutionDomain&&) = delete;
 
   ~OwnedExecutionDomain() { ops_->destroy(storage_); }
-
-  folly::EventBase* eventBase() const noexcept {
-    if (ops_->type == typeid(EvbExecutionDomain)) {
-      return static_cast<const EvbExecutionDomain*>(storage_)->getExecutor();
-    }
-    return nullptr;
-  }
 
   void* get(const std::type_info& type) const noexcept {
     CHECK(type == ops_->type)

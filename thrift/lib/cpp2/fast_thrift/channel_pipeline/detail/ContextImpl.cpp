@@ -35,10 +35,6 @@ void* ContextImpl::getExecutionDomain(
   return CHECK_NOTNULL(pipeline_)->contextExecutionDomain(requestedType);
 }
 
-folly::EventBase* ContextImpl::eventBase() const noexcept {
-  return pipeline_ == nullptr ? nullptr : pipeline_->contextEventBase();
-}
-
 void ContextImpl::activate() noexcept {
   // onPipelineActive is propagated via PipelineImpl::activate() which
   // iterates through all handlers. No-op here as handlers don't chain

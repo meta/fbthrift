@@ -18,11 +18,9 @@
 
 #include <glog/logging.h>
 #include <folly/ExceptionWrapper.h>
-#include <folly/Executor.h>
-#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 
 #include <array>
@@ -55,7 +53,7 @@ concept NativePipelineDomain = ExecutionDomain<D> &&
 
 } // namespace detail
 
-template <typename P, typename D = EvbExecutionDomain>
+template <typename P, typename D = void>
 concept PipelineRefTarget =
     (std::same_as<P, PipelineImpl> ||
      detail::NativePipelineDomain<P, detail::NativePipelineDomainType<P>>) &&
@@ -99,8 +97,7 @@ class PipelineRef {
  public:
   PipelineRef() noexcept = default;
 
-  template <typename P>
-    requires PipelineRefTarget<P, void>
+  template <PipelineRefTarget P>
   explicit PipelineRef(P& pipeline) noexcept
       : instance_(std::addressof(pipeline)), ops_(&opsFor<P>()) {}
 
@@ -176,11 +173,6 @@ class PipelineRef {
     return ops_->allocate(instance_, size);
   }
 
-  // Null when the target's execution domain has no EventBase.
-  folly::EventBase* eventBase() const noexcept {
-    return ops_->eventBase(instance_);
-  }
-
   bool inRunningDomainThread() const noexcept {
     return ops_->inRunningDomainThread(instance_);
   }
@@ -212,7 +204,6 @@ class PipelineRef {
     BytesPtr (*allocate)(void*, std::size_t) noexcept;
     void* (*executionDomain)(void*, const std::type_info&) noexcept;
     bool (*inRunningDomainThread)(void*) noexcept;
-    folly::EventBase* (*eventBase)(void*) noexcept;
     BoundEventRoute (*bindEvent)(void*, EventKey) noexcept;
     void (*fireBoundEvent)(void*, BoundEventRoute, const void*) noexcept;
     void (*constructGuard)(void*, void*) noexcept;
@@ -237,8 +228,7 @@ class PipelineRef {
   template <typename>
   friend class PipelineEventPublisherRef;
 
-  template <typename P>
-    requires PipelineRefTarget<P, void>
+  template <PipelineRefTarget P>
   static const Ops& opsFor() noexcept {
     using Guard = typename P::Guard;
     static_assert(sizeof(Guard) <= sizeof(void*));
@@ -321,18 +311,6 @@ class PipelineRef {
                     .inRunningDomainThread();
               }
             },
-        .eventBase = +[](void* p) noexcept -> folly::EventBase* {
-          auto& pipeline = *static_cast<P*>(p);
-          if constexpr (std::same_as<P, PipelineImpl>) {
-            return pipeline.eventBase();
-          } else if constexpr (detail::NativePipelineDomain<
-                                   P,
-                                   EvbExecutionDomain>) {
-            return pipeline.executionDomain().getExecutor();
-          } else {
-            return nullptr;
-          }
-        },
         .bindEvent =
             +[](void* p, EventKey key) noexcept {
               return static_cast<P*>(p)->bindEvent(key);
@@ -367,9 +345,8 @@ class PipelineOwner {
   PipelineOwner(const PipelineOwner&) = delete;
   PipelineOwner& operator=(const PipelineOwner&) = delete;
 
-  template <typename P, typename Deleter>
-    requires PipelineRefTarget<P, void> && std::is_empty_v<Deleter> &&
-      std::default_initializable<Deleter>
+  template <PipelineRefTarget P, typename Deleter>
+    requires std::is_empty_v<Deleter> && std::default_initializable<Deleter>
   explicit PipelineOwner(std::unique_ptr<P, Deleter> pipeline) noexcept {
     if (auto* instance = pipeline.release()) {
       pipeline_ = PipelineRef(*instance);
@@ -377,9 +354,8 @@ class PipelineOwner {
     }
   }
 
-  template <typename P, typename Deleter>
-    requires PipelineRefTarget<P, void> && std::is_empty_v<Deleter> &&
-      std::default_initializable<Deleter>
+  template <PipelineRefTarget P, typename Deleter>
+    requires std::is_empty_v<Deleter> && std::default_initializable<Deleter>
   PipelineOwner& operator=(std::unique_ptr<P, Deleter> pipeline) noexcept {
     PipelineOwner replacement(std::move(pipeline));
     *this = std::move(replacement);

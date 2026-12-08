@@ -110,7 +110,6 @@ class MockContext {
 
   size_t eventCount() const noexcept { return eventCount_; }
 
-  folly::EventBase* eventBase() noexcept { return &evb_; }
   ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   // NOLINTNEXTLINE(clang-diagnostic-unused-member-function)

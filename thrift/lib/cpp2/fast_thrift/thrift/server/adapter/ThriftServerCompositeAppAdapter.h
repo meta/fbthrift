@@ -106,7 +106,8 @@ class ThriftServerCompositeAppAdapter final : public folly::DelayedDestruction {
     return onReadImpl(std::move(msg));
   }
   void onException(folly::exception_wrapper&& e) noexcept;
-  template <channel_pipeline::PipelineRefTarget P>
+  template <channel_pipeline::PipelineRefTarget<
+      channel_pipeline::EvbExecutionDomain> P>
   void setPipeline(P* pipeline) noexcept {
     DCHECK(pipeline != nullptr);
     setPipeline(channel_pipeline::PipelineRef(*pipeline));

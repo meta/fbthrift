@@ -19,7 +19,6 @@
 #include <folly/CPortability.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/Function.h>
-#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
@@ -48,7 +47,6 @@ struct StaticHandlerContextOps {
   BytesPtr (*copyBuffer)(void*, const void*, std::size_t) noexcept;
   void (*post)(void*, folly::Function<void()>&&);
   bool (*inRunningDomainThread)(const void*) noexcept;
-  folly::EventBase* (*eventBase)(void*) noexcept;
   PipelineRef (*pipeline)(void*) noexcept;
   void (*close)(void*) noexcept;
   void (*awaitWriteReady)(void*, std::size_t) noexcept;
@@ -112,9 +110,6 @@ class StaticHandlerContext {
   }
   bool inRunningDomainThread() const noexcept {
     return ops_->inRunningDomainThread(pipeline_);
-  }
-  folly::EventBase* eventBase() const noexcept {
-    return ops_->eventBase(pipeline_);
   }
   void close() noexcept { ops_->close(pipeline_); }
 

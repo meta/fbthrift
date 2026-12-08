@@ -22,7 +22,6 @@
 #include <typeinfo>
 
 #include <folly/CPortability.h>
-#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
@@ -171,8 +170,6 @@ class alignas(64) ContextImpl {
   D& executionDomain() const noexcept {
     return *static_cast<D*>(getExecutionDomain(typeid(D)));
   }
-
-  folly::EventBase* eventBase() const noexcept;
 
   // === Buffer allocation ===
 

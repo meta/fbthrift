@@ -18,7 +18,6 @@
 
 #include <folly/CPortability.h>
 #include <folly/ExceptionWrapper.h>
-#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 
@@ -163,12 +162,6 @@ class StaticContext {
     requires requires(Pipeline& p) { p.copyBuffer(data, size); }
   {
     return pipeline_->copyBuffer(data, size);
-  }
-
-  folly::EventBase* eventBase() const noexcept
-    requires requires(Pipeline& p) { p.eventBase(); }
-  {
-    return pipeline_->eventBase();
   }
 
   void close() noexcept { pipeline_->close(); }

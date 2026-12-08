@@ -899,11 +899,6 @@ class StaticPipelineImpl final {
   {
     return resources_.domain_;
   }
-  folly::EventBase* eventBase() const noexcept
-    requires(!kUniformHandlers)
-  {
-    return projectEventBase(resources_.domain_);
-  }
 
   BytesPtr allocate(std::size_t size) noexcept
     requires(
@@ -1380,16 +1375,6 @@ class StaticPipelineImpl final {
 
  private:
   enum class State : std::uint8_t { Inactive, Active, Closing, Closed };
-
-  static folly::EventBase* projectEventBase(const D& domain) noexcept {
-    if constexpr (std::same_as<
-                      std::remove_cvref_t<decltype(domain)>,
-                      EvbExecutionDomain>) {
-      return domain.getExecutor();
-    } else {
-      return nullptr;
-    }
-  }
 
   ~StaticPipelineImpl() {
     if (state_ != State::Closed) {
@@ -2101,10 +2086,6 @@ class StaticPipelineImpl final {
               return static_cast<const Self*>(p)
                   ->executionDomain()
                   .inRunningDomainThread();
-            },
-        .eventBase =
-            +[](void* p) noexcept {
-              return projectEventBase(static_cast<Self*>(p)->executionDomain());
             },
         .pipeline =
             +[](void* p) noexcept {

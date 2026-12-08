@@ -82,7 +82,6 @@ struct FakePipeline {
     return folly::IOBuf::copyBuffer(data, size);
   }
   EvbExecutionDomain& executionDomain() noexcept { return domain; }
-  folly::EventBase* eventBase() noexcept { return &evb; }
   void close() noexcept { ++closes; }
   template <std::size_t>
   void awaitWriteReady() noexcept {

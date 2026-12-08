@@ -53,7 +53,6 @@ class BenchContext {
   };
 
   MockPipeline* pipeline() noexcept { return &pipeline_; }
-  folly::EventBase* eventBase() noexcept { return &eventBase_; }
   ExecutionDomainType& executionDomain() noexcept { return executionDomain_; }
 
   Result fireRead(TypeErasedBox&& msg) noexcept {

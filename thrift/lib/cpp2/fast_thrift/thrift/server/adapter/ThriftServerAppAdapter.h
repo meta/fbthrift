@@ -123,7 +123,8 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
 
   void setCloseCallback(std::function<void()> cb);
 
-  template <channel_pipeline::PipelineRefTarget P>
+  template <channel_pipeline::PipelineRefTarget<
+      channel_pipeline::EvbExecutionDomain> P>
   void setPipeline(P* pipeline) noexcept {
     DCHECK(pipeline != nullptr);
     setPipeline(channel_pipeline::PipelineRef(*pipeline));

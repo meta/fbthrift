@@ -383,7 +383,7 @@ TEST_F(PipelineBuilderTest, ContextLookupByRuntimeId) {
   }
 }
 
-TEST_F(PipelineBuilderTest, BuildThrowsWithoutEventBase) {
+TEST_F(PipelineBuilderTest, BuildThrowsWithoutExecutionDomain) {
   using Builder =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>;
   EXPECT_THROW(
@@ -1581,14 +1581,16 @@ TEST_F(PipelineBuilderTest, DistinctRuntimePipelinesCanShareExecutionDomain) {
   EXPECT_EQ(reference.fireRead(TypeErasedBox(1)), Result::Success);
 }
 
-TEST_F(PipelineBuilderTest, SetEventBaseNullClearsNativeDomainBinding) {
+TEST_F(PipelineBuilderTest, ResetExecutionDomainClearsBinding) {
   PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator> builder;
   builder.setExecutionDomain(EvbExecutionDomain(evb_))
       .setHead(&transport_)
       .setTail(&app_)
       .setAllocator(&allocator_);
-  builder.setEventBase(nullptr);
+  builder.resetExecutionDomain();
   EXPECT_THROW(builder.build(), std::runtime_error);
+  auto pipeline = builder.setExecutionDomain(EvbExecutionDomain(evb_)).build();
+  EXPECT_EQ(pipeline->executionDomain().getExecutor(), &evb_);
 }
 
 TEST_F(

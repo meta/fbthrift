@@ -68,7 +68,10 @@ class ThriftServerChannel {
   // requests
   void setPipeline(channel_pipeline::PipelineOwner pipeline);
 
-  template <channel_pipeline::PipelineRefTarget P, typename D>
+  template <
+      channel_pipeline::PipelineRefTarget<channel_pipeline::EvbExecutionDomain>
+          P,
+      typename D>
   void setPipeline(std::unique_ptr<P, D> pipeline) {
     setPipeline(channel_pipeline::PipelineOwner(std::move(pipeline)));
   }
@@ -77,7 +80,8 @@ class ThriftServerChannel {
   // externally (e.g., by ConnectionHandler)
   void setPipelineRef(channel_pipeline::PipelineRef pipeline);
 
-  template <channel_pipeline::PipelineRefTarget P>
+  template <channel_pipeline::PipelineRefTarget<
+      channel_pipeline::EvbExecutionDomain> P>
   void setPipelineRef(P& pipeline) {
     setPipelineRef(channel_pipeline::PipelineRef(pipeline));
   }

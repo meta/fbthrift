@@ -98,12 +98,6 @@ class TypedContext {
     return ctx_->takeOwnership(buffer);
   }
 
-  FOLLY_ALWAYS_INLINE folly::EventBase* eventBase() const noexcept
-    requires std::same_as<D, EvbExecutionDomain>
-  {
-    return pipeline() ? executionDomain().getExecutor() : nullptr;
-  }
-
   FOLLY_ALWAYS_INLINE void close() const noexcept { return ctx_->close(); }
 
   FOLLY_ALWAYS_INLINE void awaitWriteReady() const noexcept {

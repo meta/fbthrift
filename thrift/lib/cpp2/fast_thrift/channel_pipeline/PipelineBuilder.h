@@ -17,7 +17,6 @@
 #pragma once
 
 #include <folly/container/small_vector.h>
-#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EndpointAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
@@ -170,14 +169,8 @@ class PipelineBuilder {
     return *this;
   }
 
-  PipelineBuilder& setEventBase(folly::EventBase* eventBase) noexcept
-    requires std::same_as<Domain, EvbExecutionDomain>
-  {
-    if (eventBase) {
-      domain_.emplace(*eventBase);
-    } else {
-      domain_.reset();
-    }
+  PipelineBuilder& resetExecutionDomain() noexcept {
+    domain_.reset();
     return *this;
   }
 

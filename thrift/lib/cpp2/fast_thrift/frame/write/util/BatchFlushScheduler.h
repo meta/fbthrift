@@ -22,7 +22,6 @@
 #include <chrono>
 #include <concepts>
 #include <functional>
-#include <optional>
 #include <utility>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 
@@ -51,18 +50,6 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
   void setExecutionDomain(
       channel_pipeline::EvbExecutionDomain* executionDomain) noexcept {
     executionDomain_ = executionDomain;
-    legacyDomain_.reset();
-  }
-
-  [[deprecated("Use setExecutionDomain instead.")]]
-  void setEventBase(folly::EventBase* eventBase) noexcept {
-    if (eventBase != nullptr) {
-      legacyDomain_.emplace(*eventBase);
-      executionDomain_ = &*legacyDomain_;
-    } else {
-      executionDomain_ = nullptr;
-      legacyDomain_.reset();
-    }
   }
 
   void setFlushFunction(std::function<void()> flushFn) noexcept {
@@ -183,7 +170,6 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
 
   DeferredFlushMode mode_;
   channel_pipeline::EvbExecutionDomain* executionDomain_{nullptr};
-  std::optional<channel_pipeline::EvbExecutionDomain> legacyDomain_;
   FlushList* flushList_{nullptr};
   std::function<void()> flushFn_;
   bool deferredFlushScheduled_{false};

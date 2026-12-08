@@ -135,14 +135,6 @@ void* PipelineImpl::contextExecutionDomain(
   return domain_.get(requestedType);
 }
 
-folly::EventBase* PipelineImpl::eventBase() const noexcept {
-  return domain_.eventBase();
-}
-
-folly::EventBase* PipelineImpl::contextEventBase() const noexcept {
-  return eventBase();
-}
-
 void PipelineImpl::initializeStorageViews(
     std::span<detail::HandlerNodeBase> handlers,
     std::span<detail::ContextImpl> contexts,
