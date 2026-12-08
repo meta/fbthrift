@@ -169,7 +169,10 @@ OR
 
 #### MAP
 
-Maps contain a variable encoded length followed by the key and value types encoded in a single byte. Next comes the payload which is encoded in a similar way to the Binary protocol.
+Maps start with an unsigned varint length. An empty map is encoded as a
+single `0x00` byte. The layout below applies to non-empty maps, where the
+next byte packs the key and value types. The payload follows, encoded in a
+similar way to the Binary protocol.
 
 | Length   | Key Type | Value Type | Key 1    | Value 1  | ... | Key n    | Value n  |
 | ---      | ---      | ---        | ---      | ---      | --- | ---      | ---      |
@@ -460,7 +463,11 @@ By default output is standard JSON ([RFC 8259](https://datatracker.ietf.org/doc/
 
 ### Handling Unknown Fields
 
-If a decoder encounters an unknown field id or field name while decoding a struct/union, it can continue by skipping that value and resuming with the rest of the stream. To allow this, fields and containers (map, set, list) contain the type code or token of the unknown type.
+If a decoder encounters an unknown field id or field name while decoding a
+struct/union, it can continue by skipping that value and resuming with the rest
+of the stream. To allow this, fields contain a type code or token for their
+values, and containers (map, set, list) provide the type information needed to
+skip their entries.
 For non-compound types, skipping the value is trivial.
 For compound types (struct/union and containers), skipping the value is a matter of skipping each field/entry; if a field/entry is also compound then the process is recursive.
 
