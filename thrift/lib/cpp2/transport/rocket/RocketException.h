@@ -40,7 +40,9 @@ class FOLLY_EXPORT RocketException : public std::exception {
         whatMessage_(buildWhatMessage()) {}
 
   RocketException(ErrorCode errorCode, folly::StringPiece errorData)
-      : RocketException(errorCode, folly::IOBuf::copyBuffer(errorData)) {}
+      : RocketException(
+            errorCode,
+            folly::IOBuf::copyBuffer(errorData.data(), errorData.size())) {}
 
   RocketException(RocketException&&) = default;
   RocketException(const RocketException& other)
