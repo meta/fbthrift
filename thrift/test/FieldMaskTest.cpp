@@ -1712,6 +1712,25 @@ TEST(FieldMaskTest, IsCompatibleWithNested) {
   EXPECT_FALSE(protocol::is_compatible_with<type::struct_t<Bar>>(m));
 }
 
+TEST(FieldMaskTest, IsCompatibleWithNonFieldMaskAtStructPosition) {
+  Mask mapMask;
+  mapMask.includes_map().emplace()[1] = allMask();
+  EXPECT_FALSE(protocol::is_compatible_with<type::struct_t<Foo>>(mapMask));
+  EXPECT_FALSE(protocol::is_compatible_with<type::struct_t<Foo>>(Mask{}));
+
+  // includes{1: includes_map{1: excludes{}}}: a map mask on the `Foo` field.
+  Mask nested;
+  nested.includes().emplace()[1] = mapMask;
+  EXPECT_FALSE(protocol::is_compatible_with<type::struct_t<Bar>>(nested));
+
+  try {
+    MaskBuilder<Foo> builder(mapMask);
+    ADD_FAILURE() << "MaskBuilder accepted a map mask for a struct";
+  } catch (const std::runtime_error& e) {
+    EXPECT_STREQ(e.what(), "The mask and struct are incompatible.");
+  }
+}
+
 TEST(FieldMaskTest, IsCompatibleWithAdaptedField) {
   EXPECT_TRUE(protocol::is_compatible_with<type::struct_t<Baz>>(allMask()));
   EXPECT_TRUE(protocol::is_compatible_with<type::struct_t<Baz>>(noneMask()));

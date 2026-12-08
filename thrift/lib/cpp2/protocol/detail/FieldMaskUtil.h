@@ -61,9 +61,11 @@ bool validate_mask(MaskRef ref) {
     std::sort(result.begin(), result.end());
     return result;
   }();
-  const FieldIdToMask& map = ref.mask.includes() ? ref.mask.includes().value()
-                                                 : ref.mask.excludes().value();
-  for (auto& [id, _] : map) {
+  const FieldIdToMask* map = getFieldMask(ref.mask);
+  if (map == nullptr) {
+    return false;
+  }
+  for (auto& [id, _] : *map) {
     // Mask contains a field not in the struct.
     if (!std::binary_search(ids.begin(), ids.end(), FieldId{id})) {
       return false;
