@@ -17,6 +17,7 @@
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <vector>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -44,6 +45,214 @@ class MockEventHandler : public CPUConcurrencyController::EventHandler {
   MOCK_METHOD(void, limitIncreased, (), (override));
   MOCK_METHOD(void, limitDecreased, (), (override));
 };
+
+class CPUConcurrencyControllerSamplingTest : public ::testing::Test {
+ protected:
+  struct Sample {
+    int32_t usage;
+    int64_t load;
+  };
+
+  struct Observation {
+    int64_t limit;
+    int64_t estimate;
+    bool operator==(const Observation&) const = default;
+  };
+
+  std::vector<Observation> runSamples(
+      const std::vector<Sample>& samples, int32_t minimumUsage = 100) {
+    using namespace apache::thrift;
+    ::testing::NiceMock<server::test::MockServerConfigs> serverConfigs;
+    ThriftServerConfig serverConfig;
+    folly::observer::SimpleObservable<CPUConcurrencyController::Config> config;
+    auto handler = std::make_shared<::testing::NiceMock<MockEventHandler>>();
+    std::atomic<int64_t> load{samples.front().load};
+    std::vector<Observation> observations;
+    folly::Baton<> finished;
+    size_t index = 0;
+    bool complete = false;
+    auto setUsage = [&](int32_t usage) {
+      while (serverConfigs.getActiveRequests() < usage) {
+        serverConfigs.incActiveRequests();
+      }
+      while (serverConfigs.getActiveRequests() > usage) {
+        serverConfigs.decActiveRequests();
+      }
+    };
+
+    ON_CALL(serverConfigs, getMaxRequests()).WillByDefault([&] {
+      return serverConfig.getMaxRequests().get();
+    });
+    setUsage(samples.front().usage);
+    {
+      CPUConcurrencyController controller{
+          config.getObserver(),
+          serverConfigs,
+          serverConfig,
+          [&](std::chrono::milliseconds, CPULoadSource) {
+            return load.load(std::memory_order_relaxed);
+          }};
+      ON_CALL(*handler, onCycle(::testing::_, ::testing::_, ::testing::_))
+          .WillByDefault(
+              [&](int64_t limit, int64_t usage, int64_t observedLoad) {
+                if (complete || observedLoad == 0) {
+                  return;
+                }
+                EXPECT_EQ(usage, samples[index].usage);
+                EXPECT_EQ(observedLoad, samples[index].load);
+                observations.push_back({limit, controller.getStableEstimate()});
+                if (++index == samples.size()) {
+                  complete = true;
+                  finished.post();
+                  return;
+                }
+                setUsage(samples[index].usage);
+                load.store(samples[index].load, std::memory_order_relaxed);
+              });
+      controller.setEventHandler(handler);
+      config.setValue(
+          CPUConcurrencyController::Config{
+              .mode = CPUConcurrencyController::Mode::DRY_RUN,
+              .method = CPUConcurrencyController::Method::MAX_REQUESTS,
+              .refreshPeriodMs = 10ms,
+              .refractoryPeriodMs = 0ms,
+              .collectionSampleSize = 3,
+              .concurrencyUpperBound = 1'000'000,
+              .minUsageForInitialEstimate = minimumUsage});
+      EXPECT_TRUE(finished.try_wait_for(2s));
+    }
+    return observations;
+  }
+};
+
+TEST_F(CPUConcurrencyControllerSamplingTest, idleSamplesDoNotCompleteEstimate) {
+  const std::vector<Sample> samples(5, {1, 1});
+  const std::vector<Observation> expected(5, {1'000'000, -1});
+  EXPECT_EQ(runSamples(samples), expected);
+}
+
+TEST_F(CPUConcurrencyControllerSamplingTest, zeroThresholdPreservesSampling) {
+  const auto observations = runSamples(std::vector<Sample>(5, {1, 1}), 0);
+  ASSERT_EQ(observations.size(), 5);
+  EXPECT_EQ(observations.back().estimate, 90);
+}
+
+TEST_F(CPUConcurrencyControllerSamplingTest, idleSamplesDoNotPolluteEstimate) {
+  std::vector<Sample> samples(5, {1, 1});
+  samples.insert(samples.end(), 4, {100, 20});
+  const auto observations = runSamples(samples);
+  ASSERT_EQ(observations.size(), 9);
+  EXPECT_EQ(observations[7].estimate, -1);
+  EXPECT_EQ(observations.back().estimate, 450);
+}
+
+TEST_F(CPUConcurrencyControllerSamplingTest, qpsSamplesRequireMinimumUsage) {
+  using namespace apache::thrift;
+  ::testing::NiceMock<server::test::MockServerConfigs> serverConfigs;
+  ThriftServerConfig serverConfig;
+  folly::observer::SimpleObservable<CPUConcurrencyController::Config> config;
+  auto handler = std::make_shared<::testing::NiceMock<MockEventHandler>>();
+  folly::Baton<> finished;
+  size_t belowThresholdCycles = 0;
+  size_t qualifyingCycles = 0;
+  bool qualifying = false;
+  bool complete = false;
+  CPUConcurrencyController controller{
+      config.getObserver(),
+      serverConfigs,
+      serverConfig,
+      [](std::chrono::milliseconds, CPULoadSource) { return int64_t{20}; }};
+
+  ON_CALL(*handler, onCycle(::testing::_, ::testing::_, ::testing::_))
+      .WillByDefault([&](int64_t, int64_t usage, int64_t load) {
+        if (complete) {
+          return;
+        }
+        if (load > 0 && usage > 0) {
+          if (!qualifying) {
+            EXPECT_LT(usage, 100);
+            EXPECT_EQ(controller.getStableEstimate(), -1);
+            qualifying = ++belowThresholdCycles == 5;
+          } else {
+            EXPECT_GE(usage, 100);
+            if (++qualifyingCycles == 4) {
+              EXPECT_GT(controller.getStableEstimate(), 0);
+              complete = true;
+              finished.post();
+              return;
+            }
+            EXPECT_EQ(controller.getStableEstimate(), -1);
+          }
+        }
+        for (int i = 0; i < (qualifying ? 1000 : 1); ++i) {
+          controller.requestStarted();
+        }
+      });
+  controller.setEventHandler(handler);
+  config.setValue(
+      CPUConcurrencyController::Config{
+          .mode = CPUConcurrencyController::Mode::DRY_RUN,
+          .method = CPUConcurrencyController::Method::MAX_QPS,
+          .refreshPeriodMs = 50ms,
+          .refractoryPeriodMs = 0ms,
+          .collectionSampleSize = 3,
+          .concurrencyUpperBound = 1'000'000,
+          .minUsageForInitialEstimate = 100});
+  ASSERT_TRUE(finished.try_wait_for(5s));
+}
+
+TEST_F(CPUConcurrencyControllerSamplingTest, skippedSamplesAllowCpuRecovery) {
+  using namespace apache::thrift;
+  ::testing::NiceMock<server::test::MockServerConfigs> serverConfigs;
+  ThriftServerConfig serverConfig;
+  folly::observer::SimpleObservable<CPUConcurrencyController::Config> config;
+  auto handler = std::make_shared<::testing::NiceMock<MockEventHandler>>();
+  std::atomic<int64_t> load{90};
+  folly::Baton<> recovered;
+  int64_t limitBeforeRecovery = 0;
+  bool observedUnderload = false;
+  CPUConcurrencyController controller{
+      config.getObserver(),
+      serverConfigs,
+      serverConfig,
+      [&](std::chrono::milliseconds, CPULoadSource) {
+        return load.load(std::memory_order_relaxed);
+      }};
+
+  ON_CALL(*handler, onCycle(::testing::_, ::testing::_, ::testing::_))
+      .WillByDefault([&](int64_t limit, int64_t usage, int64_t observedLoad) {
+        if (observedLoad == 20) {
+          controller.requestStarted();
+          controller.requestShed();
+          if (usage > 0 && !observedUnderload) {
+            EXPECT_LT(usage, 10'000);
+            observedUnderload = true;
+            limitBeforeRecovery = limit;
+          }
+        }
+      });
+  ON_CALL(*handler, limitDecreased()).WillByDefault([&] {
+    load.store(20, std::memory_order_relaxed);
+  });
+  EXPECT_CALL(*handler, limitIncreased())
+      .WillOnce([&] { recovered.post(); })
+      .WillRepeatedly(::testing::Return());
+  controller.setEventHandler(handler);
+  config.setValue(
+      CPUConcurrencyController::Config{
+          .mode = CPUConcurrencyController::Mode::DRY_RUN,
+          .method = CPUConcurrencyController::Method::MAX_QPS,
+          .refreshPeriodMs = 50ms,
+          .bumpOnError = true,
+          .refractoryPeriodMs = 0ms,
+          .collectionSampleSize = 3,
+          .concurrencyUpperBound = 1000,
+          .minUsageForInitialEstimate = 10'000});
+
+  ASSERT_TRUE(recovered.try_wait_for(2s));
+  EXPECT_EQ(limitBeforeRecovery, 950);
+  EXPECT_EQ(controller.getStableEstimate(), -1);
+}
 
 class CPUConcurrencyControllerTest : public ::testing::Test {
  public:
@@ -1053,57 +1262,55 @@ TEST_F(CPUConcurrencyControllerTest, stableEstimateResetsOnConfigChange) {
   ThriftServerConfig thriftServerConfig{};
   folly::observer::SimpleObservable<CPUConcurrencyController::Config>
       configObservable;
-
+  CPUConcurrencyController::Config config{
+      .mode = CPUConcurrencyController::Mode::ENABLED,
+      .method = CPUConcurrencyController::Method::MAX_QPS,
+      .cpuTarget = 90,
+      .refractoryPeriodMs = 0ms,
+      .collectionSampleSize = 3,
+      .concurrencyUpperBound = 1000,
+  };
+  configObservable.setValue(config);
   CPUConcurrencyController::LoadFunc loadFunc =
       [](std::chrono::milliseconds, CPULoadSource) { return int64_t{50}; };
-
-  configObservable.setValue(
-      CPUConcurrencyController::Config{
-          .mode = CPUConcurrencyController::Mode::ENABLED,
-          .method = CPUConcurrencyController::Method::MAX_QPS,
-          .cpuTarget = 90,
-          .refractoryPeriodMs = 0ms,
-          .collectionSampleSize = 3,
-          .concurrencyUpperBound = 1000,
-      });
-
+  auto eventHandler = std::make_shared<::testing::NiceMock<MockEventHandler>>();
+  folly::Baton<> estimateReady;
+  folly::Baton<> resetCycles;
+  std::atomic<bool> inspectReset{false};
+  size_t resetCycleCount = 0;
   CPUConcurrencyController controller{
       configObservable.getObserver(),
       serverConfigs,
       thriftServerConfig,
       loadFunc};
 
-  auto eventHandler = std::make_shared<::testing::NiceMock<MockEventHandler>>();
-  folly::Baton<> estimateReady;
-
   EXPECT_CALL(*eventHandler, onCycle(::testing::_, ::testing::_, ::testing::_))
-      .WillRepeatedly(
-          ::testing::Invoke([&controller, &estimateReady](int64_t, auto, auto) {
-            for (int i = 0; i < 100; ++i) {
-              controller.requestStarted();
-            }
-            if (controller.getStableEstimate() > 0) {
-              estimateReady.post();
-            }
-          }));
+      .WillRepeatedly([&](int64_t, auto, auto) {
+        for (int i = 0; i < 100; ++i) {
+          controller.requestStarted();
+        }
+        if (controller.getStableEstimate() > 0) {
+          estimateReady.post();
+        }
+        if (inspectReset.load(std::memory_order_relaxed) &&
+            ++resetCycleCount == 5) {
+          resetCycles.post();
+        }
+      });
   EXPECT_CALL(*eventHandler, limitIncreased())
       .WillRepeatedly(::testing::Return());
   EXPECT_CALL(*eventHandler, limitDecreased())
       .WillRepeatedly(::testing::Return());
-
   controller.setEventHandler(eventHandler);
 
   ASSERT_TRUE(estimateReady.try_wait_for(5s));
   EXPECT_GT(controller.getStableEstimate(), 0);
-
-  // Change config -- this should reset stable estimate
-  configObservable.setValue(
-      CPUConcurrencyController::Config{
-          .mode = CPUConcurrencyController::Mode::DISABLED});
+  config.minUsageForInitialEstimate = 1'000'000;
+  configObservable.setValue(config);
   folly::observer_detail::ObserverManager::waitForAllUpdates();
-  // After a brief wait for cancel() to take effect
-  /* sleep override */
-  std::this_thread::sleep_for(100ms);
+  EXPECT_EQ(controller.getStableEstimate(), -1);
+  inspectReset.store(true, std::memory_order_relaxed);
+  ASSERT_TRUE(resetCycles.try_wait_for(5s));
   EXPECT_EQ(controller.getStableEstimate(), -1);
 }
 

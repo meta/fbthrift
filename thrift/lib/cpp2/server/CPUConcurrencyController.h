@@ -180,6 +180,9 @@ class CPUConcurrencyController {
     //   0.1 = heavy smoothing (good for bursty/spiky CPU profiles)
     //   0.5 = moderate smoothing
     double cpuLoadSmoothingCoeff = 1.0;
+    // Initial-estimate samples require at least this QPS or active-request
+    // count, depending on the method.
+    int32_t minUsageForInitialEstimate = 0;
 
     bool enabled() const;
 

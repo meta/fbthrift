@@ -168,7 +168,9 @@ void CPUConcurrencyController::cycleOnce() {
     // Estimate stable concurrency only if we haven't been overloaded recently
     // (and thus current concurrency/CPU is not a good indicator).
     if (!isRefractoryPeriodInternal(config) &&
-        config->collectionSampleSize > stableConcurrencySamples_.size()) {
+        config->collectionSampleSize > stableConcurrencySamples_.size() &&
+        static_cast<int64_t>(currentLimitUsage) >=
+            config->minUsageForInitialEstimate) {
       auto concurrencyEstimate =
           static_cast<double>(currentLimitUsage) / load * config->cpuTarget;
 
@@ -369,6 +371,7 @@ uint32_t CPUConcurrencyController::getLimitUsage(
       // --thrift_server_enforces_max_qps flag disabled. In the future,
       // Method::CONCURRENCY_LIMIT should use a better limit usage metric.
     case Method::MAX_QPS: {
+      // One request in a 50 ms sampling window reads as 20 QPS.
       auto now = steady_clock::now();
       auto milliSince =
           duration_cast<milliseconds>(now - lastTotalRequestReset_).count();
@@ -510,12 +513,14 @@ std::string CPUConcurrencyController::Config::describe() const {
       "CPU Target: {}, "
       "Refresh Period (ms): {}, "
       "CPU Load Smoothing Coeff: {}, "
+      "minUsageForInitialEstimate: {}, "
       "Concurrency Upper Bound({}): {}",
       modeName(),
       methodName(),
       cpuTarget,
       refreshPeriodMs.count(),
       cpuLoadSmoothingCoeff,
+      minUsageForInitialEstimate,
       concurrencyUnit(),
       concurrencyUpperBoundName());
 }
