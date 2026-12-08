@@ -2077,6 +2077,35 @@ TEST(FieldMaskTest, EnsureUnion) {
   }
 }
 
+TEST(FieldMaskTest, EnsureUnionUnderExcludesParent) {
+  HasSimpleUnion s;
+  s.u()->b() = 7;
+  EXPECT_THROW(ensure(allMask(), s), std::runtime_error);
+  EXPECT_EQ(*s.u()->b(), 7);
+
+  Mask excludesOther;
+  excludesOther.excludes().emplace()[2] = allMask();
+  EXPECT_THROW(ensure(excludesOther, s), std::runtime_error);
+  EXPECT_EQ(*s.u()->b(), 7);
+
+  // excludes{1: excludes{2: allMask}} selects only `u.b` within `u`.
+  Mask onlyB;
+  onlyB.excludes().emplace()[1].excludes().emplace()[2] = allMask();
+  s.u()->a() = 5;
+  ensure(onlyB, s);
+  EXPECT_EQ(s.u()->getType(), SimpleUnion::Type::b);
+}
+
+TEST(FieldMaskTest, EnsureUnionIgnoresNoneMaskEntry) {
+  Mask mask;
+  auto& includes = mask.includes().emplace();
+  includes[1] = allMask();
+  includes[2] = noneMask();
+  SimpleUnion u;
+  ensure(mask, u);
+  EXPECT_EQ(u.getType(), SimpleUnion::Type::a);
+}
+
 TEST(FieldMaskTest, EnsureAny) {
   MaskBuilder<StructWithAny> m(noneMask());
   m.includes_type<ident::rawAny>(type::infer_tag<Foo>{});

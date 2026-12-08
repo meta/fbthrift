@@ -176,15 +176,18 @@ class MaskRef {
       const folly::F14FastMap<Value, Value>& src) const;
 
   // Requires isFieldMask() == true
-  // Returns the number of fields that are set in this mask.
+  // Returns the number of fields of `T` this ref selects, i.e. those for which
+  // `get(id).isNoneMask()` is false.
   template <typename T>
-  size_t numFieldsSet() {
+  size_t numFieldsSet() const {
     throwIfNotFieldMask();
-    if (auto includes = mask.includes()) {
-      return includes->size();
-    } else {
-      return op::num_fields<T> - mask.excludes()->size();
-    }
+    size_t count = 0;
+    op::for_each_field_id<T>([&](auto id) {
+      if (!get(id).isNoneMask()) {
+        ++count;
+      }
+    });
+    return count;
   }
 
  private:

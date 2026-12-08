@@ -61,6 +61,16 @@ union RecursiveUnion {
   5: map<string, RecursiveUnion> recurseMap;
 }
 
+union SimpleUnion {
+  1: i32 a;
+  2: i32 b;
+}
+
+struct HasSimpleUnion {
+  1: SimpleUnion u;
+  2: i32 other;
+}
+
 struct HasMap {
   1: map<i64, Foo> foos;
   2: Foo foo;
