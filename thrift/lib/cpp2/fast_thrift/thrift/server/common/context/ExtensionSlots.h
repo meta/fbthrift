@@ -162,7 +162,7 @@ class ExtensionLayoutBuilder {
  */
 class ExtensionSlots {
  public:
-  static constexpr std::size_t kInlineSlots = 2;
+  static constexpr std::size_t kInlineSlots = 5;
 
   ExtensionSlots() = default;
   ~ExtensionSlots() {
@@ -325,6 +325,8 @@ class ExtensionSlots {
   std::unique_ptr<void*[]> heap_;
 };
 
-static_assert(sizeof(ExtensionSlots) == 5 * sizeof(void*));
+static_assert(
+    sizeof(ExtensionSlots) ==
+    (3 + ExtensionSlots::kInlineSlots) * sizeof(void*));
 
 } // namespace apache::thrift::fast_thrift::thrift

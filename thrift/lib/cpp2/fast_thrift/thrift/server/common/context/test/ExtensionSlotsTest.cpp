@@ -41,13 +41,6 @@ struct BetaExtension {
   };
 };
 
-struct GammaExtension {
-  EXTENSION_ID(gamma);
-  struct ConnState {
-    int value{0};
-  };
-};
-
 struct DeltaExtension {
   EXTENSION_ID(delta);
   struct ConnState {
@@ -251,13 +244,15 @@ TEST(ExtensionSlotsTest, AnExtensionAbsentFromTheLayoutFindsNothing) {
 // contract changes, which is what makes the inline size a threshold rather
 // than a limit.
 TEST(ExtensionSlotsTest, MoreExtensionsThanInlineCapacityStillWork) {
-  ASSERT_GT(4u, ExtensionSlots::kInlineSlots);
-  const ExtensionLayout layout = layoutOf(
-      {AlphaExtension::kId,
-       BetaExtension::kId,
-       GammaExtension::kId,
-       DeltaExtension::kId});
-  EXPECT_EQ(layout.slotCount(), 4);
+  ExtensionLayoutBuilder builder;
+  builder.add(AlphaExtension::kId);
+  builder.add(BetaExtension::kId);
+  for (ExtensionId id = 2; id < ExtensionSlots::kInlineSlots; ++id) {
+    builder.add(id);
+  }
+  builder.add(DeltaExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  ASSERT_GT(layout.slotCount(), ExtensionSlots::kInlineSlots);
 
   ExtensionSlots slots;
   slots.install(layout);
