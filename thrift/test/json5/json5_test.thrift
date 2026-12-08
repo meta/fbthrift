@@ -41,6 +41,17 @@ union ExampleUnion {
   1: i64 intValue;
   2: string stringValue;
   3: Nested nestedValue;
+  4: bool boolValue;
+  5: byte byteValue;
+  6: i16 i16Value;
+  7: i32 i32Value;
+  8: float floatValue;
+  9: double doubleValue;
+  10: binary binaryValue;
+  11: Enum enumValue;
+  12: list<i32> listValue;
+  13: set<i32> setValue;
+  14: map<string, i32> mapValue;
 }
 
 struct Recursive {
@@ -171,6 +182,26 @@ struct Example {
   37: optional set<OutOfOrderFieldsException> outOfOrderFieldsExceptionInSet;
   38: optional Terse terseValue;
   39: optional TerseNonEmptiable terseNonEmptiable;
+  40: optional map<byte, i32> byteAsKey;
+  41: optional map<i16, i32> i16AsKey;
+  // @lint-ignore THRIFTCHECKS bad-key-type
+  42: optional set<bool> boolSetValue;
+  43: optional set<byte> byteSetValue;
+  44: optional set<i16> i16SetValue;
+  45: optional set<i64> i64SetValue;
+  // @lint-ignore THRIFTCHECKS bad-key-type
+  46: optional set<float> floatSetValue;
+  // @lint-ignore THRIFTCHECKS bad-key-type
+  47: optional set<double> doubleSetValue;
+  48: optional set<string> stringSetValue;
+  49: optional set<binary> binarySetValue;
+  50: optional set<Enum> enumSetValue;
+  // @lint-ignore THRIFTCHECKS bad-key-type
+  51: optional set<list<i32>> listSetValue;
+  // @lint-ignore THRIFTCHECKS bad-key-type
+  52: optional set<set<i32>> setSetValue;
+  // @lint-ignore THRIFTCHECKS bad-key-type
+  53: optional set<map<i32, i32>> mapSetValue;
 }
 
 // --
@@ -1116,6 +1147,64 @@ const list<TestCase> testCases = [
     ],
   },
   TestCase{
+    name = "ByteKeyLimits",
+    example = Example{byteAsKey = {127: 2, -128: 1}},
+    json = "{
+  \"byteAsKey\": [
+    {
+      \"key\": -128,
+      \"value\": 1
+    },
+    {
+      \"key\": 127,
+      \"value\": 2
+    }
+  ]
+}",
+    json5 = "{
+  byteAsKey: [
+    {
+      key: -128,
+      value: 1,
+    },
+    {
+      key: 127,
+      value: 2,
+    },
+  ],
+}",
+    additionalInputs = ["{\"byteAsKey\": {\"127\": 2, \"-0x80\": 1}}"],
+  },
+  TestCase{
+    name = "I16KeyLimits",
+    example = Example{i16AsKey = {32767: 2, -32768: 1}},
+    json = "{
+  \"i16AsKey\": [
+    {
+      \"key\": -32768,
+      \"value\": 1
+    },
+    {
+      \"key\": 32767,
+      \"value\": 2
+    }
+  ]
+}",
+    json5 = "{
+  i16AsKey: [
+    {
+      key: -32768,
+      value: 1,
+    },
+    {
+      key: 32767,
+      value: 2,
+    },
+  ],
+}",
+    additionalInputs = ["{\"i16AsKey\": {\"32767\": 2, \"-0x8000\": 1}}"],
+  },
+  TestCase{
     name = "EnumI32Max",
     example = Example{enumValue = 2147483647},
     json = "{
@@ -1325,6 +1414,266 @@ const list<TestCase> testCases = [
   ],
 }",
   },
+  TestCase{
+    name = "BoolSet",
+    example = Example{boolSetValue = [true, false]},
+    json = "{
+  \"boolSetValue\": [
+    false,
+    true
+  ]
+}",
+    json5 = "{
+  boolSetValue: [
+    false,
+    true,
+  ],
+}",
+  },
+  TestCase{
+    name = "ByteSet",
+    example = Example{byteSetValue = [1, 127, -128]},
+    json = "{
+  \"byteSetValue\": [
+    -128,
+    1,
+    127
+  ]
+}",
+    json5 = "{
+  byteSetValue: [
+    -128,
+    1,
+    127,
+  ],
+}",
+  },
+  TestCase{
+    name = "I16Set",
+    example = Example{i16SetValue = [1, 32767, -32768]},
+    json = "{
+  \"i16SetValue\": [
+    -32768,
+    1,
+    32767
+  ]
+}",
+    json5 = "{
+  i16SetValue: [
+    -32768,
+    1,
+    32767,
+  ],
+}",
+  },
+  TestCase{
+    name = "I64Set",
+    example = Example{i64SetValue = [1, 9223372036854775807, -1]},
+    json = "{
+  \"i64SetValue\": [
+    -1,
+    1,
+    9223372036854775807
+  ]
+}",
+    json5 = "{
+  i64SetValue: [
+    -1,
+    1,
+    9223372036854775807,
+  ],
+}",
+  },
+  TestCase{
+    name = "FloatSet",
+    example = Example{floatSetValue = [0.5, 2.0, -1.0]},
+    json = "{
+  \"floatSetValue\": [
+    -1.0,
+    0.5,
+    2.0
+  ]
+}",
+    json5 = "{
+  floatSetValue: [
+    -1.0,
+    0.5,
+    2.0,
+  ],
+}",
+  },
+  TestCase{
+    name = "DoubleSet",
+    example = Example{doubleSetValue = [0.5, 2.0, -1.0]},
+    json = "{
+  \"doubleSetValue\": [
+    -1.0,
+    0.5,
+    2.0
+  ]
+}",
+    json5 = "{
+  doubleSetValue: [
+    -1.0,
+    0.5,
+    2.0,
+  ],
+}",
+  },
+  TestCase{
+    name = "StringSet",
+    example = Example{stringSetValue = ["b", "a", "B"]},
+    json = "{
+  \"stringSetValue\": [
+    \"B\",
+    \"a\",
+    \"b\"
+  ]
+}",
+    json5 = "{
+  stringSetValue: [
+    \"B\",
+    \"a\",
+    \"b\",
+  ],
+}",
+  },
+  TestCase{
+    name = "BinarySet",
+    example = Example{binarySetValue = ["b", "a"]},
+    json = "{
+  \"binarySetValue\": [
+    {
+      \"utf-8\": \"a\"
+    },
+    {
+      \"utf-8\": \"b\"
+    }
+  ]
+}",
+    json5 = "{
+  binarySetValue: [
+    {
+      \"utf-8\": \"a\",
+    },
+    {
+      \"utf-8\": \"b\",
+    },
+  ],
+}",
+  },
+  TestCase{
+    name = "EnumSet",
+    example = Example{enumSetValue = [Enum.TWO, Enum.ONE, Enum.NEGATIVE_ONE]},
+    json = "{
+  \"enumSetValue\": [
+    \"NEGATIVE_ONE (-1)\",
+    \"ONE (1)\",
+    \"TWO (2)\"
+  ]
+}",
+    json5 = "{
+  enumSetValue: [
+    \"NEGATIVE_ONE (-1)\",
+    \"ONE (1)\",
+    \"TWO (2)\",
+  ],
+}",
+  },
+  TestCase{
+    name = "ListSet",
+    example = Example{listSetValue = [[2], [1, 2], [1]]},
+    json = "{
+  \"listSetValue\": [
+    [
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2
+    ]
+  ]
+}",
+    json5 = "{
+  listSetValue: [
+    [
+      1,
+    ],
+    [
+      1,
+      2,
+    ],
+    [
+      2,
+    ],
+  ],
+}",
+  },
+  TestCase{
+    name = "SetSet",
+    example = Example{setSetValue = [[2], [2, 1]]},
+    json = "{
+  \"setSetValue\": [
+    [
+      1,
+      2
+    ],
+    [
+      2
+    ]
+  ]
+}",
+    json5 = "{
+  setSetValue: [
+    [
+      1,
+      2,
+    ],
+    [
+      2,
+    ],
+  ],
+}",
+  },
+  TestCase{
+    name = "MapSet",
+    example = Example{mapSetValue = [{2: 1}, {1: 2}]},
+    json = "{
+  \"mapSetValue\": [
+    [
+      {
+        \"key\": 1,
+        \"value\": 2
+      }
+    ],
+    [
+      {
+        \"key\": 2,
+        \"value\": 1
+      }
+    ]
+  ]
+}",
+    json5 = "{
+  mapSetValue: [
+    [
+      {
+        key: 1,
+        value: 2,
+      },
+    ],
+    [
+      {
+        key: 2,
+        value: 1,
+      },
+    ],
+  ],
+}",
+  },
   // ── Union types ─────────────────────────────────────────────────────────────
   TestCase{
     name = "UnionInt",
@@ -1351,6 +1700,180 @@ const list<TestCase> testCases = [
     json5 = "{
   unionValue: {
     stringValue: \"hello\",
+  },
+}",
+  },
+  TestCase{
+    name = "UnionBool",
+    example = Example{unionValue = ExampleUnion{boolValue = true}},
+    json = "{
+  \"unionValue\": {
+    \"boolValue\": true
+  }
+}",
+    json5 = "{
+  unionValue: {
+    boolValue: true,
+  },
+}",
+  },
+  TestCase{
+    name = "UnionByte",
+    example = Example{unionValue = ExampleUnion{byteValue = 1}},
+    json = "{
+  \"unionValue\": {
+    \"byteValue\": 1
+  }
+}",
+    json5 = "{
+  unionValue: {
+    byteValue: 1,
+  },
+}",
+  },
+  TestCase{
+    name = "UnionI16",
+    example = Example{unionValue = ExampleUnion{i16Value = 2}},
+    json = "{
+  \"unionValue\": {
+    \"i16Value\": 2
+  }
+}",
+    json5 = "{
+  unionValue: {
+    i16Value: 2,
+  },
+}",
+  },
+  TestCase{
+    name = "UnionI32",
+    example = Example{unionValue = ExampleUnion{i32Value = 3}},
+    json = "{
+  \"unionValue\": {
+    \"i32Value\": 3
+  }
+}",
+    json5 = "{
+  unionValue: {
+    i32Value: 3,
+  },
+}",
+  },
+  TestCase{
+    name = "UnionFloat",
+    example = Example{unionValue = ExampleUnion{floatValue = 0.5}},
+    json = "{
+  \"unionValue\": {
+    \"floatValue\": 0.5
+  }
+}",
+    json5 = "{
+  unionValue: {
+    floatValue: 0.5,
+  },
+}",
+  },
+  TestCase{
+    name = "UnionDouble",
+    example = Example{unionValue = ExampleUnion{doubleValue = 0.25}},
+    json = "{
+  \"unionValue\": {
+    \"doubleValue\": 0.25
+  }
+}",
+    json5 = "{
+  unionValue: {
+    doubleValue: 0.25,
+  },
+}",
+  },
+  TestCase{
+    name = "UnionBinary",
+    example = Example{unionValue = ExampleUnion{binaryValue = "b"}},
+    json = "{
+  \"unionValue\": {
+    \"binaryValue\": {
+      \"utf-8\": \"b\"
+    }
+  }
+}",
+    json5 = "{
+  unionValue: {
+    binaryValue: {
+      \"utf-8\": \"b\",
+    },
+  },
+}",
+  },
+  TestCase{
+    name = "UnionEnum",
+    example = Example{unionValue = ExampleUnion{enumValue = Enum.ONE}},
+    json = "{
+  \"unionValue\": {
+    \"enumValue\": \"ONE (1)\"
+  }
+}",
+    json5 = "{
+  unionValue: {
+    enumValue: \"ONE (1)\",
+  },
+}",
+  },
+  TestCase{
+    name = "UnionList",
+    example = Example{unionValue = ExampleUnion{listValue = [2, 1]}},
+    json = "{
+  \"unionValue\": {
+    \"listValue\": [
+      2,
+      1
+    ]
+  }
+}",
+    json5 = "{
+  unionValue: {
+    listValue: [
+      2,
+      1,
+    ],
+  },
+}",
+  },
+  TestCase{
+    name = "UnionSet",
+    example = Example{unionValue = ExampleUnion{setValue = [2, 1]}},
+    json = "{
+  \"unionValue\": {
+    \"setValue\": [
+      1,
+      2
+    ]
+  }
+}",
+    json5 = "{
+  unionValue: {
+    setValue: [
+      1,
+      2,
+    ],
+  },
+}",
+  },
+  TestCase{
+    name = "UnionMap",
+    example = Example{unionValue = ExampleUnion{mapValue = {"a": 1}}},
+    json = "{
+  \"unionValue\": {
+    \"mapValue\": {
+      \"a\": 1
+    }
+  }
+}",
+    json5 = "{
+  unionValue: {
+    mapValue: {
+      a: 1,
+    },
   },
 }",
   },
