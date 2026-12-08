@@ -75,11 +75,7 @@ class AsyncioWorker:
             raise initialization_exception
 
     def close(self) -> None:
-        loop = self.__loop
-        # A successful start() has already set the loop; the assert narrows
-        # its type for the type checker.
-        assert loop is not None
-        loop.call_soon_threadsafe(self.__stop_requested.set)
+        self.__request_stop()
         self.__thread.join()
         cleanup_exception = self.__cleanup_exception
         self.__cleanup_exception = None
@@ -88,6 +84,13 @@ class AsyncioWorker:
 
     def is_alive(self) -> bool:
         return self.__thread.is_alive()
+
+    def __request_stop(self) -> None:
+        loop = self.__loop
+        # A successful start() has already set the loop; the assert narrows
+        # its type for the type checker.
+        assert loop is not None
+        loop.call_soon_threadsafe(self.__stop_requested.set)
 
     def __run(self) -> None:
         # asyncio.Runner is the runner asyncio.run uses, so core Python owns
