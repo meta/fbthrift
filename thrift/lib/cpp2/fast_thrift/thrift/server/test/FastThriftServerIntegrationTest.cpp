@@ -45,6 +45,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/handler/ThriftServerRequestLifecycleHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/test/common/StaticPipelineTestHelpers.h>
@@ -329,33 +330,27 @@ class FastThriftServerIntegrationTest : public ::testing::Test {
     rebuildPipelineWith(std::make_shared<TestHandler>());
   }
 
-  void TearDown() override {
-    if (transportHandler_) {
-      transportHandler_->close(folly::exception_wrapper{});
-      transportHandler_->resetPipeline();
-    }
-    // Adapter must release its pipelineGuard_ BEFORE pipeline_.reset() and
-    // before transportHandler_ is destroyed. Otherwise the pipeline's destroy
-    // is deferred by the guard, then fires inside ~ThriftServerAppAdapter,
-    // running callHandlerRemoved on an already-freed TransportHandler.
-    adapter_.reset();
-    pipeline_.reset();
-    transportHandler_.reset();
+  void tearDownPipeline() {
+    evb_.runInEventBaseThreadAlwaysEnqueue([this] {
+      if (transportHandler_) {
+        transportHandler_->close(folly::exception_wrapper{});
+        transportHandler_->resetPipeline();
+      }
+      // Release the adapter's guard before destroying pipeline storage.
+      adapter_.reset();
+      pipeline_.reset();
+      transportHandler_.reset();
+    });
+    cp::test::loopUntilIdle(evb_);
   }
+
+  void TearDown() override { tearDownPipeline(); }
 
   // Tear down + rebuild pipeline with a different handler. Used by the
   // unimplemented-method test that needs a different handler instance.
   template <typename Handler>
   void rebuildPipelineWith(std::shared_ptr<Handler> h) {
-    if (transportHandler_) {
-      transportHandler_->close(folly::exception_wrapper{});
-      transportHandler_->resetPipeline();
-    }
-    // See TearDown() — adapter must release pipelineGuard_ before the
-    // pipeline and transport handler are torn down.
-    adapter_.reset();
-    pipeline_.reset();
-    transportHandler_.reset();
+    tearDownPipeline();
 
     handler_ = h;
     adapter_.reset(new FastThriftServerAppAdapter(h));
@@ -393,9 +388,13 @@ class FastThriftServerIntegrationTest : public ::testing::Test {
   ThriftServerResponseMessage drive(ThriftServerRequestMessage&& msg) {
     captureCount_ = 0;
     capturedFollyContext_ = nullptr;
-    auto result = adapter_->onRead(
-        inertStaticEndpointContext(), erase_and_box(std::move(msg)));
-    EXPECT_EQ(result, Result::Success);
+    evb_.runInEventBaseThreadAlwaysEnqueue([&] {
+      EXPECT_EQ(
+          adapter_->onRead(
+              inertStaticEndpointContext(), erase_and_box(std::move(msg))),
+          Result::Success);
+    });
+    cp::test::loopUntilIdle(evb_);
     EXPECT_EQ(captureCount_, 1);
     return std::move(captured_);
   }
@@ -459,16 +458,19 @@ TEST_F(
   requestFollyContext->setContextData(
       requestContextMarkerToken(), std::make_unique<RequestContextMarker>());
 
-  ASSERT_EQ(
-      adapter_->onRead(
-          inertStaticEndpointContext(), erase_and_box(std::move(request))),
-      Result::Success);
+  evb_.runInEventBaseThreadAlwaysEnqueue([&] {
+    EXPECT_EQ(
+        adapter_->onRead(
+            inertStaticEndpointContext(), erase_and_box(std::move(request))),
+        Result::Success);
+  });
+  cp::test::loopUntilIdle(evb_);
   EXPECT_EQ(captureCount_, 0);
   {
     folly::RequestContextScopeGuard unrelatedExecutorContext;
     EXPECT_EQ(executor.drain(), 1);
   }
-  evb_.loopOnce(EVLOOP_NONBLOCK);
+  cp::test::loopUntilIdle(evb_);
 
   EXPECT_EQ(handler->observedContext, requestFollyContext.get());
   EXPECT_TRUE(handler->sawMarker);
@@ -509,20 +511,28 @@ TEST(FastThriftServerGeneratedDispatchTest, CancelledQueuedWorkIsNotRun) {
       apache::thrift::ProtocolId::BINARY,
       serializePargs<apache::thrift::BinaryProtocolWriter>(pargs));
   request.requestContext = ft::makeThriftRequestContext(evb);
-  ASSERT_EQ(
-      pipeline->fireRead(erase_and_box(std::move(request))), Result::Success);
-  pipeline->fireEvent<ft::ThriftServerRequestCancellationEvent>(
-      ft::ThriftServerRequestCancellationEvent{.streamId = 31});
+  evb.runInEventBaseThreadAlwaysEnqueue([&] {
+    ASSERT_EQ(
+        pipeline->fireRead(erase_and_box(std::move(request))), Result::Success);
+    pipeline->fireEvent<ft::ThriftServerRequestCancellationEvent>(
+        ft::ThriftServerRequestCancellationEvent{.streamId = 31});
+  });
+  cp::test::loopUntilIdle(evb);
 
   EXPECT_EQ(executor.drain(), 1);
-  evb.loopOnce(EVLOOP_NONBLOCK);
+  cp::test::loopUntilIdle(evb);
   EXPECT_FALSE(handler->pingCalled);
   const auto& recorder = pipeline->handler(completion_recorder_handler_tag);
   EXPECT_EQ(recorder.writeCount, 0);
   EXPECT_EQ(recorder.completionCount, 1);
   EXPECT_EQ(recorder.completedStreamId, 31);
 
-  adapter->resetPipeline();
+  evb.runInEventBaseThreadAlwaysEnqueue([&] {
+    adapter->resetPipeline();
+    pipeline.reset();
+    adapter.reset();
+  });
+  cp::test::loopUntilIdle(evb);
 }
 
 TEST_F(FastThriftServerIntegrationTest, AddCapturesArgs) {

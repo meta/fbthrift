@@ -21,7 +21,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <thread>
 #include <type_traits>
 #include <utility>
 
@@ -36,6 +35,7 @@
 #include <thrift/lib/cpp2/GeneratedCodeHelper.h>
 #include <thrift/lib/cpp2/TrustedServerException.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/common/allocator/EvbAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerAppAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftRequestContext.h>
@@ -111,30 +111,30 @@ class HandlerExecutorTask {
 
  private:
   struct State {
-    explicit State(folly::Executor::KeepAlive<folly::EventBase> evb) noexcept
-        : evb(std::move(evb)) {}
+    explicit State(channel_pipeline::EvbExecutionDomain domain) noexcept
+        : domain(std::move(domain)) {}
 
-    folly::Executor::KeepAlive<folly::EventBase> evb;
+    channel_pipeline::EvbExecutionDomain domain;
     std::optional<F> fn;
   };
 
  public:
-  explicit HandlerExecutorTask(folly::Executor::KeepAlive<folly::EventBase> evb)
-      : state_(std::make_unique<State>(std::move(evb))) {}
+  explicit HandlerExecutorTask(channel_pipeline::EvbExecutionDomain domain)
+      : state_(std::make_unique<State>(std::move(domain))) {}
 
   void emplace(F&& fn) noexcept { state_->fn.emplace(static_cast<F&&>(fn)); }
 
-  HandlerExecutorTask(folly::Executor::KeepAlive<folly::EventBase> evb, F&& fn)
-      : state_(std::make_unique<State>(std::move(evb))) {
+  HandlerExecutorTask(channel_pipeline::EvbExecutionDomain domain, F&& fn)
+      : state_(std::make_unique<State>(std::move(domain))) {
     state_->fn.emplace(static_cast<F&&>(fn));
   }
 
   template <typename Factory>
   HandlerExecutorTask(
-      folly::Executor::KeepAlive<folly::EventBase> evb,
+      channel_pipeline::EvbExecutionDomain domain,
       std::in_place_t,
       Factory&& factory)
-      : state_(std::make_unique<State>(std::move(evb))) {
+      : state_(std::make_unique<State>(std::move(domain))) {
     state_->fn.emplace(static_cast<Factory&&>(factory)());
   }
 
@@ -150,19 +150,18 @@ class HandlerExecutorTask {
       return;
     }
     auto state = std::move(state_);
-    auto* evb = state->evb.get();
-    assert(evb != nullptr);
-    if (evb == nullptr) {
-      (*state->fn)();
-      return;
-    }
+    auto& domain = state->domain;
     auto fallback = [state = std::move(state)]() mutable noexcept {
       (*state->fn)();
     };
     static_assert(
         sizeof(fallback) <= 6 * sizeof(void*),
         "fallback task outgrew folly::Function's in-situ buffer");
-    evb->runImmediatelyOrRunInEventBaseThread(std::move(fallback));
+    if (domain.inRunningDomainThread()) {
+      fallback();
+    } else {
+      domain.post(std::move(fallback));
+    }
   }
 
   void run(folly::Executor* executor) noexcept {
@@ -203,7 +202,7 @@ void completeOnHandlerExecutorNothrow(
     ThriftRequestContextPtr& requestContext,
     const std::shared_ptr<folly::RequestContext>& cpuContext,
     folly::DelayedDestruction::DestructorGuard& adapterGuard,
-    const folly::Executor::KeepAlive<folly::EventBase>& evb,
+    channel_pipeline::EvbExecutionDomain& domain,
     folly::Executor* executor,
     F&& fn) {
   static_assert(std::is_nothrow_move_constructible_v<std::decay_t<F>>);
@@ -225,7 +224,7 @@ void completeOnHandlerExecutorNothrow(
 
   // Allocate task storage before claiming completion. Once the CPU slot is
   // claimed, building the closure only performs noexcept moves.
-  Task task(evb);
+  Task task(domain);
   if (!slot.tryComplete()) {
     return;
   }
@@ -233,7 +232,7 @@ void completeOnHandlerExecutorNothrow(
   if (executor != nullptr) {
     runOnHandlerExecutor(executor, std::move(task));
   } else {
-    evb->runInEventBaseThread(
+    domain.post(
         [task = std::move(task)]() mutable noexcept { task.run(nullptr); });
   }
 }
@@ -246,7 +245,7 @@ void completeOnHandlerExecutor(
     ThriftRequestContextPtr& requestContext,
     const std::shared_ptr<folly::RequestContext>& cpuContext,
     folly::DelayedDestruction::DestructorGuard& adapterGuard,
-    const folly::Executor::KeepAlive<folly::EventBase>& evb,
+    channel_pipeline::EvbExecutionDomain& domain,
     folly::Executor* executor,
     F&& fn) {
   using Completion = std::decay_t<F>;
@@ -258,7 +257,7 @@ void completeOnHandlerExecutor(
         requestContext,
         cpuContext,
         adapterGuard,
-        evb,
+        domain,
         executor,
         static_cast<F&&>(fn));
   } else {
@@ -273,7 +272,7 @@ void completeOnHandlerExecutor(
         requestContext,
         cpuContext,
         adapterGuard,
-        evb,
+        domain,
         executor,
         [boxed = std::move(boxed)](
             ThriftServerAppAdapter* handler,
@@ -477,14 +476,11 @@ inline void writeExceptionCascade(
  * completion, and only the winner touches or moves the remaining fields.
  * Ownership itself therefore needs neither a reference count nor a vtable.
  *
- * The one placement requirement is that *destruction* lands on the adapter's
- * EventBase, because it releases two counts that are deliberately non-atomic
- * — the adapter's DelayedDestruction guard and, via the request context, a
- * ThriftConnContext reference. destroyOnEventBase enforces that, independent
- * of which thread happened to own the callback last.
- *
- * Construction must happen on the EventBase for the mirror-image reason: the
- * constructor acquires the adapter guard.
+ * Destruction releases two deliberately non-atomic counts: the adapter's
+ * DelayedDestruction guard and, via the request context, a ThriftConnContext
+ * reference. The callback acquires its guard during the EventBase turn that
+ * dispatches the request. destroyOnEventBase returns retained guards and
+ * request contexts to the EventBase before releasing them.
  */
 template <typename T>
 class FastHandlerCallback {
@@ -502,8 +498,7 @@ class FastHandlerCallback {
       folly::DelayedDestruction::DestructorGuard&&,
       folly::exception_wrapper) noexcept;
 
-  // Must be constructed on `evb`: adapterGuard_ bumps the adapter's
-  // non-atomic guardCount_.
+  // The adapter must be bound to evb. Construct during an EventBase turn.
   FastHandlerCallback(
       ResultFn resultFn,
       ExceptionFn exceptionFn,
@@ -515,9 +510,9 @@ class FastHandlerCallback {
       : resultFn_(resultFn),
         exceptionFn_(exceptionFn),
         handler_(handler),
-        adapterGuard_(handler),
+        adapterGuard_(handler->acquireCallbackGuard(evb)),
         streamId_(streamId),
-        evb_(folly::getKeepAliveToken(&evb)),
+        executionDomain_(evb),
         executor_(executor),
         requestContext_(std::move(requestContext)),
         cpuRequestContext_(
@@ -650,7 +645,9 @@ class FastHandlerCallback {
 
   uint32_t streamId() const noexcept { return streamId_; }
 
-  folly::EventBase* getEventBase() const { return evb_.get(); }
+  folly::EventBase* getEventBase() const {
+    return executionDomain_.getExecutor();
+  }
 
   // Where a generated dispatcher should run a coroutine handler body. Null
   // when dispatch is configured to stay on the EventBase. Raw rather than a
@@ -691,11 +688,12 @@ class FastHandlerCallback {
 
   // Called by CallbackPtr when the sole owner lets go.
   void destroyOnEventBase() noexcept {
-    if (!evb_ || thread_ == std::this_thread::get_id()) {
+    // A completed callback may outlive the adapter after donating its guard.
+    if (!adapterGuard_ || executionDomain_.inRunningDomainThread()) {
       delete this;
       return;
     }
-    evb_->runInEventBaseThread([this] { delete this; });
+    executionDomain_.post([this] { delete this; });
   }
 
   // ---- Codegen-targeted static helpers ----
@@ -744,7 +742,7 @@ class FastHandlerCallback {
   bool tryCompleteInline(F&& fn) noexcept {
     static_assert(std::is_nothrow_invocable_v<F&>);
     if (!detail::isOnHandlerExecutor(executor_) ||
-        (executor_ == nullptr && thread_ != std::this_thread::get_id())) {
+        (executor_ == nullptr && !executionDomain_.inRunningDomainThread())) {
       return false;
     }
     if (!cancellationSlot_.tryComplete()) {
@@ -765,7 +763,7 @@ class FastHandlerCallback {
         requestContext_,
         cpuRequestContext_,
         adapterGuard_,
-        evb_,
+        executionDomain_,
         executor_,
         static_cast<F&&>(fn));
   }
@@ -785,10 +783,11 @@ class FastHandlerCallback {
         std::move(ew));
   }
 
-  // Non-virtual and private: only the EVB-local owning handle destroys this
-  // object. Destruction before dispatch reports executor overload; destruction
-  // after dispatch reports an abandoned callback.
+  // Destruction before dispatch reports executor
+  // overload; destruction after dispatch reports an abandoned callback.
   ~FastHandlerCallback() {
+    DCHECK(!adapterGuard_ || executionDomain_.inRunningDomainThread());
+    CHECK(!requestContext_ || requestContext_->canDestroyOnCurrentThread());
     try {
       if (cancellationSlot_.state() == detail::HandlerState::Completed) {
         return;
@@ -816,18 +815,14 @@ class FastHandlerCallback {
   ResultFn resultFn_;
   ExceptionFn exceptionFn_;
   ThriftServerAppAdapter* handler_;
-  // Keeps the adapter alive while this request is outstanding. Acquired on
-  // the EventBase in the constructor, and either donated to the write hop on
-  // completion and ultimately released on the EventBase — never acquired or
-  // released from a CPU thread, because the adapter's count is not atomic.
+  // Keeps the adapter alive while this request is outstanding. The non-atomic
+  // count is acquired and released on the EventBase.
   folly::DelayedDestruction::DestructorGuard adapterGuard_;
   uint32_t streamId_;
-  // Keepalive rather than a raw pointer: destroyOnEventBase may need to hop
-  // onto this EventBase from a CPU thread, so it has to outlive us.
-  folly::Executor::KeepAlive<folly::EventBase> evb_;
+  // Keeps the domain alive while a CPU thread can return cleanup to it.
+  channel_pipeline::EvbExecutionDomain executionDomain_;
   // Non-owning; see getHandlerExecutor().
   folly::Executor* executor_{nullptr};
-  const std::thread::id thread_ = std::this_thread::get_id();
   ThriftRequestContextPtr requestContext_;
   std::shared_ptr<folly::RequestContext> cpuRequestContext_;
   detail::CancellationSlot cancellationSlot_;
@@ -860,9 +855,9 @@ class FastHandlerCallback<void> {
       : doneFn_(doneFn),
         exceptionFn_(exceptionFn),
         handler_(handler),
-        adapterGuard_(handler),
+        adapterGuard_(handler->acquireCallbackGuard(evb)),
         streamId_(streamId),
-        evb_(folly::getKeepAliveToken(&evb)),
+        executionDomain_(evb),
         executor_(executor),
         requestContext_(std::move(requestContext)),
         cpuRequestContext_(
@@ -982,7 +977,9 @@ class FastHandlerCallback<void> {
 
   uint32_t streamId() const noexcept { return streamId_; }
 
-  folly::EventBase* getEventBase() const { return evb_.get(); }
+  folly::EventBase* getEventBase() const {
+    return executionDomain_.getExecutor();
+  }
 
   // Where a generated dispatcher should run a coroutine handler body. Null
   // when dispatch is configured to stay on the EventBase. Raw rather than a
@@ -1023,11 +1020,12 @@ class FastHandlerCallback<void> {
 
   // See FastHandlerCallback<T>::destroyOnEventBase.
   void destroyOnEventBase() noexcept {
-    if (!evb_ || thread_ == std::this_thread::get_id()) {
+    // A completed callback may outlive the adapter after donating its guard.
+    if (!adapterGuard_ || executionDomain_.inRunningDomainThread()) {
       delete this;
       return;
     }
-    evb_->runInEventBaseThread([this] { delete this; });
+    executionDomain_.post([this] { delete this; });
   }
 
   // ---- Codegen-targeted static helpers (void return) ----
@@ -1065,7 +1063,7 @@ class FastHandlerCallback<void> {
   bool tryCompleteInline(F&& fn) noexcept {
     static_assert(std::is_nothrow_invocable_v<F&>);
     if (!detail::isOnHandlerExecutor(executor_) ||
-        (executor_ == nullptr && thread_ != std::this_thread::get_id())) {
+        (executor_ == nullptr && !executionDomain_.inRunningDomainThread())) {
       return false;
     }
     if (!cancellationSlot_.tryComplete()) {
@@ -1086,7 +1084,7 @@ class FastHandlerCallback<void> {
         requestContext_,
         cpuRequestContext_,
         adapterGuard_,
-        evb_,
+        executionDomain_,
         executor_,
         static_cast<F&&>(fn));
   }
@@ -1108,6 +1106,8 @@ class FastHandlerCallback<void> {
 
   // See FastHandlerCallback<T>::~FastHandlerCallback.
   ~FastHandlerCallback() {
+    DCHECK(!adapterGuard_ || executionDomain_.inRunningDomainThread());
+    CHECK(!requestContext_ || requestContext_->canDestroyOnCurrentThread());
     try {
       if (cancellationSlot_.state() == detail::HandlerState::Completed) {
         return;
@@ -1138,11 +1138,10 @@ class FastHandlerCallback<void> {
   // See FastHandlerCallback<T>::adapterGuard_.
   folly::DelayedDestruction::DestructorGuard adapterGuard_;
   uint32_t streamId_;
-  // See FastHandlerCallback<T>::evb_.
-  folly::Executor::KeepAlive<folly::EventBase> evb_;
+  // See FastHandlerCallback<T>::executionDomain_.
+  channel_pipeline::EvbExecutionDomain executionDomain_;
   // Non-owning; see getHandlerExecutor().
   folly::Executor* executor_{nullptr};
-  const std::thread::id thread_ = std::this_thread::get_id();
   ThriftRequestContextPtr requestContext_;
   std::shared_ptr<folly::RequestContext> cpuRequestContext_;
   detail::CancellationSlot cancellationSlot_;
@@ -1170,8 +1169,7 @@ static_assert(
         !std::is_copy_assignable_v<FastHandlerCallbackPtr<void>>,
     "FastHandlerCallbackPtr must stay move-only");
 
-// Constructs a callback and returns the owning handle. Must be called on the
-// adapter's EventBase — see FastHandlerCallback's constructor.
+// Constructs a callback during a turn on the adapter's bound EventBase.
 template <
     typename Cb,
     typename ResultFn,

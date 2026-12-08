@@ -50,6 +50,15 @@ ThriftServerAppAdapter::~ThriftServerAppAdapter() {
   }
 }
 
+folly::DelayedDestruction::DestructorGuard
+ThriftServerAppAdapter::acquireCallbackGuard(
+    folly::EventBase& eventBase) noexcept {
+  CHECK(executionDomain_.has_value());
+  CHECK_EQ(executionDomain_->getExecutor(), &eventBase);
+  CHECK(executionDomain_->inRunningDomainThread());
+  return folly::DelayedDestruction::DestructorGuard(this);
+}
+
 void ThriftServerAppAdapter::setCloseCallback(std::function<void()> cb) {
   closeCallback_.withWLock([&](auto& fn) { fn = std::move(cb); });
 }
@@ -196,16 +205,17 @@ void ThriftServerAppAdapter::handleUnknownMethod(
 void ThriftServerAppAdapter::writeResponse(
     ThriftServerResponseMessage&& message,
     folly::DelayedDestruction::DestructorGuard&& adapterGuard) noexcept {
-  if (evb_->isInEventBaseThread()) {
+  if (executionDomain_->inRunningDomainThread()) {
     writeResponseOnEventBase(std::move(message));
     return;
   }
   // adapterGuard is moved, not copied: a copy would construct a new guard on
   // this thread and mutate the non-atomic guardCount_ off the EventBase. The
   // move keeps us alive across the hop and releases on the EventBase.
-  evb_->runInEventBaseThread([this,
-                              adapterGuard = std::move(adapterGuard),
-                              message = std::move(message)]() mutable {
+  executionDomain_->post([this,
+                          adapterGuard = std::move(adapterGuard),
+                          message = std::move(message)]() mutable {
+    auto guard = std::move(adapterGuard);
     writeResponseOnEventBase(std::move(message));
   });
 }
@@ -218,13 +228,13 @@ void ThriftServerAppAdapter::acknowledgeCancellation(
   // callback may acknowledge synchronously from inside
   // CancellationSource::requestCancellation(); destroying requestContext in
   // that stack would destroy the source while it is still notifying.
-  evb_->runInEventBaseThread(
-      [this,
-       streamId,
-       requestContext = std::move(requestContext),
-       adapterGuard = std::move(adapterGuard)]() mutable {
-        acknowledgeCancellationOnEventBase(streamId, std::move(requestContext));
-      });
+  executionDomain_->post([this,
+                          streamId,
+                          requestContext = std::move(requestContext),
+                          adapterGuard = std::move(adapterGuard)]() mutable {
+    auto guard = std::move(adapterGuard);
+    acknowledgeCancellationOnEventBase(streamId, std::move(requestContext));
+  });
 }
 
 void ThriftServerAppAdapter::acknowledgeCancellationOnEventBase(
@@ -244,9 +254,6 @@ void ThriftServerAppAdapter::acknowledgeCancellationOnEventBase(
 
 void ThriftServerAppAdapter::writeResponse(
     ThriftServerResponseMessage&& message) noexcept {
-  DCHECK(evb_->isInEventBaseThread())
-      << "writeResponse without a guard is EventBase-only; off-thread callers "
-         "must donate a DestructorGuard so the adapter survives the hop";
   writeResponseOnEventBase(std::move(message));
 }
 

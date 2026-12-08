@@ -83,6 +83,12 @@ class ThriftRequestContext {
     });
   }
 
+  // The local Folly pin and borrowed extension state must be destroyed on
+  // their creating thread, including cleanup after the EventBase stops.
+  bool canDestroyOnCurrentThread() const noexcept {
+    return thread_ == std::this_thread::get_id();
+  }
+
   ThriftRequestContext(const ThriftRequestContext&) = delete;
   ThriftRequestContext& operator=(const ThriftRequestContext&) = delete;
   // Extension storage hands out interior pointers, so a context stays where it

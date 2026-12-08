@@ -44,6 +44,9 @@
 
 namespace apache::thrift::fast_thrift::thrift {
 
+template <typename T>
+class FastHandlerCallback;
+
 /**
  * ThriftServerAppAdapter — base class for generated fast server handlers.
  *
@@ -76,18 +79,11 @@ namespace apache::thrift::fast_thrift::thrift {
  * ThriftRequestContext. Both are per-connection, so concurrent requests
  * would contend on them.
  *
- * The invariant that keeps that sound: *both are mutated only on this
- * adapter's EventBase.* Three things uphold it, and all three must survive
- * refactoring together —
- *   1. FastHandlerCallback is constructed on the EventBase, before any
- *      offload, so acquiring the adapter guard happens there.
- *   2. FastHandlerCallback destruction returns to the EventBase, so an
- *      abandoned request destroys its EventBase-local request context there.
- *   3. A completed callback moves the request context into the response
- *      without destroying it. writeResponse moves that response back to the
- *      EventBase before pipeline processing or destruction.
- * Serialized responses return through writeResponse, which performs the hop
- * back to the EventBase.
+ * FastHandlerCallback acquires its guard during a turn on the connection's
+ * EventBase. If the callback runs on a CPU executor, it moves the guard and
+ * request context with the response back to the EventBase. An abandoned
+ * callback is also destroyed on the EventBase. Drain these tasks before
+ * stopping the loop and releasing the adapter.
  */
 class ThriftServerAppAdapter : public folly::DelayedDestruction {
  public:
@@ -212,8 +208,8 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
       ThriftServerResponseMessage&& message,
       folly::DelayedDestruction::DestructorGuard&& adapterGuard) noexcept;
 
-  // Write entry point for callers already on the EventBase, which therefore
-  // need no guard to survive a hop. DCHECKs the thread.
+  // Synchronous write entry point. The caller already serializes access
+  // with the connection's EventBase and keeps the adapter alive.
   void writeResponse(ThriftServerResponseMessage&& message) noexcept;
 
   // Completes a request after its cancellation token has been observed. No
@@ -320,6 +316,13 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
   std::unique_ptr<std::vector<std::pair<std::string, RequestResponseProcessFn>>>
       localMethods_;
   folly::Synchronized<std::function<void()>> closeCallback_;
+
+  template <typename T>
+  friend class FastHandlerCallback;
+
+  // Acquire a non-atomic guard during a turn on the bound EventBase.
+  folly::DelayedDestruction::DestructorGuard acquireCallbackGuard(
+      folly::EventBase& eventBase) noexcept;
 
   void fireCloseCallback() noexcept;
 };

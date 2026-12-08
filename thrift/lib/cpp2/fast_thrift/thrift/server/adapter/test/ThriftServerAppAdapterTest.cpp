@@ -96,7 +96,22 @@ inline uint32_t payloadErrorCode(const ThriftServerResponseMessage& msg) {
 // Test subclass that exposes addMethodHandler for testing.
 class TestServerAppAdapter : public ThriftServerAppAdapter {
  public:
-  using Ptr = std::unique_ptr<TestServerAppAdapter, Destructor>;
+  struct EventBaseDestructor {
+    void operator()(TestServerAppAdapter* adapter) const noexcept {
+      adapter->runOnEventBase([adapter] { adapter->destroy(); });
+    }
+  };
+  using Ptr = std::unique_ptr<TestServerAppAdapter, EventBaseDestructor>;
+
+  template <typename F>
+  void runOnEventBase(F cleanup) {
+    if (auto* eventBase = getEventBase()) {
+      eventBase->runImmediatelyOrRunInEventBaseThreadAndWait(
+          [&] { cleanup(); });
+      return;
+    }
+    cleanup();
+  }
 
   void registerMethod(std::string_view name, RequestResponseProcessFn handler) {
     addMethodHandler(name, handler);
@@ -243,20 +258,27 @@ class ThriftServerAppAdapterTest : public ::testing::Test {
         Ptr transportHandler;
     PipelineImpl::Ptr pipeline;
     MockHandler* handler{nullptr};
-    // Raw ptr — owned by the test body's local adapter Ptr. Held here so
-    // ~BuiltPipeline can release the adapter's pipelineGuard_ before its
-    // own `pipeline` field auto-destroys; otherwise the pipeline's
-    // destroy() is deferred by the guard and fires synchronously inside
-    // ~ThriftServerAppAdapter -> 4-byte UAF on a partially-destroyed tail.
+    // Raw ptr — owned by the test body's local adapter Ptr. Teardown must
+    // release the adapter's pipelineGuard_ before destroying the pipeline;
+    // otherwise deferred destruction can run from a partially destroyed tail.
     TestServerAppAdapter* adapter{nullptr};
 
     ~BuiltPipeline() {
-      if (transportHandler) {
-        transportHandler->close(folly::exception_wrapper{});
-        transportHandler->resetPipeline();
-      }
+      auto cleanup = [this] {
+        if (transportHandler) {
+          transportHandler->close(folly::exception_wrapper{});
+          transportHandler->resetPipeline();
+        }
+        if (adapter) {
+          adapter->resetPipeline();
+        }
+        pipeline.reset();
+        transportHandler.reset();
+      };
       if (adapter) {
-        adapter->resetPipeline();
+        adapter->runOnEventBase(cleanup);
+      } else {
+        cleanup();
       }
     }
   };

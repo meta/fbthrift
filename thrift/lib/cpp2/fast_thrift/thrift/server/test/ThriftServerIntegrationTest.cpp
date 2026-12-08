@@ -882,23 +882,18 @@ class ThriftServerAppAdapterIntegrationTest : public ::testing::Test {
   }
 
   void TearDown() override {
-    // Drain pending write callbacks without blocking — once the body's own
-    // loopOnce has consumed the runInLoop wakeup, the EVB has nothing left
-    // to fire and a plain loopOnce would block forever.
-    evb_.loopOnce(EVLOOP_NONBLOCK);
-
-    if (transportHandler_) {
-      transportHandler_->close(folly::exception_wrapper{});
-      transportHandler_->resetPipeline();
-    }
-    // Adapter must release its pipelineGuard_ BEFORE pipeline_.reset().
-    // Otherwise the pipeline's destroy is deferred by the guard, then
-    // fires synchronously inside ~ThriftServerAppAdapter -> 4-byte UAF
-    // on a partially-destroyed tail.
-    adapter_.reset();
-    pipeline_.reset();
-    transportHandler_.reset();
-    testTransport_ = nullptr;
+    evb_.runInEventBaseThreadAlwaysEnqueue([this] {
+      if (transportHandler_) {
+        transportHandler_->close(folly::exception_wrapper{});
+        transportHandler_->resetPipeline();
+      }
+      // Release the adapter's guard before destroying pipeline storage.
+      adapter_.reset();
+      pipeline_.reset();
+      transportHandler_.reset();
+      testTransport_ = nullptr;
+    });
+    channel_pipeline::test::loopUntilIdle(evb_);
   }
 
   void setupPipeline() {
