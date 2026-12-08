@@ -169,7 +169,14 @@ final class LazyAny implements JsonSerializable {
             ThriftUniversalName::DEFAULT_HASH_LENGTH,
           ),
           'protocol' => $protocol,
-          'data' => $serializer::serialize($deserialized),
+          // Unindented, as the other languages store Json5 in an Any.
+          'data' => $protocol === apache_thrift_StandardProtocol::Json5
+            ? TJson5Serializer::serialize(
+                $deserialized,
+                TJson5Mode::BASIC_JSON,
+                0,
+              )
+            : $serializer::serialize($deserialized),
         ));
       },
     );
@@ -211,6 +218,8 @@ final class LazyAny implements JsonSerializable {
         );
       case apache_thrift_StandardProtocol::SimpleJson:
         return JSONThriftSerializer::class;
+      case apache_thrift_StandardProtocol::Json5:
+        return TJson5Serializer::class;
       default:
         invariant_violation(
           "Unsupported Lazy serialization protocol: %d",
