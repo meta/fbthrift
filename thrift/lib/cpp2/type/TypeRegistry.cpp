@@ -15,12 +15,27 @@
  */
 
 #include <stdexcept>
+#include <string>
 
 #include <folly/Singleton.h>
 #include <folly/lang/Exception.h>
 #include <thrift/lib/cpp2/type/TypeRegistry.h>
 
 namespace apache::thrift::type {
+namespace {
+
+// `debugString` throws for types it cannot render, such as a typedef with an
+// empty `TypeUri`; the lookup must still fail with `std::out_of_range`.
+std::string debugStringOrPlaceholder(const Type& type) {
+  try {
+    return type.debugString();
+  } catch (const std::exception&) {
+    return "<unprintable type>";
+  }
+}
+
+} // namespace
+
 namespace detail {
 
 FOLLY_EXPORT TypeRegistry& getGeneratedTypeRegistry() {
@@ -110,7 +125,7 @@ auto TypeRegistry::getEntry(const Type& type) const -> const TypeEntry& {
       "Thrift definition for this type was not compiled with the 'any' option "
       "enabled, or that the generated registration code is not linked into the "
       "current binary.",
-      type.debugString()));
+      debugStringOrPlaceholder(type)));
 }
 
 const op::Serializer& TypeRegistry::TypeEntry::getSerializer(

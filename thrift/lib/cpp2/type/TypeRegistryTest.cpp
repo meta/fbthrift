@@ -60,6 +60,20 @@ TEST(TypeRegistry, OutOfRange) {
   EXPECT_THROW(treg.load(data), std::out_of_range);
 }
 
+TEST(TypeRegistry, OutOfRangeForTypedefWithEmptyUri) {
+  TypeRegistry treg;
+  TypeStruct typedefType;
+  typedefType.name()->typedefType().ensure();
+  SemiAny builder;
+  builder.type() = Type(std::move(typedefType));
+  builder.protocol() = Protocol::get<StandardProtocol::Compact>();
+  AnyData data(builder);
+
+  EXPECT_THROW(treg.load(data), std::out_of_range);
+  AnyValue out;
+  EXPECT_THROW(treg.load(data, out), std::out_of_range);
+}
+
 TEST(TypeRegistry, Register) {
   TypeRegistry treg;
   // Register the protocol
