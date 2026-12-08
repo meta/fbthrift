@@ -3928,7 +3928,6 @@ TEST(CompilerTest, cpp_arena_struct_level) {
       1: string name;
       2: i32 number;
       3: string with_default = "default";
-        # expected-error@-1: Field `with_default` of allocator-aware struct `Whole` declares a custom default that its allocator-taking constructors would drop. Remove the default, or annotate the field with `@cpp.AllowCustomDefaultInAllocCtor` to apply it there too.
       4: AdaptedString adapted;
       @thrift.Box
       5: optional string boxed;
@@ -4013,7 +4012,6 @@ TEST(CompilerTest, cpp_arena_allocator_rules) {
       3: list<i32> lazy;
         # expected-error@-2: `@cpp.Lazy` is not supported on field `lazy` of allocator-aware struct `Arena`: the allocator-extended copy and move constructors drop the field's serialized data.
       4: i32 version = 1;
-        # expected-error@-1: Field `version` of allocator-aware struct `Arena` declares a custom default that its allocator-taking constructors would drop. Remove the default, or annotate the field with `@cpp.AllowCustomDefaultInAllocCtor` to apply it there too.
     }
   )");
 }
@@ -4295,7 +4293,6 @@ TEST(CompilerTest, cpp_alloc_ctor_custom_defaults) {
     }
     struct Allocated {
       1: i32 unannotated = 8;
-        # expected-error@-1: Field `unannotated` of allocator-aware struct `Allocated` declares a custom default that its allocator-taking constructors would drop. Remove the default, or annotate the field with `@cpp.AllowCustomDefaultInAllocCtor` to apply it there too.
 
       @cpp.AllowCustomDefaultInAllocCtor
       2: i32 applied = 8;
@@ -4304,16 +4301,10 @@ TEST(CompilerTest, cpp_alloc_ctor_custom_defaults) {
       3: i32 ignored = 8;
 
       4: i32 no_default;
-
-      # A default that happens to match value-initialization still has to say
-      # which behaviour it wants: the rule is on the declaration, not on
-      # whether the two agree for this type.
-      5: bool zero_bool = false;
-        # expected-error@-1: Field `zero_bool` of allocator-aware struct `Allocated` declares a custom default that its allocator-taking constructors would drop. Remove the default, or annotate the field with `@cpp.AllowCustomDefaultInAllocCtor` to apply it there too.
     }
 
-    # The annotation only means something where a default would otherwise be
-    # dropped.
+    # The annotation only means something on a defaulted field of an
+    # allocator-aware struct.
     struct NotAllocated {
       @cpp.AllowCustomDefaultInAllocCtor
       1: i32 field1 = 8;

@@ -80,7 +80,7 @@ bool alloc_ctor_applies_custom_default(const t_field& field) {
   const t_const* anno = field.find_structured_annotation_or_null(
       kCppAllowCustomDefaultInAllocCtorUri);
   if (anno == nullptr) {
-    return false;
+    return true;
   }
   for (const auto& kv : anno->value()->get_map()) {
     if (kv.first->get_string() == "legacy_ignore_custom_default") {

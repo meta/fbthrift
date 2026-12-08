@@ -3025,9 +3025,6 @@ void forbid_lazy_fields_on_allocator_aware(
   }
 }
 
-// The allocator-extended constructors of a `cpp.allocator` struct
-// value-initialize every field, so a custom default only reaches them when the
-// field opts in. Require the opt-in rather than let the default go missing.
 void validate_alloc_ctor_custom_defaults(
     sema_context& ctx, const t_structured& strct) {
   const bool allocator_aware = cpp2::is_allocator_aware(strct);
@@ -3043,27 +3040,10 @@ void validate_alloc_ctor_custom_defaults(
           strct.name());
       continue;
     }
-    // A default that happens to match value-initialization still counts:
-    // whether the two agree is a per-type judgement the annotation should not
-    // depend on.
     const bool has_custom_default =
         allocator_aware && field.default_value() != nullptr;
-    const bool opted_in =
-        field.has_structured_annotation(kCppAllowCustomDefaultInAllocCtorUri);
-    if (has_custom_default == opted_in) {
-      continue;
-    }
-    if (has_custom_default) {
-      ctx.report(
-          field,
-          diagnostic_level::error,
-          "Field `{}` of allocator-aware struct `{}` declares a custom default "
-          "that its allocator-taking constructors would drop. Remove the "
-          "default, or annotate the field with "
-          "`@cpp.AllowCustomDefaultInAllocCtor` to apply it there too.",
-          field.name(),
-          strct.name());
-    } else {
+    if (!has_custom_default &&
+        field.has_structured_annotation(kCppAllowCustomDefaultInAllocCtorUri)) {
       ctx.report(
           field,
           diagnostic_level::error,
