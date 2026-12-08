@@ -277,10 +277,12 @@ bool isTerseFieldSet(const ThriftValue& value, const FieldInfo& fieldInfo) {
           return !static_cast<const folly::IOBuf*>(value.iobuf)->empty();
         case StringFieldType::IOBuf:
           return !static_cast<const folly::IOBuf*>(value.object)->empty();
-        case StringFieldType::IOBufPtr:
-          return !(*static_cast<const std::unique_ptr<folly::IOBuf>*>(
-                       value.object))
-                      ->empty();
+        case StringFieldType::IOBufPtr: {
+          const auto* ptr =
+              static_cast<const std::unique_ptr<folly::IOBuf>*>(value.object)
+                  ->get();
+          return ptr != nullptr && !ptr->empty();
+        }
       }
     }
     case protocol::TType::T_MAP: {

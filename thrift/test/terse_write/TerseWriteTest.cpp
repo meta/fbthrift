@@ -353,6 +353,17 @@ TYPED_TEST_P(TerseWriteSerializerTests, CustomStringFieldsDeserialization) {
   EXPECT_FALSE((*objd.iobuf_ptr_field()));
 }
 
+TYPED_TEST_P(TerseWriteSerializerTests, CustomStringFieldsNullIOBufPtr) {
+  tablebased_terse_write::CustomStringFields obj;
+  terse_write::EmptyStruct empty;
+  ASSERT_EQ(*obj.iobuf_ptr_field(), nullptr);
+
+  auto emptys = TypeParam::template serialize<std::string>(empty);
+  auto objs = TypeParam::template serialize<std::string>(obj);
+
+  EXPECT_EQ(emptys, objs);
+}
+
 TYPED_TEST_P(TerseWriteSerializerTests, EmptiableStructField) {
   tablebased_terse_write::EmptiableStructField obj;
   terse_write::EmptyStruct empty;
@@ -572,6 +583,7 @@ REGISTER_TYPED_TEST_CASE_P(
     CppRefTerseStruct_Empty,
     CustomStringFields,
     CustomStringFieldsDeserialization,
+    CustomStringFieldsNullIOBufPtr,
     EmptiableStructField,
     TerseException,
     TerseStructs);
