@@ -185,6 +185,18 @@ TEST(CompareTest, Float) {
       std::partial_ordering::unordered);
 }
 
+TEST(CompareTest, ListLessStopsAtUnorderedElement) {
+  using Tag = type::list<type::double_t>;
+  using List = std::vector<double>;
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+
+  EXPECT_EQ(
+      compare<Tag>(List{nan, 0.0}, List{nan, 1.0}),
+      std::partial_ordering::unordered);
+  EXPECT_FALSE(less<Tag>(List{nan, 0.0}, List{nan, 1.0}));
+  EXPECT_FALSE(less<Tag>(List{nan}, List{nan, 1.0}));
+}
+
 TEST(CompareTest, SetAndMapWithoutConstPointer) {
   using Set = PrivateBase<std::unordered_set<double>>;
   using Map = PrivateBase<std::unordered_map<int32_t, double>>;
