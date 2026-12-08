@@ -251,7 +251,33 @@ std::unique_ptr<folly::IOBuf> prependLengthPrefix(
   return lengthPrefix;
 }
 
-void injectSetupFrame(BenchAsyncTransport* transport, folly::EventBase& evb) {
+// Delivers a frame from a before-loop callback of the next loopOnce(): the
+// pipeline accepts reads only while its EventBase is running, and work the read
+// schedules with runInLoop() still runs in that same loopOnce().
+class FrameInjector : public folly::EventBase::LoopCallback {
+ public:
+  void inject(
+      folly::EventBase& evb,
+      BenchAsyncTransport& transport,
+      std::unique_ptr<folly::IOBuf> frame) {
+    transport_ = &transport;
+    frame_ = prependLengthPrefix(std::move(frame));
+    evb.runBeforeLoop(this);
+  }
+
+  void runLoopCallback() noexcept override {
+    transport_->injectReadData(std::move(frame_));
+  }
+
+ private:
+  BenchAsyncTransport* transport_{nullptr};
+  std::unique_ptr<folly::IOBuf> frame_;
+};
+
+void injectSetupFrame(
+    FrameInjector& injector,
+    BenchAsyncTransport& transport,
+    folly::EventBase& evb) {
   auto setupFrame = serialize(
       SetupHeader{
           .majorVersion = 1,
@@ -260,7 +286,7 @@ void injectSetupFrame(BenchAsyncTransport* transport, folly::EventBase& evb) {
           .maxLifetime = 60000},
       nullptr,
       nullptr);
-  transport->injectReadData(prependLengthPrefix(std::move(setupFrame)));
+  injector.inject(evb, transport, std::move(setupFrame));
   evb.loopOnce(EVLOOP_NONBLOCK);
 }
 
@@ -270,6 +296,7 @@ void injectSetupFrame(BenchAsyncTransport* transport, folly::EventBase& evb) {
 
 struct ChannelBenchFixture {
   folly::EventBase evb;
+  FrameInjector injector;
   BenchAsyncTransport* testTransport{nullptr};
   SimpleBufferAllocator rocketAllocator;
   SimpleBufferAllocator thriftAllocator;
@@ -314,11 +341,11 @@ struct ChannelBenchFixture {
     serverChannel->setWorker(apache::thrift::Cpp2Worker::createDummy(&evb));
 
     transportAdapter->rocketConnection().start();
-    injectSetupFrame(testTransport, evb);
+    injectSetupFrame(injector, *testTransport, evb);
   }
 
   void injectFrame(std::unique_ptr<folly::IOBuf> frame) {
-    testTransport->injectReadData(prependLengthPrefix(std::move(frame)));
+    injector.inject(evb, *testTransport, std::move(frame));
   }
 
   void completeDeferredRequest() { handler->completeDeferredPing(); }
@@ -331,6 +358,7 @@ struct ChannelBenchFixture {
 
 struct FastBenchFixture {
   folly::EventBase evb;
+  FrameInjector injector;
   BenchAsyncTransport* testTransport{nullptr};
   std::shared_ptr<FastHandler> handler;
   std::optional<thrift::server::ThriftServerConnectionFactory> factory;
@@ -351,11 +379,11 @@ struct FastBenchFixture {
         folly::SocketAddress("127.0.0.1", 1234),
         nullptr));
     connection->start();
-    injectSetupFrame(testTransport, evb);
+    injectSetupFrame(injector, *testTransport, evb);
   }
 
   void injectFrame(std::unique_ptr<folly::IOBuf> frame) {
-    testTransport->injectReadData(prependLengthPrefix(std::move(frame)));
+    injector.inject(evb, *testTransport, std::move(frame));
   }
 
   void completeDeferredRequest() { handler->completeDeferredPing(); }
