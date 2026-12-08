@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/rust/RustBenchHarness.h>
 #include <thrift/lib/rust/channel_pipeline/src/bench.rs.h>
 
@@ -353,7 +354,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   BenchAllocator allocator;
   auto nativePipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&nativeTransport)
           .setTail(&nativeApp)
           .setAllocator(&allocator)
@@ -377,7 +378,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   using RustHandlerImpl = RustHandler<detail::ContextImpl>;
   auto rustPipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&rustTransport)
           .setTail(&rustApp)
           .setAllocator(&allocator)
@@ -402,7 +403,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   RustTailEndpoint legacyTail{rust_tail_endpoint_new_legacy_write_bench()};
   auto legacyTailPipeline =
       PipelineBuilder<BenchTransport, RustTailEndpoint, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&legacyTailTransport)
           .setTail(&legacyTail)
           .setAllocator(&allocator)
@@ -425,7 +426,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   RustTailEndpoint returnedTail{rust_tail_endpoint_new_returned_write_bench()};
   auto returnedTailPipeline =
       PipelineBuilder<BenchTransport, RustTailEndpoint, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&returnedTailTransport)
           .setTail(&returnedTail)
           .setAllocator(&allocator)
@@ -471,7 +472,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   contextHandleEventBase->runInEventBaseThreadAndWait([&] {
     contextHandleReadPipeline =
         PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-            .setEventBase(contextHandleEventBase)
+            .setExecutionDomain(EvbExecutionDomain{*contextHandleEventBase})
             .setHead(&contextHandleReadTransport)
             .setTail(&contextHandleReadApp)
             .setAllocator(&allocator)
@@ -482,7 +483,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
             .build();
     contextHandleWritePipeline =
         PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-            .setEventBase(contextHandleEventBase)
+            .setExecutionDomain(EvbExecutionDomain{*contextHandleEventBase})
             .setHead(&contextHandleWriteTransport)
             .setTail(&contextHandleWriteApp)
             .setAllocator(&allocator)
@@ -493,7 +494,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
             .build();
     readyCoroReadPipeline =
         PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-            .setEventBase(contextHandleEventBase)
+            .setExecutionDomain(EvbExecutionDomain{*contextHandleEventBase})
             .setHead(&readyCoroReadTransport)
             .setTail(&readyCoroReadApp)
             .setAllocator(&allocator)
@@ -504,7 +505,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
             .build();
     readyCoroWritePipeline =
         PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-            .setEventBase(contextHandleEventBase)
+            .setExecutionDomain(EvbExecutionDomain{*contextHandleEventBase})
             .setHead(&readyCoroWriteTransport)
             .setTail(&readyCoroWriteApp)
             .setAllocator(&allocator)
@@ -515,7 +516,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
             .build();
     pendingCoroReadPipeline =
         PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-            .setEventBase(contextHandleEventBase)
+            .setExecutionDomain(EvbExecutionDomain{*contextHandleEventBase})
             .setHead(&pendingCoroReadTransport)
             .setTail(&pendingCoroReadApp)
             .setAllocator(&allocator)
@@ -570,7 +571,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   rust_handler_reset_test_counts();
   auto exceptionPipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&rustTransport)
           .setTail(&rustApp)
           .setAllocator(&allocator)
@@ -595,7 +596,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   nativeReadyHandler->rearm = true;
   auto nativeReadyPipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&nativeReadyHead)
           .setTail(&nativeReadyApp)
           .setAllocator(&allocator)
@@ -610,7 +611,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   BenchApp rustReadyApp;
   auto rustReadyPipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&rustReadyHead)
           .setTail(&rustReadyApp)
           .setAllocator(&allocator)
@@ -628,7 +629,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   BenchApp nativeRecoveryApp;
   auto nativeRecoveryPipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&nativeRecoveryHead)
           .setTail(&nativeRecoveryApp)
           .setAllocator(&allocator)
@@ -646,7 +647,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   BenchApp rustRecoveryApp;
   auto rustRecoveryPipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&rustRecoveryHead)
           .setTail(&rustRecoveryApp)
           .setAllocator(&allocator)
@@ -671,7 +672,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   BenchApp readyEvApp;
   auto readyEvidencePipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&readyEvidenceEb)
+          .setExecutionDomain(EvbExecutionDomain{readyEvidenceEb})
           .setHead(&readyEvHead)
           .setTail(&readyEvApp)
           .setAllocator(&allocator)
@@ -698,7 +699,7 @@ BenchResult run_bench_with_watchdog(uint64_t iterations, uint64_t timeoutMs) {
   rust_handler_reset_test_counts();
   auto forwardEvidencePipeline =
       PipelineBuilder<BenchTransport, BenchApp, BenchAllocator>()
-          .setEventBase(&forwardEvidenceEb)
+          .setExecutionDomain(EvbExecutionDomain{forwardEvidenceEb})
           .setHead(&forwardEvHead)
           .setTail(&forwardEvApp)
           .setAllocator(&allocator)

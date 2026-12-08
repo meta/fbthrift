@@ -24,6 +24,7 @@
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
@@ -32,9 +33,13 @@ namespace channel_pipeline_rust {
 
 class LocalPipelineContext final {
  public:
+  using ExecutionDomainType =
+      apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
   // The owning Rust endpoint must drop this context from handlerRemoved().
   // Pipeline teardown invalidates ContextImpl after that callback returns.
-  // close() detaches ContextImpl before starting that teardown.
+  // close() detaches ContextImpl before starting that teardown. Callers
+  // serialize operations with the EventBase. Destruction does not access
+  // ContextImpl.
   explicit LocalPipelineContext(
       apache::thrift::fast_thrift::channel_pipeline::detail::ContextImpl&
           context) noexcept;
@@ -58,7 +63,7 @@ class LocalPipelineContext final {
  private:
   apache::thrift::fast_thrift::channel_pipeline::detail::ContextImpl*
       FOLLY_NULLABLE context_;
-  folly::EventBase& eventBase_;
+  ExecutionDomainType executionDomain_;
 };
 
 /**
@@ -115,7 +120,8 @@ class CallbackContext final {
   CallbackContext& operator=(const CallbackContext&) = delete;
 
   // Constructs an allocation-free, relocatable continuation token in the
-  // caller-provided storage. Must be destroyed with destroyContextHandle().
+  // caller-provided storage during a serialized pipeline callback. Must be
+  // destroyed with destroyContextHandle().
   void initContextHandle(uint8_t* storage) noexcept;
 
   std::unique_ptr<LocalPipelineContext> makeLocalPipelineContext() noexcept;

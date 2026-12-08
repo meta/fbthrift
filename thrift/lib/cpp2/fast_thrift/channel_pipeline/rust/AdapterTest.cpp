@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/rust/CallbackContext.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/rust/RustMessageAdapter.h>
 
@@ -44,6 +45,7 @@ namespace {
 
 using apache::thrift::fast_thrift::channel_pipeline::BytesPtr;
 using apache::thrift::fast_thrift::channel_pipeline::erase_and_box;
+using apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
 using apache::thrift::fast_thrift::channel_pipeline::PipelineBuilder;
 using apache::thrift::fast_thrift::channel_pipeline::PipelineImpl;
 using apache::thrift::fast_thrift::channel_pipeline::Result;
@@ -71,7 +73,7 @@ struct ContextFixture {
     eventBase->runInEventBaseThreadAndWait([&] {
       pipeline =
           PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-              .setEventBase(eventBase)
+              .setExecutionDomain(EvbExecutionDomain{*eventBase})
               .setHead(&head)
               .setTail(&tail)
               .setAllocator(&allocator)
@@ -234,6 +236,13 @@ TEST(AdapterTest, WrongMessageTypeReportsAdapterFailure) {
 TEST(AdapterTest, NullBytesReportsConversionFailure) {
   TestWatchdog watchdog{"null BytesPtr conversion failure"};
   EXPECT_FALSE(RustMessageAdapter<BytesPtr>::tryBox(nullptr).has_value());
+}
+
+TEST(AdapterTest, EventBaseThreadCheckHonorsStrictModeWhileIdle) {
+  folly::EventBase eventBase;
+  EXPECT_TRUE(isInEventBaseThread(&eventBase));
+  eventBase.setStrictLoopThread();
+  EXPECT_FALSE(isInEventBaseThread(&eventBase));
 }
 
 TEST(LocalPipelineContextTest, ClosedPipelineReadinessOperationsAreNoOps) {
@@ -481,7 +490,7 @@ TEST(ContextHandleExceptionTest, DistinctHandlesFireConcurrentlyExactlyOnce) {
   EXPECT_EQ(exceptions.load(std::memory_order_relaxed), 2);
 }
 
-TEST(ContextHandleSafetyDeathTest, LiveHandleDestructionOutsideEventBase) {
+TEST(ContextHandleTest, WorkerDropReleasesGuardOnEventBase) {
   TestWatchdog watchdog{"live ContextHandle destruction outside EventBase"};
   ContextFixture fixture;
   CallbackContext context{fixture.context()};
@@ -492,14 +501,18 @@ TEST(ContextHandleSafetyDeathTest, LiveHandleDestructionOutsideEventBase) {
   std::promise<void> blockerStarted;
   std::promise<void> unblock;
   auto unblockFuture = unblock.get_future().share();
-  fixture.eventBase->runInEventBaseThread([&blockerStarted, unblockFuture] {
+  fixture.onRemoved = [&pipeline = *fixture.pipeline] {
+    EXPECT_TRUE(pipeline.inRunningDomainThread());
+  };
+  fixture.eventBase->runInEventBaseThread([&] {
     blockerStarted.set_value();
     unblockFuture.wait();
+    fixture.pipeline.reset();
+    EXPECT_EQ(fixture.removed.load(std::memory_order_relaxed), 0);
   });
   blockerStarted.get_future().wait();
 
   destroyContextHandle(storage.data());
-  fixture.pipeline.reset();
   EXPECT_EQ(fixture.removed.load(std::memory_order_relaxed), 0);
 
   unblock.set_value();

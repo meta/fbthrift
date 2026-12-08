@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/rust/CallbackContext.h>
 
 #include <cstring>
@@ -21,7 +22,6 @@
 #include <type_traits>
 #include <utility>
 
-#include <folly/Executor.h>
 #include <folly/io/async/DelayedDestruction.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/rust/RustMessageAdapter.h>
@@ -30,6 +30,7 @@ namespace channel_pipeline_rust {
 namespace {
 
 using apache::thrift::fast_thrift::channel_pipeline::BytesPtr;
+using apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
 using apache::thrift::fast_thrift::channel_pipeline::Result;
 using apache::thrift::fast_thrift::channel_pipeline::detail::ContextImpl;
 
@@ -49,7 +50,9 @@ struct RustContextHandleToken final {
   RustContextHandleToken& operator=(RustContextHandleToken&&) = delete;
 
   ~RustContextHandleToken() {
-    CHECK(context == nullptr || context->eventBase()->isInEventBaseThread());
+    CHECK(
+        context == nullptr ||
+        context->executionDomain().getExecutor()->isInEventBaseThread());
   }
 
   ContextImpl* context;
@@ -62,8 +65,7 @@ struct RustDeferredReadToken final {
       apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox
           message) noexcept
       : context(context),
-        eventBase(*CHECK_NOTNULL(context.eventBase())),
-        eventBaseKeepAlive(folly::getKeepAliveToken(&eventBase)),
+        executionDomain(context.executionDomain()),
         pipeline(*CHECK_NOTNULL(context.pipeline())),
         pipelineGuard(&pipeline),
         message(std::move(message)) {}
@@ -74,11 +76,12 @@ struct RustDeferredReadToken final {
   RustDeferredReadToken(RustDeferredReadToken&&) = delete;
   RustDeferredReadToken& operator=(RustDeferredReadToken&&) = delete;
 
-  ~RustDeferredReadToken() { CHECK(eventBase.isInEventBaseThread()); }
+  ~RustDeferredReadToken() {
+    CHECK(executionDomain.getExecutor()->isInEventBaseThread());
+  }
 
   ContextImpl& context;
-  folly::EventBase& eventBase;
-  folly::Executor::KeepAlive<folly::EventBase> eventBaseKeepAlive;
+  EvbExecutionDomain executionDomain;
   apache::thrift::fast_thrift::channel_pipeline::PipelineImpl& pipeline;
   folly::DelayedDestruction::DestructorGuard pipelineGuard;
   apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox message;
@@ -128,8 +131,8 @@ template <typename Fire>
 void fireContextHandle(
     uint8_t* storage, BytesPtr message, Fire&& fire) noexcept {
   auto token = consumeContextHandle(storage);
-  auto* eventBase = token.context->eventBase();
-  if (eventBase->isInEventBaseThread()) {
+  auto& executionDomain = token.context->executionDomain();
+  if (executionDomain.getExecutor()->isInEventBaseThread()) {
     folly::RequestContextSaverScopeGuard requestContextGuard;
     auto boxed = RustMessageAdapter<BytesPtr>::tryBox(std::move(message));
     if (!boxed || token.context->pipeline()->isClosed()) {
@@ -139,9 +142,10 @@ void fireContextHandle(
     return;
   }
 
-  auto continuation = [token = std::move(token),
+  auto continuation = [pending = std::move(token),
                        message = std::move(message),
                        fire = std::forward<Fire>(fire)]() mutable noexcept {
+    auto token = std::move(pending);
     auto boxed = RustMessageAdapter<BytesPtr>::tryBox(std::move(message));
     if (!boxed || token.context->pipeline()->isClosed()) {
       return;
@@ -151,24 +155,22 @@ void fireContextHandle(
   static_assert(
       sizeof(continuation) <= sizeof(folly::detail::function::Data),
       "ContextHandle continuation must fit folly::Function inline storage");
-  eventBase->runInEventBaseThreadAlwaysEnqueue(std::move(continuation));
+  executionDomain.post(std::move(continuation));
 }
 
 } // namespace
 
 LocalPipelineContext::LocalPipelineContext(ContextImpl& context) noexcept
-    : context_{&context}, eventBase_{*CHECK_NOTNULL(context.eventBase())} {
-  eventBase_.dcheckIsInEventBaseThread();
+    : context_{&context}, executionDomain_{context.executionDomain()} {
+  eventBase()->dcheckIsInEventBaseThread();
 }
 
-LocalPipelineContext::~LocalPipelineContext() {
-  eventBase_.dcheckIsInEventBaseThread();
-}
+LocalPipelineContext::~LocalPipelineContext() = default;
 
 int32_t LocalPipelineContext::fireWriteBox(
     apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox
         message) noexcept {
-  eventBase_.dcheckIsInEventBaseThread();
+  eventBase()->dcheckIsInEventBaseThread();
   auto* context = context_;
   if (context == nullptr) {
     return toInt(Result::Error);
@@ -181,12 +183,13 @@ int32_t LocalPipelineContext::fireWriteBox(
 }
 
 void LocalPipelineContext::close() noexcept {
-  eventBase_.dcheckIsInEventBaseThread();
-  auto* context = std::exchange(context_, nullptr);
+  eventBase()->dcheckIsInEventBaseThread();
+  auto* context = context_;
   if (context == nullptr) {
     return;
   }
   auto* pipeline = context->pipeline();
+  context_ = nullptr;
   if (pipeline == nullptr || pipeline->isClosed()) {
     return;
   }
@@ -194,43 +197,43 @@ void LocalPipelineContext::close() noexcept {
 }
 
 void LocalPipelineContext::notifyReadReady() noexcept {
-  eventBase_.dcheckIsInEventBaseThread();
+  eventBase()->dcheckIsInEventBaseThread();
   auto* context = context_;
   if (context == nullptr) {
     return;
   }
-  if (auto* pipeline = context->pipeline();
-      pipeline != nullptr && !pipeline->isClosed()) {
+  auto* pipeline = context->pipeline();
+  if (pipeline != nullptr && !pipeline->isClosed()) {
     pipeline->onReadReady();
   }
 }
 
 void LocalPipelineContext::awaitWriteReady() noexcept {
-  eventBase_.dcheckIsInEventBaseThread();
+  eventBase()->dcheckIsInEventBaseThread();
   auto* context = context_;
   if (context == nullptr) {
     return;
   }
-  if (auto* pipeline = context->pipeline();
-      pipeline != nullptr && !pipeline->isClosed()) {
+  auto* pipeline = context->pipeline();
+  if (pipeline != nullptr && !pipeline->isClosed()) {
     context->awaitWriteReady();
   }
 }
 
 void LocalPipelineContext::cancelWriteReady() noexcept {
-  eventBase_.dcheckIsInEventBaseThread();
+  eventBase()->dcheckIsInEventBaseThread();
   auto* context = context_;
   if (context == nullptr) {
     return;
   }
-  if (auto* pipeline = context->pipeline();
-      pipeline != nullptr && !pipeline->isClosed()) {
+  auto* pipeline = context->pipeline();
+  if (pipeline != nullptr && !pipeline->isClosed()) {
     context->cancelAwaitWriteReady();
   }
 }
 
 bool LocalPipelineContext::isClosed() const noexcept {
-  eventBase_.dcheckIsInEventBaseThread();
+  eventBase()->dcheckIsInEventBaseThread();
   auto* context = context_;
   if (context == nullptr) {
     return true;
@@ -240,11 +243,11 @@ bool LocalPipelineContext::isClosed() const noexcept {
 }
 
 folly::EventBase* LocalPipelineContext::eventBase() const noexcept {
-  return &eventBase_;
+  return executionDomain_.getExecutor();
 }
 
 void CallbackContext::initContextHandle(uint8_t* storage) noexcept {
-  CHECK(context_.eventBase()->isInEventBaseThread());
+  CHECK(eventBase()->isInEventBaseThread());
   CHECK(storage != nullptr);
   CHECK(
       reinterpret_cast<uintptr_t>(storage) % alignof(RustContextHandleToken) ==
@@ -254,13 +257,12 @@ void CallbackContext::initContextHandle(uint8_t* storage) noexcept {
 
 std::unique_ptr<LocalPipelineContext>
 CallbackContext::makeLocalPipelineContext() noexcept {
-  CHECK_NOTNULL(context_.eventBase())->dcheckIsInEventBaseThread();
   return std::make_unique<LocalPipelineContext>(context_);
 }
 
 bool CallbackContext::initDeferredRead(
     uint8_t* FOLLY_NONNULL storage) noexcept {
-  CHECK_NOTNULL(context_.eventBase())->dcheckIsInEventBaseThread();
+  eventBase()->dcheckIsInEventBaseThread();
   CHECK_EQ(
       reinterpret_cast<uintptr_t>(storage) % alignof(RustDeferredReadToken*),
       0);
@@ -278,7 +280,7 @@ bool CallbackContext::initDeferredRead(
 }
 
 folly::EventBase* CallbackContext::eventBase() const noexcept {
-  return context_.eventBase();
+  return context_.executionDomain().getExecutor();
 }
 
 void CallbackContext::fireException(
@@ -367,20 +369,19 @@ void fireContextHandleWriteBox(
     apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox
         message) noexcept {
   auto token = consumeContextHandle(storage);
-  auto& context = *CHECK_NOTNULL(token.context);
-  auto& eventBase = *CHECK_NOTNULL(context.eventBase());
-  CHECK(eventBase.isInEventBaseThread());
-  eventBase.runInLoop(
-      [token = std::move(token),
-       message = std::move(message)]() mutable noexcept {
-        folly::RequestContextSaverScopeGuard requestContextGuard;
-        auto& context = *CHECK_NOTNULL(token.context);
-        auto& pipeline = *CHECK_NOTNULL(context.pipeline());
-        if (!message.empty() && !pipeline.isClosed()) {
-          (void)context.fireWrite(std::move(message));
-        }
-      },
-      true);
+  auto* eventBase = token.context->executionDomain().getExecutor();
+  CHECK(eventBase->isInEventBaseThread());
+  auto continuation = [pending = std::move(token),
+                       message = std::move(message)]() mutable noexcept {
+    auto token = std::move(pending);
+    folly::RequestContextSaverScopeGuard requestContextGuard;
+    auto& context = *CHECK_NOTNULL(token.context);
+    auto& pipeline = *CHECK_NOTNULL(context.pipeline());
+    if (!message.empty() && !pipeline.isClosed()) {
+      (void)context.fireWrite(std::move(message));
+    }
+  };
+  eventBase->runInLoop(std::move(continuation), true);
 }
 
 void fireContextHandleException(
@@ -389,8 +390,8 @@ void fireContextHandleException(
   auto token = consumeContextHandle(storage);
   auto exception = folly::make_exception_wrapper<std::runtime_error>(
       std::string(reinterpret_cast<const char*>(messageData), messageSize));
-  auto* eventBase = token.context->eventBase();
-  if (eventBase->isInEventBaseThread()) {
+  auto& executionDomain = token.context->executionDomain();
+  if (executionDomain.getExecutor()->isInEventBaseThread()) {
     folly::RequestContextSaverScopeGuard requestContextGuard;
     if (!token.context->pipeline()->isClosed()) {
       token.context->fireException(std::move(exception));
@@ -398,8 +399,9 @@ void fireContextHandleException(
     return;
   }
 
-  auto continuation = [token = std::move(token),
+  auto continuation = [pending = std::move(token),
                        exception = std::move(exception)]() mutable noexcept {
+    auto token = std::move(pending);
     if (!token.context->pipeline()->isClosed()) {
       token.context->fireException(std::move(exception));
     }
@@ -407,24 +409,25 @@ void fireContextHandleException(
   static_assert(
       sizeof(continuation) <= sizeof(folly::detail::function::Data),
       "ContextHandle exception must fit folly::Function inline storage");
-  eventBase->runInEventBaseThreadAlwaysEnqueue(std::move(continuation));
+  executionDomain.post(std::move(continuation));
 }
 
 void destroyContextHandle(uint8_t* storage) noexcept {
   auto token = consumeContextHandle(storage);
-  auto* eventBase = token.context->eventBase();
-  if (eventBase->isInEventBaseThread()) {
+  auto& executionDomain = token.context->executionDomain();
+  if (executionDomain.getExecutor()->isInEventBaseThread()) {
     return;
   }
 
-  eventBase->runInEventBaseThread(
-      [token = std::move(token)]() mutable noexcept {});
+  executionDomain.post([pending = std::move(token)]() mutable noexcept {
+    auto token = std::move(pending);
+  });
 }
 
 void resumeDeferredRead(uint8_t* FOLLY_NONNULL storage) noexcept {
   auto token = consumeDeferredRead(storage);
   auto& deferred = *CHECK_NOTNULL(token.get());
-  if (deferred.eventBase.isInEventBaseThread()) {
+  if (deferred.executionDomain.getExecutor()->isInEventBaseThread()) {
     folly::RequestContextSaverScopeGuard requestContextGuard;
     if (!deferred.pipeline.isClosed()) {
       (void)deferred.context.fireRead(std::move(deferred.message));
@@ -432,8 +435,9 @@ void resumeDeferredRead(uint8_t* FOLLY_NONNULL storage) noexcept {
     return;
   }
 
-  deferred.eventBase.runInEventBaseThreadAlwaysEnqueue(
-      [token = std::move(token)]() mutable noexcept {
+  deferred.executionDomain.post(
+      [pending = std::move(token)]() mutable noexcept {
+        auto token = std::move(pending);
         auto& deferred = *CHECK_NOTNULL(token.get());
         if (!deferred.pipeline.isClosed()) {
           (void)deferred.context.fireRead(std::move(deferred.message));
@@ -444,12 +448,12 @@ void resumeDeferredRead(uint8_t* FOLLY_NONNULL storage) noexcept {
 void destroyDeferredRead(uint8_t* FOLLY_NONNULL storage) noexcept {
   auto token = consumeDeferredRead(storage);
   auto& deferred = *CHECK_NOTNULL(token.get());
-  if (deferred.eventBase.isInEventBaseThread()) {
+  if (deferred.executionDomain.getExecutor()->isInEventBaseThread()) {
     return;
   }
 
-  deferred.eventBase.runInEventBaseThreadAlwaysEnqueue(
-      [token = std::move(token)]() mutable noexcept {});
+  deferred.executionDomain.post(
+      [pending = std::move(token)]() mutable noexcept { pending.reset(); });
 }
 
 void fireDeferredReadWriteBox(
@@ -458,7 +462,7 @@ void fireDeferredReadWriteBox(
         message) noexcept {
   auto token = consumeDeferredRead(storage);
   auto& deferred = *CHECK_NOTNULL(token.get());
-  if (deferred.eventBase.isInEventBaseThread()) {
+  if (deferred.executionDomain.getExecutor()->isInEventBaseThread()) {
     folly::RequestContextSaverScopeGuard requestContextGuard;
     if (!deferred.pipeline.isClosed()) {
       (void)deferred.context.fireWrite(std::move(message));
@@ -466,9 +470,10 @@ void fireDeferredReadWriteBox(
     return;
   }
 
-  deferred.eventBase.runInEventBaseThreadAlwaysEnqueue(
-      [token = std::move(token),
+  deferred.executionDomain.post(
+      [pending = std::move(token),
        message = std::move(message)]() mutable noexcept {
+        auto token = std::move(pending);
         auto& deferred = *CHECK_NOTNULL(token.get());
         if (!deferred.pipeline.isClosed()) {
           (void)deferred.context.fireWrite(std::move(message));
@@ -484,7 +489,7 @@ deferredReadMessage(uint8_t* FOLLY_NONNULL storage) noexcept {
   RustDeferredReadToken* token = nullptr;
   std::memcpy(&token, storage, sizeof(RustDeferredReadToken*));
   auto& deferred = *CHECK_NOTNULL(token);
-  if (!deferred.eventBase.isInEventBaseThread()) {
+  if (!deferred.executionDomain.getExecutor()->isInEventBaseThread()) {
     return nullptr;
   }
   return &deferred.message;

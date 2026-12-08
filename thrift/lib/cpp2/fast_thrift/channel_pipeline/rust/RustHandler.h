@@ -16,8 +16,11 @@
 
 #pragma once
 
+#include <concepts>
+
 #include <folly/io/IOBuf.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
@@ -120,8 +123,14 @@ namespace channel_pipeline_rust {
  *   normal C++ handler → RustHandler<Context> → normal C++ handler
  */
 template <typename Context>
+  requires std::convertible_to<
+      Context&,
+      apache::thrift::fast_thrift::channel_pipeline::detail::ContextImpl&>
 class RustHandler {
  public:
+  using ExecutionDomainType =
+      apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
+
   RustHandler() : RustHandler(rust_handler_new_noop()) {}
 
   explicit RustHandler(rust::Box<RustHandlerOpaque> rustHandler)

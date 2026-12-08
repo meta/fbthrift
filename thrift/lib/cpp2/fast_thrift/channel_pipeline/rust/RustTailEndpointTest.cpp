@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/rust/RustTailEndpoint.h>
 
 #include <algorithm>
@@ -246,7 +247,7 @@ auto buildOutcomePipeline(
     RustTailEndpoint& tail) {
   auto pipeline =
       cp::PipelineBuilder<Head, RustTailEndpoint, cp::SimpleBufferAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -296,7 +297,7 @@ void expectLifecycleWriteResult(
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -348,7 +349,7 @@ TEST(RustTailEndpointTest, DelegatesDataAndLifecycle) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -385,20 +386,22 @@ TEST(RustTailEndpointTest, QueuedReadRunsLaterInTheCurrentLoopIteration) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
                       .build();
 
   pipeline->activate();
-  eventBase.runInLoop([&] {
-    EXPECT_EQ(
-        pipeline->fireRead(
-            cp::erase_and_box(folly::IOBuf::copyBuffer("queued"))),
-        cp::Result::Success);
-    EXPECT_EQ(rust_tail_endpoint_queued_test_completions(), 0);
-  });
+  pipeline->executionDomain().getExecutor()->runInLoop(
+      [&] {
+        EXPECT_EQ(
+            pipeline->fireRead(
+                cp::erase_and_box(folly::IOBuf::copyBuffer("queued"))),
+            cp::Result::Success);
+        EXPECT_EQ(rust_tail_endpoint_queued_test_completions(), 0);
+      },
+      false);
 
   eventBase.loopOnce(EVLOOP_NONBLOCK);
 
@@ -417,7 +420,7 @@ TEST(RustTailEndpointTest, ActivationReturnsSettingsWrite) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -441,7 +444,7 @@ TEST(RustTailEndpointTest, WriteReadyReturnsPendingBytes) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -475,7 +478,7 @@ TEST(RustTailEndpointTest, LifecycleWriteAfterRemovalIsDropped) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -499,7 +502,7 @@ TEST(RustTailEndpointTest, ActivationWritePanicIsObservable) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -526,7 +529,7 @@ TEST(RustTailEndpointTest, WriteReadyWritePanicIsObservable) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -562,7 +565,7 @@ TEST(RustTailEndpointTest, AppliesWriteAfterRustBorrowBeforeTeardown) {
                       OrderedHead,
                       ObservedTail,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -591,7 +594,7 @@ TEST(RustTailEndpointTest, PipelineAttachmentIsNonNullAndOneShot) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -600,15 +603,16 @@ TEST(RustTailEndpointTest, PipelineAttachmentIsNonNullAndOneShot) {
   EXPECT_TRUE(tail.setPipeline(pipeline.get()));
   EXPECT_FALSE(tail.setPipeline(pipeline.get()));
   RustTailEndpoint otherTail{rust_tail_endpoint_new_echo_test()};
-  auto otherPipeline = cp::PipelineBuilder<
-                           cp::test::MockHeadHandler,
-                           RustTailEndpoint,
-                           cp::SimpleBufferAllocator>()
-                           .setEventBase(&eventBase)
-                           .setHead(&head)
-                           .setTail(&otherTail)
-                           .setAllocator(&allocator)
-                           .build();
+  auto otherPipeline =
+      cp::PipelineBuilder<
+          cp::test::MockHeadHandler,
+          RustTailEndpoint,
+          cp::SimpleBufferAllocator>()
+          .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
+          .setHead(&head)
+          .setTail(&otherTail)
+          .setAllocator(&allocator)
+          .build();
   EXPECT_FALSE(tail.setPipeline(otherPipeline.get()));
   pipeline->close();
   EXPECT_FALSE(tail.setPipeline(otherPipeline.get()));
@@ -627,7 +631,7 @@ TEST(RustTailEndpointTest, NullLifecycleWriteIsRejected) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
@@ -655,7 +659,7 @@ TEST(RustTailEndpointTest, MultiNodeChainIsOnePipelineWrite) {
                       cp::test::MockHeadHandler,
                       RustTailEndpoint,
                       cp::SimpleBufferAllocator>()
-                      .setEventBase(&eventBase)
+                      .setExecutionDomain(cp::EvbExecutionDomain{eventBase})
                       .setHead(&head)
                       .setTail(&tail)
                       .setAllocator(&allocator)
