@@ -342,26 +342,8 @@ struct LessThan<type::cpp_type<T, type::list<E>>>
           ListLessThan<T, E>> {};
 
 template <typename VTag>
-struct LessThan<type::list<VTag>> {
-  // Ideally this should be a non-template function. But there are cases like
-  //
-  //   @cpp.Type={name="fbvector<fbvector<double>>"}
-  //   typedef list<list<double>> doubleListList
-  //
-  // In which case we use `fbvector<double>` with tag `list<double_t>` type
-  // Ideally it should be migrated to the following code
-  //
-  //   @cpp.Type={template="fbvector"}
-  //   typedef list<double> doubleList
-  //   @cpp.Type={template="fbvector"}
-  //   typedef list<doubleList> doubleListList
-  //
-  // TODO: Migrate all the cases above and make this function non-template.
-  template <typename T = type::native_type<type::list<VTag>>>
-  bool operator()(const T& lhs, const T& rhs) const {
-    return ListLessThan<T, VTag>{}(lhs, rhs);
-  }
-};
+struct LessThan<type::list<VTag>>
+    : ListLessThan<type::native_type<type::list<VTag>>, VTag> {};
 
 template <typename T, typename E>
 struct LessThan<type::cpp_type<T, type::set<E>>>
@@ -545,7 +527,7 @@ struct IdenticalTo<type::field<Tag, Context>> : IdenticalTo<Tag> {};
 
 template <typename VTag, template <class...> class ComparePolicy>
 struct CompareThreeWay<type::list<VTag>, ComparePolicy> {
-  template <typename T = type::native_type<type::list<VTag>>>
+  using T = type::native_type<type::list<VTag>>;
   std::partial_ordering operator()(const T& l, const T& r) const {
     return compareLists<T, VTag, ComparePolicy>(l, r);
   }
