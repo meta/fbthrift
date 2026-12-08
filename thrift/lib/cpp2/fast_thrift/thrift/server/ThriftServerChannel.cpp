@@ -22,6 +22,7 @@
 #include <thrift/lib/cpp2/async/RpcTypes.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftRequestContext.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponseError.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponseMetadata.h>
 #include <thrift/lib/cpp2/transport/core/RpcMetadataUtil.h>
@@ -315,7 +316,10 @@ channel_pipeline::Result ThriftServerChannel::onRequest(
   }
 
   std::string methodName;
-  if (metadata.name().has_value()) {
+  if (request.requestContext != nullptr &&
+      !request.requestContext->getMethodName().empty()) {
+    methodName = request.requestContext->getMethodName();
+  } else if (metadata.name().has_value()) {
     methodName = std::move(*metadata.name()).str();
   }
 

@@ -20,6 +20,7 @@
 
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
+#include <folly/io/async/Request.h>
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/async/AsyncProcessor.h>
 #include <thrift/lib/cpp2/async/RpcTypes.h>
@@ -31,6 +32,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/ThriftServerChannel.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/handler/ThriftServerRequestContextHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/test/common/StaticPipelineTestHelpers.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RequestMetadata.h>
 #include <thrift/lib/cpp2/protocol/CompactProtocol.h>
@@ -51,6 +53,7 @@ using server::test::inertStaticEndpointContext;
 using server::test::WriteCaptureHandler;
 
 HANDLER_TAG(test_handler);
+HANDLER_TAG(request_context);
 
 namespace {
 
@@ -232,8 +235,7 @@ class ThriftServerChannelTest : public ::testing::Test {
         StaticPipelineBuilder<
             MockTransportHandler,
             ThriftServerChannel,
-            TestAllocator>()
-            .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb_})
+            TestAllocator>(channel_pipeline::EvbExecutionDomain{*evb_})
             .setHead(&mockTransport_)
             .setTail(channel_.get())
             .setAllocator(&allocator_)
@@ -325,6 +327,43 @@ TEST_F(ThriftServerChannelTest, OnMessageExtractsMethodName) {
       inertStaticEndpointContext(), erase_and_box(std::move(request)));
 
   EXPECT_EQ(mockProcessor_->lastMethodName(), "myServiceMethod");
+}
+
+TEST_F(ThriftServerChannelTest, DispatchesWithRequestContextHandler) {
+  auto pipeline =
+      StaticPipelineBuilder<
+          MockTransportHandler,
+          ThriftServerChannel,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{*evb_})
+          .setHead(&mockTransport_)
+          .setTail(channel_.get())
+          .setAllocator(&allocator_)
+          .addNextInboundTemplate<ThriftServerRequestContextHandler>(
+              request_context_tag, nullptr)
+          .build();
+  auto* pipelinePtr = pipeline.get();
+  channel_->setPipeline(std::move(pipeline));
+
+  folly::RequestContextScopeGuard callerScope;
+  auto* callerContext = folly::RequestContext::try_get();
+  mockProcessor_->setOnRequest(
+      [callerContext](
+          apache::thrift::ResponseChannelRequest::UniquePtr,
+          apache::thrift::SerializedCompressedRequest&&,
+          apache::thrift::protocol::PROTOCOL_TYPES,
+          apache::thrift::Cpp2RequestContext*) {
+        auto* context = folly::RequestContext::try_get();
+        EXPECT_NE(context, nullptr);
+        EXPECT_NE(context, callerContext);
+      });
+
+  auto request = createRequestMessage(1, "myServiceMethod", "data");
+  EXPECT_EQ(
+      pipelinePtr->fireRead(erase_and_box(std::move(request))),
+      Result::Success);
+  EXPECT_EQ(mockProcessor_->requestCount(), 1);
+  EXPECT_EQ(mockProcessor_->lastMethodName(), "myServiceMethod");
+  EXPECT_EQ(folly::RequestContext::try_get(), callerContext);
 }
 
 TEST_F(ThriftServerChannelTest, OnMessageExtractsProtocol) {
