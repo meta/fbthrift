@@ -70,6 +70,7 @@ class Handler(BasicServiceInterface):
 class OnewayHandler(OnewayServiceInterface):
     async def toLowerSnake(self, input: str) -> None:
         raise RuntimeError("Oops")
+        # pyrefly: ignore [unreachable]
         return None
 
 

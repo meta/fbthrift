@@ -90,12 +90,14 @@ class EnumTests(unittest.TestCase):
 
     def test_bad_enum_in_struct(self) -> None:
         x = deserialize(File, b'{"name": "something", "type": 64}', Protocol.JSON)
+        # pyrefly: ignore [invalid-cast]
         self.assertBadEnum(cast(BadEnum, x.type), Kind, 64)
 
     def test_bad_enum_in_list_index(self) -> None:
         x = deserialize(ColorGroups, b'{"color_list": [1, 5, 0]}', Protocol.JSON)
         self.assertEqual(len(x.color_list), 3)
         self.assertEqual(x.color_list[0], Color.blue)
+        # pyrefly: ignore [invalid-cast]
         self.assertBadEnum(cast(BadEnum, x.color_list[1]), Color, 5)
         self.assertEqual(x.color_list[2], Color.red)
 
@@ -105,6 +107,7 @@ class EnumTests(unittest.TestCase):
             if idx == 0:
                 self.assertEqual(v, Color.blue)
             elif idx == 1:
+                # pyrefly: ignore [invalid-cast]
                 self.assertBadEnum(cast(BadEnum, v), Color, 5)
             else:
                 self.assertEqual(v, Color.red)
@@ -115,6 +118,7 @@ class EnumTests(unittest.TestCase):
             if idx == 0:
                 self.assertEqual(v, Color.red)
             elif idx == 1:
+                # pyrefly: ignore [invalid-cast]
                 self.assertBadEnum(cast(BadEnum, v), Color, 5)
             else:
                 self.assertEqual(v, Color.blue)
@@ -123,12 +127,14 @@ class EnumTests(unittest.TestCase):
         x = deserialize(ColorGroups, b'{"color_set": [1, 5, 0]}', Protocol.JSON)
         for v in x.color_set:
             if v not in (Color.blue, Color.red):
+                # pyrefly: ignore [invalid-cast]
                 self.assertBadEnum(cast(BadEnum, v), Color, 5)
 
     def test_bad_enum_in_map_lookup(self) -> None:
         json = b'{"color_map": {"1": 2, "0": 5, "6": 1, "7": 8}}'
         x = deserialize(ColorGroups, json, Protocol.JSON)
         val = x.color_map[Color.red]
+        # pyrefly: ignore [invalid-cast]
         self.assertBadEnum(cast(BadEnum, val), Color, 5)
 
     def test_bad_enum_in_map_iter(self) -> None:
@@ -140,8 +146,11 @@ class EnumTests(unittest.TestCase):
         self.assertEqual(len(s), 4)
         s.discard(Color.red)
         s.discard(Color.blue)
+        # pyrefly: ignore [invalid-cast]
         lst = sorted(s, key=lambda e: cast(BadEnum, e).value)
+        # pyrefly: ignore [invalid-cast]
         self.assertBadEnum(cast(BadEnum, lst[0]), Color, 6)
+        # pyrefly: ignore [invalid-cast]
         self.assertBadEnum(cast(BadEnum, lst[1]), Color, 7)
 
     def test_bad_enum_in_map_values(self) -> None:
@@ -153,8 +162,11 @@ class EnumTests(unittest.TestCase):
         self.assertEqual(len(s), 4)
         s.discard(Color.green)
         s.discard(Color.blue)
+        # pyrefly: ignore [invalid-cast]
         lst = sorted(s, key=lambda e: cast(BadEnum, e).value)
+        # pyrefly: ignore [invalid-cast]
         self.assertBadEnum(cast(BadEnum, lst[0]), Color, 5)
+        # pyrefly: ignore [invalid-cast]
         self.assertBadEnum(cast(BadEnum, lst[1]), Color, 8)
 
     def test_bad_enum_in_map_items(self) -> None:
@@ -171,12 +183,15 @@ class EnumTests(unittest.TestCase):
             if k == Color.blue:
                 self.assertEqual(v, Color.green)
             elif k == Color.red:
+                # pyrefly: ignore [invalid-cast]
                 self.assertBadEnum(cast(BadEnum, v), Color, 5)
             else:
+                # pyrefly: ignore [invalid-cast]
                 ck = cast(BadEnum, k)
                 if ck.value == 6:
                     self.assertEqual(v, Color.blue)
                 else:
+                    # pyrefly: ignore [invalid-cast]
                     self.assertBadEnum(cast(BadEnum, v), Color, 8)
 
     def assertBadEnum(self, e: BadEnum | Enum, cls: Type[_E], val: int) -> None:

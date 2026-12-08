@@ -654,6 +654,7 @@ class MyStrEnum(StrEnum):
     B = "b"
 
 
+# pyrefly: ignore [unbound-name]
 class MyStrEnumBad(str, Enum):
     A = "a"
     B = "b"

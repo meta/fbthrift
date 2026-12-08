@@ -534,6 +534,7 @@ class StructViewTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             view.by_id(True)  # field 1 exists
         with self.assertRaises(TypeError):
+            # pyrefly: ignore [invalid-cast]
             view.by_id(cast(int, "one"))
 
     def test_unknown_and_absent_fields(self) -> None:
@@ -710,8 +711,10 @@ class MapViewTest(unittest.TestCase):
     def test_raw_keys_are_rejected_by_indexing_and_get(self) -> None:
         counts = _counts()
         with self.assertRaises(TypeError):
+            # pyrefly: ignore [invalid-cast]
             counts[cast(DynamicValue, "a")]
         with self.assertRaises(TypeError):
+            # pyrefly: ignore [invalid-cast]
             counts.get(cast(DynamicValue, "a"))
 
     def test_raw_membership_is_false(self) -> None:
@@ -1106,6 +1109,7 @@ class MutableMapViewTest(unittest.TestCase):
         self.assertEqual(counts, _value(map_type, {"a": 10, "b": 2, "c": 3}).as_map())
         self.assertEqual(list(counts), [_value(STRING, k) for k in "abc"])
         with self.assertRaises(TypeError):
+            # pyrefly: ignore [invalid-cast]
             counts[cast(DynamicValue, "d")] = 4
 
     def test_removal_and_clear(self) -> None:
@@ -1118,6 +1122,7 @@ class MutableMapViewTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             del counts[_value(STRING, "zz")]
         with self.assertRaises(TypeError):
+            # pyrefly: ignore [invalid-cast]
             del counts[cast(DynamicValue, "c")]
         with self.assertRaises(TypeError):
             counts.remove(1)
