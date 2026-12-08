@@ -60,11 +60,11 @@ cdef class JsonWriterOptions:
 
 cdef class Json5ProtocolWriterOptions:
     """Options for the JSON5 protocol writer that are passed to C++."""
-    cdef public JsonWriterOptions writer
-    cdef public bint enum_as_integer
-    cdef public bint binary_as_base64_string
-    cdef public bint map_primitive_keys_as_member_names
-    cdef public object key_order
+    cdef readonly JsonWriterOptions writer
+    cdef readonly bint enum_as_integer
+    cdef readonly bint binary_as_base64_string
+    cdef readonly bint map_primitive_keys_as_member_names
+    cdef readonly object key_order
 
     def __init__(
         self,

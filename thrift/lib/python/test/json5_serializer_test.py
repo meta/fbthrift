@@ -260,3 +260,9 @@ class Json5SerializerOptionTest(unittest.TestCase):
         emitted_keys = [entry["key"] for entry in parsed["i32AsKey"]]
         # No sorting: C++ order must match Python's insertion order.
         self.assertEqual(emitted_keys, keys)
+
+
+class Json5WriterOptionsTest(unittest.TestCase):
+    def test_json5_mode_cannot_be_changed(self) -> None:
+        with self.assertRaises(AttributeError):
+            JSON5_MODE.enum_as_integer = True
