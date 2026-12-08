@@ -68,3 +68,10 @@ TEST(IssetBitsetTest, compare_size) {
   static_assert(
       sizeof(isset_bitset<9, IssetBitsetOption::PackedWithAtomic>) == 2);
 }
+
+TEST(IssetBitsetTest, OutOfRangeIndexAsserts) {
+  isset_bitset<2, IssetBitsetOption::Packed> packed;
+  EXPECT_DEBUG_DEATH(packed.bit(2), "field_index < NumBits");
+  isset_bitset<3, IssetBitsetOption::PackedWithAtomic> atomic_packed;
+  EXPECT_DEBUG_DEATH(atomic_packed.bit(8), "field_index < NumBits");
+}

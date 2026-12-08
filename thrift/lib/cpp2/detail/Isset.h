@@ -288,7 +288,7 @@ class isset_bitset {
 
  private:
   static void check([[maybe_unused]] size_t field_index) {
-    assert(field_index / kBits < NumBits);
+    assert(field_index < NumBits);
   }
 
   static constexpr size_t kBits =
