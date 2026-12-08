@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/CoroContextHandle.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -61,7 +62,7 @@ class DelayedDestructionTest : public ::testing::Test {
       std::unique_ptr<MockHandler> handler) {
     handler_ptr_ = handler.get();
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&evb_)
+        .setExecutionDomain(EvbExecutionDomain{evb_})
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_)
@@ -75,7 +76,7 @@ class DelayedDestructionTest : public ::testing::Test {
     handler1_ptr_ = handler1.get();
     handler2_ptr_ = handler2.get();
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&evb_)
+        .setExecutionDomain(EvbExecutionDomain{evb_})
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_)

@@ -104,7 +104,7 @@ class ContextHandleTest : public ::testing::Test {
       std::unique_ptr<MockHandler> source,
       std::unique_ptr<MockHandler> target) {
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&eventBase_)
+        .setExecutionDomain(EvbExecutionDomain{eventBase_})
         .setHead(&head_)
         .setTail(&tail_)
         .setAllocator(&allocator_)
@@ -118,7 +118,7 @@ class ContextHandleTest : public ::testing::Test {
       std::unique_ptr<MockHandler> b,
       std::unique_ptr<MockHandler> c) {
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&eventBase_)
+        .setExecutionDomain(EvbExecutionDomain{eventBase_})
         .setHead(&head_)
         .setTail(&tail_)
         .setAllocator(&allocator_)
@@ -426,7 +426,7 @@ TEST_F(ContextHandleTest, FireReadFromWorkerRunsOnEventBase) {
   bool ranOnEventBase = false;
   target->setOnRead(
       [&](detail::ContextImpl& ctx, TypeErasedBox&& message) noexcept {
-        ranOnEventBase = ctx.eventBase()->inRunningEventBaseThread();
+        ranOnEventBase = ctx.executionDomain().inRunningDomainThread();
         return ctx.fireRead(std::move(message));
       });
   auto pipeline =

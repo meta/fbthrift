@@ -113,17 +113,15 @@ class ContextHandleCoroTest : public ::testing::Test {
       std::unique_ptr<MockHandler> target) {
     PipelineImpl::Ptr pipeline;
     eventBase_->runInEventBaseThreadAndWait([&] {
-      // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
       pipeline =
           PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-              .setEventBase(eventBase_)
+              .setExecutionDomain(EvbExecutionDomain{*eventBase_})
               .setHead(&head_)
               .setTail(&tail_)
               .setAllocator(&allocator_)
               .addNextDuplex<MockHandler>(coro_source_tag, std::move(source))
               .addNextDuplex<MockHandler>(coro_target_tag, std::move(target))
               .build();
-      // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
     });
     return pipeline;
   }
@@ -134,10 +132,9 @@ class ContextHandleCoroTest : public ::testing::Test {
       std::unique_ptr<MockHandler> c) {
     PipelineImpl::Ptr pipeline;
     eventBase_->runInEventBaseThreadAndWait([&] {
-      // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
       pipeline =
           PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-              .setEventBase(eventBase_)
+              .setExecutionDomain(EvbExecutionDomain{*eventBase_})
               .setHead(&head_)
               .setTail(&tail_)
               .setAllocator(&allocator_)
@@ -145,7 +142,6 @@ class ContextHandleCoroTest : public ::testing::Test {
               .addNextDuplex<MockHandler>(coro_chain_b_tag, std::move(b))
               .addNextDuplex<MockHandler>(coro_chain_c_tag, std::move(c))
               .build();
-      // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
     });
     return pipeline;
   }
@@ -438,17 +434,15 @@ TEST(
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
-  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
           .addNextDuplex<MockHandler>(
               coro_source_tag, std::make_unique<MockHandler>())
           .build();
-  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   folly::CPUThreadPoolExecutor executor(1);
   folly::CancellationSource cancellation;
   folly::Baton<> started;
@@ -474,17 +468,15 @@ TEST(ContextHandleDirectAwaitableTest, DroppedFutureKeepsSuspendedFrameAlive) {
   MockHeadHandler head;
   MockTailHandler tail;
   TestAllocator allocator;
-  // NOLINTBEGIN(*deprecated-declarations, facebook-hte-Deprecated)
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&eventBase)
+          .setExecutionDomain(EvbExecutionDomain{eventBase})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
           .addNextDuplex<MockHandler>(
               coro_source_tag, std::make_unique<MockHandler>())
           .build();
-  // NOLINTEND(*deprecated-declarations, facebook-hte-Deprecated)
   folly::CPUThreadPoolExecutor executor(1);
   folly::Baton<> started;
 

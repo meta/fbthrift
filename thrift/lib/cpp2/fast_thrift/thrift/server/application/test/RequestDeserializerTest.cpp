@@ -169,8 +169,8 @@ TEST(RequestDeserializerTest, RejectsMethodsWhenServiceHasNoUnaryMethods) {
     CaptureHead head;
     CaptureTail tail;
     auto pipeline =
-        channel_pipeline::StaticPipelineBuilder<CaptureHead, CaptureTail>()
-            .setEventBase(&evb)
+        channel_pipeline::StaticPipelineBuilder<CaptureHead, CaptureTail>(
+            channel_pipeline::EvbExecutionDomain{evb})
             .setHead(&head)
             .setTail(&tail)
             .setAllocator(&head.allocator)

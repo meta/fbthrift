@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/CoroContextHandle.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -64,7 +65,7 @@ class ContextHandleConcurrencyTest : public ::testing::Test {
     eventBase_->runInEventBaseThreadAndWait([&] {
       pipeline =
           PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-              .setEventBase(eventBase_)
+              .setExecutionDomain(EvbExecutionDomain{*eventBase_})
               .setHead(&head_)
               .setTail(&tail_)
               .setAllocator(&allocator_)
@@ -84,7 +85,7 @@ class ContextHandleConcurrencyTest : public ::testing::Test {
     eventBase_->runInEventBaseThreadAndWait([&] {
       pipeline =
           PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-              .setEventBase(eventBase_)
+              .setExecutionDomain(EvbExecutionDomain{*eventBase_})
               .setHead(&head_)
               .setTail(&tail_)
               .setAllocator(&allocator_)

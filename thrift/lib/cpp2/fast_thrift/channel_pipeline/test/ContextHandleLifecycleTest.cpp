@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/CoroContextHandle.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -85,7 +86,7 @@ class ContextHandleLifecycleTest : public ::testing::Test {
       std::unique_ptr<MockHandler> source,
       std::unique_ptr<MockHandler> target) {
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&eventBase_)
+        .setExecutionDomain(EvbExecutionDomain{eventBase_})
         .setHead(&head_)
         .setTail(&tail_)
         .setAllocator(&allocator_)
@@ -99,7 +100,7 @@ class ContextHandleLifecycleTest : public ::testing::Test {
       std::unique_ptr<MockHandler> b,
       std::unique_ptr<MockHandler> c) {
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&eventBase_)
+        .setExecutionDomain(EvbExecutionDomain{eventBase_})
         .setHead(&head_)
         .setTail(&tail_)
         .setAllocator(&allocator_)
@@ -126,7 +127,7 @@ class ContextHandleCoroLifecycleTest : public ::testing::Test {
     eventBase_->runInEventBaseThreadAndWait([&] {
       pipeline =
           PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-              .setEventBase(eventBase_)
+              .setExecutionDomain(EvbExecutionDomain{*eventBase_})
               .setHead(&head_)
               .setTail(&tail_)
               .setAllocator(&allocator_)

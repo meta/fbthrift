@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -43,7 +44,7 @@ class PipelineImplTest : public ::testing::Test {
 
   PipelineImpl::Ptr buildPipeline() {
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&evb_)
+        .setExecutionDomain(EvbExecutionDomain{evb_})
         .setHead(&transport_)
         .setTail(&app_)
         .setAllocator(&allocator_)
@@ -299,7 +300,7 @@ TEST_F(PipelineImplTest, FireExceptionTopLevelToAppWithNoHandlers) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -461,7 +462,7 @@ TEST_F(PipelineImplTest, FireConnectWithInboundOnlyHandler) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -577,12 +578,12 @@ TEST_F(PipelineImplTest, FireDisconnectIsIdempotent) {
 
 // ==================== Context Tests ====================
 
-TEST_F(PipelineImplTest, ContextEventBase) {
+TEST_F(PipelineImplTest, ContextExecutionDomain) {
   createHandlers();
   auto pipeline = buildPipeline();
 
   auto* ctx = pipeline->context(head_tag);
-  EXPECT_EQ(ctx->eventBase(), &evb_);
+  EXPECT_EQ(ctx->executionDomain().getExecutor(), &evb_);
 }
 
 TEST_F(PipelineImplTest, ContextAllocate) {
@@ -632,7 +633,7 @@ TEST_F(PipelineImplTest, ContextHandlerId) {
 TEST_F(PipelineImplTest, EmptyPipelineFireReadGoesToApp) {
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -649,7 +650,7 @@ TEST_F(PipelineImplTest, EmptyPipelineFireReadGoesToApp) {
 TEST_F(PipelineImplTest, EmptyPipelineFireWriteGoesToTransport) {
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -666,7 +667,7 @@ TEST_F(PipelineImplTest, EmptyPipelineFireWriteGoesToTransport) {
 TEST_F(PipelineImplTest, EmptyPipelineEndpointsReceiveStableContexts) {
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -701,7 +702,7 @@ TEST_F(PipelineImplTest, InboundOnlyHandlerPassthroughWrite) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -722,7 +723,7 @@ TEST_F(PipelineImplTest, OutboundOnlyHandlerPassthroughRead) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -956,7 +957,7 @@ TEST_F(ContextCachingTest, CacheTargetContextInHandlerAdded) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -989,7 +990,7 @@ TEST_F(ContextCachingTest, CachedContextEnablesSkipAheadRouting) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
@@ -1031,7 +1032,7 @@ TEST_F(ContextCachingTest, NormalForwardingWhenRouteConditionFails) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -1061,7 +1062,7 @@ TEST_F(ContextCachingTest, CacheNonExistentHandlerReturnsNull) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -1089,7 +1090,7 @@ TEST_F(ContextCachingTest, MixedRoutingAndForwarding) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -1130,7 +1131,7 @@ TEST_F(ContextCachingTest, CachedContextValidForPipelineLifetime) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setTail(&app_)
           .setHead(&transport_)
           .setAllocator(&allocator_)
@@ -1210,7 +1211,7 @@ TEST(EndpointLifecycleTest, HeadHookCalledOnActivateDeactivate) {
 
   auto pipeline =
       PipelineBuilder<LifecycleHead, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -1233,7 +1234,7 @@ TEST(EndpointLifecycleTest, LifecycleMethodsCalledOnMockHandlers) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&allocator)
@@ -1262,7 +1263,7 @@ TEST(EndpointLifecycleTest, HandlerRemovedCalledOnClose) {
   {
     auto pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-            .setEventBase(&evb)
+            .setExecutionDomain(EvbExecutionDomain{evb})
             .setHead(&head)
             .setTail(&tail)
             .setAllocator(&allocator)

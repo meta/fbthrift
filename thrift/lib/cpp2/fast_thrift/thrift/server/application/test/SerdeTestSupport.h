@@ -63,8 +63,8 @@ HANDLER_TAG(service_decode);
 
 inline auto decoderPipelineBuilder(
     folly::EventBase& evb, CaptureHead& head, CaptureTail& tail) {
-  return channel_pipeline::StaticPipelineBuilder<CaptureHead, CaptureTail>()
-      .setEventBase(&evb)
+  return channel_pipeline::StaticPipelineBuilder<CaptureHead, CaptureTail>(
+             channel_pipeline::EvbExecutionDomain{evb})
       .setHead(&head)
       .setTail(&tail)
       .setAllocator(&head.allocator)

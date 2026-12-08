@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/CoroContextHandle.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 
@@ -127,7 +128,7 @@ struct Harness {
     evb = evbThread.getEventBase();
     evb->runInEventBaseThreadAndWait([&] {
       pipeline = PipelineBuilder<BenchHead, BenchTail, BenchAllocator>()
-                     .setEventBase(evb)
+                     .setExecutionDomain(EvbExecutionDomain{*evb})
                      .setHead(&head)
                      .setTail(&tail)
                      .setAllocator(&allocator)

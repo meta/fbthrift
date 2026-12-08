@@ -102,8 +102,8 @@ handler types without requiring them to share a common interface.
 `channel_pipeline` does not impose a future or coroutine abstraction. A handler
 can move its message and a one-shot `ContextHandle{ctx}` into asynchronous work.
 When that work completes on any thread, consuming the handle with `fireRead`,
-`fireWrite`, or `fireException` always enqueues the corresponding context call on
-the pipeline's EventBase.
+`fireWrite`, or `fireException` dispatches the corresponding context call through
+the pipeline's execution domain.
 
 ```cpp
 ContextHandle handle{ctx};
@@ -115,7 +115,12 @@ startAsync([handle = std::move(handle), msg = std::move(msg)]() mutable {
 
 The handle retains the pipeline with its existing `DestructorGuard` until the
 queued context call completes. It is non-copyable, move-constructible-only, and
-single-use. Pipelines that do not construct a handle pay no runtime cost.
+single-use. Pipelines that do not construct a handle keep direct dispatch.
+
+Construct a handle with serialized access to the pipeline. To cancel from a
+worker, consume the handle with `discard()`. This queues guard release in the
+execution domain without delivering a message. A live handle can also be
+destroyed during a domain turn.
 
 Coroutine users can opt into the separate composition adapter:
 
@@ -126,15 +131,17 @@ Result result =
     co_await std::move(handle).co_fireRead(std::move(msg));
 ```
 
-`co_fireRead` and `co_fireWrite` complete after the EventBase context call has
-finished and return its actual downstream `Result`. `co_fireException` completes
-after exception propagation. The adapter uses direct awaitables stored in the
+`co_fireRead` and `co_fireWrite` complete after the context call has finished in
+the pipeline's execution domain and return its actual downstream `Result`.
+`co_fireException` completes after exception propagation. The adapter uses direct
+awaitables stored in the
 awaiting coroutine frame, with no Promise/Future shared-state allocation.
 
-When the await begins inside the running pipeline EventBase loop, the operation
-completes inline without suspending or adding another EventBase task. Calls from
-other threads, including calls made while a non-strict EventBase is idle, enqueue
-the pipeline operation on the EventBase. The awaitables implement Folly's
+When the await begins inside the running pipeline execution domain, the
+operation completes inline without suspending or scheduling another task.
+Otherwise, the adapter dispatches the pipeline operation through the domain.
+With `EvbExecutionDomain`, this enqueues calls from other threads and calls made
+while a non-strict EventBase is idle. The awaitables implement Folly's
 `viaIfAsync` contract directly, so an asynchronously completing `folly::coro::Task`
 continues on its bound executor without the generic `ViaIfAsyncAwaitable` wrapper.
 A raw coroutine that directly awaits the adapter resumes where the adapter
@@ -191,7 +198,7 @@ Channel Pipeline is built on top of **folly**, Meta's foundational C++ library:
 
 | Component | Usage |
 |-----------|-------|
-| `folly::EventBase` | Event loop for async I/O — accessed via `ctx.eventBase()` |
+| `folly::EventBase` | Event loop for async I/O — available as the native resource `ctx.executionDomain().getExecutor()` |
 | `folly::IOBuf` | Zero-copy buffer chains — `BytesPtr = std::unique_ptr<folly::IOBuf>` |
 | `folly::DelayedDestructionBase` | Keeps Pipeline/Contexts alive while a `DestructorGuard` is held. `ContextHandle` and pipeline calls such as `sendRead()` hold one. The pipeline's and the context's `fireRead()`, `fireWrite()` and `fireException()` hold none |
 | `folly::exception_wrapper` | Type-erased exception propagation |
@@ -204,7 +211,9 @@ Future transport integration will use:
 
 ## Threading Model
 
-Channel Pipeline follows a **single-threaded model**:
+An execution domain runs pipeline work **one operation at a time**. A message
+stays in the pipeline where it started. The default `EvbExecutionDomain` runs
+work on an EventBase thread:
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -222,23 +231,18 @@ Channel Pipeline follows a **single-threaded model**:
 
 | Rule | Description |
 |------|-------------|
-| **All operations on one thread** | Build and process messages on the owning EventBase thread |
-| **No cross-thread access** | Never call pipeline methods from another thread without explicit synchronization |
-| **No internal locks** | The pipeline has no mutexes — thread safety is the caller's responsibility |
-| **Use runInEventBaseThread** | To interact with a pipeline from another thread, schedule work on its EventBase |
+| **Sequential execution** | Process messages in the running domain. Construction and drained shutdown may use external serialization. |
+| **No internal locks** | The execution domain and its caller provide exclusive access to the pipeline |
+| **Post ordering** | Each domain preserves happens-before order between submissions; unordered concurrent submissions have no specified order |
 
 ### Example: Cross-Thread Access
 
-```cpp
-// WRONG: Direct call from another thread
-otherThread.spawn([pipeline] {
-    pipeline->fireRead(msg);  // UNDEFINED BEHAVIOR
-});
+Keep the pipeline alive until the posted work finishes.
 
-// CORRECT: Schedule on the pipeline's EventBase
-otherThread.spawn([pipeline, evb = pipeline->eventBase()] {
-    evb->runInEventBaseThread([pipeline, msg = std::move(msg)]() mutable {
-        pipeline->fireRead(std::move(msg));  // Safe
+```cpp
+otherThread.spawn([pipeline, msg = std::move(msg)]() mutable {
+    pipeline->executionDomain<EvbExecutionDomain>().post([pipeline, msg = std::move(msg)]() mutable {
+        pipeline->fireRead(std::move(msg));
     });
 });
 ```
@@ -449,7 +453,7 @@ A handler's view into the pipeline.
 | `pipeline()` | Access owning pipeline |
 | `handlerId()` | This handler's ID |
 | `allocate(size)` | Allocate buffer using pipeline's allocator |
-| `eventBase()` | Get the EventBase this pipeline runs on |
+| `executionDomain()` | Get the concrete execution domain this pipeline runs on |
 | `state<T>()` | Reference to pipeline-level state of type `T` (see Pipeline-Level State) |
 | `close()` | Close pipeline |
 
@@ -560,7 +564,7 @@ concept TailEndpointHandler = requires(T& t, Ctx& ctx,
 // Head = TransportHandler (sends requests via onWrite)
 // Tail = AppAdapter (receives responses via onRead)
 auto pipeline = PipelineBuilder<TransportHandler, AppAdapter, Allocator>()
-    .setEventBase(evb)
+    .setExecutionDomain(EvbExecutionDomain{*evb})
     .setHead(&transportHandler)
     .setTail(&appAdapter)
     .setAllocator(&allocator)
@@ -1019,7 +1023,7 @@ types; each is a separate slot keyed by its type:
 
 ```cpp
 auto pipeline = PipelineBuilder<Head, Tail, Allocator>()
-    .setEventBase(evb).setHead(&head).setTail(&tail).setAllocator(&alloc)
+    .setExecutionDomain(EvbExecutionDomain{*evb}).setHead(&head).setTail(&tail).setAllocator(&alloc)
     .addState<StreamStates>()          // register before the handlers that use it
     .addState<ConnectionConfig>(cfg)   // multiple distinct types allowed
     .addNextDuplex<StreamHandler>(stream_tag)

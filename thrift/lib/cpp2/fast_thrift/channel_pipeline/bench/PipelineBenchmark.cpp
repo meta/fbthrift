@@ -23,6 +23,7 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
@@ -370,7 +371,7 @@ auto makePipeline(
              BenchTransportHandler,
              BenchAppHandler,
              BenchAllocator>()
-      .setEventBase(&evb)
+      .setExecutionDomain(EvbExecutionDomain{evb})
       .setHead(&transport)
       .setTail(&app)
       .setAllocator(&allocator)
@@ -413,7 +414,7 @@ auto makeDynamicPipeline8(
              BenchTransportHandler,
              BenchAppHandler,
              BenchAllocator>()
-      .setEventBase(&evb)
+      .setExecutionDomain(EvbExecutionDomain{evb})
       .setHead(&transport)
       .setTail(&app)
       .setAllocator(&allocator)
@@ -436,8 +437,7 @@ auto makeStaticPipeline8(
   return StaticPipelineBuilder<
              BenchTransportHandler,
              BenchAppHandler,
-             BenchAllocator>()
-      .setEventBase(&evb)
+             BenchAllocator>(EvbExecutionDomain{evb})
       .setHead(&transport)
       .setTail(&app)
       .setAllocator(&allocator)
@@ -465,7 +465,7 @@ auto makePipelineWithHandlers(
       BenchAllocator,
       Storage>
       builder;
-  builder.setEventBase(&evb)
+  builder.setExecutionDomain(EvbExecutionDomain{evb})
       .setHead(&transport)
       .setTail(&app)
       .setAllocator(&allocator);
@@ -489,7 +489,7 @@ auto makePipelineWithOwnedHandlers(
       BenchAllocator,
       Storage>
       builder;
-  builder.setEventBase(&evb)
+  builder.setExecutionDomain(EvbExecutionDomain{evb})
       .setHead(&transport)
       .setTail(&app)
       .setAllocator(&allocator);
@@ -533,11 +533,8 @@ auto makeStaticPipelineErased8(
   auto builder = StaticPipelineBuilder<
       BenchTransportHandler,
       BenchAppHandler,
-      BenchAllocator>();
-  builder.setEventBase(&evb)
-      .setHead(&transport)
-      .setTail(&app)
-      .setAllocator(&allocator);
+      BenchAllocator>(EvbExecutionDomain{evb});
+  builder.setHead(&transport).setTail(&app).setAllocator(&allocator);
   return std::move(builder).addStaticHandlers(std::move(handlers)).build();
 }
 
@@ -561,11 +558,8 @@ auto makeStaticPipelineSegment8(
   auto builder = StaticPipelineBuilder<
       BenchTransportHandler,
       BenchAppHandler,
-      BenchAllocator>();
-  builder.setEventBase(&evb)
-      .setHead(&transport)
-      .setTail(&app)
-      .setAllocator(&allocator);
+      BenchAllocator>(EvbExecutionDomain{evb});
+  builder.setHead(&transport).setTail(&app).setAllocator(&allocator);
   return std::move(builder).addStaticSegments(std::move(segments)).build();
 }
 
@@ -825,7 +819,7 @@ BENCHMARK(Pipeline_TypeEvent_OneSubscriber, iters) {
   auto* handlerPtr = handler.get();
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -851,7 +845,7 @@ BENCHMARK(Pipeline_TypeEvent_NoSubscriber, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -881,7 +875,7 @@ BENCHMARK(Pipeline_TypeEvent_EightSubscribers, iters) {
   };
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -925,7 +919,7 @@ BENCHMARK(Pipeline_TypeEvent_BoundPublisher, iters) {
   auto* handlerPtr = handler.get();
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -953,7 +947,7 @@ BENCHMARK(Pipeline_TypeEvent_UnboundPublisher, iters) {
   auto* handlerPtr = handler.get();
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -981,7 +975,7 @@ BENCHMARK(Pipeline_TypeEvent_Build, iters) {
             BenchTransportHandler,
             BenchAppHandler,
             BenchAllocator>()
-            .setEventBase(&evb)
+            .setExecutionDomain(EvbExecutionDomain{evb})
             .setHead(&transport)
             .setTail(&app)
             .setAllocator(&allocator)
@@ -1083,7 +1077,7 @@ BENCHMARK(ContextHandle_FireReadHandoff, iters) {
   BenchAllocator allocator;
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1372,7 +1366,7 @@ BENCHMARK(Pipeline_FireRead_Swallow_1Handler, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1407,7 +1401,7 @@ BENCHMARK(Pipeline_FireWrite_Passthrough_1Handler, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1448,7 +1442,7 @@ BENCHMARK(Pipeline_FireRead_MultiFire_3x, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1484,7 +1478,7 @@ BENCHMARK(Pipeline_FireRead_MultiFire_10x, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1526,7 +1520,7 @@ BENCHMARK(Pipeline_FireRead_Passthrough_1Handler, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1570,7 +1564,7 @@ BENCHMARK(Pipeline_RoundTrip_Echo_1Handler, iters) {
   // Echo handler converts reads to writes
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1617,7 +1611,7 @@ BENCHMARK(Backpressure_RegisterUnregister_1Handler, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1655,7 +1649,7 @@ BENCHMARK(Pipeline_FireWrite_Backpressure_ResumeWrite, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1691,7 +1685,7 @@ BENCHMARK(Backpressure_OnWriteReady_4Handlers, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1730,7 +1724,7 @@ BENCHMARK(Backpressure_FullCycle_1Handler, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1768,7 +1762,7 @@ BENCHMARK_RELATIVE(Backpressure_Baseline_Passthrough, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1809,7 +1803,7 @@ BENCHMARK(Backpressure_RegisterUnregisterRead_1Handler, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1843,7 +1837,7 @@ BENCHMARK(Pipeline_FireRead_Backpressure_ResumeRead, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1872,7 +1866,7 @@ BENCHMARK(Backpressure_OnReadReady_4Handlers, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1903,7 +1897,7 @@ BENCHMARK(Backpressure_FullCycle_Read_1Handler, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)
@@ -1935,7 +1929,7 @@ BENCHMARK_RELATIVE(Backpressure_Baseline_PassthroughRead, iters) {
 
   auto pipeline =
       PipelineBuilder<BenchTransportHandler, BenchAppHandler, BenchAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&transport)
           .setTail(&app)
           .setAllocator(&allocator)

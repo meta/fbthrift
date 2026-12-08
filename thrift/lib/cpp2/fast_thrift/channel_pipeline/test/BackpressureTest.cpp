@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -145,7 +146,7 @@ class BackpressureTest : public ::testing::Test {
 
   PipelineImpl::Ptr buildPipeline() {
     return PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-        .setEventBase(&evb_)
+        .setExecutionDomain(EvbExecutionDomain{evb_})
         .setHead(&app_)
         .setTail(&transport_)
         .setAllocator(&allocator_)
@@ -162,7 +163,7 @@ class BackpressureTest : public ::testing::Test {
   std::tuple<Result, Result, bool, bool> readAndWriteThrough() {
     auto pipeline =
         PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-            .setEventBase(&evb_)
+            .setExecutionDomain(EvbExecutionDomain{evb_})
             .setHead(&app_)
             .setTail(&transport_)
             .setAllocator(&allocator_)
@@ -330,7 +331,7 @@ TEST_F(BackpressureTest, HeadEndpointCanAwaitWriteReady) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb_)
+          .setExecutionDomain(EvbExecutionDomain{evb_})
           .setHead(&app_)
           .setTail(&transport_)
           .setAllocator(&allocator_)
@@ -1093,7 +1094,7 @@ TEST_F(BackpressureTest, ContextValidDuringAsyncCallback) {
   middle_handler_->setOnWriteReady([&](detail::ContextImpl& ctx) {
     EXPECT_EQ(&ctx, captured_ctx);
     EXPECT_EQ(ctx.pipeline(), pipeline_.get());
-    EXPECT_EQ(ctx.eventBase(), &evb_);
+    EXPECT_EQ(ctx.executionDomain().getExecutor(), &evb_);
     callback_executed = true;
     ctx.cancelAwaitWriteReady();
   });

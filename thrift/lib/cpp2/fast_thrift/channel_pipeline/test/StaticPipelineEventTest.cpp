@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticSegmentBuilder.h>
 
@@ -116,12 +117,11 @@ TEST(StaticPipelineEventTest, TypedSegmentHandlerGetsEachSubscribedEventOnce) {
               segment_recorder_tag.id, &trace, "segment")
           .build());
 
-  auto pipeline =
-      StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>()
-          .setEventBase(&eventBase)
-          .setAllocator(&allocator)
-          .addStaticSegments(std::move(segments))
-          .build();
+  auto pipeline = StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>(
+                      EvbExecutionDomain{eventBase})
+                      .setAllocator(&allocator)
+                      .addStaticSegments(std::move(segments))
+                      .build();
 
   auto publisher = pipeline->bindEvents<Events<ValueEvent, SignalEvent>>();
   publisher.fire<SignalEvent>();
@@ -140,8 +140,8 @@ TEST(StaticPipelineEventTest, ErasedHandlersAtTheHeadEndGetEventsLast) {
           erased_recorder_tag.id, &trace, "erased"));
 
   auto pipeline =
-      StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>()
-          .setEventBase(&eventBase)
+      StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>(
+          EvbExecutionDomain{eventBase})
           .setAllocator(&allocator)
           .addStaticHandlers(std::move(erasedHandlers))
           .addNextInbound<EventRecorder>(typed_recorder_tag, &trace, "typed")

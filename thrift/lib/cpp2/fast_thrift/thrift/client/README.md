@@ -70,7 +70,7 @@ auto channel = ThriftClientChannel::newChannel(std::move(socket));
 
 // Build pipeline using channel's transport handler
 auto pipeline = PipelineBuilder<TransportHandler, ThriftClientChannel, Allocator>()
-    .setEventBase(channel->getEventBase())
+    .setExecutionDomain(EvbExecutionDomain{*channel->getEventBase()})
     .setHead(channel->transportHandler())
     .setTail(channel.get())
     .setAllocator(&allocator)

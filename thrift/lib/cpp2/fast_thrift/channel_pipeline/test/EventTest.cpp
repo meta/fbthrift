@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
@@ -175,7 +176,7 @@ TEST(EventTest, TypeEventsDeliverTypedPayloadsAndSignals) {
 
   auto pipeline =
       PipelineBuilder<TypeEventHead, TypeEventTail, TestAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&alloc)
@@ -211,7 +212,7 @@ TEST(EventTest, InternalHandlerPublishesThroughItsContext) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&alloc)
@@ -234,7 +235,7 @@ TEST(EventTest, InternalHandlerPublishesThroughTypedContext) {
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&alloc)
@@ -256,7 +257,7 @@ TEST(EventTest, TypeEventsVisitSubscribersTailToHead) {
 
   auto pipeline =
       PipelineBuilder<TypeEventHead, TypeEventTail, TestAllocator>()
-          .setEventBase(&evb)
+          .setExecutionDomain(EvbExecutionDomain{evb})
           .setHead(&head)
           .setTail(&tail)
           .setAllocator(&alloc)
