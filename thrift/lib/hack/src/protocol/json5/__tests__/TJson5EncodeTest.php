@@ -27,6 +27,9 @@ final class TJson5EncodeTest extends WWWTest {
     'UnqualifiedFieldsWithDefaultValues' =>
       'Hack leaves unset unqualified struct and enum fields null and does '.
       'not write them; the expected text has their default values',
+    'TerseNonEmptiableStruct' =>
+      'Hack does not write a terse struct field that holds only default '.
+      'values, even when the struct has an unqualified field',
   ];
 
   // `name => (object, basic JSON, JSON5)` as one case per mode.

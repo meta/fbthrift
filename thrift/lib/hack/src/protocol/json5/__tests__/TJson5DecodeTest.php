@@ -31,6 +31,13 @@ final class TJson5DecodeTest extends WWWTest {
     'UnqualifiedFieldsWithDefaultValues' =>
       'the expected constant leaves unset unqualified struct and enum fields '.
       'null, while the decoded value holds the defaults the text spells out',
+    'TerseFieldsEmpty' =>
+      'the expected constant leaves unset terse enum, union and struct '.
+      'fields null, while the decoded value holds the empty values the text '.
+      'spells out',
+    'TerseNonEmptiableStruct' =>
+      'Hack does not write a terse struct field that holds only default '.
+      'values, even when the struct has an unqualified field',
   ];
 
   public static function providerSharedCase(): dict<string, shape(

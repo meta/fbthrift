@@ -70,6 +70,53 @@ enum Enum {
   NaN = 4,
 }
 
+// Every field is optional or terse, so a terse field of this type is omitted
+// when it is empty.
+struct Emptiable {
+  1: optional i32 optionalValue;
+  @thrift.TerseWrite
+  2: string terseValue;
+}
+
+struct Terse {
+  @thrift.TerseWrite
+  1: bool boolValue;
+  @thrift.TerseWrite
+  2: byte byteValue;
+  @thrift.TerseWrite
+  3: i16 i16Value;
+  @thrift.TerseWrite
+  4: i32 i32Value;
+  @thrift.TerseWrite
+  5: i64 i64Value;
+  @thrift.TerseWrite
+  6: float floatValue;
+  @thrift.TerseWrite
+  7: double doubleValue;
+  @thrift.TerseWrite
+  8: string stringValue;
+  @thrift.TerseWrite
+  9: binary binaryValue;
+  @thrift.TerseWrite
+  10: Enum enumValue;
+  @thrift.TerseWrite
+  11: list<i32> listValue;
+  @thrift.TerseWrite
+  12: set<i32> setValue;
+  @thrift.TerseWrite
+  13: map<string, i32> mapValue;
+  @thrift.TerseWrite
+  14: ExampleUnion unionValue;
+  @thrift.TerseWrite
+  15: Emptiable emptiableStruct;
+}
+
+struct TerseNonEmptiable {
+  // Has an unqualified field, so it is never empty and always written.
+  @thrift.TerseWrite
+  1: Nested value;
+}
+
 struct Example {
   30: optional bool boolValue;
   31: optional byte byteValue;
@@ -122,6 +169,8 @@ struct Example {
   // @lint-ignore THRIFTCHECKS bad-key-type
   @thrift.AllowUnsafeNonSealedKeyType
   37: optional set<OutOfOrderFieldsException> outOfOrderFieldsExceptionInSet;
+  38: optional Terse terseValue;
+  39: optional TerseNonEmptiable terseNonEmptiable;
 }
 
 // --
@@ -3200,6 +3249,136 @@ const list<TestCase> testCases = [
       "{\u00a0\"i64Value\":\u000b42\u000c}",
       "{\u2028\"i64Value\"\u2029:\ufeff42\u3000}",
       "\ufeff{\"i64Value\": 42}",
+    ],
+  },
+  // ── Terse fields ────────────────────────────────────────────────────────────
+  TestCase{
+    name = "TerseFieldsEmpty",
+    example = Example{terseValue = Terse{}},
+    json = "{
+  \"terseValue\": {}
+}",
+    json5 = "{
+  terseValue: {},
+}",
+    additionalInputs = [
+      "{\"terseValue\": {\"boolValue\": false, \"byteValue\": 0, \"i16Value\": 0, \"i32Value\": 0, \"i64Value\": 0, \"floatValue\": 0.0, \"doubleValue\": 0.0, \"stringValue\": \"\", \"binaryValue\": {\"utf-8\": \"\"}, \"enumValue\": \"DEFAULT (0)\", \"listValue\": [], \"setValue\": [], \"mapValue\": {}, \"unionValue\": {}, \"emptiableStruct\": {\"terseValue\": \"\"}}}",
+    ],
+  },
+  TestCase{
+    name = "TerseFieldsSet",
+    example = Example{
+      terseValue = Terse{
+        boolValue = true,
+        byteValue = 1,
+        i16Value = 2,
+        i32Value = 3,
+        i64Value = 4,
+        floatValue = 0.5,
+        doubleValue = 0.25,
+        stringValue = "a",
+        binaryValue = "b",
+        enumValue = Enum.ONE,
+        listValue = [1],
+        setValue = [1],
+        mapValue = {"a": 1},
+        unionValue = ExampleUnion{intValue = 0},
+        emptiableStruct = Emptiable{optionalValue = 0},
+      },
+    },
+    json = "{
+  \"terseValue\": {
+    \"boolValue\": true,
+    \"byteValue\": 1,
+    \"i16Value\": 2,
+    \"i32Value\": 3,
+    \"i64Value\": 4,
+    \"floatValue\": 0.5,
+    \"doubleValue\": 0.25,
+    \"stringValue\": \"a\",
+    \"binaryValue\": {
+      \"utf-8\": \"b\"
+    },
+    \"enumValue\": \"ONE (1)\",
+    \"listValue\": [
+      1
+    ],
+    \"setValue\": [
+      1
+    ],
+    \"mapValue\": {
+      \"a\": 1
+    },
+    \"unionValue\": {
+      \"intValue\": 0
+    },
+    \"emptiableStruct\": {
+      \"optionalValue\": 0
+    }
+  }
+}",
+    json5 = "{
+  terseValue: {
+    boolValue: true,
+    byteValue: 1,
+    i16Value: 2,
+    i32Value: 3,
+    i64Value: 4,
+    floatValue: 0.5,
+    doubleValue: 0.25,
+    stringValue: \"a\",
+    binaryValue: {
+      \"utf-8\": \"b\",
+    },
+    enumValue: \"ONE (1)\",
+    listValue: [
+      1,
+    ],
+    setValue: [
+      1,
+    ],
+    mapValue: {
+      a: 1,
+    },
+    unionValue: {
+      intValue: 0,
+    },
+    emptiableStruct: {
+      optionalValue: 0,
+    },
+  },
+}",
+  },
+  TestCase{
+    name = "TerseNonEmptiableStruct",
+    example = Example{terseNonEmptiable = TerseNonEmptiable{}},
+    json = "{
+  \"terseNonEmptiable\": {
+    \"value\": {
+      \"nested\": \"\"
+    }
+  }
+}",
+    json5 = "{
+  terseNonEmptiable: {
+    value: {
+      nested: \"\",
+    },
+  },
+}",
+    additionalInputs = ["{\"terseNonEmptiable\": {}}"],
+  },
+  TestCase{
+    name = "TerseNegativeZero",
+    json = "{
+  \"terseValue\": {}
+}",
+    json5 = "{
+  terseValue: {},
+}",
+    // -0.0 equals the intrinsic default 0.0, so it is not written.
+    additionalInputs = [
+      "{\"terseValue\": {\"floatValue\": -0.0, \"doubleValue\": -0.0}}",
     ],
   },
 ];

@@ -475,8 +475,17 @@ TEST(Json5SerializationTest, SetAndMapOrderDoesNotDependOnInsertionOrder) {
   EXPECT_EQ(toJson(descendingMap), mapJson);
 }
 
-std::vector<shared::TestCase> testCasesWithExample() {
+// SchemaRegistry's type system reads terse fields as unqualified (see the TODO
+// in SyntaxGraph.cpp), so it writes them even when they are empty.
+std::vector<shared::TestCase> testCasesWithoutTerseFields() {
   auto cases = shared::json5_test_constants::testCases();
+  std::erase_if(
+      cases, [](const auto& tc) { return tc.name()->starts_with("Terse"); });
+  return cases;
+}
+
+std::vector<shared::TestCase> testCasesWithExample() {
+  auto cases = testCasesWithoutTerseFields();
   std::erase_if(cases, [](const auto& tc) { return !tc.example(); });
   return cases;
 }
@@ -511,7 +520,7 @@ TEST_P(Json5SharedTest, Reads) {
 INSTANTIATE_TEST_SUITE_P(
     Shared,
     Json5SharedTest,
-    testing::ValuesIn(shared::json5_test_constants::testCases()),
+    testing::ValuesIn(testCasesWithoutTerseFields()),
     [](const auto& info) { return *info.param.name(); });
 
 INSTANTIATE_TEST_SUITE_P(

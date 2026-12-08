@@ -22,12 +22,15 @@ final class TJson5RoundTripTest extends WWWTest {
   use ClassLevelTest;
 
   // Shared cases with enum values without a name, which Hack coerces to null
-  // and does not write: `{"enumValue": "(-5)"}` writes back as `{}`.
+  // and does not write: `{"enumValue": "(-5)"}` writes back as `{}`. Hack also
+  // does not write a terse struct field that holds only default values, even
+  // when the struct has an unqualified field.
   const keyset<string> SKIPPED_SHARED_CASES = keyset[
     'EnumUnregistered',
     'EnumI32Max',
     'EnumI32Min',
     'EnumKeyI32Limits',
+    'TerseNonEmptiableStruct',
   ];
 
   public static function providerSharedCase(): dict<
