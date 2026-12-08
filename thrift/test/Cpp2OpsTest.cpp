@@ -640,34 +640,28 @@ TEST(Cpp2OpsTest, ConcurrentHashMapWritesLikeMap) {
       sizeCompact(std::map<std::string, std::string>{{"key", "value"}}));
 }
 
-// Unlike generated structs, which skip it, Cpp2Ops reads a list whose wire
-// element type differs from the C++ one as the C++ type, as it always has.
-TEST(Cpp2OpsTest, ListOfOtherElementTypeIsReadAsTheCppType) {
-  expectReadsAs(
-      std::vector<int64_t>{1, -2, 300}, std::vector<int32_t>{1, -2, 300});
+// As in generated structs, a list with another element type is skipped.
+TEST(Cpp2OpsTest, ListOfOtherElementTypeIsSkipped) {
+  expectReadsAs(std::vector<int64_t>{1, -2, 300}, std::vector<int32_t>{});
   expectReadsAs(
       std::vector<std::vector<int64_t>>{{1, -2}, {300}},
-      std::vector<std::vector<int32_t>>{{1, -2}, {300}});
+      std::vector<std::vector<int32_t>>{{}, {}});
 }
 
-// As for lists, Cpp2Ops reads a set whose wire element type differs from the
-// C++ one as the C++ type.
-TEST(Cpp2OpsTest, SetOfOtherElementTypeIsReadAsTheCppType) {
-  expectReadsAs(std::set<int64_t>{1, -2, 300}, std::set<int32_t>{1, -2, 300});
+TEST(Cpp2OpsTest, SetOfOtherElementTypeIsSkipped) {
+  expectReadsAs(std::set<int64_t>{1, -2, 300}, std::set<int32_t>{});
   expectReadsAs(
       std::vector<std::set<int64_t>>{{1, -2}, {300}},
-      std::vector<std::set<int32_t>>{{1, -2}, {300}});
+      std::vector<std::set<int32_t>>{{}, {}});
 }
 
-// As for lists, Cpp2Ops reads a map whose wire key or value type differs from
-// the C++ one as the C++ type.
-TEST(Cpp2OpsTest, MapOfOtherValueTypeIsReadAsTheCppType) {
+TEST(Cpp2OpsTest, MapOfOtherValueTypeIsSkipped) {
   expectReadsAs(
       std::map<int32_t, int64_t>{{1, 10}, {2, -20}},
-      std::map<int32_t, int32_t>{{1, 10}, {2, -20}});
+      std::map<int32_t, int32_t>{});
   expectReadsAs(
-      std::map<int64_t, std::map<int32_t, int64_t>>{{1, {{2, 3}}}},
-      std::map<int32_t, std::map<int64_t, int32_t>>{{1, {{2, 3}}}});
+      std::map<int32_t, std::map<int32_t, int64_t>>{{1, {{2, 3}}}},
+      std::map<int32_t, std::map<int32_t, int32_t>>{{1, {}}});
 }
 
 // As in generated structs, the first of duplicate map keys wins.

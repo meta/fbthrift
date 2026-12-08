@@ -283,18 +283,6 @@ template <class T>
 using cpp2_ops_element_tag_t =
     typename Cpp2OpsElementTag<std::remove_cvref_t<T>>::type;
 
-// Cpp2Ops reads a container whose wire element type differs from the C++ one
-// as the C++ type, so a container element is read through its Cpp2Ops, which
-// does the same, rather than through op, which skips it.
-template <class Tag, class Protocol, class T>
-void readCpp2OpsElement(Protocol& prot, T&& elem) {
-  if constexpr (type::is_a_v<Tag, type::container_c>) {
-    Cpp2Ops<std::remove_cvref_t<T>>::read(&prot, &elem);
-  } else {
-    op::detail::Decode<Tag>{}(prot, elem);
-  }
-}
-
 } // namespace detail
 
 template <class L>
@@ -306,37 +294,13 @@ class Cpp2Ops<
     : public detail::Cpp2OpsViaOp<
           L,
           type::list<detail::cpp2_ops_element_tag_t<typename L::value_type>>> {
-  using ElemTag = detail::cpp2_ops_element_tag_t<typename L::value_type>;
-
- public:
-  template <class Protocol>
-  static void read(Protocol* prot, L* value) {
-    op::detail::ListDecodeImpl<
-        op::typeTagToTType<ElemTag>,
-        op::detail::kIsUnadaptedNumber<ElemTag>,
-        /*kReadsMismatchedElements=*/true>{}(*prot, *value, [&](auto&& elem) {
-      detail::readCpp2OpsElement<ElemTag>(*prot, elem);
-    });
-  }
 };
 
 template <class S>
 class Cpp2Ops<S, std::enable_if_t<apache::thrift::detail::has_insert_key_v<S>>>
     : public detail::Cpp2OpsViaOp<
           S,
-          type::set<detail::cpp2_ops_element_tag_t<typename S::key_type>>> {
-  using ElemTag = detail::cpp2_ops_element_tag_t<typename S::key_type>;
-
- public:
-  template <class Protocol>
-  static void read(Protocol* prot, S* value) {
-    op::detail::SetDecodeImpl<
-        op::typeTagToTType<ElemTag>,
-        /*kReadsMismatchedElements=*/true>{}(*prot, *value, [&](auto& elem) {
-      detail::readCpp2OpsElement<ElemTag>(*prot, elem);
-    });
-  }
-};
+          type::set<detail::cpp2_ops_element_tag_t<typename S::key_type>>> {};
 
 namespace detail {
 
@@ -356,23 +320,7 @@ class Cpp2Ops<
           M,
           type::map<
               detail::cpp2_ops_element_tag_t<typename M::key_type>,
-              detail::cpp2_ops_element_tag_t<detail::map_value_t<M>>>> {
-  using KeyTag = detail::cpp2_ops_element_tag_t<typename M::key_type>;
-  using ValueTag = detail::cpp2_ops_element_tag_t<detail::map_value_t<M>>;
-
- public:
-  template <class Protocol>
-  static void read(Protocol* prot, M* value) {
-    op::detail::decode_map<
-        op::typeTagToTType<KeyTag>,
-        op::typeTagToTType<ValueTag>,
-        /*kReadsMismatchedEntries=*/true>(
-        *prot,
-        *value,
-        [&](auto& key) { detail::readCpp2OpsElement<KeyTag>(*prot, key); },
-        [&](auto& val) { detail::readCpp2OpsElement<ValueTag>(*prot, val); });
-  }
-};
+              detail::cpp2_ops_element_tag_t<detail::map_value_t<M>>>> {};
 
 template <>
 class Cpp2Ops<folly::IOBuf>

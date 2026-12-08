@@ -1224,13 +1224,7 @@ struct Decode<type::enum_t<T>> {
   }
 };
 
-// kReadsMismatchedElements reads a list whose wire element type is not
-// ElemType element by element as if it were, as Cpp2Ops always has. Otherwise
-// such a list is skipped.
-template <
-    TType ElemType,
-    bool kMayReadInBulk = true,
-    bool kReadsMismatchedElements = false>
+template <TType ElemType, bool kMayReadInBulk = true>
 struct ListDecodeImpl {
   template <typename Protocol, typename ListType, typename ElementRead>
   void operator()(
@@ -1313,14 +1307,6 @@ struct ListDecodeImpl {
           consumeElem();
         }
       }
-    } else if constexpr (kReadsMismatchedElements) {
-      if (!canReadNElements(prot, s, {t})) {
-        TProtocolException::throwTruncatedData();
-      }
-      folly::reserve_if_available(list, s);
-      while (s--) {
-        consumeElem();
-      }
     } else {
       apache::thrift::skip_n(prot, s, {t});
     }
@@ -1351,9 +1337,7 @@ struct Decode<type::list<Tag>> {
   }
 };
 
-// kReadsMismatchedElements reads a set whose wire element type is not ElemType
-// as if it were, as Cpp2Ops always has. Otherwise such a set is skipped.
-template <TType ElemType, bool kReadsMismatchedElements = false>
+template <TType ElemType>
 struct SetDecodeImpl {
   template <typename Protocol, typename SetType, typename ElementRead>
   void operator()(Protocol& prot, SetType& set, ElementRead elementRead) const {
@@ -1369,8 +1353,7 @@ struct SetDecodeImpl {
         elementRead(value);
         set.insert(std::move(value));
       }
-    } else if (
-        kReadsMismatchedElements || WireTypeInfo::fromTType(ElemType) == t) {
+    } else if (WireTypeInfo::fromTType(ElemType) == t) {
       if (!canReadNElements(prot, s, {t})) {
         TProtocolException::throwTruncatedData();
       }
@@ -1392,13 +1375,9 @@ struct Decode<type::set<Tag>> {
   }
 };
 
-// kReadsMismatchedEntries reads a map whose wire key or value type is not
-// KeyType or ValueType as if they were, as Cpp2Ops always has. Otherwise such
-// a map is skipped.
 template <
     TType KeyType,
     TType ValueType,
-    bool kReadsMismatchedEntries = false,
     typename Protocol,
     typename MapType,
     typename KeyRead,
@@ -1417,9 +1396,8 @@ void decode_map(
       deserialize_key_val_into_map(map, keyRead, valueRead);
     }
   } else if (
-      kReadsMismatchedEntries ||
-      (WireTypeInfo::fromTType(KeyType) == keyType &&
-       WireTypeInfo::fromTType(ValueType) == valueType)) {
+      WireTypeInfo::fromTType(KeyType) == keyType &&
+      WireTypeInfo::fromTType(ValueType) == valueType) {
     if (!canReadNElements(prot, s, {keyType, valueType})) {
       TProtocolException::throwTruncatedData();
     }
