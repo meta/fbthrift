@@ -35,8 +35,16 @@ struct ConnectionFields {
 };
 
 struct RequestFields {
+  RequestFields() = default;
+  RequestFields(RequestFields&& other) noexcept
+      : value(other.value),
+        lifetime(std::move(other.lifetime)),
+        wasMoved(true) {}
+  RequestFields& operator=(RequestFields&&) = delete;
+
   int value{0};
   std::shared_ptr<int> lifetime;
+  bool wasMoved{false};
 };
 
 struct TestExtension {
@@ -198,6 +206,11 @@ TEST(ThriftContextViewTest, SharesHeaderLogicAcrossClassicAndNativeContexts) {
   native.setMethodMetadata(nullptr);
   native.setMethodName("updated-method");
   EXPECT_EQ(nativeView.methodName(), "updated-method");
+}
+
+TEST(ThriftContextViewTest, ClassicRequestConstructsFieldsWithoutMoving) {
+  const apache::thrift::Cpp2RequestContext context(nullptr);
+  EXPECT_FALSE(context.getInternalFields<RequestFields>().wasMoved);
 }
 
 TEST(ThriftContextViewTest, SharesStateLogicAcrossClassicAndNativeContexts) {
