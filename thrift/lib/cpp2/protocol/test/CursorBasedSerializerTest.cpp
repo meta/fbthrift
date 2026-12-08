@@ -1055,3 +1055,106 @@ TEST(CursorSerializer, ReadPresentTrailingOptionalField) {
   EXPECT_EQ(*val, 12345);
   wrapper.endRead(std::move(reader));
 }
+
+TEST(CursorSerializer, TypeMismatchNamesIdlTypeAsExpected) {
+  Qualifiers obj;
+  obj.opt() = 3;
+  folly::IOBufQueue q;
+  BinarySerializer::serialize(obj, &q);
+
+  // Field 1 is an i32 on the wire and a string in `Struct`.
+  CursorSerializationWrapper<Struct> wrapper(q.move());
+  auto reader = wrapper.beginRead();
+  EXPECT_THAT(
+      [&] { reader.read<ident::string_field>(); },
+      ThrowsMessage<std::runtime_error>(
+          "Field type mismatch: expected STRING, got I32."));
+  wrapper.abandonRead(std::move(reader));
+}
+
+TEST(CursorSerializer, EndReadAbsentContainerField) {
+  folly::IOBufQueue q;
+  BinarySerializer::serialize(Empty{}, &q);
+
+  CursorSerializationWrapper<Cookie> wrapper(q.move());
+  auto reader = wrapper.beginRead();
+  auto listReader = reader.beginRead<ident::lucky_numbers>();
+  EXPECT_EQ(listReader.begin(), listReader.end());
+  reader.endRead(std::move(listReader));
+  EXPECT_EQ(reader.read<ident::flavor>(), "Sugar");
+  wrapper.endRead(std::move(reader));
+}
+
+TEST(CursorSerializer, EndReadAbsentStructField) {
+  folly::IOBufQueue q;
+  BinarySerializer::serialize(Empty{}, &q);
+
+  CursorSerializationWrapper<Meal> wrapper(q.move());
+  auto reader = wrapper.beginRead();
+  auto cookieReader = reader.beginRead<ident::cookie>();
+  EXPECT_EQ(cookieReader.read<ident::id>(), 2);
+  reader.endRead(std::move(cookieReader));
+  EXPECT_EQ(reader.read<ident::dessert>(), 3);
+  wrapper.endRead(std::move(reader));
+}
+
+TEST(CursorSerializer, ParentWaitsForAbsentFieldChild) {
+  folly::IOBufQueue q;
+  BinarySerializer::serialize(Empty{}, &q);
+
+  // As with a present field, the parent can't be used until the child reader
+  // is passed back.
+  CursorSerializationWrapper<Meal> wrapper(q.move());
+  auto reader = wrapper.beginRead();
+  auto cookieReader = reader.beginRead<ident::cookie>();
+  EXPECT_THAT(
+      [&] { reader.read<ident::dessert>(); },
+      ThrowsMessage<std::runtime_error>("Child reader not passed to endRead"));
+  reader.endRead(std::move(cookieReader));
+
+  // A second endRead has no child to end.
+  EXPECT_THAT(
+      // @lint-ignore CLANGTIDY bugprone-use-after-move
+      [&] { reader.endRead(std::move(cookieReader)); },
+      ThrowsMessage<std::runtime_error>("No child reader is active"));
+  EXPECT_EQ(reader.read<ident::dessert>(), 3);
+  wrapper.endRead(std::move(reader));
+
+  CursorSerializationWrapper<Cookie> cookieWrapper(
+      folly::IOBuf::copyBuffer("\0", 1));
+  auto cookie = cookieWrapper.beginRead();
+  auto listReader = cookie.beginRead<ident::lucky_numbers>();
+  EXPECT_THAT(
+      [&] { cookie.read<ident::flavor>(); },
+      ThrowsMessage<std::runtime_error>("Child reader not passed to endRead"));
+  cookie.endRead(std::move(listReader));
+  cookieWrapper.endRead(std::move(cookie));
+}
+
+TEST(CursorSerializer, AbandonReadAbsentContainerField) {
+  folly::IOBufQueue q;
+  BinarySerializer::serialize(Empty{}, &q);
+
+  CursorSerializationWrapper<Cookie> wrapper(q.move());
+  auto reader = wrapper.beginRead();
+  auto listReader = reader.beginRead<ident::lucky_numbers>();
+  reader.abandonRead(std::move(listReader));
+  EXPECT_THAT(
+      [&] { reader.read<ident::flavor>(); },
+      ThrowsMessage<std::runtime_error>("Reader abandoned"));
+  wrapper.abandonRead(std::move(reader));
+}
+
+TEST(CursorSerializer, AbandonReadAbsentStructField) {
+  folly::IOBufQueue q;
+  BinarySerializer::serialize(Empty{}, &q);
+
+  CursorSerializationWrapper<Meal> wrapper(q.move());
+  auto reader = wrapper.beginRead();
+  auto cookieReader = reader.beginRead<ident::cookie>();
+  reader.abandonRead(std::move(cookieReader));
+  EXPECT_THAT(
+      [&] { reader.read<ident::dessert>(); },
+      ThrowsMessage<std::runtime_error>("Reader abandoned"));
+  wrapper.abandonRead(std::move(reader));
+}

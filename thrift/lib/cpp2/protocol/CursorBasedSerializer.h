@@ -387,6 +387,7 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
       Ident>
   beginRead() {
     if (!beforeReadField<Ident>()) {
+      enterChildForAbsentField<Ident>();
       return {};
     }
     state_ = State::Child;
@@ -397,9 +398,10 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
   template <typename CTag>
   void endRead(
       ContainerCursorReader<CTag, ProtocolReader, Contiguous>&& child) {
-    if (state_ != State::Child) {
-      // This is a sentinel iterator for an empty container.
+    checkState(State::Child);
+    if (child.isAbsentFieldReader()) {
       DCHECK_EQ(child.remaining_, 0);
+      endAbsentFieldRead(child);
       return;
     }
     child.finalize();
@@ -415,6 +417,7 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
   template <typename CTag>
   void abandonRead(
       ContainerCursorReader<CTag, ProtocolReader, Contiguous>&& child) {
+    checkState(State::Child);
     child.abandon();
     state_ = State::Abandoned;
   }
@@ -432,6 +435,7 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
       Ident>
   beginRead() {
     if (!beforeReadField<Ident>()) {
+      enterChildForAbsentField<Ident>();
       return {};
     }
     state_ = State::Child;
@@ -443,6 +447,10 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
   void endRead(
       StructuredCursorReader<CTag, ProtocolReader, Contiguous>&& child) {
     checkState(State::Child);
+    if (child.isAbsentFieldReader()) {
+      endAbsentFieldRead(child);
+      return;
+    }
     child.finalize();
     afterReadField();
     state_ = State::Active;
@@ -522,8 +530,8 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
     if (readState_.fieldType != op::typeTagToTType<type_tag<Ident>>) {
       folly::throw_exception<std::runtime_error>(fmt::format(
           "Field type mismatch: expected {}, got {}.",
-          readState_.fieldType,
-          op::typeTagToTType<type_tag<Ident>>));
+          op::typeTagToTType<type_tag<Ident>>,
+          readState_.fieldType));
     }
     return true;
   }
@@ -531,6 +539,25 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
   void afterReadField() {
     readState_.readFieldEnd(protocol_);
     readState_.readFieldBegin(protocol_);
+  }
+
+  // For an absent non-optional field, `beginRead` still returns a reader that
+  // must be passed to `endRead`, so the parent waits for it as it would for a
+  // present field. An absent optional field returns no reader to wait for.
+  template <typename Ident>
+  void enterChildForAbsentField() {
+    if constexpr (!type::is_optional_or_union_field_v<T, Ident>) {
+      state_ = State::Child;
+    }
+  }
+
+  // `beforeReadField` already moved past the absent field, so the parent's
+  // read state is current and the child never touched the protocol.
+  template <typename Child>
+  void endAbsentFieldRead(Child& child) {
+    child.checkState(State::Active);
+    child.abandon();
+    state_ = State::Active;
   }
 
   template <typename Ident, typename F, typename U>

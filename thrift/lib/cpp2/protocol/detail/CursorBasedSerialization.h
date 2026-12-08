@@ -119,7 +119,8 @@ struct ContainerTraits<type::cpp_type<Type, Tag>> : ContainerTraits<Tag> {};
 template <typename ProtocolReader>
 class BaseCursorReader {
  protected:
-  ProtocolReader* protocol_;
+  // Null only in the reader `beginRead` returns for an absent field.
+  ProtocolReader* protocol_ = nullptr;
   enum class State {
     Active,
     Child, // Reading a nested struct or container
@@ -149,6 +150,8 @@ class BaseCursorReader {
 
   explicit BaseCursorReader(ProtocolReader* p) : protocol_(p) {}
   BaseCursorReader() = default;
+
+  bool isAbsentFieldReader() const noexcept { return protocol_ == nullptr; }
 
   ~BaseCursorReader() {
     DCHECK(state_ == State::Done || std::uncaught_exceptions() > 0)
