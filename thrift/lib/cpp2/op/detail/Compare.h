@@ -381,8 +381,7 @@ template <
     template <class...> typename Equality,
     typename Tag = type::list<VTag>>
 struct ListEquality {
-  // TODO: Similar to LessThan version, this should be a non-template function.
-  template <typename T = type::native_type<Tag>>
+  using T = type::native_type<Tag>;
   bool operator()(const T& lhs, const T& rhs) const {
     // `std::vector::operator==` has the same implementation as this function.
     // https://github.com/gcc-mirror/gcc/blob/6cb2f2c7f36c999590a949f663d6057cbc67271f/libstdc%2B%2B-v3/include/bits/stl_vector.h#L2037-L2042
