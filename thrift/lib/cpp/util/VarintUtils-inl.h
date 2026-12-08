@@ -15,6 +15,7 @@
  */
 
 #include <array>
+#include <limits>
 #include <type_traits>
 
 #include <folly/Portability.h>
@@ -91,15 +92,27 @@ constexpr size_t kVarintMaxBytes =
 // which gives us 5% perf win (even when the exception is not actually thrown).
 [[noreturn]] void throwInvalidVarint();
 
+// An 8- or 16-bit varint whose value doesn't fit the type is rejected, so every
+// reader decodes the same bytes the same way. Wider types keep the low bits.
+template <class T>
+FOLLY_ALWAYS_INLINE void throwIfNarrowVarintOverflows(uint64_t decoded) {
+  if constexpr (sizeof(T) <= 2) {
+    if (decoded > std::numeric_limits<std::make_unsigned_t<T>>::max()) {
+      throwInvalidVarint();
+    }
+  }
+}
+
 template <class T, class CursorT>
 FOLLY_NOINLINE void readVarintSlow(CursorT& c, T& value) {
-  T result = 0;
+  uint64_t result = 0;
   FOLLY_PRAGMA_UNROLL_N(1)
   for (size_t i = 0; i < kVarintMaxBytes<T>; ++i) {
     auto const byte = c.template read<uint8_t>();
-    result |= T(byte & 0x7f) << (i * 7);
+    result |= uint64_t(byte & 0x7f) << (i * 7);
     if (!(byte & 0x80)) {
-      value = result;
+      throwIfNarrowVarintOverflows<T>(result);
+      value = static_cast<T>(result);
       return;
     }
   }
@@ -129,6 +142,7 @@ size_t readVarintMediumSlowUnrolledX86(T& value, const uint8_t* p) {
     // clang-format on
     throwInvalidVarint();
   } while (false);
+  throwIfNarrowVarintOverflows<T>(result);
   value = static_cast<T>(result);
   return p - start;
 }

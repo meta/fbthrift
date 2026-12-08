@@ -16,6 +16,9 @@
 
 #include <thrift/lib/cpp/util/VarintUtils.h>
 
+#include <utility>
+#include <vector>
+
 #include <gtest/gtest.h>
 #include <folly/io/Cursor.h>
 #include <folly/io/IOBuf.h>
@@ -393,4 +396,46 @@ TEST_F(VarintUtilsTest, PointerReadersCapLength) {
   EXPECT_EQ(i32, 1 << 28);
   EXPECT_EQ(readVarint64(bytes + 1, &i64, std::end(bytes)), 10);
   EXPECT_EQ(i64, int64_t(1) << 63);
+}
+
+namespace {
+// Reads `bytes` once from one buffer and once split after the first byte, which
+// takes the slow path.
+template <typename T>
+std::pair<T, T> readContiguousAndSplit(std::vector<uint8_t> bytes) {
+  auto contiguous = folly::IOBuf::copyBuffer(bytes.data(), bytes.size());
+  folly::io::Cursor c1(contiguous.get());
+  T contiguousValue = readVarint<T>(c1);
+
+  auto split = folly::IOBuf::copyBuffer(bytes.data(), 1);
+  split->appendToChain(
+      folly::IOBuf::copyBuffer(bytes.data() + 1, bytes.size() - 1));
+  folly::io::Cursor c2(split.get());
+  T splitValue = readVarint<T>(c2);
+  return {contiguousValue, splitValue};
+}
+} // namespace
+
+TEST_F(VarintUtilsTest, NarrowVarintOverflowThrows) {
+  EXPECT_THROW(
+      readContiguousAndSplit<uint8_t>({0x80, 0x02}), std::out_of_range);
+  EXPECT_THROW(readContiguousAndSplit<int8_t>({0x80, 0x02}), std::out_of_range);
+  EXPECT_THROW(
+      readContiguousAndSplit<uint16_t>({0x80, 0x80, 0x04}), std::out_of_range);
+  EXPECT_THROW(
+      readContiguousAndSplit<int16_t>({0x80, 0x80, 0x04}), std::out_of_range);
+
+  auto split = folly::IOBuf::copyBuffer("\x80", 1);
+  split->appendToChain(folly::IOBuf::copyBuffer("\x02", 1));
+  folly::io::Cursor c(split.get());
+  EXPECT_THROW(readVarint<uint8_t>(c), std::out_of_range);
+}
+
+TEST_F(VarintUtilsTest, NarrowVarintMaxValue) {
+  EXPECT_EQ(
+      readContiguousAndSplit<uint8_t>({0xFF, 0x01}),
+      std::make_pair(uint8_t(0xFF), uint8_t(0xFF)));
+  EXPECT_EQ(
+      readContiguousAndSplit<uint16_t>({0xFF, 0xFF, 0x03}),
+      std::make_pair(uint16_t(0xFFFF), uint16_t(0xFFFF)));
 }
