@@ -1110,6 +1110,54 @@ TEST(CppAllocatorTest, AllocExtendedMoveCopiesSharedRefPointee) {
   EXPECT_EQ(*otherOwner->not_aa_string(), kTooLong);
 }
 
+// Each struct keeps its allocator, so the pointees of `cpp.use_allocator`
+// `cpp.ref` fields are rebuilt on it rather than exchanged; exchanging them
+// would leave `a` pointing into `b`'s resource after that resource is gone.
+TEST(CppAllocatorTest, SwapRebuildsSharedRefPointeesOnEachAllocator) {
+  const char* const kOther =
+      "Another string too long for the small string optimization";
+  std::pmr::monotonic_buffer_resource res1(std::pmr::new_delete_resource());
+  OptionalRefPmr a{PmrByteAlloc(&res1)};
+  a.c_ref()->aa_string() = kTooLong;
+  {
+    std::pmr::monotonic_buffer_resource res2(std::pmr::new_delete_resource());
+    OptionalRefPmr b{PmrByteAlloc(&res2)};
+    b.c_ref()->aa_string() = kOther;
+
+    swap(a, b);
+
+    EXPECT_EQ(b.get_allocator().resource(), &res2);
+    EXPECT_EQ(b.c_ref()->get_allocator().resource(), &res2);
+    EXPECT_EQ(b.c_ref()->aa_string()->get_allocator().resource(), &res2);
+    EXPECT_EQ(*b.c_ref()->aa_string(), kTooLong);
+  }
+  EXPECT_EQ(a.get_allocator().resource(), &res1);
+  EXPECT_EQ(a.c_ref()->get_allocator().resource(), &res1);
+  EXPECT_EQ(a.c_ref()->aa_string()->get_allocator().resource(), &res1);
+  EXPECT_EQ(*a.c_ref()->aa_string(), kOther);
+}
+
+// Adapted values keep the context of one of the two swapped structs, not of a
+// temporary.
+TEST(CppAllocatorTest, SwapAcrossAllocatorsKeepsAdapterContextOnLiveStructs) {
+  std::pmr::monotonic_buffer_resource res1;
+  std::pmr::monotonic_buffer_resource res2;
+  ContextRefPmr a{PmrByteAlloc(&res1)};
+  ContextRefPmr b{PmrByteAlloc(&res2)};
+  a.adapted()->value = 1;
+  b.adapted()->value = 2;
+
+  swap(a, b);
+
+  EXPECT_EQ(a.adapted()->value, 2);
+  EXPECT_EQ(b.adapted()->value, 1);
+  for (const void* owner : {a.adapted()->owner, b.adapted()->owner}) {
+    EXPECT_TRUE(owner == &a || owner == &b);
+  }
+  EXPECT_EQ(a.c_ref()->get_allocator().resource(), &res1);
+  EXPECT_EQ(b.c_ref()->get_allocator().resource(), &res2);
+}
+
 TEST(CppAllocatorTest, AllocExtendedCtorsRunAdapterConstruct) {
   std::pmr::monotonic_buffer_resource res;
   PmrByteAlloc alloc(&res);

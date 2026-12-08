@@ -374,6 +374,46 @@ void swap_field(T& a, T& b) {
   swap(a, b);
 }
 
+// Whether swap may exchange the memory of values on `a` and `b`: the allocator
+// propagates on swap, all instances compare equal, or `a` equals `b`.
+template <typename Alloc>
+bool swap_can_steal(const Alloc& a, const Alloc& b) {
+  using traits = std::allocator_traits<Alloc>;
+  return traits::propagate_on_container_swap::value ||
+      traits::is_always_equal::value || a == b;
+}
+
+// Swaps the `cpp.use_allocator` `cpp.ref` fields `a` and `b` of two structs on
+// `aAlloc` and `bAlloc`, each pointee staying on its own struct's allocator.
+// When swap may not exchange memory between the two, each pointee is rebuilt on
+// the other allocator, as the allocator-extended move constructor does: a
+// `shared_ptr` pointee is copied, since other owners may share it, and a
+// `unique_ptr` pointee is moved.
+template <class Ptr, class Alloc>
+void swap_use_allocator_ref_field(
+    Ptr& a, Ptr& b, const Alloc& aAlloc, const Alloc& bAlloc) {
+  if (swap_can_steal(aAlloc, bAlloc)) {
+    using std::swap;
+    swap(a, b);
+    return;
+  }
+  auto rebuild = [](Ptr& src, const Alloc& alloc) -> Ptr {
+    if (!src) {
+      return nullptr;
+    }
+    using T = std::remove_const_t<typename Ptr::element_type>;
+    if constexpr (folly::is_instantiation_of_v<std::shared_ptr, Ptr>) {
+      return std::allocate_shared<T>(alloc, *src);
+    } else {
+      return folly::allocate_unique<T>(alloc, std::move(*src));
+    }
+  };
+  Ptr newA = rebuild(b, aAlloc);
+  Ptr newB = rebuild(a, bAlloc);
+  a = std::move(newA);
+  b = std::move(newB);
+}
+
 } // namespace apache::thrift::detail
 
 // __fbthrift_static_init_* are referenced using extern prototypes to keep them

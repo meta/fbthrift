@@ -356,6 +356,28 @@ struct ConstructCountingAdapter {
   }
 };
 
+// Records the struct whose constructor last ran the adapter's construct hook,
+// like an adapter that stores its field context.
+struct ContextPointer {
+  int32_t value = 0;
+  const void* owner = nullptr;
+  bool operator==(const ContextPointer& other) const {
+    return value == other.value;
+  }
+  bool operator<(const ContextPointer& other) const {
+    return value < other.value;
+  }
+};
+
+struct ContextPointerAdapter {
+  static ContextPointer fromThrift(int32_t value) { return {value}; }
+  static int32_t toThrift(const ContextPointer& value) { return value.value; }
+  template <typename Context>
+  static void construct(ContextPointer& value, Context ctx) {
+    value.owner = &ctx.object;
+  }
+};
+
 // Counts allocations. Unlike CountingPmrResource, it is equal only to itself.
 class CountingIdentityResource : public std::pmr::memory_resource {
  public:

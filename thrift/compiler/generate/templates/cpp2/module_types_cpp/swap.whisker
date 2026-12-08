@@ -31,7 +31,11 @@ void swap(Struct& a, Struct& b) {
   swap(a.__fbthrift_serializedData_, b.__fbthrift_serializedData_);
   {{/if struct.lazy_fields?}}
   {{#each struct.fields_in_layout_order as |field|}}
+    {{#if (and (object.notnull? struct.cpp_allocator) field.cpp_ref_not_boxed? field.cpp_use_allocator?)}}
+  ::apache::thrift::detail::swap_use_allocator_ref_field(a.{{field.cpp_storage_name}}, b.{{field.cpp_storage_name}}, a.get_allocator(), b.get_allocator());
+    {{#else}}
   ::apache::thrift::detail::swap_field(a.{{field.cpp_storage_name}}, b.{{field.cpp_storage_name}});
+    {{/if (and (object.notnull? struct.cpp_allocator) field.cpp_ref_not_boxed? field.cpp_use_allocator?)}}
     {{#if field.lazy?}}
   a.__fbthrift_isDeserialized_.{{field.cpp_name}}.store(b.__fbthrift_isDeserialized_.{{field.cpp_name}}.exchange(a.__fbthrift_isDeserialized_.{{field.cpp_name}}.load(relaxed), relaxed), relaxed);
     {{/if field.lazy?}}

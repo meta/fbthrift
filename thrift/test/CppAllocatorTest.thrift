@@ -303,6 +303,21 @@ struct FieldUseAllocatorRefPmr {
   1: ChildPmr c;
 }
 
+// A `cpp.use_allocator` `cpp.ref` field beside a field whose adapter records
+// its struct.
+@thrift.DeprecatedUnvalidatedAnnotations{
+  items = {"cpp.allocator": "PmrByteAlloc"},
+}
+struct ContextRefPmr {
+  // @lint-ignore THRIFTCHECKS thrift-parser
+  @cpp.Ref{type = cpp.RefType.SharedMutable}
+  @cpp.AllowLegacyNonOptionalRef
+  @thrift.DeprecatedUnvalidatedAnnotations{items = {"cpp.use_allocator": "1"}}
+  1: ChildPmr c;
+  @cpp.Adapter{name = "::ContextPointerAdapter"}
+  2: i32 adapted;
+}
+
 @thrift.DeprecatedUnvalidatedAnnotations{
   items = {"cpp.allocator": "PmrByteAlloc"},
 }

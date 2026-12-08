@@ -2434,7 +2434,7 @@ void swap([[maybe_unused]] AllocatorAware& a, [[maybe_unused]] AllocatorAware& b
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_aa_string, b.__fbthrift_field_aa_string);
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_not_a_container, b.__fbthrift_field_not_a_container);
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_aa_unique, b.__fbthrift_field_aa_unique);
-  ::apache::thrift::detail::swap_field(a.__fbthrift_field_aa_shared, b.__fbthrift_field_aa_shared);
+  ::apache::thrift::detail::swap_use_allocator_ref_field(a.__fbthrift_field_aa_shared, b.__fbthrift_field_aa_shared, a.get_allocator(), b.get_allocator());
   swap(a.__isset, b.__isset);
   ::apache::thrift::detail::swap_allocators(a.__fbthrift_alloc, b.__fbthrift_alloc);
 }

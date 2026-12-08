@@ -194,7 +194,7 @@ std::partial_ordering FieldUseAllocatorRef::operator<=>([[maybe_unused]] const F
 
 void swap([[maybe_unused]] FieldUseAllocatorRef& a, [[maybe_unused]] FieldUseAllocatorRef& b) {
   using ::std::swap;
-  ::apache::thrift::detail::swap_field(a.__fbthrift_field_child, b.__fbthrift_field_child);
+  ::apache::thrift::detail::swap_use_allocator_ref_field(a.__fbthrift_field_child, b.__fbthrift_field_child, a.get_allocator(), b.get_allocator());
   ::apache::thrift::detail::swap_allocators(a.__fbthrift_alloc, b.__fbthrift_alloc);
 }
 
