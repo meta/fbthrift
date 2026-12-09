@@ -40,6 +40,7 @@ DECLARE_int32(io_zctx_arena_mb);
 DECLARE_int32(io_zcrx_num_pages);
 DECLARE_int32(io_zcrx_buffer_size_hint);
 DECLARE_int32(io_zcrx_refill_entries);
+DECLARE_uint32(io_zcrx_return_batch_size);
 DECLARE_string(io_zcrx_ifname);
 DECLARE_int32(io_zcrx_queue_id);
 DECLARE_int32(io_zcrx_hw_queues);

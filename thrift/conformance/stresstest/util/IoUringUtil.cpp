@@ -48,6 +48,10 @@ DEFINE_int32(
     0,
     "Buffer size hint for ZC Rx, defaults to page size if not specified. Must a power of 2.");
 DEFINE_int32(io_zcrx_refill_entries, 16384, "");
+DEFINE_uint32(
+    io_zcrx_return_batch_size,
+    1,
+    "ZC Rx buffers each thread holds per pool before returning them in one batch. 1 returns every buffer when freed. At most 64.");
 DEFINE_string(io_zcrx_ifname, "eth0", "");
 DEFINE_int32(io_zcrx_queue_id, 0, "");
 DEFINE_int32(
@@ -144,6 +148,8 @@ void setIoUringCommonOptionsFromFlags(folly::IoUringOptions& options) {
     options.setProvidedBufferRingMode(
         folly::IoUringOptions::ProvidedBufferRingMode::Dynamic);
   }
+
+  options.setZeroCopyRxReturnBatchSize(FLAGS_io_zcrx_return_batch_size);
 }
 
 void validateZcrxFlags() {
