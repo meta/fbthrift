@@ -16,6 +16,9 @@
 
 #include <thrift/lib/cpp2/type/Protocol.h>
 
+#include <set>
+#include <vector>
+
 #include <gtest/gtest.h>
 #include <thrift/lib/cpp2/type/Testing.h>
 
@@ -75,6 +78,37 @@ TEST(ProtocolTest, Custom) {
   EXPECT_EQ(protocol.custom(), "hi");
   EXPECT_EQ(makeProtocol("hi"), protocol);
   EXPECT_NE(makeProtocol("bye"), protocol);
+}
+
+TEST(ProtocolTest, OrderingDistinguishesEveryAlternative) {
+  ProtocolUnion id5;
+  id5.id() = ProtocolId{5};
+  ProtocolUnion id6;
+  id6.id() = ProtocolId{6};
+  ProtocolUnion compressed;
+  compressed.compressed().ensure().protocol()->standard() =
+      StandardProtocol::Compact;
+  const std::vector<Protocol> protocols = {
+      kNoProtocol,
+      Protocol::get<StandardProtocol::Binary>(),
+      Protocol::get<StandardProtocol::Compact>(),
+      makeProtocol("foo.com/my/protocol"),
+      Protocol(id5),
+      Protocol(id6),
+      Protocol(compressed),
+  };
+
+  for (size_t i = 0; i < protocols.size(); ++i) {
+    for (size_t j = 0; j < protocols.size(); ++j) {
+      const auto& lhs = protocols[i];
+      const auto& rhs = protocols[j];
+      EXPECT_EQ(lhs == rhs, !(lhs < rhs) && !(rhs < lhs))
+          << "protocols[" << i << "] vs protocols[" << j << "]";
+    }
+  }
+  EXPECT_EQ(
+      std::set<Protocol>(protocols.begin(), protocols.end()).size(),
+      protocols.size());
 }
 
 TEST(ProtocolTest, ValidateProtocol) {

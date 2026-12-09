@@ -61,13 +61,7 @@ void Protocol::normalize() {
 }
 
 bool operator<(const Protocol& lhs, const Protocol& rhs) {
-  if (lhs.standard() < rhs.standard()) {
-    return true;
-  }
-  if (lhs.standard() > rhs.standard()) {
-    return false;
-  }
-  return lhs.custom() < rhs.custom();
+  return lhs.data_ < rhs.data_;
 }
 
 void validateProtocol(const Protocol& protocol) {
