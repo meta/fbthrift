@@ -74,7 +74,6 @@ void ThriftServerAppAdapter::setPipeline(
   pipelineGuard_ = pipeline_.guard();
   pipelineActive_ = true;
   executionDomain_.emplace(domain);
-  evb_ = folly::getKeepAliveToken(executionDomain_->getExecutor());
 }
 
 void ThriftServerAppAdapter::resetPipeline() noexcept {

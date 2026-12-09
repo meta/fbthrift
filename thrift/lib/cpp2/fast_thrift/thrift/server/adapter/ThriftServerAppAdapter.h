@@ -282,7 +282,9 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
 
   ~ThriftServerAppAdapter() override;
 
-  folly::EventBase* getEventBase() const { return evb_.get(); }
+  folly::EventBase* getEventBase() const {
+    return executionDomain_ ? executionDomain_->getExecutor() : nullptr;
+  }
 
   // Executor for the generated service path, or null when it should run
   // inline on the EventBase.
@@ -301,12 +303,14 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
 
   void onConnectionClosed() noexcept;
 
-  // Must be called on evb_.
+  // Requires a turn on the connection's EventBase, or a caller that
+  // serializes access with it.
   void writeResponseOnEventBase(ThriftServerResponseMessage&& message) noexcept;
   void acknowledgeCancellationOnEventBase(
       uint32_t streamId, ThriftRequestContextPtr requestContext) noexcept;
 
-  folly::Executor::KeepAlive<folly::EventBase> evb_{};
+  // Holds the EventBase keep-alive that resetPipeline() leaves in place
+  // until adapter destruction.
   std::optional<channel_pipeline::EvbExecutionDomain> executionDomain_;
   // Null unless the server was configured with a CPU executor. Written once
   // at wiring time, read on every dispatch.
