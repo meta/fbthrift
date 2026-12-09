@@ -16,9 +16,14 @@
 
 #include <thrift/lib/cpp2/op/Get.h>
 
+#include <cstddef>
 #include <memory>
 #include <type_traits>
+#include <utility>
 #include <vector>
+
+#include <folly/Traits.h>
+#include <folly/Utility.h>
 
 #include <gtest/gtest.h>
 #include <thrift/lib/cpp2/FieldRefTraits.h>
@@ -152,6 +157,74 @@ TEST(GetValueOrNullTest, Union) {
     EXPECT_EQ(
         op::get_value_or_null(objConst.field())->string_field().value(), "foo");
   }
+}
+
+template <size_t>
+struct Tag {};
+
+template <size_t... I>
+folly::tag_t<Tag<I>...> makeTags(std::index_sequence<I...>);
+
+// Tag<0>, ..., Tag<N - 1>.
+template <size_t N>
+using Tags = decltype(makeTags(std::make_index_sequence<N>{}));
+
+template <class... A, class... B>
+folly::tag_t<A..., B...> concat(folly::tag_t<A...>, folly::tag_t<B...>);
+
+template <class A, class B>
+using Concat = decltype(concat(A{}, B{}));
+
+template <class T, class List>
+constexpr size_t ordinalOf =
+    folly::to_underlying(detail::FindOrdinalInUniqueTypes<T, List>);
+
+// Each Tag<I> in Tags<N> is found at ordinal I + 1, and Tag<N> is not found.
+template <size_t N>
+constexpr bool findsEveryTag() {
+  return []<size_t... I>(std::index_sequence<I...>) {
+    return ((ordinalOf<Tag<I>, Tags<N>> == I + 1) && ...) &&
+        ordinalOf<Tag<N>, Tags<N>> == 0;
+  }(std::make_index_sequence<N>{});
+}
+
+TEST(FindOrdinalInUniqueTypesTest, EveryPosition) {
+  static_assert(findsEveryTag<0>());
+  static_assert(findsEveryTag<1>());
+  static_assert(findsEveryTag<62>());
+  static_assert(findsEveryTag<63>());
+  static_assert(findsEveryTag<64>());
+  static_assert(findsEveryTag<126>());
+  static_assert(findsEveryTag<127>());
+}
+
+TEST(FindOrdinalInUniqueTypesTest, Wide) {
+  using List = Tags<4096>;
+  static_assert(ordinalOf<Tag<0>, List> == 1);
+  static_assert(ordinalOf<Tag<62>, List> == 63);
+  static_assert(ordinalOf<Tag<63>, List> == 64);
+  static_assert(ordinalOf<Tag<125>, List> == 126);
+  static_assert(ordinalOf<Tag<126>, List> == 127);
+  static_assert(ordinalOf<Tag<4031>, List> == 4032);
+  static_assert(ordinalOf<Tag<4094>, List> == 4095);
+  static_assert(ordinalOf<Tag<4095>, List> == 4096);
+  static_assert(ordinalOf<Tag<4096>, List> == 0);
+  static_assert(ordinalOf<int, List> == 0);
+}
+
+TEST(FindOrdinalInUniqueTypesTest, DuplicatesFindFirst) {
+  static_assert(ordinalOf<int, folly::tag_t<char, int, long, int>> == 2);
+  static_assert(ordinalOf<short, folly::tag_t<char, int, int>> == 0);
+
+  using Repeated = Concat<Tags<63>, Tags<63>>;
+  static_assert(ordinalOf<Tag<0>, Repeated> == 1);
+  static_assert(ordinalOf<Tag<62>, Repeated> == 63);
+}
+
+TEST(GetOrdinalTest, IdentNotInEmptyStruct) {
+  static_assert(
+      get_ordinal_v<test::Empty, ident::int_field> ==
+      static_cast<FieldOrdinal>(0));
 }
 
 TEST(FindByOrdinal, Empty) {
