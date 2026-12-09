@@ -1978,6 +1978,9 @@ void DynamicSetPatch::apply(detail::Badge, ValueSet& v) const {
 
 template <folly::uncvref_same_as<DynamicPatch> Other>
 void DynamicPatch::merge(Other&& other) {
+  if (this == std::addressof(other)) {
+    return merge(DynamicPatch{other});
+  }
   // If only one of the patch is Unknown patch, convert the Unknown patch type
   // to the known patch type.
   if (isPatchTypeAmbiguous() && !other.isPatchTypeAmbiguous()) {

@@ -1207,6 +1207,23 @@ TEST(DynamicPatch, UnknownPatchMergeKeepsPriorAfterOrder) {
   EXPECT_EQ(value.as_object()[FieldId{1}].as_i32(), 8);
 }
 
+TEST(DynamicPatch, MergeWithSelf) {
+  DynamicListPatch list;
+  list.append(asValueStruct<type::i32_t>(1));
+  list.append(asValueStruct<type::i32_t>(2));
+  op::I32Patch addOne;
+  addOne += 1;
+
+  for (auto patch :
+       {DynamicPatch{std::move(list)},
+        makeUnknownFieldPatch(FieldId{1}, addOne)}) {
+    auto expected = patch;
+    expected.merge(DynamicPatch{patch});
+    patch.merge(patch);
+    EXPECT_EQ(patch.toObject(), expected.toObject());
+  }
+}
+
 TEST(PatchMergeTest, DynamicStructPatch) {
   DynamicStructPatch p;
 
