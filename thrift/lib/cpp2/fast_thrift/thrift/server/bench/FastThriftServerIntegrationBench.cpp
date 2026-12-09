@@ -327,8 +327,7 @@ struct ChannelBenchFixture {
         StaticPipelineBuilder<
             thrift::server::ThriftServerTransportAdapter,
             thrift::ThriftServerChannel,
-            SimpleBufferAllocator>()
-            .setExecutionDomain(EvbExecutionDomain{evb})
+            SimpleBufferAllocator>(EvbExecutionDomain{evb})
             .setHead(transportAdapter.get())
             .setTail(serverChannel.get())
             .setAllocator(&thriftAllocator)

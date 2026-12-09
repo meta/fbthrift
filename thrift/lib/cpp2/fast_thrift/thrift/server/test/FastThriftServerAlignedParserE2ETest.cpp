@@ -294,8 +294,8 @@ class FastThriftServerAlignedParserE2ETest : public Test {
           channel_pipeline::StaticPipelineBuilder<
               ClientTransportHandler,
               rocket::client::RocketClientAppAdapter,
-              channel_pipeline::SimpleBufferAllocator>()
-              .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
+              channel_pipeline::SimpleBufferAllocator>(
+              channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(transportHandlerPtr)
               .setTail(connection->appAdapter.get())
               .setAllocator(&connection->allocator)
@@ -329,8 +329,8 @@ class FastThriftServerAlignedParserE2ETest : public Test {
           channel_pipeline::StaticPipelineBuilder<
               ClientTransportAdapter,
               ClientAppAdapter,
-              channel_pipeline::SimpleBufferAllocator>()
-              .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
+              channel_pipeline::SimpleBufferAllocator>(
+              channel_pipeline::EvbExecutionDomain{*evb})
               .setHead(clientTransportAdapter_.get())
               .setTail(appAdapter.get())
               .setAllocator(&clientAllocator_)

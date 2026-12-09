@@ -238,8 +238,7 @@ struct BenchFixture {
     auto builder = StaticPipelineBuilder<
                        thrift::server::ThriftServerTransportAdapter,
                        FastThriftServerAppAdapter,
-                       SimpleBufferAllocator>()
-                       .setExecutionDomain(EvbExecutionDomain{evb})
+                       SimpleBufferAllocator>(EvbExecutionDomain{evb})
                        .setHead(transportAdapter.get())
                        .setTail(adapter.get())
                        .setAllocator(&thriftAllocator);

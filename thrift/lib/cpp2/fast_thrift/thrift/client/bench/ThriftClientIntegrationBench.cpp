@@ -287,8 +287,7 @@ std::unique_ptr<rocket::client::RocketClientConnection> createRocketConnection(
           apache::thrift::fast_thrift::rocket::client::RocketClientConnection::
               TransportHandler,
           apache::thrift::fast_thrift::rocket::client::RocketClientAppAdapter,
-          channel_pipeline::SimpleBufferAllocator>()
-          .setExecutionDomain(EvbExecutionDomain{*evb})
+          channel_pipeline::SimpleBufferAllocator>(EvbExecutionDomain{*evb})
           .setHead(connection->transportHandler.get())
           .setTail(connection->appAdapter.get())
           .setAllocator(&connection->allocator)

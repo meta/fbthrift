@@ -184,8 +184,7 @@ std::unique_ptr<rocket::server::RocketServerConnection> buildRocketConnection(
           transport::TransportHandlerT<
               rocket::server::RocketServerEventFactory>,
           rocket::server::RocketServerAppAdapter,
-          SimpleBufferAllocator>()
-          .setExecutionDomain(EvbExecutionDomain{*evb})
+          SimpleBufferAllocator>(EvbExecutionDomain{*evb})
           .setHead(transportHandler.get())
           .setTail(rocketConn->appAdapter.get())
           .setAllocator(&rocketConn->allocator)
@@ -250,8 +249,7 @@ struct BareAdapterFixture {
     thriftPipeline = StaticPipelineBuilder<
                          thrift::server::ThriftServerTransportAdapter,
                          BenchAppAdapter,
-                         SimpleBufferAllocator>()
-                         .setExecutionDomain(EvbExecutionDomain{evb})
+                         SimpleBufferAllocator>(EvbExecutionDomain{evb})
                          .setHead(transportAdapter.get())
                          .setTail(adapter.get())
                          .setAllocator(&thriftAllocator)
@@ -316,8 +314,7 @@ struct CompositeFixture {
     thriftPipeline = StaticPipelineBuilder<
                          thrift::server::ThriftServerTransportAdapter,
                          thrift::ThriftServerCompositeAppAdapter,
-                         SimpleBufferAllocator>()
-                         .setExecutionDomain(EvbExecutionDomain{evb})
+                         SimpleBufferAllocator>(EvbExecutionDomain{evb})
                          .setHead(transportAdapter.get())
                          .setTail(composite.get())
                          .setAllocator(&thriftAllocator)

@@ -322,8 +322,7 @@ std::unique_ptr<rocket::server::RocketServerConnection> buildRocketConnection(
           transport::TransportHandlerT<
               rocket::server::RocketServerEventFactory>,
           rocket::server::RocketServerAppAdapter,
-          SimpleBufferAllocator>()
-          .setExecutionDomain(EvbExecutionDomain{*evb})
+          SimpleBufferAllocator>(EvbExecutionDomain{*evb})
           .setHead(transportHandler.get())
           .setTail(rocketConn->appAdapter.get())
           .setAllocator(&rocketConn->allocator)
@@ -396,8 +395,7 @@ struct ChannelBenchFixture {
         StaticPipelineBuilder<
             thrift::server::ThriftServerTransportAdapter,
             thrift::ThriftServerChannel,
-            SimpleBufferAllocator>()
-            .setExecutionDomain(EvbExecutionDomain{evb})
+            SimpleBufferAllocator>(EvbExecutionDomain{evb})
             .setHead(transportAdapter.get())
             .setTail(serverChannel.get())
             .setAllocator(&thriftAllocator)
@@ -491,8 +489,7 @@ struct AppAdapterBenchFixture {
           });
       connContext = new thrift::ThriftConnContext();
       thriftPipeline =
-          Builder()
-              .setExecutionDomain(EvbExecutionDomain{evb})
+          Builder(EvbExecutionDomain{evb})
               .setHead(transportAdapter.get())
               .setTail(adapter.get())
               .setAllocator(&thriftAllocator)
@@ -512,8 +509,7 @@ struct AppAdapterBenchFixture {
               .build();
     } else {
       thriftPipeline =
-          Builder()
-              .setExecutionDomain(EvbExecutionDomain{evb})
+          Builder(EvbExecutionDomain{evb})
               .setHead(transportAdapter.get())
               .setTail(adapter.get())
               .setAllocator(&thriftAllocator)

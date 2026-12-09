@@ -26,7 +26,6 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticPipeline.h>
 
 #include <cstddef>
-#include <optional>
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
@@ -101,7 +100,6 @@ class StaticPipelineBuilder {
   friend class StaticPipelineBuilder;
 
  public:
-  StaticPipelineBuilder() = default;
   explicit StaticPipelineBuilder(D domain) : domain_(std::move(domain)) {}
   ~StaticPipelineBuilder() = default;
   StaticPipelineBuilder(const StaticPipelineBuilder&) = delete;
@@ -109,29 +107,7 @@ class StaticPipelineBuilder {
   StaticPipelineBuilder(StaticPipelineBuilder&&) noexcept(
       std::is_nothrow_move_constructible_v<D>) = default;
   StaticPipelineBuilder& operator=(StaticPipelineBuilder&&) noexcept(
-      std::is_nothrow_move_assignable_v<D> &&
-      std::is_nothrow_move_constructible_v<D>) = default;
-
-  StaticPipelineBuilder& setEventBase(folly::EventBase* eventBase) & noexcept
-    requires std::same_as<D, EvbExecutionDomain>
-  {
-    if (eventBase != nullptr) {
-      domain_.emplace(*eventBase);
-    } else {
-      domain_.reset();
-    }
-    return *this;
-  }
-  StaticPipelineBuilder&& setEventBase(folly::EventBase* eventBase) && noexcept
-    requires std::same_as<D, EvbExecutionDomain>
-  {
-    if (eventBase != nullptr) {
-      domain_.emplace(*eventBase);
-    } else {
-      domain_.reset();
-    }
-    return std::move(*this);
-  }
+      std::is_nothrow_move_assignable_v<D>) = default;
 
   StaticPipelineBuilder& setHead(HeadHandler* head) & noexcept {
     detail::setExternalEndpoint(headSource_, head);
@@ -172,17 +148,6 @@ class StaticPipelineBuilder {
         StaticHandlerConfig,
         Overrides,
         DomainPolicy>(std::move(domain));
-  }
-
-  StaticPipelineBuilder& setExecutionDomain(D domain) & noexcept(
-      std::is_nothrow_move_constructible_v<D>) {
-    domain_.emplace(std::move(domain));
-    return *this;
-  }
-  StaticPipelineBuilder&& setExecutionDomain(D domain) && noexcept(
-      std::is_nothrow_move_constructible_v<D>) {
-    domain_.emplace(std::move(domain));
-    return std::move(*this);
   }
 
   auto withHeadOwnership() && {
@@ -448,7 +413,7 @@ class StaticPipelineBuilder {
         Policy,
         typename Entry::Spec...>;
     typename Impl::Ptr pipeline(new Impl(
-        std::move(*domain_),
+        std::move(domain_),
         std::move(headSource_),
         std::move(tailSource_),
         std::move(allocatorSource_),
@@ -595,15 +560,6 @@ class StaticPipelineBuilder {
   }
 
   void validateRequired() const {
-    if (!domain_) {
-      if constexpr (std::same_as<D, EvbExecutionDomain>) {
-        throw std::runtime_error(
-            "StaticPipelineBuilder: EventBase is required");
-      } else {
-        throw std::runtime_error(
-            "StaticPipelineBuilder: execution domain is required");
-      }
-    }
     if (!std::same_as<HeadHandler, NoPipelineEndpoint> &&
         !headSource_.present()) {
       throw std::runtime_error("StaticPipelineBuilder: head is required");
@@ -655,7 +611,7 @@ class StaticPipelineBuilder {
 
   StaticPipelineBuilder(
       detail::StaticPipelineBuilderRebindTag,
-      std::optional<D>&& domain,
+      D&& domain,
       detail::EndpointSource&& headSource,
       detail::EndpointSource&& tailSource,
       detail::EndpointSource&& allocatorSource,
@@ -673,7 +629,7 @@ class StaticPipelineBuilder {
         staticHandlers_(std::move(staticHandlers)),
         staticSegments_(std::move(staticSegments)) {}
 
-  std::optional<D> domain_;
+  D domain_;
   detail::EndpointSource headSource_;
   detail::EndpointSource tailSource_;
   detail::EndpointSource allocatorSource_;

@@ -187,9 +187,11 @@ using GateBuilder =
              SimpleBufferAllocator,
              StateTuple>::forExecutionDomain(std::declval<D>()));
 
+static_assert(!std::default_initializable<GateBuilder<EvbExecutionDomain>>);
 static_assert(std::constructible_from<
               GateBuilder<EvbExecutionDomain>,
               EvbExecutionDomain>);
+static_assert(!std::default_initializable<GateBuilder<PrivateEventBaseDomain>>);
 static_assert(std::constructible_from<
               GateBuilder<PrivateEventBaseDomain>,
               PrivateEventBaseDomain>);
