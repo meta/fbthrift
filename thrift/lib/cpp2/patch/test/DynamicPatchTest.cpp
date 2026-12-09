@@ -15,8 +15,6 @@
  */
 
 #include <gtest/gtest.h>
-#include <folly/ScopeGuard.h>
-#include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/patch/DynamicPatch.h>
 #include <thrift/lib/cpp2/patch/detail/PatchBadge.h>
 #include <thrift/lib/cpp2/patch/test/gen-cpp2/gen_patch_DynamicPatchTest_types.h>
@@ -25,8 +23,6 @@
 #include <thrift/lib/cpp2/protocol/Patch.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/thrift/gen-cpp2/any_patch_types.h>
-
-THRIFT_FLAG_DECLARE_bool(dynamic_patch_reject_unclassified_unknown_patch);
 
 namespace apache::thrift::protocol {
 
@@ -1022,16 +1018,6 @@ TEST(DynamicPatch, UnknownPatchRejectsUnexpectedOperation) {
   Object obj;
   obj[FieldId{100}].emplace_bool(true);
   EXPECT_THROW((void)DynamicPatch::fromObject(obj), std::runtime_error);
-}
-
-TEST(DynamicPatch, UnknownPatchAcceptedWhenRejectionDisabled) {
-  THRIFT_FLAG_SET_MOCK(dynamic_patch_reject_unclassified_unknown_patch, false);
-  SCOPE_EXIT {
-    THRIFT_FLAG_UNMOCK(dynamic_patch_reject_unclassified_unknown_patch);
-  };
-  Object obj;
-  obj[FieldId{100}].emplace_bool(true);
-  EXPECT_NO_THROW((void)DynamicPatch::fromObject(obj));
 }
 
 TEST(DynamicPatch, FromStructOrUnionPatch) {

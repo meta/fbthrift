@@ -22,7 +22,6 @@
 #include <folly/ScopeGuard.h>
 #include <folly/portability/GFlags.h>
 #include <thrift/lib/cpp/protocol/TProtocolException.h>
-#include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/op/Clear.h>
 #include <thrift/lib/cpp2/op/Patch.h>
 #include <thrift/lib/cpp2/protocol/Patch.h>
@@ -33,11 +32,6 @@
 #include <thrift/lib/thrift/gen-cpp2/any_patch_types.h>
 
 #include <thrift/lib/cpp2/patch/detail/PatchBadge.h>
-#include <thrift/lib/cpp2/patch/detail/PatchLogging.h>
-
-// Kill switch for rejecting patches `DynamicUnknownPatch` cannot classify
-// (T293821351). Remove once the rejection has rolled out.
-THRIFT_FLAG_DEFINE_bool(dynamic_patch_reject_unclassified_unknown_patch, true);
 
 namespace apache::thrift::protocol {
 using detail::badge;
@@ -2115,16 +2109,13 @@ DynamicPatch DynamicPatch::fromObject(Object obj) {
 }
 
 auto DynamicUnknownPatch::validateAndGetCategory() const -> Category {
-  auto throwExceptionIf = [&](bool b, std::string_view reason) {
+  auto throwExceptionIf = [&](bool b) {
     if (b) {
-      detail::logUnclassifiedUnknownPatch(reason);
-      if (THRIFT_FLAG(dynamic_patch_reject_unclassified_unknown_patch)) {
-        folly::throw_exception<std::runtime_error>(
-            "Unclassified unknown patch. "
-            "Either there is a bug in the Unknown Patch implementation "
-            "or the input is incorrect. Patch content: " +
-            debugStringViaEncode(base_.patch_));
-      }
+      folly::throw_exception<std::runtime_error>(
+          "Unclassified unknown patch. "
+          "Either there is a bug in the Unknown Patch implementation "
+          "or the input is incorrect. Patch content: " +
+          debugStringViaEncode(base_.patch_));
     }
   };
 
@@ -2142,7 +2133,7 @@ auto DynamicUnknownPatch::validateAndGetCategory() const -> Category {
   }
 
   if (auto assign = base_.get_ptr(op::PatchOp::Assign)) {
-    throwExceptionIf(!assign->is_object(), "assign_is_not_object");
+    throwExceptionIf(!assign->is_object());
     return Category::StructuredOrAnyPatch;
   }
 
@@ -2158,8 +2149,7 @@ auto DynamicUnknownPatch::validateAndGetCategory() const -> Category {
 
   if (!hasDecodedSubPatches() &&
       onlyHasOps({op::PatchOp::Clear, op::PatchOp::Remove})) {
-    throwExceptionIf(
-        !base_.get_ptr(op::PatchOp::Remove)->is_set(), "remove_is_not_set");
+    throwExceptionIf(!base_.get_ptr(op::PatchOp::Remove)->is_set());
     return Category::AssociativeContainerPatch;
   }
 
@@ -2170,7 +2160,7 @@ auto DynamicUnknownPatch::validateAndGetCategory() const -> Category {
     return Category::StructuredPatch;
   }
 
-  throwExceptionIf(true, "unexpected_operations");
+  throwExceptionIf(true);
   return {};
 }
 void DynamicUnknownPatch::throwIncompatibleCategory(
