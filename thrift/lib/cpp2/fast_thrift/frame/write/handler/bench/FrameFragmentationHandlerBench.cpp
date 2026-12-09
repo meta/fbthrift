@@ -217,7 +217,7 @@ void BM_MediumFrameWithPending(uint32_t iters, size_t numMediumFrames) {
     for (size_t j = 0; j < numMediumFrames; ++j) {
       (void)handler.onWrite(ctx, std::move(allFrames[i].mediumFrames[j]));
     }
-    evb.loopOnce();
+    evb.loopOnce(EVLOOP_NONBLOCK);
     ctx.resetWriteCount();
   }
 
@@ -255,7 +255,7 @@ void BM_LargeFrameFragmentation(uint32_t iters, size_t frameSize) {
 
   for (uint32_t i = 0; i < iters; ++i) {
     (void)handler.onWrite(ctx, std::move(frames[i]));
-    evb.loopOnce();
+    evb.loopOnce(EVLOOP_NONBLOCK);
     ctx.resetWriteCount();
   }
 
@@ -308,7 +308,8 @@ void BM_MultiStreamSRPT(uint32_t iters, size_t numStreams) {
     for (size_t s = 0; s < numStreams; ++s) {
       (void)handler.onWrite(ctx, std::move(iterFrames[i][s]));
     }
-    evb.loopOnce(); // SRPT flush — peekMin/update/erase per fragment
+    evb.loopOnce(
+        EVLOOP_NONBLOCK); // SRPT flush — peekMin/update/erase per fragment
     ctx.resetWriteCount();
   }
 
@@ -356,7 +357,7 @@ void BM_MixedWorkload(uint32_t iters, size_t largeFramePercent) {
   for (uint32_t i = 0; i < iters; ++i) {
     (void)handler.onWrite(ctx, std::move(frames[i]));
   }
-  evb.loopOnce(); // Flush remaining
+  evb.loopOnce(EVLOOP_NONBLOCK); // Flush remaining
 
   folly::doNotOptimizeAway(ctx.writeCount());
 }
@@ -499,7 +500,7 @@ void BM_SteadyState200QPS(uint32_t iters, size_t /*batchSize*/) {
     for (size_t j = 0; j < kBatchSize; ++j) {
       (void)handler.onWrite(ctx, std::move(batches[i][j]));
     }
-    evb.loopOnce();
+    evb.loopOnce(EVLOOP_NONBLOCK);
     ctx.resetWriteCount();
   }
 
