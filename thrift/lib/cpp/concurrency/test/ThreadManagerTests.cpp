@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <ctime>
@@ -818,6 +819,33 @@ TEST_F(ThreadManagerTest, PriorityThreadManagerWorkerCount) {
   EXPECT_EQ(3, threadManager->workerCount(PRIORITY::IMPORTANT));
   EXPECT_EQ(4, threadManager->workerCount(PRIORITY::NORMAL));
   EXPECT_EQ(5, threadManager->workerCount(PRIORITY::BEST_EFFORT));
+}
+
+// getUsedCpuTime() walks the live workers while they register and exit.
+TEST_F(ThreadManagerTest, UsedCpuTimeWhileWorkersChange) {
+  auto threadManager = ThreadManager::newSimpleThreadManager(1);
+  threadManager->start();
+
+  std::atomic<bool> done{false};
+  std::thread reader([&] {
+    auto previous = threadManager->getUsedCpuTime();
+    while (!done.load(std::memory_order_relaxed)) {
+      auto current = threadManager->getUsedCpuTime();
+      EXPECT_GE(current.count(), previous.count());
+      previous = current;
+    }
+  });
+
+  for (int i = 0; i < 200; ++i) {
+    threadManager->addWorker(4);
+    threadManager->removeWorker(4);
+  }
+  done.store(true, std::memory_order_relaxed);
+  reader.join();
+
+  EXPECT_EQ(1, threadManager->workerCount());
+  // Destroy the manager with several workers still registered.
+  threadManager->addWorker(3);
 }
 
 // DO_BEFORE(aristidis,20250715): Test is flaky. Find owner or remove.

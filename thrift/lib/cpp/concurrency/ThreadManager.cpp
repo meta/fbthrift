@@ -24,17 +24,16 @@
 #include <queue>
 #include <string>
 
-#include <boost/intrusive/list.hpp>
 #include <glog/logging.h>
 
 #include <folly/Conv.h>
 #include <folly/DefaultKeepAliveExecutor.h>
 #include <folly/ExceptionString.h>
 #include <folly/GLog.h>
-#include <folly/IntrusiveList.h>
 #include <folly/Synchronized.h>
 #include <folly/ThreadLocal.h>
 #include <folly/concurrency/PriorityUnboundedQueueSet.h>
+#include <folly/container/IntrusiveList.h>
 #include <folly/executors/Codel.h>
 #include <folly/executors/InlineExecutor.h>
 #include <folly/executors/MeteredExecutor.h>
@@ -221,9 +220,12 @@ class ThreadManager::Task {
 
 class ThreadManager::Impl : public ThreadManager,
                             public folly::DefaultKeepAliveExecutor {
-  class WorkerBaseHook
-      : public boost::intrusive::list_base_hook<
-            boost::intrusive::link_mode<boost::intrusive::auto_unlink>> {};
+  class WorkerBaseHook {
+   public:
+    void unlink() noexcept { hook.unlink(); }
+
+    folly::IntrusiveListHook hook;
+  };
   class Worker;
 
  public:
@@ -416,9 +418,7 @@ class ThreadManager::Impl : public ThreadManager,
   std::chrono::nanoseconds deadWorkersCpuTime_{0};
 
   // workers that are live and well
-  boost::intrusive::
-      list<WorkerBaseHook, boost::intrusive::constant_time_size<false>>
-          liveWorkers_;
+  folly::IntrusiveList<WorkerBaseHook, &WorkerBaseHook::hook> liveWorkers_;
 
   folly::ThreadLocal<bool> isThreadManagerThread_;
   std::string namePrefix_;
