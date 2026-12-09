@@ -443,6 +443,12 @@ Rejects:
 * Top-level null.
 * Field ID that overflows i16 (e.g., `"field (32768)"`).
 
+:::caution
+
+A misspelled field name is an unknown field, so it is skipped without an error: for a struct with field `myField`, `{"myFeild": 1}` reads as `{}`. A key that is neither an identifier (letters, digits and `_`, not starting with a digit) nor one of the field-ID forms above is rejected, though no field could have that name: `{"$schema": "..."}` and `{"my-field": 1}` fail to decode.
+
+:::
+
 #### Output Formatting
 
 Serialization output uses 2-space indentation with the following rules:
