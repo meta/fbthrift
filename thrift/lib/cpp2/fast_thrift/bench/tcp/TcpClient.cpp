@@ -45,8 +45,7 @@ class TcpClient::AppAdapter {
   using RequestId = uint64_t;
 
   explicit AppAdapter(folly::AsyncTransport::UniquePtr socket)
-      : evb_(socket->getEventBase()),
-        transportHandler_(
+      : transportHandler_(
             apache::thrift::fast_thrift::transport::test::
                 PassthroughTransportHandler::create(std::move(socket))) {}
 
@@ -99,11 +98,11 @@ class TcpClient::AppAdapter {
   /**
    * Send a payload to the server and return a future that completes when
    * the server echoes it back, containing the response IOBuf.
-   * NOTE: Must be called from the EventBase thread.
+   * NOTE: Must be called while the pipeline domain is running on this thread.
    */
   folly::Future<std::unique_ptr<folly::IOBuf>> echo(
       std::unique_ptr<folly::IOBuf> data) {
-    evb_->dcheckIsInEventBaseThread();
+    DCHECK(pipeline_->inRunningDomainThread());
 
     folly::Promise<std::unique_ptr<folly::IOBuf>> promise;
     auto future = promise.getFuture();
@@ -145,7 +144,6 @@ class TcpClient::AppAdapter {
   void onWriteReady() noexcept {}
 
  private:
-  folly::EventBase* evb_;
   apache::thrift::fast_thrift::transport::test::PassthroughTransportHandler::Ptr
       transportHandler_;
   apache::thrift::fast_thrift::channel_pipeline::PipelineOwner pipeline_;

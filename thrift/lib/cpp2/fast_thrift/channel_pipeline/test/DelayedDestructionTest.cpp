@@ -143,8 +143,8 @@ TEST_F(DelayedDestructionTest, DestructorGuardPreventsImmediateDestruction) {
 TEST_F(DelayedDestructionTest, HandlesReleaseInTurnsOnDifferentThreads) {
   int removedCount = 0;
   auto handler = std::make_unique<MockHandler>();
-  handler->setHandlerRemoved([&](detail::ContextImpl&) noexcept {
-    EXPECT_TRUE(evb_.inRunningEventBaseThread());
+  handler->setHandlerRemoved([&](detail::ContextImpl& ctx) noexcept {
+    EXPECT_TRUE(ctx.pipeline()->inRunningDomainThread());
     ++removedCount;
   });
   auto pipeline = buildSingleHandlerPipeline(std::move(handler));
