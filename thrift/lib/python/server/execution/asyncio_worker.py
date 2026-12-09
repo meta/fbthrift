@@ -64,18 +64,29 @@ class AsyncioWorker:
         self.__initialization_exception: BaseException | None = None
         self.__cleanup_exception: BaseException | None = None
         self.__startup_has_an_outcome = threading.Event()
+        # The control thread holds the loop for as long as
+        # call_soon_threadsafe runs, so the worker could finish its teardown
+        # and drop its last reference first, and the loop would then go on
+        # the control thread. close() sets this event once it has let go of
+        # the loop, and the worker waits for it before the runner closes and
+        # frees the loop on the worker thread.
+        self.__close_released_loop = threading.Event()
         self.__thread = threading.Thread(target=self.__run)
 
     def start(self) -> None:
         self.__thread.start()
         self.__startup_has_an_outcome.wait()
         initialization_exception = self.__initialization_exception
+        self.__initialization_exception = None
         if initialization_exception is not None:
             self.__thread.join()
             raise initialization_exception
 
     def close(self) -> None:
+        # The stop request runs in its own method, so its references to the
+        # loop are gone once it returns.
         self.__request_stop()
+        self.__close_released_loop.set()
         self.__thread.join()
         cleanup_exception = self.__cleanup_exception
         self.__cleanup_exception = None
@@ -87,9 +98,11 @@ class AsyncioWorker:
 
     def __request_stop(self) -> None:
         loop = self.__loop
-        # A successful start() has already set the loop; the assert narrows
-        # its type for the type checker.
-        assert loop is not None
+        # A loop that ended on its own, such as when a request handler raised
+        # SystemExit, has no stop to request, and its worker waits for the
+        # handoff that close() sets next.
+        if loop is None:
+            return
         loop.call_soon_threadsafe(self.__stop_requested.set)
 
     def __run(self) -> None:
@@ -104,7 +117,30 @@ class AsyncioWorker:
         # awaited.
         try:
             with asyncio.Runner() as runner:
-                runner.run(self.__serve())
+                try:
+                    runner.run(self.__serve())
+                finally:
+                    # asyncio.run keeps no reference to its loop, so its
+                    # runner frees the loop on its own thread once it closes
+                    # it. The worker drops its own references here, and after
+                    # a successful start waits for close() to let go of the
+                    # loop too, before the runner closes the loop, so this
+                    # loop goes the same way, and folly's per-loop bindings go
+                    # with it. One of them is the executor that native code,
+                    # such as a stream, uses to queue work for the loop. When
+                    # it goes, folly runs the work still queued there and
+                    # waits for native code to give back its keep-alives, on
+                    # this thread rather than on the thread that later frees
+                    # the worker. close() never runs after a failed start, so
+                    # the worker waits only after a successful one.
+                    self.__loop = None
+                    # The stop event holds the loop once __serve has waited on
+                    # it, so a fresh event takes its place. A close() that read
+                    # the loop just before still finds an event to set, and
+                    # setting the fresh one binds no loop.
+                    self.__stop_requested = asyncio.Event()
+                    if self.__startup_has_an_outcome.is_set():
+                        self.__close_released_loop.wait()
         except BaseException as exception:  # noqa: B036 - propagate across threads
             # When startup already has an outcome, this failure comes from
             # cleanup, and close() raises it. Otherwise it is the startup's

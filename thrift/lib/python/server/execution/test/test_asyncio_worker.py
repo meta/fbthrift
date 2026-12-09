@@ -23,6 +23,9 @@ from typing import TypedDict
 from unittest import mock
 
 from thrift.python.server_impl.execution.asyncio_worker import AsyncioWorker
+from thrift.python.server_impl.execution.test.native_executor_work import (
+    NativeExecutorWork,
+)
 
 
 class WorkerInitializationState(TypedDict, total=False):
@@ -656,3 +659,45 @@ class AsyncioWorkerTest(unittest.TestCase):
         self.assertTrue(actual_same_exception_propagated)
         self.assertTrue(actual_loop_closed_after_close)
         self.assertFalse(actual_worker_alive_after_close)
+
+    def test_native_work_queued_at_stop_runs_on_the_worker_thread(self) -> None:
+        # GIVEN
+        initialization: WorkerInitializationState = {}
+        native_work: list[NativeExecutorWork] = []
+        actual_native_work_threads: list[int] = []
+
+        def initialize() -> None:
+            initialization["thread"] = threading.get_ident()
+            # With its reader gone, the loop never runs the work queued on its
+            # folly executor, so that work still waits in the queue when the
+            # loop closes, as work that arrives after the loop's last turn does.
+            asyncio.get_running_loop().remove_reader(
+                NativeExecutorWork.running_loop_executor_fileno()
+            )
+            native_work.append(NativeExecutorWork())
+
+        # The list lets the test drop its only reference to the worker, as the
+        # pool does on the control thread once its workers have closed.
+        workers = [AsyncioWorker(initialize)]
+        self.addCleanup(self.__close_if_alive, weakref.ref(workers[0]))
+
+        # A keep-alive that the test still holds would hold up the worker's
+        # stop, so the test gives it back before that cleanup runs.
+        def release_native_work() -> None:
+            for work in native_work:
+                work.release()
+
+        self.addCleanup(release_native_work)
+        workers[0].start()
+        native_work[0].post(
+            lambda: actual_native_work_threads.append(threading.get_ident())
+        )
+        expected_native_work_threads = [initialization["thread"]]
+
+        # WHEN
+        workers[0].close()
+        workers.clear()
+        gc.collect()
+
+        # THEN
+        self.assertEqual(expected_native_work_threads, actual_native_work_threads)
