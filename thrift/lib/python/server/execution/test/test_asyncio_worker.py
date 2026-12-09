@@ -660,6 +660,49 @@ class AsyncioWorkerTest(unittest.TestCase):
         self.assertTrue(actual_loop_closed_after_close)
         self.assertFalse(actual_worker_alive_after_close)
 
+    def test_close_stops_worker_whose_loop_ended_on_its_own(self) -> None:
+        # GIVEN
+        initialization: WorkerInitializationState = {}
+        loop_failure = SystemExit("request handler exited")
+        # The loop keeps no lasting reference to a finished task, so this list
+        # keeps the exiting task until the test reads its exception.
+        exiting_tasks: list[asyncio.Task[None]] = []
+        exit_task_ran = threading.Event()
+
+        # SystemExit from a task ends the loop on its own, as when a request
+        # handler raises it.
+        async def exit_loop() -> None:
+            exit_task_ran.set()
+            raise loop_failure
+
+        def initialize() -> None:
+            initialization["loop"] = asyncio.get_running_loop()
+            exiting_tasks.append(initialization["loop"].create_task(exit_loop()))
+
+        worker = AsyncioWorker(initialize)
+        self.__register_worker(worker)
+        worker.start()
+        # close() may run before or after the loop ends; both orders must
+        # stop the worker.
+        exit_task_ran.wait()
+
+        # WHEN
+        raised_exception: BaseException | None = None
+        try:
+            worker.close()
+        except SystemExit as exception:
+            raised_exception = exception
+        actual_same_exception_propagated = raised_exception is loop_failure
+        actual_exit_task_failure = exiting_tasks[0].exception()
+        actual_loop_closed_after_close = initialization["loop"].is_closed()
+        actual_worker_alive_after_close = worker.is_alive()
+
+        # THEN
+        self.assertTrue(actual_same_exception_propagated)
+        self.assertIs(loop_failure, actual_exit_task_failure)
+        self.assertTrue(actual_loop_closed_after_close)
+        self.assertFalse(actual_worker_alive_after_close)
+
     def test_native_work_queued_at_stop_runs_on_the_worker_thread(self) -> None:
         # GIVEN
         initialization: WorkerInitializationState = {}
