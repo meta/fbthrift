@@ -461,6 +461,22 @@ void readThriftValue(
   }
 }
 
+// Some protocols (e.g., JSON5) require type tag information richer than
+// TType to serialize maps correctly. For example, TType alone cannot
+// distinguish string keys (serialized as {"k": "v"}) from binary keys
+// (serialized as [{"key": "k", "value": "v"}]). These protocols provide a
+// writeMapBegin overload with an alternativeKeyForm bool parameter to
+// disambiguate string/binary and i32/enum key types.
+inline bool isAlternativeMapKeyForm(const TypeInfo& keyInfo) {
+  const bool isEnum =
+      keyInfo.type == protocol::TType::T_I32 && keyInfo.typeExt != nullptr;
+  const auto* keyTypeExt = static_cast<const StringFieldType*>(keyInfo.typeExt);
+  const bool isString = keyInfo.type == protocol::TType::T_STRING &&
+      (keyTypeExt == nullptr || *keyTypeExt == StringFieldType::String ||
+       *keyTypeExt == StringFieldType::StringView);
+  return isEnum || isString;
+}
+
 template <class TProtocol>
 size_t writeThriftValue(
     TProtocol* iprot, const TypeInfo& typeInfo, ThriftValue value) {
@@ -530,28 +546,11 @@ size_t writeThriftValue(
       // as a user error if the value is a nullptr.
     case protocol::TType::T_MAP: {
       const auto& ext = *static_cast<const MapFieldExt*>(typeInfo.typeExt);
-      const auto& keyInfo = *ext.keyInfo;
-
-      // Some protocols (e.g., JSON5) require type tag information richer than
-      // TType to serialize maps correctly. For example, TType alone cannot
-      // distinguish string keys (serialized as {"k": "v"}) from binary keys
-      // (serialized as [{"key": "k", "value": "v"}]). These protocols provide a
-      // writeMapBegin overload with an alternativeKeyForm bool parameter to
-      // disambiguate string/binary and i32/enum key types.
-      const bool isEnum =
-          keyInfo.type == protocol::TType::T_I32 && keyInfo.typeExt != nullptr;
-      const auto* keyTypeExt =
-          static_cast<const StringFieldType*>(keyInfo.typeExt);
-      const bool isString = keyInfo.type == protocol::TType::T_STRING &&
-          (keyTypeExt == nullptr || *keyTypeExt == StringFieldType::String ||
-           *keyTypeExt == StringFieldType::StringView);
-      const bool alternativeKeyForm = isEnum || isString;
-
       size_t written = iprot->writeMapBegin(
           ext.keyInfo->type,
           ext.valInfo->type,
           ext.size(value.object),
-          alternativeKeyForm);
+          isAlternativeMapKeyForm(*ext.keyInfo));
 
       struct Context {
         const TypeInfo* keyInfo;
@@ -650,6 +649,81 @@ size_t writeField(
   written += writeThriftValue(&iprot, *fieldInfo.typeInfo, value);
   written += iprot.writeFieldEnd();
   return written;
+}
+
+// Writes what generated code writes for a null non-optional `cpp.ref` field: a
+// struct with no fields, an empty container, or the intrinsic default of the
+// Thrift type. Neither an adapter nor an IDL default applies.
+template <class TProtocol>
+size_t writeIntrinsicDefault(TProtocol& iprot, const TypeInfo& typeInfo) {
+  switch (typeInfo.type) {
+    case protocol::TType::T_STRUCT: {
+      const auto& structInfo =
+          *static_cast<const StructInfo*>(typeInfo.typeExt);
+      size_t written = iprot.writeStructBegin(structInfo.name);
+      written += iprot.writeFieldStop();
+      written += iprot.writeStructEnd();
+      return written;
+    }
+    case protocol::TType::T_MAP: {
+      const auto& ext = *static_cast<const MapFieldExt*>(typeInfo.typeExt);
+      size_t written = iprot.writeMapBegin(
+          ext.keyInfo->type,
+          ext.valInfo->type,
+          0,
+          isAlternativeMapKeyForm(*ext.keyInfo));
+      written += iprot.writeMapEnd();
+      return written;
+    }
+    case protocol::TType::T_SET: {
+      const auto& ext = *static_cast<const SetFieldExt*>(typeInfo.typeExt);
+      size_t written = iprot.writeSetBegin(ext.valInfo->type, 0);
+      written += iprot.writeSetEnd();
+      return written;
+    }
+    case protocol::TType::T_LIST: {
+      const auto& ext = *static_cast<const ListFieldExt*>(typeInfo.typeExt);
+      size_t written = iprot.writeListBegin(ext.valInfo->type, 0);
+      written += iprot.writeListEnd();
+      return written;
+    }
+    case protocol::TType::T_STRING:
+      switch (*static_cast<const StringFieldType*>(typeInfo.typeExt)) {
+        case StringFieldType::String:
+        case StringFieldType::StringView:
+          return iprot.writeString(folly::StringPiece{});
+        case StringFieldType::Binary:
+        case StringFieldType::BinaryStringView:
+        case StringFieldType::IOBuf:
+        case StringFieldType::IOBufPtr:
+        case StringFieldType::IOBufObj:
+          return iprot.writeBinary(folly::StringPiece{});
+      }
+      break;
+    case protocol::TType::T_I64:
+      return writeThriftValue(&iprot, typeInfo, ThriftValue(std::int64_t{0}));
+    case protocol::TType::T_I32:
+      return writeThriftValue(&iprot, typeInfo, ThriftValue(std::int32_t{0}));
+    case protocol::TType::T_I16:
+      return writeThriftValue(&iprot, typeInfo, ThriftValue(std::int16_t{0}));
+    case protocol::TType::T_BYTE:
+      return writeThriftValue(&iprot, typeInfo, ThriftValue(std::int8_t{0}));
+    case protocol::TType::T_BOOL:
+      return writeThriftValue(&iprot, typeInfo, ThriftValue(false));
+    case protocol::TType::T_DOUBLE:
+      return writeThriftValue(&iprot, typeInfo, ThriftValue(0.0));
+    case protocol::TType::T_FLOAT:
+      return writeThriftValue(&iprot, typeInfo, ThriftValue(0.0f));
+    case protocol::TType::T_STOP:
+    case protocol::TType::T_VOID:
+    case protocol::TType::T_STREAM:
+    case protocol::TType::T_UTF8:
+    case protocol::TType::T_U64:
+    case protocol::TType::T_UTF16:
+      DCHECK(false);
+      break;
+  }
+  return 0;
 }
 
 template <class TProtocol>
@@ -822,7 +896,14 @@ size_t write(
     OptionalThriftValue optionalValue =
         getValue(*fieldInfo.typeInfo, fieldValuePtr);
     if (!optionalValue) {
-      // DO_BEFORE(aristidis,20240920): Check when this is valid. Document.
+      // A null smart pointer. As in `op::encode`, an unqualified ref is written
+      // as its intrinsic default; optional and terse refs are skipped.
+      if (fieldInfo.qualifier == FieldQualifier::Unqualified) {
+        written += iprot->writeFieldBegin(
+            fieldInfo.name, fieldInfo.typeInfo->type, fieldInfo.id);
+        written += writeIntrinsicDefault(*iprot, *fieldInfo.typeInfo);
+        written += iprot->writeFieldEnd();
+      }
       continue;
     }
 

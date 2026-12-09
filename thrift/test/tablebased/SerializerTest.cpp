@@ -59,6 +59,18 @@ template <typename Serializer>
       << " actual=" << result;
 }
 
+template <typename Serializer, typename T>
+std::string serializeOriginal(const T& object) {
+  if constexpr (std::is_same_v<Serializer, Json5Serializer>) {
+    // For non-tablebased thrift struct, Json5Serializer support is not
+    // implemented yet.
+    return apache::thrift::json5::detail::toJsonImpl<
+        apache::thrift::type::infer_tag<T>>(object, {});
+  } else {
+    return Serializer::template serialize<std::string>(object);
+  }
+}
+
 // Tests that table based serialization matches the output of original
 // serialization. Tests that table based deserialization works with original
 // serialized bytes.
@@ -67,22 +79,15 @@ template <typename Serializer, typename T, typename TB>
     const T& object,
     const TB& tableBasedObject,
     bool shouldSkipEqualityForUnionWithRef) {
-  std::string originalBytes;
-  if constexpr (std::is_same_v<Serializer, Json5Serializer>) {
-    if (shouldSkipEqualityForUnionWithRef) {
-      // toJsonImpl uses StructEncode which dereferences union cpp.ref pointers
-      // unconditionally. This behavior does not match the generated
-      // serialization code when tests use deprecated union getter to set
-      // cpp.ref to nullptr.
-      return ::testing::AssertionSuccess();
-    }
-    // For non-tablebased thrift struct, Json5Serializer support is not
-    // implemented yet.
-    originalBytes = apache::thrift::json5::detail::toJsonImpl<
-        apache::thrift::type::infer_tag<T>>(object, {});
-  } else {
-    originalBytes = Serializer::template serialize<std::string>(object);
+  if (std::is_same_v<Serializer, Json5Serializer> &&
+      shouldSkipEqualityForUnionWithRef) {
+    // toJsonImpl uses StructEncode which dereferences union cpp.ref pointers
+    // unconditionally. This behavior does not match the generated
+    // serialization code when tests use deprecated union getter to set
+    // cpp.ref to nullptr.
+    return ::testing::AssertionSuccess();
   }
+  std::string originalBytes = serializeOriginal<Serializer>(object);
   auto tableBasedObjectFromOriginalBytes =
       Serializer::template deserialize<TB>(originalBytes);
   std::string tableBasedBytes =
@@ -183,6 +188,24 @@ Type makeStructWithRefLike() {
   obj.unique_i32_field_ref() = std::make_unique<std::int32_t>(5000);
   return obj;
 }
+
+template <typename Type>
+Type makeStructWithNullNonOptionalRefsLike() {
+  auto obj = Type();
+  obj.struct_field_ref() = nullptr;
+  obj.list_field_ref() = nullptr;
+  obj.set_field_ref() = nullptr;
+  obj.map_field_ref() = nullptr;
+  obj.i64_field_ref() = nullptr;
+  obj.i32_field_ref() = nullptr;
+  obj.i16_field_ref() = nullptr;
+  obj.byte_field_ref() = nullptr;
+  obj.bool_field_ref() = nullptr;
+  obj.double_field_ref() = nullptr;
+  obj.float_field_ref() = nullptr;
+  obj.union_field_ref() = nullptr;
+  return obj;
+}
 } // namespace
 
 using Protocols = ::testing::Types<
@@ -250,6 +273,23 @@ TYPED_TEST(MultiProtocolTest, StructWithRef) {
   auto oldObject = makeStructWithRefLike<StructWithRef>();
   auto newObject = makeStructWithRefLike<tablebased::StructWithRef>();
   EXPECT_TRUE(isCompatibleProtocol<TypeParam>(oldObject, newObject));
+}
+
+TYPED_TEST(MultiProtocolTest, EmptyStructWithNonOptionalRef) {
+  EXPECT_TRUE(
+      isCompatibleProtocol<TypeParam>(
+          StructWithNonOptionalRef(), tablebased::StructWithNonOptionalRef()));
+}
+
+TYPED_TEST(MultiProtocolTest, StructWithNullNonOptionalRef) {
+  auto oldObject =
+      makeStructWithNullNonOptionalRefsLike<StructWithNonOptionalRef>();
+  auto newObject = makeStructWithNullNonOptionalRefsLike<
+      tablebased::StructWithNonOptionalRef>();
+  EXPECT_TRUE(
+      serializedDataEq<TypeParam>(
+          serializeOriginal<TypeParam>(oldObject),
+          TypeParam::template serialize<std::string>(newObject)));
 }
 
 TYPED_TEST(MultiProtocolTest, EmptyStructWithInclude) {
