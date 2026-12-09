@@ -26,6 +26,7 @@
 #include <vector>
 
 #include <folly/ScopeGuard.h>
+#include <thrift/lib/cpp2/op/Clear.h>
 #include <thrift/lib/cpp2/op/Encode.h>
 #include <thrift/lib/cpp2/op/Get.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
@@ -1093,6 +1094,29 @@ TEST(CppAllocatorTest, FieldUseAllocatorRefPointeeUsesAllocator) {
   CompactSerializer::deserialize(bytes, dst);
   EXPECT_EQ(*dst.c_ref()->aa_string(), kTooLong);
   EXPECT_EQ(dst.c_ref()->get_allocator().resource(), &res2);
+}
+
+// A shared pointee gets a new one on the struct's allocator, as generated
+// `clear` builds it.
+TEST(CppAllocatorTest, OpClearSharedRefFieldUsesAllocator) {
+  std::pmr::monotonic_buffer_resource res;
+  FieldUseAllocatorRefPmr mutableRef{PmrByteAlloc(&res)};
+  mutableRef.c_ref()->aa_string() = kTooLong;
+  const auto mutableOwner = mutableRef.c_ref();
+  ConstRefPmr constRef{PmrByteAlloc(&res)};
+  const auto constOwner = constRef.c_ref();
+
+  auto prev = set_default_resource(std::pmr::null_memory_resource());
+  auto guard = folly::makeGuard([&] { set_default_resource(prev); });
+  op::clear<ident::c>(mutableRef);
+  op::clear<ident::c>(constRef);
+
+  EXPECT_NE(mutableRef.c_ref(), mutableOwner);
+  EXPECT_TRUE(mutableRef.c_ref()->aa_string()->empty());
+  EXPECT_EQ(mutableRef.c_ref()->get_allocator().resource(), &res);
+  EXPECT_EQ(*mutableOwner->aa_string(), kTooLong);
+  EXPECT_NE(constRef.c_ref(), constOwner);
+  EXPECT_EQ(constRef.c_ref()->get_allocator().resource(), &res);
 }
 
 // Other owners may share the pointee, so it is copied rather than moved from.

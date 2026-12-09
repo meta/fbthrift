@@ -76,6 +76,26 @@ TEST(ClearTest, RefFields) {
   EXPECT_EQ(*obj2.ref_field()->int_field(), 42);
 }
 
+TEST(ClearTest, OpClearSharedRefFieldLeavesCopiesUnchanged) {
+  StructWithNoDefaultStruct obj;
+  obj.ref_field()->int_field() = 42;
+  auto obj2 = obj;
+
+  op::clear<ident::ref_field>(obj);
+  EXPECT_EQ(*obj.ref_field()->int_field(), 0);
+  EXPECT_EQ(*obj2.ref_field()->int_field(), 42);
+}
+
+TEST(ClearTest, OpClearSharedRefFieldClearsSoleOwnerInPlace) {
+  StructWithNoDefaultStruct obj;
+  obj.ref_field()->int_field() = 42;
+  const auto* pointee = obj.ref_field().get();
+
+  op::clear<ident::ref_field>(obj);
+  EXPECT_EQ(obj.ref_field().get(), pointee);
+  EXPECT_EQ(*obj.ref_field()->int_field(), 0);
+}
+
 TEST(AdaptTest, ThriftClearTestStruct) {
   static_assert(!adapt_detail::ClearAdapter<
                 AdapterWithContext,

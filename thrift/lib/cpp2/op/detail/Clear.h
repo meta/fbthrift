@@ -17,6 +17,8 @@
 #pragma once
 
 #include <cmath>
+#include <memory>
+#include <type_traits>
 
 #include <folly/CPortability.h>
 #include <folly/Portability.h>
@@ -344,6 +346,31 @@ struct ClearOptionalField {
   }
 };
 
+// Clears a non-optional `shared_ptr` field. Copies of the struct share the
+// pointee, so it is cleared in place only when the field is its sole owner;
+// otherwise the field gets a new pointee, built with the struct's allocator
+// when the field takes it, as generated `clear` does.
+template <typename FieldId, typename T, typename Struct, typename ClearFn>
+void clearSharedRefField(
+    std::shared_ptr<T>& field, const Struct& s, ClearFn clearFn) {
+  if constexpr (!std::is_const_v<T>) {
+    if (field.use_count() == 1) {
+      clearFn(*field);
+      return;
+    }
+  }
+  using U = std::remove_const_t<T>;
+  std::shared_ptr<U> cleared;
+  if constexpr (apache::thrift::detail::qualifier::
+                    is_field_using_allocator<Struct, FieldId>::value) {
+    cleared = std::allocate_shared<U>(s.get_allocator());
+  } else {
+    cleared = std::make_shared<U>();
+  }
+  clearFn(*cleared);
+  field = std::move(cleared);
+}
+
 template <typename>
 struct ClearField {};
 
@@ -366,13 +393,14 @@ struct ClearField<type::field<Tag, Context>> : ClearOptionalField {
     Clear<Tag>{}(*field);
   }
   template <typename T, typename Struct>
-  void operator()(std::shared_ptr<T>& field, Struct&) const {
-    if constexpr (apache::thrift::detail::qualifier::is_cpp_ref_field_optional<
-                      Struct,
-                      apache::thrift::field_id<Context::kFieldId>>::value) {
+  void operator()(std::shared_ptr<T>& field, Struct& s) const {
+    using Id = apache::thrift::field_id<Context::kFieldId>;
+    if constexpr (apache::thrift::detail::qualifier::
+                      is_cpp_ref_field_optional<Struct, Id>::value) {
       field = nullptr;
     } else if (field) {
-      Clear<Tag>{}(*field);
+      clearSharedRefField<Id>(
+          field, s, [](auto& value) { Clear<Tag>{}(value); });
     }
   }
   template <typename T, typename Struct>
@@ -410,12 +438,14 @@ struct ClearField<adapted_field_tag<Adapter, UTag, Struct, FieldId>>
   }
   template <typename T>
   void operator()(std::shared_ptr<T>& field, Struct& s) const {
-    if constexpr (apache::thrift::detail::qualifier::is_cpp_ref_field_optional<
-                      Struct,
-                      apache::thrift::field_id<FieldId>>::value) {
+    using Id = apache::thrift::field_id<FieldId>;
+    if constexpr (apache::thrift::detail::qualifier::
+                      is_cpp_ref_field_optional<Struct, Id>::value) {
       field = nullptr;
     } else if (field) {
-      ::apache::thrift::adapt_detail::clear<Adapter, FieldId>(*field, s);
+      clearSharedRefField<Id>(field, s, [&s](auto& value) {
+        ::apache::thrift::adapt_detail::clear<Adapter, FieldId>(value, s);
+      });
     }
   }
   template <typename T>
