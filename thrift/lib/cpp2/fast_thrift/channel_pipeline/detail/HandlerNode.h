@@ -18,6 +18,7 @@
 
 #include <folly/ExceptionWrapper.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
@@ -35,10 +36,6 @@
 namespace apache::thrift::fast_thrift::channel_pipeline::detail {
 
 struct HandlerNodeBase;
-template <ExecutionDomain D>
-struct HandlerNodeT;
-
-using HandlerNode = HandlerNodeT<EvbExecutionDomain>;
 
 struct HandlerConstructionOps {
   std::size_t size;
@@ -46,9 +43,6 @@ struct HandlerConstructionOps {
   void (*constructInline)(HandlerNodeBase&, void*);
   void (*constructHeap)(HandlerNodeBase&);
 };
-
-template <ExecutionDomain D>
-using HandlerConstructionOpsT = HandlerConstructionOps;
 
 /**
  * HandlerNode stores a type-erased handler with function pointers for dispatch.
@@ -209,20 +203,20 @@ struct HandlerNodeBase {
   HandlerNodeBase& operator=(const HandlerNodeBase&) = delete;
 };
 
-template <ExecutionDomain D>
-struct HandlerNodeT : HandlerNodeBase {
+template <ExecutionDomain D = EvbExecutionDomain>
+struct HandlerNode : HandlerNodeBase {
   using ExecutionDomainType = D;
 
-  HandlerNodeT() = default;
-  ~HandlerNodeT() = default;
-  HandlerNodeT(HandlerNodeT&&) noexcept = default;
-  HandlerNodeT& operator=(HandlerNodeT&&) noexcept = default;
-  HandlerNodeT(const HandlerNodeT&) = delete;
-  HandlerNodeT& operator=(const HandlerNodeT&) = delete;
+  HandlerNode() = default;
+  ~HandlerNode() = default;
+  HandlerNode(HandlerNode&&) noexcept = default;
+  HandlerNode& operator=(HandlerNode&&) noexcept = default;
+  HandlerNode(const HandlerNode&) = delete;
+  HandlerNode& operator=(const HandlerNode&) = delete;
 };
 
-static_assert(sizeof(HandlerNode) == sizeof(HandlerNodeBase));
-static_assert(alignof(HandlerNode) == alignof(HandlerNodeBase));
+static_assert(sizeof(HandlerNode<>) == sizeof(HandlerNodeBase));
+static_assert(alignof(HandlerNode<>) == alignof(HandlerNodeBase));
 
 template <
     typename H,
@@ -230,7 +224,7 @@ template <
     bool Endpoint,
     typename StateTuple,
     ExecutionDomain D = EvbExecutionDomain>
-inline constexpr TypeEventDispatchFnT<D> kTypeSubThunk =
+inline constexpr TypeEventDispatchFn kTypeSubThunk =
     +[](void* h, ContextImpl* ctx, const void* payload) noexcept {
       if constexpr (Endpoint) {
         deliverEvent<E>(*static_cast<H*>(h), payload);
@@ -241,21 +235,15 @@ inline constexpr TypeEventDispatchFnT<D> kTypeSubThunk =
     };
 
 template <
-    ExecutionDomain D,
     typename H,
     bool Endpoint,
     typename StateTuple,
+    ExecutionDomain D = EvbExecutionDomain,
     PipelineEvent... Evs>
-constexpr std::array<TypeEventSubscriptionT<D>, sizeof...(Evs)>
-makeTypeSubscriptionsT(Events<Evs...>) {
-  return {TypeEventSubscriptionT<D>{
+constexpr std::array<TypeEventSubscription, sizeof...(Evs)>
+makeTypeSubscriptions(Events<Evs...>) {
+  return {TypeEventSubscription{
       eventKey<Evs>(), kTypeSubThunk<H, Evs, Endpoint, StateTuple, D>}...};
-}
-
-template <typename H, bool Endpoint, typename StateTuple, PipelineEvent... Evs>
-constexpr auto makeTypeSubscriptions(Events<Evs...> events) {
-  return makeTypeSubscriptionsT<EvbExecutionDomain, H, Endpoint, StateTuple>(
-      events);
 }
 
 template <typename H>
@@ -268,7 +256,7 @@ template <
     typename StateTuple = std::tuple<>,
     ExecutionDomain D = EvbExecutionDomain>
 inline constexpr auto kHandlerTypeSubscriptions =
-    makeTypeSubscriptionsT<D, H, Endpoint, StateTuple>(
+    makeTypeSubscriptions<H, Endpoint, StateTuple, D>(
         typename H::SubscribedEvents{});
 
 /**
@@ -293,13 +281,13 @@ template <
     typename StateTuple = std::tuple<>,
     ExecutionDomain D = EvbExecutionDomain>
   requires HandlerLifecycle<H, ContextFor<StateTuple, D>>
-HandlerNodeT<D> makeHandlerNode(
+HandlerNode<D> makeHandlerNode(
     HandlerId handlerId, std::unique_ptr<H> handler) {
-  static_assert(sizeof(HandlerNodeT<D>) == sizeof(HandlerNodeBase));
-  static_assert(alignof(HandlerNodeT<D>) == alignof(HandlerNodeBase));
+  static_assert(sizeof(HandlerNode<D>) == sizeof(HandlerNodeBase));
+  static_assert(alignof(HandlerNode<D>) == alignof(HandlerNodeBase));
   using Ctx = ContextFor<StateTuple, D>;
 
-  HandlerNodeT<D> node;
+  HandlerNode<D> node;
   node.handlerId = handlerId;
   node.handlerPtr = handler.get();
   node.owner = std::unique_ptr<void, void (*)(void*)>(
@@ -446,17 +434,17 @@ void setHandlerPointer(HandlerNodeBase& node, H* handler) noexcept {
 }
 
 template <typename H, ExecutionDomain D>
-void setHandlerPointer(HandlerNodeT<D>& node, H* handler) noexcept {
+void setHandlerPointer(HandlerNode<D>& node, H* handler) noexcept {
   setHandlerPointer(static_cast<HandlerNodeBase&>(node), handler);
 }
 
 template <
-    ExecutionDomain D,
     typename H,
     typename StateTuple = std::tuple<>,
+    ExecutionDomain D = EvbExecutionDomain,
     typename... Args>
   requires HandlerLifecycle<H, ContextFor<StateTuple, D>>
-HandlerNodeT<D> makeInlineHandlerNodeT(HandlerId handlerId, Args&&... args) {
+HandlerNode<D> makeInlineHandlerNode(HandlerId handlerId, Args&&... args) {
   static_assert(
       alignof(H) <= alignof(ContextImpl),
       "Inline pipeline handler alignment exceeds pipeline alignment");
@@ -521,13 +509,6 @@ HandlerNodeT<D> makeInlineHandlerNodeT(HandlerId handlerId, Args&&... args) {
       }};
   node.handlerPtr = const_cast<HandlerConstructionOps*>(&kConstructionOps);
   return node;
-}
-
-template <typename H, typename StateTuple = std::tuple<>, typename... Args>
-  requires HandlerLifecycle<H, ContextFor<StateTuple, EvbExecutionDomain>>
-HandlerNode makeInlineHandlerNode(HandlerId handlerId, Args&&... args) {
-  return makeInlineHandlerNodeT<EvbExecutionDomain, H, StateTuple>(
-      handlerId, std::forward<Args>(args)...);
 }
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::detail

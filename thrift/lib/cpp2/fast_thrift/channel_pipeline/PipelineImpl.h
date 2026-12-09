@@ -185,7 +185,7 @@ class alignas(detail::ContextImpl) PipelineImpl
         std::same_as<D, std::remove_cvref_t<D>> &&
         std::same_as<
             typename std::remove_cvref_t<HandlerContainer>::value_type,
-            detail::HandlerNodeT<D>>)
+            detail::HandlerNode<D>>)
   static Ptr create(
       D&& domain,
       HandlerContainer&& handlers,

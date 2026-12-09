@@ -307,8 +307,7 @@ PipelineOwner buildStaticThriftPipeline(
       channel_pipeline::StaticPipelineBuilder<
           ThriftServerTransportAdapter,
           TailAdapter,
-          SimpleBufferAllocator>()
-          .setExecutionDomain(channel_pipeline::EvbExecutionDomain{*evb})
+          SimpleBufferAllocator>(channel_pipeline::EvbExecutionDomain{*evb})
           .setHead(transportAdapter)
           .setTail(tailAdapter)
           .setAllocator(allocator);
@@ -815,7 +814,7 @@ detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
   using NegotiationHandler = std::conditional_t<
       Mode == ChannelPipelineMode::Static,
       channel_pipeline::detail::ErasedStaticHandler,
-      channel_pipeline::detail::HandlerNode>;
+      channel_pipeline::detail::HandlerNode<>>;
   std::optional<NegotiationHandler> transportNegotiationHandler;
   if (config_.rocketConnectionBuilder) {
     auto buildResult = config_.rocketConnectionBuilder(
@@ -946,7 +945,7 @@ detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
     for (const auto& registration : config_.thriftPipelineRegistrations) {
       registration.appendDynamic(
           conn.extensionStates,
-          [&](channel_pipeline::detail::HandlerNode&& handler) {
+          [&](channel_pipeline::detail::HandlerNode<>&& handler) {
             thriftPipelineBuilder.addErasedHandler(std::move(handler));
           });
     }

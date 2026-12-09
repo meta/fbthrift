@@ -61,7 +61,7 @@ concept CanMakeNode =
 
 template <typename H, typename StateTuple, typename D>
 concept CanMakeInlineNode = ExecutionDomain<D> &&
-    requires { detail::makeInlineHandlerNodeT<D, H, StateTuple>(0); };
+    requires { detail::makeInlineHandlerNode<H, StateTuple, D>(0); };
 
 static_assert(ExecutionDomain<BaseOnlyDomain>);
 static_assert(!std::same_as<BaseOnlyDomain, EvbExecutionDomain>);
@@ -264,11 +264,12 @@ struct DomainNodeHandler {
 } // namespace
 
 TEST_F(HandlerNodeTest, DeferredNodeKeepsTypedContextAndEventDispatch) {
-  auto node =
-      detail::makeInlineHandlerNodeT<NodeEventBaseDomain, DomainNodeHandler>(
-          test_handler_tag.id);
+  auto node = detail::makeInlineHandlerNode<
+      DomainNodeHandler,
+      std::tuple<>,
+      NodeEventBaseDomain>(test_handler_tag.id);
   static_assert(
-      std::same_as<decltype(node), detail::HandlerNodeT<NodeEventBaseDomain>>);
+      std::same_as<decltype(node), detail::HandlerNode<NodeEventBaseDomain>>);
   const auto* construction = node.pendingConstructionOps();
   ASSERT_NE(construction, nullptr);
   construction->constructHeap(node);

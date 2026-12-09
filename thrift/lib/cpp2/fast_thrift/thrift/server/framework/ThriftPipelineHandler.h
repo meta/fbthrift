@@ -66,7 +66,7 @@ concept UsesCachedEkms = requires {
  */
 class ThriftPipelineHandlerFactory {
  public:
-  using DynamicFactory = std::function<channel_pipeline::detail::HandlerNode(
+  using DynamicFactory = std::function<channel_pipeline::detail::HandlerNode<>(
       ExtensionStateStore&)>;
   using StaticFactory =
       std::function<channel_pipeline::detail::ErasedStaticHandler(
@@ -95,7 +95,7 @@ class ThriftPipelineHandlerFactory {
         requiresCachedEkms_(requiresCachedEkms) {}
 
  public:
-  channel_pipeline::detail::HandlerNode operator()(
+  channel_pipeline::detail::HandlerNode<> operator()(
       ExtensionStateStore& store) const {
     return dynamicFactory_(store);
   }
@@ -151,7 +151,7 @@ class ThriftPipelineSegmentFactory {
  public:
   using DynamicFactory = std::function<void(
       ExtensionStateStore&,
-      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode&&)>)>;
+      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode<>&&)>)>;
   using StaticFactory =
       std::function<channel_pipeline::detail::ErasedStaticSegment(
           ExtensionStateStore&)>;
@@ -163,8 +163,8 @@ class ThriftPipelineSegmentFactory {
 
   void appendDynamic(
       ExtensionStateStore& store,
-      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode&&)> append)
-      const {
+      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode<>&&)>
+          append) const {
     dynamicFactory_(store, append);
   }
 
@@ -208,8 +208,8 @@ class ThriftPipelineRegistration {
 
   void appendDynamic(
       ExtensionStateStore& store,
-      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode&&)> append)
-      const {
+      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode<>&&)>
+          append) const {
     if (const auto* handler =
             std::get_if<ThriftPipelineHandlerFactory>(&registration_)) {
       append((*handler)(store));

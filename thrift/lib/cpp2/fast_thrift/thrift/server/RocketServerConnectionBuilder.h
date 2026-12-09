@@ -36,7 +36,7 @@ struct RocketServerConnectionBuildResult {
   std::unique_ptr<rocket::server::RocketServerConnection> connection;
   std::optional<std::variant<
       channel_pipeline::detail::ErasedStaticHandler,
-      channel_pipeline::detail::HandlerNode>>
+      channel_pipeline::detail::HandlerNode<>>>
       transportNegotiationHandler;
 };
 

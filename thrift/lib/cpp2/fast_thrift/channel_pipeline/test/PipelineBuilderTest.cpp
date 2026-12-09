@@ -977,8 +977,8 @@ static_assert(
     sizeof(detail::TypedContext<std::tuple<>, PrivateEventBaseDomain>) ==
     sizeof(detail::TypedContext<std::tuple<>, EvbExecutionDomain>));
 static_assert(
-    sizeof(detail::HandlerNodeT<PrivateEventBaseDomain>) ==
-    sizeof(detail::HandlerNode));
+    sizeof(detail::HandlerNode<PrivateEventBaseDomain>) ==
+    sizeof(detail::HandlerNode<>));
 static_assert(
     sizeof(detail::TypedContext<std::tuple<>, PrivateEventBaseDomain>) ==
     sizeof(void*));
@@ -986,7 +986,7 @@ static_assert(
     alignof(detail::TypedContext<std::tuple<>, PrivateEventBaseDomain>) ==
     alignof(void*));
 static_assert(
-    sizeof(detail::HandlerNodeT<PrivateEventBaseDomain>) ==
+    sizeof(detail::HandlerNode<PrivateEventBaseDomain>) ==
     sizeof(detail::HandlerNodeBase));
 static_assert(alignof(detail::ContextImpl) == 64);
 static_assert(sizeof(detail::ContextImpl) <= 2 * 64);
@@ -1336,7 +1336,7 @@ concept CanAddDuplex = requires(Builder& builder, Args&&... args) {
 
 template <typename Builder, typename Domain>
 concept CanAddErasedHandler = ExecutionDomain<Domain> &&
-    requires(Builder& builder, detail::HandlerNodeT<Domain> node) {
+    requires(Builder& builder, detail::HandlerNode<Domain> node) {
       { builder.addErasedHandler(std::move(node)) } -> std::same_as<Builder&>;
     };
 
@@ -1344,7 +1344,7 @@ template <typename Domain, typename NodeDomain>
 concept CanCreateWithErasedHandlers = ExecutionDomain<Domain> &&
     ExecutionDomain<NodeDomain> &&
     requires(Domain&& domain,
-             std::vector<detail::HandlerNodeT<NodeDomain>> handlers,
+             std::vector<detail::HandlerNode<NodeDomain>> handlers,
              detail::EndpointSource head,
              detail::EndpointSource tail,
              detail::EndpointSource allocator) {

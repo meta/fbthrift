@@ -46,7 +46,7 @@ struct TypedExtensionEntry {
   channel_pipeline::HandlerId id;
   std::tuple<Args...> args;
 
-  channel_pipeline::detail::HandlerNode makeDynamic(
+  channel_pipeline::detail::HandlerNode<> makeDynamic(
       ExtensionStateStore& store) const {
     return std::apply(
         [&](const auto&... arg) {
@@ -97,8 +97,8 @@ struct TypedModuleState {
 
   void appendDynamic(
       ExtensionStateStore& store,
-      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode&&)> append)
-      const {
+      folly::FunctionRef<void(channel_pipeline::detail::HandlerNode<>&&)>
+          append) const {
     std::apply(
         [&](const auto&... entry) { (append(entry.makeDynamic(store)), ...); },
         entries);

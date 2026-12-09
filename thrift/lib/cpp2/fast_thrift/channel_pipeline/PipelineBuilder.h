@@ -448,7 +448,7 @@ class PipelineBuilder {
    * @param node A HandlerNode produced by detail::makeHandlerNode
    * @return Reference to this builder for chaining
    */
-  PipelineBuilder& addErasedHandler(detail::HandlerNodeT<Domain> node) {
+  PipelineBuilder& addErasedHandler(detail::HandlerNode<Domain> node) {
     ensureHandlerCapacity();
     handlers_.push_back(std::move(node));
     return *this;
@@ -671,7 +671,7 @@ class PipelineBuilder {
         pipeline_storage::kIsInline<Storage> ||
         std::same_as<Storage, pipeline_storage::Automatic>) {
       handlers_.push_back(
-          detail::makeInlineHandlerNodeT<Domain, H, StateTuple>(
+          detail::makeInlineHandlerNode<H, StateTuple, Domain>(
               id, std::forward<Args>(args)...));
     } else {
       auto handler = std::make_unique<H>(std::forward<Args>(args)...);
