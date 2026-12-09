@@ -160,7 +160,8 @@ void onException(
     ThriftRequestContextPtr requestContext,
     folly::DelayedDestruction::DestructorGuard&& adapterGuard,
     // NOLINTNEXTLINE(performance-unnecessary-value-param)
-    folly::exception_wrapper ew) noexcept {
+    folly::exception_wrapper ew,
+    bool) noexcept {
   auto& r = asRecorder(a);
   r.exceptionCount++;
   r.lastStreamId = streamId;

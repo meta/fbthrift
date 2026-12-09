@@ -61,6 +61,8 @@ struct ThriftInitialResponsePayload {
   std::unique_ptr<folly::IOBuf> data{nullptr};
   std::unique_ptr<apache::thrift::ResponseRpcMetadata> metadata{nullptr};
   uint32_t streamId{apache::thrift::fast_thrift::rocket::kInvalidStreamId};
+  // Local provenance for server extensions. It is not serialized.
+  bool isUndeclaredHandlerException{false};
 
   RocketFrame toRocketFrame(
       rocket::server::MetadataProtocol metadataProtocol) && {

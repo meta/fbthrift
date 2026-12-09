@@ -189,6 +189,14 @@ inline ThriftServerResponseMessage makeUnknownExceptionMessage(
       streamId, ew.class_name().toStdString(), ew.what().toStdString(), blame);
 }
 
+inline ThriftServerResponseMessage makeUndeclaredHandlerExceptionMessage(
+    uint32_t streamId, const folly::exception_wrapper& ew) {
+  auto message = makeUnknownExceptionMessage(streamId, ew);
+  message.payload.get<ThriftInitialResponsePayload>()
+      .isUndeclaredHandlerException = true;
+  return message;
+}
+
 // A refusal, reported under the thrower's chosen wire name: AppClientError and
 // AppServerError carry a name independent of the C++ type, and say which side
 // is to blame. Anything else falls back to the demangled type name.

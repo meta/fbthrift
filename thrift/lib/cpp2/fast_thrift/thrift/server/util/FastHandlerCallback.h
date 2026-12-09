@@ -435,7 +435,8 @@ inline void writeExceptionCascade(
     uint32_t sid,
     ThriftRequestContextPtr requestContext,
     folly::DelayedDestruction::DestructorGuard&& adapterGuard,
-    folly::exception_wrapper ew) noexcept {
+    folly::exception_wrapper ew,
+    bool dispatchFailed) noexcept {
   if (const auto* trusted = ew.get_exception<TrustedServerException>()) {
     auto message = makeFrameworkErrorMessage(
         sid,
@@ -456,8 +457,8 @@ inline void writeExceptionCascade(
   server::recordCpp2BridgeException(requestContext.get(), ew, handled);
   auto message = handled ? makeDeclaredExceptionMessage<ProtocolWriter>(
                                sid, presult, ew, classification)
-                         : makeUnknownExceptionMessage(
-                               sid, ew, apache::thrift::ErrorBlame::SERVER);
+      : dispatchFailed ? makeUnknownExceptionMessage(sid, ew)
+                       : makeUndeclaredHandlerExceptionMessage(sid, ew);
   message.requestContext = std::move(requestContext);
   a->writeResponse(std::move(message), std::move(adapterGuard));
 }
@@ -496,7 +497,8 @@ class FastHandlerCallback {
       uint32_t,
       ThriftRequestContextPtr,
       folly::DelayedDestruction::DestructorGuard&&,
-      folly::exception_wrapper) noexcept;
+      folly::exception_wrapper,
+      bool) noexcept;
 
   // The adapter must be bound to evb. Construct during an EventBase turn.
   FastHandlerCallback(
@@ -590,7 +592,8 @@ class FastHandlerCallback {
               streamId_,
               std::move(requestContext_),
               std::move(adapterGuard_),
-              std::move(ew));
+              std::move(ew),
+              /*dispatchFailed=*/false);
         })) {
       return;
     }
@@ -605,7 +608,8 @@ class FastHandlerCallback {
           streamId,
           std::move(requestContext),
           std::move(adapterGuard),
-          std::move(ew));
+          std::move(ew),
+          /*dispatchFailed=*/false);
     });
   }
 
@@ -727,14 +731,16 @@ class FastHandlerCallback {
       uint32_t sid,
       ThriftRequestContextPtr requestContext,
       folly::DelayedDestruction::DestructorGuard&& adapterGuard,
-      folly::exception_wrapper ew) noexcept {
+      folly::exception_wrapper ew,
+      bool dispatchFailed) noexcept {
     detail::
         writeExceptionCascade<Presult, ProtocolWriter, /*HasReturnType=*/true>(
             a,
             sid,
             std::move(requestContext),
             std::move(adapterGuard),
-            std::move(ew));
+            std::move(ew),
+            dispatchFailed);
   }
 
  private:
@@ -780,7 +786,8 @@ class FastHandlerCallback {
         streamId_,
         std::move(requestContext_),
         std::move(adapterGuard_),
-        std::move(ew));
+        std::move(ew),
+        /*dispatchFailed=*/true);
   }
 
   // Destruction before dispatch reports executor
@@ -841,7 +848,8 @@ class FastHandlerCallback<void> {
       uint32_t,
       ThriftRequestContextPtr,
       folly::DelayedDestruction::DestructorGuard&&,
-      folly::exception_wrapper) noexcept;
+      folly::exception_wrapper,
+      bool) noexcept;
 
   // See FastHandlerCallback<T>'s constructor.
   FastHandlerCallback(
@@ -925,7 +933,8 @@ class FastHandlerCallback<void> {
               streamId_,
               std::move(requestContext_),
               std::move(adapterGuard_),
-              std::move(ew));
+              std::move(ew),
+              /*dispatchFailed=*/false);
         })) {
       return;
     }
@@ -940,7 +949,8 @@ class FastHandlerCallback<void> {
           streamId,
           std::move(requestContext),
           std::move(adapterGuard),
-          std::move(ew));
+          std::move(ew),
+          /*dispatchFailed=*/false);
     });
   }
 
@@ -1048,14 +1058,16 @@ class FastHandlerCallback<void> {
       uint32_t sid,
       ThriftRequestContextPtr requestContext,
       folly::DelayedDestruction::DestructorGuard&& adapterGuard,
-      folly::exception_wrapper ew) noexcept {
+      folly::exception_wrapper ew,
+      bool dispatchFailed) noexcept {
     detail::
         writeExceptionCascade<Presult, ProtocolWriter, /*HasReturnType=*/false>(
             a,
             sid,
             std::move(requestContext),
             std::move(adapterGuard),
-            std::move(ew));
+            std::move(ew),
+            dispatchFailed);
   }
 
  private:
@@ -1101,7 +1113,8 @@ class FastHandlerCallback<void> {
         streamId_,
         std::move(requestContext_),
         std::move(adapterGuard_),
-        std::move(ew));
+        std::move(ew),
+        /*dispatchFailed=*/true);
   }
 
   // See FastHandlerCallback<T>::~FastHandlerCallback.

@@ -50,6 +50,7 @@ class ThriftConnectionView;
 class ThriftRequestContext;
 class ThriftRequestMutator;
 class ThriftRequestView;
+class ThriftResponseMutator;
 class ThriftResponseView;
 struct ThriftServerRequestMessage;
 struct ThriftServerResponseMessage;
@@ -135,6 +136,9 @@ class NativeRequestContextRef {
       const apache::thrift::fast_thrift::thrift::ThriftRequestView&
           context) noexcept;
   explicit NativeRequestContextRef(
+      apache::thrift::fast_thrift::thrift::ThriftResponseMutator&
+          context) noexcept;
+  explicit NativeRequestContextRef(
       const apache::thrift::fast_thrift::thrift::ThriftResponseView&
           context) noexcept;
 
@@ -155,6 +159,7 @@ class NativeRequestContextRef {
     Request,
     MutableRequest,
     Response,
+    MutableResponse,
   };
   union SourceContext {
     apache::thrift::fast_thrift::thrift::ThriftRequestContext* context{};
@@ -532,6 +537,11 @@ class ThriftRequestContextView {
     requires(Backend == ThriftContextBackend::Native)
       : context_(context) {}
   explicit ThriftRequestContextView(
+      apache::thrift::fast_thrift::thrift::ThriftResponseMutator&
+          context) noexcept
+    requires(Backend == ThriftContextBackend::Native)
+      : context_(context) {}
+  explicit ThriftRequestContextView(
       const apache::thrift::fast_thrift::thrift::ThriftResponseView&
           context) noexcept
     requires(Backend == ThriftContextBackend::Native)
@@ -765,6 +775,9 @@ ThriftRequestContextView(
     -> ThriftRequestContextView<ThriftContextBackend::Native>;
 ThriftRequestContextView(
     const apache::thrift::fast_thrift::thrift::ThriftRequestView&)
+    -> ThriftRequestContextView<ThriftContextBackend::Native>;
+ThriftRequestContextView(
+    apache::thrift::fast_thrift::thrift::ThriftResponseMutator&)
     -> ThriftRequestContextView<ThriftContextBackend::Native>;
 ThriftRequestContextView(
     const apache::thrift::fast_thrift::thrift::ThriftResponseView&)

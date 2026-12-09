@@ -150,7 +150,8 @@ inline void writeStreamException(
     uint32_t sid,
     ThriftRequestContextPtr requestContext,
     folly::DelayedDestruction::DestructorGuard&& adapterGuard,
-    folly::exception_wrapper ew) noexcept {
+    folly::exception_wrapper ew,
+    bool /*dispatchFailed*/) noexcept {
   auto message =
       makeUnknownExceptionMessage(sid, ew, apache::thrift::ErrorBlame::SERVER);
   message.requestContext = std::move(requestContext);

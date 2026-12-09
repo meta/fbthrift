@@ -141,6 +141,11 @@ inline NativeRequestContextRef::NativeRequestContextRef(
       context_{.request = NativeContextAccess::request(context)} {}
 
 inline NativeRequestContextRef::NativeRequestContextRef(
+    ftt::ThriftResponseMutator& context) noexcept
+    : source_(Source::MutableResponse),
+      context_{.response = NativeContextAccess::response(context)} {}
+
+inline NativeRequestContextRef::NativeRequestContextRef(
     const ftt::ThriftResponseView& context) noexcept
     : source_(Source::Response),
       context_{.response = NativeContextAccess::response(context)} {}
@@ -154,6 +159,7 @@ NativeRequestContextRef::requestContext() const noexcept {
     case Source::MutableRequest:
       return context_.request->requestContext.get();
     case Source::Response:
+    case Source::MutableResponse:
       return context_.response->requestContext.get();
   }
   return nullptr;
@@ -212,6 +218,10 @@ inline NativeRequestContextRef::HeaderMap*
 NativeRequestContextRef::responseHeaders() const {
   if (source_ == Source::MutableRequest) {
     const auto& context = context_.request->requestContext;
+    return context ? &context->mutableResponseHeaders() : nullptr;
+  }
+  if (source_ == Source::MutableResponse) {
+    const auto& context = context_.response->requestContext;
     return context ? &context->mutableResponseHeaders() : nullptr;
   }
   if (source_ == Source::Context && context_.context != nullptr) {

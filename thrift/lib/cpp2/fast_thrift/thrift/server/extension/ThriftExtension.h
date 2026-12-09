@@ -348,8 +348,22 @@ class ThriftResponseView {
   ThriftResponseView& operator=(ThriftResponseView&&) = delete;
   ~ThriftResponseView() = default;
 
+  bool hasRequestContext() const noexcept {
+    return response_.requestContext != nullptr;
+  }
+
   bool isRequestRetiring() const noexcept {
     return isRequestRetiringResponse(response_.payload);
+  }
+
+  bool isInitialResponse() const noexcept {
+    return response_.payload.is<ThriftInitialResponsePayload>();
+  }
+
+  bool isUndeclaredHandlerException() const noexcept {
+    return isInitialResponse() &&
+        response_.payload.get<ThriftInitialResponsePayload>()
+            .isUndeclaredHandlerException;
   }
 
   // True if this response carries a terminal error frame rather than a normal
@@ -362,6 +376,44 @@ class ThriftResponseView {
     return response_.payload.is<ThriftInitialResponsePayload>() &&
         isAppUnknownException(
                response_.payload.get<ThriftInitialResponsePayload>());
+  }
+
+  // Serialized application data on an initial reply, excluding metadata and
+  // framing. Walks the buffer chain when called; absent data and other payload
+  // kinds, including ERROR frames and continuing stream chunks, report zero.
+  std::size_t serializedSize() const noexcept {
+    const folly::IOBuf* data = nullptr;
+    if (response_.payload.is<ThriftInitialResponsePayload>()) {
+      data = response_.payload.get<ThriftInitialResponsePayload>().data.get();
+    } else if (response_.payload.is<ThriftStreamInitialResponsePayload>()) {
+      data = response_.payload.get<ThriftStreamInitialResponsePayload>()
+                 .data.get();
+    }
+    return data == nullptr ? 0 : data->computeChainDataLength();
+  }
+
+  // Borrows the initial reply's wire exception metadata for this callback.
+  // Named application errors may use a wire name different from the C++ type.
+  // ERROR frames and other payload kinds have no typed exception metadata here.
+  const apache::thrift::PayloadExceptionMetadataBase* FOLLY_NULLABLE
+  exceptionMetadata() const noexcept {
+    const apache::thrift::ResponseRpcMetadata* metadata = nullptr;
+    if (response_.payload.is<ThriftInitialResponsePayload>()) {
+      metadata =
+          response_.payload.get<ThriftInitialResponsePayload>().metadata.get();
+    } else if (response_.payload.is<ThriftStreamInitialResponsePayload>()) {
+      metadata = response_.payload.get<ThriftStreamInitialResponsePayload>()
+                     .metadata.get();
+    }
+    if (metadata == nullptr || !metadata->payloadMetadata().has_value()) {
+      return nullptr;
+    }
+    const auto& payloadMetadata = *metadata->payloadMetadata();
+    if (payloadMetadata.getType() !=
+        apache::thrift::PayloadMetadata::Type::exceptionMetadata) {
+      return nullptr;
+    }
+    return &*payloadMetadata.exceptionMetadata();
   }
 
   std::string_view methodName() const noexcept {

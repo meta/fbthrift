@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <optional>
 
 #include <folly/CancellationToken.h>
@@ -55,6 +56,8 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/handler/ThriftClientRequestTimeoutHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/FastThriftServer.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftRequestContext.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/extension/ThriftExtension.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/framework/FastServerModule.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/handler/ThriftServerSetupHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/FastHandlerCallback.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/test/if/gen-cpp2/TestFastService.h>
@@ -270,7 +273,7 @@ class FastThriftE2ETest
   bool usingCPUPool() const { return GetParam().numCPUThreads > 0; }
 
   // Adjust the server between setInterface() and start().
-  virtual void configureServer(ftt::detail::FastThriftServerBase&) {}
+  virtual void configureServer(ftt::FastThriftServer&) {}
 
   void SetUp() override {
     handler_ = std::make_shared<TestFastServiceHandler>();
@@ -438,7 +441,7 @@ class FastThriftE2ETest
   }
 
   std::shared_ptr<TestFastServiceHandler> handler_;
-  std::shared_ptr<ftt::detail::FastThriftServerBase> server_;
+  std::shared_ptr<ftt::FastThriftServer> server_;
   std::unique_ptr<folly::ScopedEventBaseThread> clientThread_;
   SimpleBufferAllocator clientAllocator_;
   std::unique_ptr<thrift::client::ThriftClientTransportAdapter>
@@ -834,6 +837,22 @@ class RejectingExecutor : public folly::Executor {
     throw folly::QueueFullException(kRejectionReason);
   }
 };
+
+class RecordRejectedDispatch {
+ public:
+  explicit RecordRejectedDispatch(std::atomic<bool>* sawRejection)
+      : sawRejection_(sawRejection) {}
+
+  void onResponse(ftt::ThriftResponseMutator& response) noexcept {
+    sawRejection_->store(
+        response.isApplicationError() &&
+            !response.isUndeclaredHandlerException(),
+        std::memory_order_relaxed);
+  }
+
+ private:
+  std::atomic<bool>* sawRejection_;
+};
 } // namespace
 
 // A CPU executor that refuses the request still has to answer the client.
@@ -841,9 +860,14 @@ class RejectingExecutor : public folly::Executor {
 // destroyed before the handler starts.
 class FastThriftRejectedDispatchTest : public FastThriftE2ETest {
  protected:
-  void configureServer(ftt::detail::FastThriftServerBase& server) override {
+  void configureServer(ftt::FastThriftServer& server) override {
     server.setCPUExecutor(folly::getKeepAliveToken(&executor_));
+    server.addModule(
+        ftt::StaticFastServerModule("record_rejected_dispatch")
+            .addThriftExtension<RecordRejectedDispatch>(&sawRejection_));
   }
+
+  std::atomic<bool> sawRejection_{false};
 
  private:
   RejectingExecutor executor_;
@@ -866,6 +890,7 @@ TEST_P(FastThriftRejectedDispatchTest, RejectedEnqueueReportsOverload) {
       message.find(ftt::detail::kHandlerExecutorUnavailable), std::string::npos)
       << message;
   EXPECT_EQ(message.find("not completed"), std::string::npos) << message;
+  EXPECT_TRUE(sawRejection_.load(std::memory_order_relaxed));
 
   destroyFastClientOnEvb(client);
 }

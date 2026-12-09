@@ -25,6 +25,7 @@
 #include <functional>
 #include <future>
 #include <memory>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -3129,11 +3130,169 @@ TEST(FastThriftServerExtensionTest, ResponseViewClassifiesApplicationErrors) {
       apache::thrift::ErrorBlame::CLIENT);
   const ftt::ThriftResponseView appErrorView(appError);
   EXPECT_TRUE(appErrorView.isApplicationError());
+  EXPECT_EQ(appErrorView.serializedSize(), 0);
+  const auto* exception = appErrorView.exceptionMetadata();
+  ASSERT_NE(exception, nullptr);
+  EXPECT_EQ(*exception->name_utf8(), "TypedExtensionRejection");
+  EXPECT_EQ(*exception->what_utf8(), "denied by extension");
+  EXPECT_EQ(
+      exception->metadata()->getType(),
+      apache::thrift::PayloadExceptionMetadata::Type::appUnknownException);
 
   auto success = ftt::makeResponseMessage(
       1, nullptr, std::make_unique<apache::thrift::ResponseRpcMetadata>());
   const ftt::ThriftResponseView successView(success);
   EXPECT_FALSE(successView.isApplicationError());
+  EXPECT_EQ(successView.exceptionMetadata(), nullptr);
+}
+
+TEST(
+    FastThriftServerExtensionTest, ResponseViewMeasuresInitialApplicationData) {
+  auto data = folly::IOBuf::copyBuffer("first");
+  data->appendToChain(folly::IOBuf::copyBuffer("second"));
+  auto response = ftt::makeResponseMessage(
+      1,
+      std::move(data),
+      std::make_unique<apache::thrift::ResponseRpcMetadata>());
+  const ftt::ThriftResponseView view(response);
+  EXPECT_EQ(view.serializedSize(), 11);
+
+  response.payload.get<ftt::ThriftInitialResponsePayload>().data->appendToChain(
+      folly::IOBuf::copyBuffer("third"));
+  EXPECT_EQ(view.serializedSize(), 16);
+  EXPECT_EQ(view.exceptionMetadata(), nullptr);
+}
+
+TEST(
+    FastThriftServerExtensionTest,
+    ResponseViewBorrowsDeclaredExceptionMetadata) {
+  auto metadata = std::make_unique<apache::thrift::ResponseRpcMetadata>();
+  ftt::fillDeclaredExceptionMetadata(
+      *metadata, "test.DeclaredException", "expected failure", std::nullopt);
+  const auto* expected = &*metadata->payloadMetadata()->exceptionMetadata();
+  auto response = ftt::makeResponseMessage(
+      1, folly::IOBuf::copyBuffer("declared payload"), std::move(metadata));
+  const ftt::ThriftResponseView view(response);
+  const auto* exception = view.exceptionMetadata();
+  ASSERT_EQ(exception, expected);
+  EXPECT_EQ(*exception->name_utf8(), "test.DeclaredException");
+  EXPECT_EQ(*exception->what_utf8(), "expected failure");
+  EXPECT_EQ(
+      exception->metadata()->getType(),
+      apache::thrift::PayloadExceptionMetadata::Type::declaredException);
+  EXPECT_FALSE(view.isApplicationError());
+  EXPECT_EQ(view.serializedSize(), 16);
+}
+
+TEST(FastThriftServerExtensionTest, ResponseViewObservesStreamInitialReply) {
+  auto metadata = std::make_unique<apache::thrift::ResponseRpcMetadata>();
+  ftt::fillDeclaredExceptionMetadata(
+      *metadata, "test.StreamException", "stream failure", std::nullopt);
+  const auto* expected = &*metadata->payloadMetadata()->exceptionMetadata();
+  ftt::ThriftServerResponseMessage response{
+      .payload = ftt::ThriftStreamInitialResponsePayload{
+          .data = folly::IOBuf::copyBuffer("stream reply"),
+          .metadata = std::move(metadata),
+          .streamId = 1,
+      }};
+  const ftt::ThriftResponseView view(response);
+  EXPECT_EQ(view.serializedSize(), 12);
+  ASSERT_EQ(view.exceptionMetadata(), expected);
+  EXPECT_EQ(*view.exceptionMetadata()->what_utf8(), "stream failure");
+}
+
+TEST(
+    FastThriftServerExtensionTest,
+    ResponseViewPreservesUnknownExceptionDetails) {
+  const auto cause =
+      folly::make_exception_wrapper<std::runtime_error>("unexpected failure");
+  auto response = ftt::makeUnknownExceptionMessage(1, cause);
+  const ftt::ThriftResponseView view(response);
+  const auto* exception = view.exceptionMetadata();
+  ASSERT_NE(exception, nullptr);
+  EXPECT_EQ(*exception->name_utf8(), cause.class_name().toStdString());
+  EXPECT_EQ(*exception->what_utf8(), cause.what().toStdString());
+  EXPECT_TRUE(view.isApplicationError());
+  EXPECT_EQ(view.serializedSize(), 0);
+}
+
+TEST(
+    FastThriftServerExtensionTest,
+    ResponseViewPreservesNamedRejectionWireName) {
+  const auto cause =
+      folly::make_exception_wrapper<apache::thrift::AppClientError>(
+          "ChosenWireName", "named failure");
+  auto response = ftt::makeRejectionMessage(1, cause);
+  const ftt::ThriftResponseView view(response);
+  const auto* exception = view.exceptionMetadata();
+  ASSERT_NE(exception, nullptr);
+  EXPECT_EQ(*exception->name_utf8(), "ChosenWireName");
+  EXPECT_NE(*exception->name_utf8(), cause.class_name().toStdString());
+  EXPECT_EQ(*exception->what_utf8(), "named failure");
+  EXPECT_EQ(
+      *exception->metadata()
+           ->appUnknownException()
+           ->errorClassification()
+           ->blame(),
+      apache::thrift::ErrorBlame::CLIENT);
+}
+
+TEST(
+    FastThriftServerExtensionTest,
+    ResponseViewKeepsOptionalExceptionFieldsAbsent) {
+  auto metadata = std::make_unique<apache::thrift::ResponseRpcMetadata>();
+  metadata->payloadMetadata().ensure().exceptionMetadata() =
+      apache::thrift::PayloadExceptionMetadataBase{};
+  auto response = ftt::makeResponseMessage(1, nullptr, std::move(metadata));
+  const ftt::ThriftResponseView view(response);
+  const auto* exception = view.exceptionMetadata();
+  ASSERT_NE(exception, nullptr);
+  EXPECT_FALSE(exception->name_utf8().has_value());
+  EXPECT_FALSE(exception->what_utf8().has_value());
+  EXPECT_FALSE(exception->metadata().has_value());
+}
+
+TEST(
+    FastThriftServerExtensionTest, ResponseViewDoesNotDecodeOtherPayloadKinds) {
+  std::vector<ftt::ThriftServerResponseMessage> responses;
+  responses.emplace_back();
+  responses.push_back(ftt::makeResponseMessage(1, nullptr, nullptr));
+  auto successMetadata =
+      std::make_unique<apache::thrift::ResponseRpcMetadata>();
+  ftt::fillSuccessResponseMetadata(*successMetadata);
+  responses.push_back(
+      ftt::makeResponseMessage(1, nullptr, std::move(successMetadata)));
+  responses.push_back(
+      ftt::makeFrameworkErrorMessage(
+          1,
+          apache::thrift::ResponseRpcErrorCode::UNKNOWN_METHOD,
+          "unknown method"));
+  responses.push_back(
+      ftt::ThriftServerResponseMessage{
+          .payload = ftt::ThriftStreamPayload{
+              .data = folly::IOBuf::copyBuffer("continuing chunk"),
+          }});
+  responses.push_back(
+      ftt::ThriftServerResponseMessage{
+          .payload = ftt::ThriftSetupResponsePayload{}});
+  responses.push_back(
+      ftt::ThriftServerResponseMessage{
+          .payload = ftt::ThriftSetupRejectionPayload{}});
+  auto openMetadata = std::make_unique<apache::thrift::ResponseRpcMetadata>();
+  ftt::fillDeclaredExceptionMetadata(
+      *openMetadata, "test.OpenException", "open failure", std::nullopt);
+  responses.push_back(
+      ftt::ThriftServerResponseMessage{
+          .payload = ftt::ThriftServerStreamOpenPayload{
+              .initialResponse = ftt::ThriftStreamInitialResponsePayload{
+                  .data = folly::IOBuf::copyBuffer("unconsumed open"),
+                  .metadata = std::move(openMetadata),
+              }}});
+  for (const auto& response : responses) {
+    const ftt::ThriftResponseView view(response);
+    EXPECT_EQ(view.serializedSize(), 0);
+    EXPECT_EQ(view.exceptionMetadata(), nullptr);
+  }
 }
 
 // The connection callbacks bracket the SETUP exchange: attempted fires once

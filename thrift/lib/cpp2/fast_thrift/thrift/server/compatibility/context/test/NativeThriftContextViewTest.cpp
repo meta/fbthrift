@@ -360,6 +360,46 @@ TEST(
 
 TEST(
     NativeThriftContextViewTest,
+    ResponseMutatorWritesThroughFacadeWithoutChangingReadOnlyViews) {
+  folly::EventBase eventBase;
+  auto response = makeResponseMessage(
+      1, nullptr, std::make_unique<apache::thrift::ResponseRpcMetadata>());
+  response.requestContext = makeThriftRequestContext(eventBase);
+  response.requestContext->setHeaders({{"trace", "request-id"}});
+  ThriftResponseMutator write(response);
+  const ThriftResponseView read(response);
+  const ThriftRequestContextView writable(write);
+  const ThriftRequestContextView readonly(read);
+  const ThriftRequestContextView constMutator(std::as_const(write));
+  const auto header = writable.headerContainer();
+
+  EXPECT_TRUE(header.setResponseHeader("copy", header.headers().at("trace")));
+  EXPECT_TRUE(header.setResponseHeader("move", std::string("response-id")));
+  EXPECT_EQ(*read.header("copy"), "request-id");
+  EXPECT_EQ(*read.header("move"), "response-id");
+  EXPECT_EQ(*readonly.header("trace"), "request-id");
+  EXPECT_THROW(
+      readonly.setResponseHeader("readonly", std::string("id")),
+      std::logic_error);
+  EXPECT_THROW(
+      constMutator.setResponseHeader("readonly", std::string("id")),
+      std::logic_error);
+
+  attachResponseHeaders(response);
+  const auto& headers = *response.payload.get<ThriftInitialResponsePayload>()
+                             .metadata->otherMetadata();
+  EXPECT_EQ(headers.at("copy"), "request-id");
+  EXPECT_EQ(headers.at("move"), "response-id");
+  EXPECT_FALSE(headers.contains("readonly"));
+  response.requestContext.reset();
+  EXPECT_FALSE(writable);
+  EXPECT_FALSE(header);
+  EXPECT_THROW(
+      header.setResponseHeader("absent", std::string("id")), std::logic_error);
+}
+
+TEST(
+    NativeThriftContextViewTest,
     SetupMutatorPublishesStateThroughBorrowedConnection) {
   const auto layout = borrowedStateLayout();
   ThriftConnContext connection;

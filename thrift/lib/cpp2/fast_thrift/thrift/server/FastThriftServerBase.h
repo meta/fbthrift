@@ -23,6 +23,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -291,6 +292,15 @@ class FastThriftServerBase {
    */
   void addProcessorEventHandler(
       std::shared_ptr<apache::thrift::TProcessorEventHandler> eventHandler);
+
+  bool hasModule(std::string_view name) const noexcept {
+    return moduleNames_.contains(name);
+  }
+
+  // Reports registrations through the classic event-handler APIs.
+  bool hasClassicEventHandlers() const noexcept {
+    return !eventHandlers_.processor.empty() || !eventHandlers_.server.empty();
+  }
 
   /**
    * Adds a classic server event handler to the same server-owned bridge.
