@@ -58,6 +58,7 @@ class ErasedStaticHandler {
     void (*onPipelineInactive)(void*) noexcept;
     void (*handlerAdded)(void*) noexcept;
     void (*handlerRemoved)(void*) noexcept;
+    // Null when the handler subscribes to no event.
     void (*fireEvent)(void*, EventKey, const void*) noexcept;
     // A handler may wait for write ready if it has onWriteReady(), and for read
     // ready if it has onReadReady(), whatever its direction.
@@ -109,7 +110,9 @@ class ErasedStaticHandler {
   void handlerAdded() noexcept { ops_->handlerAdded(owner_); }
   void handlerRemoved() noexcept { ops_->handlerRemoved(owner_); }
   void fireEvent(EventKey key, const void* payload) noexcept {
-    ops_->fireEvent(owner_, key, payload);
+    if (ops_->fireEvent != nullptr) {
+      ops_->fireEvent(owner_, key, payload);
+    }
   }
   bool handlesWriteReady() const noexcept { return ops_->handlesWriteReady; }
   bool handlesReadReady() const noexcept { return ops_->handlesReadReady; }
@@ -228,18 +231,21 @@ class ErasedStaticHandler {
       auto& slot = *static_cast<Slot*>(p);
       slot.handler().handlerRemoved(slot.context());
     };
-    ops.fireEvent = [](void* p, EventKey key, const void* payload) noexcept {
-      auto& slot = *static_cast<Slot*>(p);
-      if constexpr (requires { typename H::SubscribedEvents; }) {
-        static_assert(TypeEventSubscriber<H, Context>);
-        dispatchEvents(
-            slot.handler(),
-            slot.context(),
-            key,
-            payload,
-            typename H::SubscribedEvents{});
+    if constexpr (requires { typename H::SubscribedEvents; }) {
+      static_assert(TypeEventSubscriber<H, Context>);
+      if constexpr (!std::same_as<typename H::SubscribedEvents, Events<>>) {
+        ops.fireEvent =
+            [](void* p, EventKey key, const void* payload) noexcept {
+              auto& slot = *static_cast<Slot*>(p);
+              dispatchEvents(
+                  slot.handler(),
+                  slot.context(),
+                  key,
+                  payload,
+                  typename H::SubscribedEvents{});
+            };
       }
-    };
+    }
     ops.handlesWriteReady = WriteReadyHandler<H, Context>;
     ops.handlesReadReady = ReadReadyHandler<H, Context>;
     ops.bindContext = [](void* p,

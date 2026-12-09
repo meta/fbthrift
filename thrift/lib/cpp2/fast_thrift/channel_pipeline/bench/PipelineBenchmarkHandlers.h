@@ -357,7 +357,7 @@ struct BenchAllocator {
 };
 
 // Helper to create a pipeline
-auto makePipeline(
+[[maybe_unused]] auto makePipeline(
     folly::EventBase& evb,
     BenchTransportHandler& transport,
     BenchAppHandler& app,
@@ -400,7 +400,7 @@ struct PassthroughDuplexHandler {
   void handlerRemoved(Context&) noexcept {}
 };
 
-auto makeDynamicPipeline8(
+[[maybe_unused]] auto makeDynamicPipeline8(
     folly::EventBase& evb,
     BenchTransportHandler& transport,
     BenchAppHandler& app,
@@ -424,7 +424,7 @@ auto makeDynamicPipeline8(
       .build();
 }
 
-auto makeStaticPipeline8(
+[[maybe_unused]] auto makeStaticPipeline8(
     folly::EventBase& evb,
     BenchTransportHandler& transport,
     BenchAppHandler& app,

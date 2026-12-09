@@ -589,6 +589,50 @@ TEST(StaticPipelineTest, EventsHonorOrderAcrossErasedHandlers) {
   EXPECT_THAT(order, ElementsAre(4, 3, 2, 1));
 }
 
+HANDLER_TAG(empty_subscriptions_erased_static);
+
+class EmptySubscriptionsTraceHandler : public TraceHandler {
+ public:
+  using TraceHandler::TraceHandler;
+  using SubscribedEvents = Events<>;
+};
+
+TEST(StaticPipelineTest, EventsPassErasedHandlersThatSubscribeToNothing) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+  std::vector<int> order;
+
+  std::vector<detail::ErasedStaticHandler> erasedHandlers;
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<TraceHandler>(
+          first_erased_static_tag.id, &trace, "no set"));
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<OrderedSubscriber>(
+          second_erased_static_tag.id, &order, 1));
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<EmptySubscriptionsTraceHandler>(
+          empty_subscriptions_erased_static_tag.id, &trace, "empty set"));
+
+  auto pipeline = StaticPipelineBuilder<
+                      StaticHeadHandler,
+                      StaticTailHandler,
+                      TestAllocator>(EvbExecutionDomain(eventBase))
+                      .setHead(&head)
+                      .setTail(&tail)
+                      .setAllocator(&allocator)
+                      .addStaticHandlers(std::move(erasedHandlers))
+                      .build();
+
+  auto publisher = PipelineRef(*pipeline).bindEvents<Events<ValueEvent>>();
+  publisher.fire<ValueEvent>(23);
+  publisher.fire<ValueEvent>(24);
+
+  EXPECT_THAT(order, ElementsAre(1, 1));
+}
+
 TEST(StaticPipelineTest, RejectsDuplicateHandlerIds) {
   folly::EventBase eventBase;
   StaticHeadHandler head;
