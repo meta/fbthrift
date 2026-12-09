@@ -275,7 +275,7 @@ Rejects:
 
 #### STRING
 
-**Serialization**: JSON double-quoted strings with standard escape sequences (`\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, `\uXXXX`).
+**Serialization**: JSON double-quoted strings. `"` and `\` are written as `\"` and `\\`, and U+0000–U+001F as `\b`, `\f`, `\n`, `\r`, `\t` or `\u00xx` with lowercase hex digits. Every other character is written as is.
 
 **Deserialization**: Accepts any valid JSON5 strings. For example:
 
@@ -370,7 +370,7 @@ Rejects:
 | Key Type | Format | Example |
 | :---- | :---- | :---- |
 | String or enum | JSON Object `{"my_key": "my_value"}`. | `{"ONE (1)": 1}` (for `map<Enum, i32>`) |
-| All others | Array of `{"key": ..., "value": ...}` objects | `[{"key": "3q2-7w", "value": 1}]` (for `map<Binary, i32>`) |
+| All others | Array of `{"key": ..., "value": ...}` objects | `[{"key": {"base64url": "3q2-7w"}, "value": 1}]` (for `map<Binary, i32>`) |
 
 Order: [stable ascending](/object-model/index.md#operation-isstablelessthan).
 **Deserialization**:
