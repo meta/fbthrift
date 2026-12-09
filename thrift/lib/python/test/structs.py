@@ -1041,6 +1041,7 @@ class StructDeepcopyTests(unittest.TestCase):
             return
 
         # mutate the first one and verify that values of second don't change
+        # pyrefly: ignore [invalid-cast]
         d1 = typing_cast(MutableDefaultedFields, d1)
         d1.int_list.append(49)
         d1.unicode_set.add("£")

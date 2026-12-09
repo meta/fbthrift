@@ -296,6 +296,7 @@ class ListTests(unittest.TestCase):
         # pyre-ignore[6]: TODO: Thrift-Container init
         self.StringList(self.to_list(["hello", "world"]))
         with self.assertRaises(TypeError):
+            # pyrefly: ignore [string-as-iterable]
             self.StringList("hello")
 
     def test_count(self) -> None:

@@ -963,7 +963,7 @@ class MutableMapTest(unittest.TestCase):
         with self.assertRaisesRegex(
             TypeError, "not a <class 'int'>, is actually of type <class 'NoneType'>"
         ):
-            # pyrefly: ignore [bad-argument-type]
+            # pyrefly: ignore [bad-argument-count, bad-argument-type]
             mutable_map.setdefault("new-key")
 
     def test_setdefault_container_value(self) -> None:
@@ -1058,6 +1058,7 @@ class MutableMapTest(unittest.TestCase):
             start_barrier.wait()
             mutable_map.update(
                 {f"key-{worker_value}": worker_value},
+                # pyrefly: ignore [invalid-cast]
                 invalid=cast(int, "bad"),
             )
 
