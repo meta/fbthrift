@@ -262,7 +262,7 @@ Rejects:
 
 **Deserialization**: Accepts
 
-* JSON5 numeric literals.
+* JSON5 numeric literals with a fraction or an exponent, read as the nearest value of the target type (e.g., `0.1`; `16777217.0` reads as the float `16777216`). The shortest round-trip form that writers use therefore reads back as the value written.
 * Special float literals.
 * Integers if and only if converting to the target IEEE 754 type and back to integer yields the original value (e.g., every integer in \[-2<sup>24</sup>, 2<sup>24</sup>\] (`±16,777,216`) for float or \[-2<sup>53</sup>, 2<sup>53</sup>\] (`±9,007,199,254,740,992`) for double, and larger ones such as `9223372036854774784`, i.e. 2<sup>63</sup> − 1024, for double). `-0` is read as `-0.0`.
 * Quoted numeric strings and object-form map keys (same rules as above, e.g., `"3.14"`).
