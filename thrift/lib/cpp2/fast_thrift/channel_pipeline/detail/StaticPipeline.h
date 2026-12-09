@@ -24,6 +24,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedRun.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticSegment.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ReadyWaiters.h>
@@ -58,94 +59,6 @@ concept StaticHandlerForDirection =
     (Direction == StaticHandlerDirection::Automatic &&
      (InboundHandler<H, Context> || OutboundHandler<H, Context> ||
       TypeEventSubscriber<H, Context>));
-
-struct NoErasedStaticHandlers {
-  static constexpr bool enabled = false;
-  static constexpr bool segmented = false;
-  static constexpr std::size_t index = 0;
-};
-
-template <std::size_t Index>
-struct ErasedStaticHandlersAt {
-  static constexpr bool enabled = true;
-  static constexpr bool segmented = false;
-  static constexpr std::size_t index = Index;
-};
-
-template <std::size_t Index>
-struct ErasedStaticSegmentsAt {
-  static constexpr bool enabled = true;
-  static constexpr bool segmented = true;
-  static constexpr std::size_t index = Index;
-};
-
-template <bool Enabled>
-class ErasedStaticHandlerStorage;
-
-template <>
-class ErasedStaticHandlerStorage<true> {
- public:
-  explicit ErasedStaticHandlerStorage(
-      std::vector<ErasedStaticHandler>&& handlers) noexcept
-      : handlers_(std::move(handlers)) {}
-  std::size_t size() const noexcept { return handlers_.size(); }
-  ErasedStaticHandler* begin() noexcept { return handlers_.data(); }
-  ErasedStaticHandler* end() noexcept {
-    return handlers_.data() + handlers_.size();
-  }
-  ErasedStaticHandler& operator[](std::size_t index) noexcept {
-    return handlers_[index];
-  }
-  const ErasedStaticHandler& operator[](std::size_t index) const noexcept {
-    return handlers_[index];
-  }
-
- private:
-  std::vector<ErasedStaticHandler> handlers_;
-};
-
-template <>
-class ErasedStaticHandlerStorage<false> {
- public:
-  explicit ErasedStaticHandlerStorage(
-      std::vector<ErasedStaticHandler>&&) noexcept {}
-  constexpr std::size_t size() const noexcept { return 0; }
-  ErasedStaticHandler* begin() noexcept { return nullptr; }
-  ErasedStaticHandler* end() noexcept { return nullptr; }
-  ErasedStaticHandler& operator[](std::size_t) noexcept { std::terminate(); }
-  const ErasedStaticHandler& operator[](std::size_t) const noexcept {
-    std::terminate();
-  }
-};
-
-template <bool Enabled>
-class ErasedStaticSegmentStorage;
-
-template <>
-class ErasedStaticSegmentStorage<true> {
- public:
-  explicit ErasedStaticSegmentStorage(
-      std::vector<ErasedStaticSegment>&& segments) noexcept
-      : segments_(std::move(segments)) {
-    for (const auto& segment : segments_) {
-      size_ += segment.handlerCount();
-    }
-  }
-  std::size_t size() const noexcept { return size_; }
-  std::vector<ErasedStaticSegment>& segments() noexcept { return segments_; }
-
- private:
-  std::vector<ErasedStaticSegment> segments_;
-  std::size_t size_{0};
-};
-
-template <>
-class ErasedStaticSegmentStorage<false> {
- public:
-  explicit ErasedStaticSegmentStorage(
-      std::vector<ErasedStaticSegment>&&) noexcept {}
-  constexpr std::size_t size() const noexcept { return 0; }
-};
 
 template <typename H, HandlerId Id, StaticHandlerDirection Direction>
 struct StaticHandlerSpec {
