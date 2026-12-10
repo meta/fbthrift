@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <functional>
+#include <type_traits>
 #include <utility>
 
 #include <thrift/lib/cpp2/op/detail/BasePatch.h>
@@ -130,16 +132,16 @@ class NumberPatch : public BaseClearPatch<Patch, NumberPatch<Patch>> {
   using Base::operator=;
   using Base::clear;
 
-  /// Increases the value.
+  /// Increases the value. Integers wrap on overflow.
   template <typename U>
   void add(U&& val) {
-    assignOr(*data_.add()) += std::forward<U>(val);
+    wrapping(assignOr(*data_.add()), std::forward<U>(val), std::plus<>());
   }
 
-  /// Decreases the value.
+  /// Decreases the value. Integers wrap on overflow.
   template <typename U>
   void subtract(U&& val) {
-    assignOr(*data_.add()) -= std::forward<U>(val);
+    wrapping(assignOr(*data_.add()), std::forward<U>(val), std::minus<>());
   }
 
   /// @copybrief StructPatch::customVisit
@@ -179,7 +181,7 @@ class NumberPatch : public BaseClearPatch<Patch, NumberPatch<Patch>> {
       T& v;
       void assign(const T& t) { v = t; }
       void clear() { v = 0; }
-      void add(const T& t) { v += t; }
+      void add(const T& t) { wrapping(v, t, std::plus<>()); }
     };
 
     return customVisit(Visitor{val});
@@ -221,6 +223,16 @@ class NumberPatch : public BaseClearPatch<Patch, NumberPatch<Patch>> {
   }
 
  private:
+  template <typename Op>
+  static void wrapping(T& a, T b, Op op) {
+    if constexpr (std::is_integral_v<T>) {
+      using U = std::make_unsigned_t<T>;
+      a = static_cast<T>(op(static_cast<U>(a), static_cast<U>(b)));
+    } else {
+      a = op(a, b);
+    }
+  }
+
   using Base::assignOr;
   using Base::data_;
 

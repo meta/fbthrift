@@ -83,8 +83,7 @@ enum PatchOp {
   /**
    * Remove if present.
    *
-   * A key/value-based remove for set, 'saturating subtract' for
-   * numeric/'counting' types, 'remove by key' for map, and `remove by field id` for struct.
+   * A key/value-based remove for set, 'remove by key' for map, and `remove by field id` for struct.
    */
   Remove = 7,
 
@@ -92,7 +91,7 @@ enum PatchOp {
    * Add/prepend a value,with the following semantics:
    * - Key/value-based 'add' for set;
    * - 'prepend' for list, string, or binary; and
-   * - saturating 'add' for numeric/counting types.
+   * - 'add' for numeric types, wrapping on integer overflow.
    */
   Add = 8,
 
