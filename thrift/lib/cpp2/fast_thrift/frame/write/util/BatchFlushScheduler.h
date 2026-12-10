@@ -49,7 +49,8 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
 
   void setExecutionDomain(
       channel_pipeline::EvbExecutionDomain* executionDomain) noexcept {
-    executionDomain_ = executionDomain;
+    eventBase_ =
+        executionDomain != nullptr ? executionDomain->getExecutor() : nullptr;
   }
 
   void setFlushFunction(std::function<void()> flushFn) noexcept {
@@ -69,13 +70,13 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
   void scheduleDeferredFlush() noexcept {
     // Flush-list scheduling still requires an attached handler lifecycle:
     // the flush function is owned by handlerAdded/handlerRemoved.
-    if (deferredFlushScheduled_ || executionDomain_ == nullptr) {
+    if (deferredFlushScheduled_ || eventBase_ == nullptr) {
       return;
     }
     if (flushList_ != nullptr) {
       flushList_->push_back(*this);
     } else {
-      executionDomain_->getExecutor()->runInLoop(this, true);
+      eventBase_->runInLoop(this, true);
     }
     deferredFlushScheduled_ = true;
   }
@@ -85,10 +86,10 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
       scheduleDeferredFlush();
       return;
     }
-    if (executionDomain_ == nullptr || timeoutScheduled_) {
+    if (eventBase_ == nullptr || timeoutScheduled_) {
       return;
     }
-    executionDomain_->getExecutor()->timer().scheduleTimeout(this, timeout);
+    eventBase_->timer().scheduleTimeout(this, timeout);
     timeoutScheduled_ = true;
   }
 
@@ -143,7 +144,7 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
 
     if (mode_ == DeferredFlushMode::EndOfNextLoop &&
         !std::exchange(rescheduled_, true)) {
-      executionDomain_->getExecutor()->runInLoop(this, true);
+      eventBase_->runInLoop(this, true);
       return;
     }
 
@@ -169,7 +170,7 @@ class BatchFlushScheduler : private folly::EventBase::LoopCallback,
   }
 
   DeferredFlushMode mode_;
-  channel_pipeline::EvbExecutionDomain* executionDomain_{nullptr};
+  folly::EventBase* eventBase_{nullptr};
   FlushList* flushList_{nullptr};
   std::function<void()> flushFn_;
   bool deferredFlushScheduled_{false};

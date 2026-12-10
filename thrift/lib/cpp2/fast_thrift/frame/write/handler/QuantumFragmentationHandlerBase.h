@@ -67,7 +67,7 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
         typename Context::ExecutionDomainType,
         channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
-    executionDomain_ = &ctx.executionDomain();
+    eventBase_ = ctx.executionDomain().getExecutor();
     context_ = &ctx;
     flushTrampoline_ =
         +[](QuantumFragmentationHandlerBase& handler, void* context) noexcept {
@@ -79,7 +79,7 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
   void handlerRemoved(Context& ctx) noexcept {
     cancelAwaitWriteReady(ctx);
     clearPending();
-    executionDomain_ = nullptr;
+    eventBase_ = nullptr;
     context_ = nullptr;
     flushTrampoline_ = nullptr;
   }
@@ -255,9 +255,8 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
   }
 
   void scheduleFlushIfNeeded() noexcept {
-    if (!isScheduled_ && executionDomain_ != nullptr &&
-        state_.needsFlushCallback()) {
-      executionDomain_->getExecutor()->runInLoop(this, false);
+    if (!isScheduled_ && eventBase_ != nullptr && state_.needsFlushCallback()) {
+      eventBase_->runInLoop(this, false);
       isScheduled_ = true;
     }
   }
@@ -272,7 +271,7 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
   bool backpressured_{false};
   [[no_unique_address]] Tracker tracker_{};
   State state_;
-  channel_pipeline::EvbExecutionDomain* executionDomain_{nullptr};
+  folly::EventBase* eventBase_{nullptr};
   void* context_{nullptr};
   FlushTrampoline flushTrampoline_{nullptr};
   bool isScheduled_{false};

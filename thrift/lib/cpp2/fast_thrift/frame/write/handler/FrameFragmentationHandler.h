@@ -105,7 +105,7 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
         typename Context::ExecutionDomainType,
         channel_pipeline::EvbExecutionDomain>
   void handlerAdded(Context& ctx) noexcept {
-    executionDomain_ = &ctx.executionDomain();
+    eventBase_ = ctx.executionDomain().getExecutor();
     ctxPtr_ = &ctx;
     // Type-erase the templated doFlush via a context-typed trampoline.
     // No std::function allocation; pure function pointer indirection.
@@ -120,7 +120,7 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
     immediateQueue_.clear();
     streams_.clear();
     resetPending();
-    executionDomain_ = nullptr;
+    eventBase_ = nullptr;
     ctxPtr_ = nullptr;
     flushTrampoline_ = nullptr;
   }
@@ -307,8 +307,8 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
   }
 
   void scheduleFlushIfNeeded() noexcept {
-    if (!isScheduled_ && executionDomain_) {
-      executionDomain_->getExecutor()->runInLoop(this, false);
+    if (!isScheduled_ && eventBase_) {
+      eventBase_->runInLoop(this, false);
       isScheduled_ = true;
     }
   }
@@ -472,7 +472,7 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
   }
 
   FragmentationHandlerConfig config_;
-  channel_pipeline::EvbExecutionDomain* executionDomain_{nullptr};
+  folly::EventBase* eventBase_{nullptr};
 
   // Type-erased context dispatch for runLoopCallback. The trampoline
   // restores the original Context type captured in handlerAdded.
