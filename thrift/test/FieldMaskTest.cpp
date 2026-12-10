@@ -905,8 +905,8 @@ TEST(FieldMaskTest, SchemalessClear) {
   ASSERT_TRUE(barObject.contains(FieldId{1}));
   protocol::Object& foo = barObject.at(FieldId{1}).as_object();
   ASSERT_TRUE(foo.contains(FieldId{1}));
-  ASSERT_TRUE(foo.at(FieldId{1}).objectValue_ref()->contains(FieldId{1}));
-  EXPECT_EQ(foo.at(FieldId{1}).objectValue_ref()->at(FieldId{1}).as_i32(), 30);
+  ASSERT_TRUE(foo.at(FieldId{1}).as_object().contains(FieldId{1}));
+  EXPECT_EQ(foo.at(FieldId{1}).as_object().at(FieldId{1}).as_i32(), 30);
   EXPECT_FALSE(foo.contains(FieldId{2}));
   EXPECT_FALSE(barObject.contains(FieldId{2}));
   EXPECT_TRUE(barObject.contains(FieldId{3}));
@@ -974,11 +974,11 @@ TEST(FieldMaskTest, SchemalessClearMap) {
   protocol::clear(mask, barObject);
 
   ASSERT_TRUE(barObject.contains(FieldId{1}));
-  auto& m1 = barObject.at(FieldId{1}).mapValue_ref().value();
+  auto& m1 = barObject.at(FieldId{1}).as_map();
   ASSERT_NE(m1.find(asValueStruct<type::i64_t>(1)), m1.end());
   EXPECT_EQ(m1.find(asValueStruct<type::i64_t>(2)), m1.end());
-  auto& m2 = m1[asValueStruct<type::i64_t>(1)].mapValue_ref().value();
-  EXPECT_EQ(m2[asValueStruct<type::i16_t>(1)].stringValue_ref().value(), "1");
+  auto& m2 = m1[asValueStruct<type::i64_t>(1)].as_map();
+  EXPECT_EQ(m2[asValueStruct<type::i16_t>(1)].as_string(), "1");
   EXPECT_EQ(m2.find(asValueStruct<type::i16_t>(2)), m2.end());
   EXPECT_FALSE(barObject.contains(FieldId{2}));
   ASSERT_TRUE(barObject.contains(FieldId{3}));
@@ -1012,12 +1012,11 @@ TEST(FieldMaskTest, SchemalessClearStringMap) {
   protocol::clear(mask, barObject);
 
   ASSERT_TRUE(barObject.contains(FieldId{1}));
-  auto& m1 = barObject.at(FieldId{1}).mapValue_ref().value();
+  auto& m1 = barObject.at(FieldId{1}).as_map();
   ASSERT_NE(m1.find(asValueStruct<type::string_t>("1")), m1.end());
   EXPECT_EQ(m1.find(asValueStruct<type::string_t>("2")), m1.end());
-  auto& m2 = m1[asValueStruct<type::string_t>("1")].mapValue_ref().value();
-  EXPECT_EQ(
-      m2[asValueStruct<type::string_t>("1")].stringValue_ref().value(), "1");
+  auto& m2 = m1[asValueStruct<type::string_t>("1")].as_map();
+  EXPECT_EQ(m2[asValueStruct<type::string_t>("1")].as_string(), "1");
   EXPECT_EQ(m2.find(asValueStruct<type::string_t>("2")), m2.end());
   EXPECT_FALSE(barObject.contains(FieldId{2}));
   ASSERT_TRUE(barObject.contains(FieldId{3}));
