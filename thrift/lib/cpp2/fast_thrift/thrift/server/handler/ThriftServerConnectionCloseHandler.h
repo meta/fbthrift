@@ -21,6 +21,8 @@
 #include <memory>
 #include <utility>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/Portability.h>
 #include <folly/io/async/AsyncTimeout.h>
@@ -171,7 +173,8 @@ class ThriftServerConnectionCloseHandler {
   // transport tore the socket down (peer FIN, transport error) — or
   // (b) internal — our own drain timer fired and called deactivate().
   // Both look identical from here.
-  void onPipelineInactive(Context& ctx) noexcept {
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void onPipelineInactive(
+      Context& ctx) noexcept {
     if (state_ == State::Closed) {
       return;
     }
@@ -197,11 +200,10 @@ class ThriftServerConnectionCloseHandler {
     if (state_ != State::Open) [[unlikely]] {
       return channel_pipeline::Result::Error;
     }
-    if (!isRequestWork(msg.get<ThriftServerRequestMessage>().payload))
-        [[unlikely]] {
-      return ctx.fireRead(std::move(msg));
+    if (isRequestWork(msg.get<ThriftServerRequestMessage>().payload))
+        [[likely]] {
+      ++inFlight_;
     }
-    ++inFlight_;
     return ctx.fireRead(std::move(msg));
   }
 
@@ -305,7 +307,7 @@ class ThriftServerConnectionCloseHandler {
     Closed,
   };
 
-  void handleCloseConnectionEvent(
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void handleCloseConnectionEvent(
       Context& ctx, const ThriftServerCloseConnectionEvent& evt) noexcept {
     if (state_ != State::Open) {
       return;
@@ -338,9 +340,13 @@ class ThriftServerConnectionCloseHandler {
   }
 
   void maybeFinalize(Context& ctx) noexcept {
-    if (inFlight_ != 0) {
+    if (inFlight_ != 0 || state_ == State::Open) [[likely]] {
       return;
     }
+    finalize(ctx);
+  }
+
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void finalize(Context& ctx) noexcept {
     if (state_ == State::Draining) {
       transitionToClosed(ctx);
       // Draining still owns the socket — deactivate now so the
@@ -352,7 +358,8 @@ class ThriftServerConnectionCloseHandler {
     }
   }
 
-  void transitionToClosed(Context& ctx) noexcept {
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void transitionToClosed(
+      Context& ctx) noexcept {
     state_ = State::Closed;
     drainTimer_->cancelTimeout();
     reapTimer_->cancelTimeout();
