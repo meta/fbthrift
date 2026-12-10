@@ -17,6 +17,7 @@
 #pragma once
 
 #include <algorithm>
+#include <iterator>
 #include <vector>
 
 #include <folly/CPortability.h>
@@ -366,9 +367,22 @@ std::size_t serializedSizeElements(Protocol& prot, const Container& elems) {
   }
 }
 
+// A container that op sizes element by element, with `size()` and a range-for
+// loop. Not `std::ranges::range`: user containers whose iterators lack the
+// standard iterator typedefs are sized this way too. Other types with a
+// container tag, such as an opaque `cpp.type` list, are left to
+// `SerializedSize<cpp_type>` to size through their `protocol_methods`
+// specialization.
+template <typename C>
+concept SizeableContainer = requires(const C& c) {
+  c.size();
+  std::begin(c);
+  std::end(c);
+};
+
 template <bool ZeroCopy, typename Tag>
 struct SerializedSize<ZeroCopy, type::list<Tag>> {
-  template <typename Protocol, typename ListType>
+  template <typename Protocol, SizeableContainer ListType>
   // noinline limits optimizer work for generated translation units with many
   // list fields.
   FOLLY_NOINLINE std::size_t operator()(
@@ -384,7 +398,7 @@ struct SerializedSize<ZeroCopy, type::list<Tag>> {
 
 template <bool ZeroCopy, typename Tag>
 struct SerializedSize<ZeroCopy, type::set<Tag>> {
-  template <typename Protocol, typename SetType>
+  template <typename Protocol, SizeableContainer SetType>
   std::size_t operator()(Protocol& prot, const SetType& set) const {
     std::size_t xfer = 0;
     xfer += prot.serializedSizeSetBegin(
@@ -397,7 +411,7 @@ struct SerializedSize<ZeroCopy, type::set<Tag>> {
 
 template <bool ZeroCopy, typename Key, typename Value>
 struct SerializedSize<ZeroCopy, type::map<Key, Value>> {
-  template <typename Protocol, typename MapType>
+  template <typename Protocol, SizeableContainer MapType>
   std::size_t operator()(Protocol& prot, const MapType& map) const {
     std::size_t xfer = 0;
     xfer += prot.serializedSizeMapBegin(
@@ -421,10 +435,20 @@ struct SerializedSize<ZeroCopy, type::map<Key, Value>> {
   }
 };
 
+template <typename TypeClass, typename Type, typename ExpectedTag>
+struct ProtocolMethodsBridge;
+
 template <bool ZeroCopy, typename T, typename Tag>
 struct SerializedSize<ZeroCopy, type::cpp_type<T, Tag>>
     : SerializedSize<ZeroCopy, Tag> {
+  template <class Protocol, class U>
+  static constexpr bool kSizeableAsTag =
+      kIsStrongType<U, Tag> || requires(Protocol& prot, const U& u) {
+        SerializedSize<ZeroCopy, Tag>{}(prot, u);
+      };
+
   template <typename Protocol, typename U>
+    requires kSizeableAsTag<Protocol, U>
   std::size_t operator()(Protocol& prot, const U& m) const {
     if constexpr (kIsStrongType<U, Tag>) {
       return SerializedSize<ZeroCopy, Tag>{}(
@@ -432,6 +456,20 @@ struct SerializedSize<ZeroCopy, type::cpp_type<T, Tag>>
     } else {
       return SerializedSize<ZeroCopy, Tag>{}(prot, m);
     }
+  }
+
+  using TC = type_class::from_type_tag_t<Tag>;
+  using ExpectedTag = type::cpp_type<T, Tag>;
+  template <typename Protocol, typename U>
+    requires(
+        !kSizeableAsTag<Protocol, U> &&
+        requires(Protocol& prot, const U& m) {
+          ProtocolMethodsBridge<TC, T, ExpectedTag>::template serializedSize<
+              ZeroCopy>(prot, m);
+        })
+  std::size_t operator()(Protocol& prot, const U& m) const {
+    return ProtocolMethodsBridge<TC, T, ExpectedTag>::template serializedSize<
+        ZeroCopy>(prot, m);
   }
 };
 
@@ -726,6 +764,263 @@ struct StructEncode {
       s += prot.writeFieldEnd();
     }
   };
+};
+
+// Whether generated `serializedSizeZC` sizes a value of `Tag` without
+// `ZeroCopy`. As the compiler's `is_zero_copy_arg`, only binary and structured
+// types, and containers of them, are sized with it; adapted and `cpp.type`
+// values follow their underlying type, whatever their own size hooks do. Leaf
+// sizes that do not depend on `ZeroCopy` then share one instantiation.
+template <typename Tag>
+inline constexpr bool kZeroCopyInsensitive =
+    !std::is_same_v<Tag, type::binary_t> &&
+    !type::is_a_v<Tag, type::structured_c>;
+template <typename Adapter, typename Tag>
+inline constexpr bool kZeroCopyInsensitive<type::adapted<Adapter, Tag>> =
+    kZeroCopyInsensitive<Tag>;
+template <typename T, typename Tag>
+inline constexpr bool kZeroCopyInsensitive<type::cpp_type<T, Tag>> =
+    kZeroCopyInsensitive<Tag>;
+template <typename Tag>
+inline constexpr bool kZeroCopyInsensitive<type::list<Tag>> =
+    kZeroCopyInsensitive<Tag>;
+template <typename Tag>
+inline constexpr bool kZeroCopyInsensitive<type::set<Tag>> =
+    kZeroCopyInsensitive<Tag>;
+template <typename Key, typename Value>
+inline constexpr bool kZeroCopyInsensitive<type::map<Key, Value>> =
+    kZeroCopyInsensitive<Key> && kZeroCopyInsensitive<Value>;
+
+// The tag to check a field's emptiness with. Only field adapters need the
+// field's context, so other fields share one `isEmpty` per type.
+template <typename Tag>
+inline constexpr bool kIsAdaptedTag = false;
+template <typename Adapter, typename Tag>
+inline constexpr bool kIsAdaptedTag<type::adapted<Adapter, Tag>> = true;
+template <typename T, typename Id>
+using EmptinessTag = std::conditional_t<
+    kIsAdaptedTag<op::get_type_tag<T, Id>>,
+    op::get_field_tag<T, Id>,
+    op::get_type_tag<T, Id>>;
+
+// Leaf sizes that do not depend on `ZeroCopy` share one instantiation.
+template <bool ZeroCopy, typename Tag, typename Protocol, typename U>
+FOLLY_ALWAYS_INLINE std::size_t serializedSizeOf(
+    Protocol& prot, const U& value) {
+  return SerializedSize<ZeroCopy && !kZeroCopyInsensitive<Tag>, Tag>{}(
+      prot, value);
+}
+
+// Protocols that do not size names are not passed any.
+template <typename T, typename Protocol>
+FOLLY_ALWAYS_INLINE const char* sizedClassName() {
+  if constexpr (usesFieldNames<std::remove_cv_t<Protocol>>()) {
+    return apache::thrift::detail::st::private_access::class_name_v<T>.data();
+  } else {
+    return "";
+  }
+}
+
+template <typename T, FieldOrdinal Ord, typename Protocol>
+FOLLY_ALWAYS_INLINE const char* sizedFieldName() {
+  if constexpr (usesFieldNames<std::remove_cv_t<Protocol>>()) {
+    return apache::thrift::detail::st::private_access::field_name_v<T, Ord>.data();
+  } else {
+    return "";
+  }
+}
+
+// Size of what encodeNullCppRef writes.
+template <typename Tag, typename Protocol>
+std::size_t serializedSizeOfNullCppRef(Protocol& prot) {
+  using UTag = typename UnadaptedTag<Tag>::type;
+  if constexpr (type::is_a_v<UTag, type::structured_c>) {
+    return prot.serializedStructSize(
+               sizedClassName<type::native_type<UTag>, Protocol>()) +
+        prot.serializedSizeStop();
+  } else {
+    return SerializedSize<false, UTag>{}(prot, type::native_type<UTag>{});
+  }
+}
+
+// Reflective counterpart of the generated `serializedSize` and
+// `serializedSizeZC` methods, sizing exactly what the generated `write`
+// produces. All fields are sized in one function, the caller's, and nothing is
+// instantiated per field unless it has to be: every template instantiated per
+// field adds its full name to the debug info. `ZeroCopy` stays a template
+// parameter so that the linker can still drop the `serializedSize` call graph
+// of programs that only call `serializedSizeZC`, and fold the two where they
+// are identical.
+template <bool ZeroCopy, typename T>
+struct StructSerializedSize {
+  template <typename Protocol>
+  FOLLY_ALWAYS_INLINE std::size_t operator()(Protocol& prot, const T& t) const {
+    return prot.serializedStructSize(sizedClassName<T, Protocol>()) +
+        sizeFields(prot, t, std::make_index_sequence<op::num_fields<T>>{}) +
+        prot.serializedSizeStop();
+  }
+
+ private:
+  template <typename Protocol, size_t... I>
+  FOLLY_ALWAYS_INLINE static std::size_t sizeFields(
+      Protocol& prot, const T& t, std::index_sequence<I...>) {
+    // Accumulating in place keeps one stack slot rather than one per field.
+    std::size_t s = 0;
+    // See op::detail::for_each_ordinal_impl for why this is an unnamed array
+    // temporary rather than a fold.
+    using expand = int[];
+    static_cast<void>(expand{0, (sizeField<I>(prot, t, s), 0)...});
+    return s;
+  }
+
+  template <FieldOrdinal Ord, typename Protocol>
+  FOLLY_ALWAYS_INLINE static std::size_t sizeFieldHeader(
+      Protocol& prot, TType type, int16_t id) {
+    return prot.serializedFieldSize(
+        sizedFieldName<T, Ord, Protocol>(), type, id);
+  }
+
+  template <size_t I, typename Protocol>
+  [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ALWAYS_INLINE static void sizeField(
+      Protocol& prot, const T& t, std::size_t& s) {
+    using Ord = type::detail::pos_to_ordinal<I>;
+    using TypeTag = op::get_type_tag<T, Ord>;
+    using Ident = op::get_ident<T, Ord>;
+    using FieldId = op::get_field_id<T, Ord>;
+    using private_access = apache::thrift::detail::st::private_access;
+    namespace qualifier = apache::thrift::detail::qualifier;
+    namespace d = apache::thrift::detail;
+    constexpr auto kOrd = static_cast<FieldOrdinal>(I + 1);
+    constexpr TType kType = typeTagToTType<TypeTag>;
+    constexpr int16_t kId = folly::to_underlying(op::get_field_id_v<T, Ord>);
+    using Ref = std::remove_cvref_t<decltype(access_field<Ident>(t))>;
+
+    if constexpr (
+        d::is_optional_boxed_field_ref_v<Ref> ||
+        d::is_intern_boxed_field_ref_v<Ref> ||
+        d::is_terse_intern_boxed_field_ref_v<Ref>) {
+      // A boxed field's storage does not say whether it holds a value.
+      auto&& field = access_field<Ident>(t);
+      if constexpr (private_access::is_deprecated_terse_field<T, Ident>) {
+        if (!private_access::should_write_deprecated_terse_field<T, Ident>(t)) {
+          return;
+        }
+      }
+      if constexpr (d::is_optional_boxed_field_ref_v<Ref>) {
+        if (!field.has_value()) {
+          return;
+        }
+      } else if constexpr (d::is_terse_intern_boxed_field_ref_v<Ref>) {
+        if (isEmpty<EmptinessTag<T, Ord>>(*field)) {
+          return;
+        }
+      }
+      s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+          serializedSizeOf<ZeroCopy, TypeTag>(prot, *field);
+    } else {
+      // Generated `write` writes a terse lazy field that is not deserialized
+      // yet without checking it for emptiness, so it is sized even if the
+      // stored value turns out to be empty.
+      bool skipsEmptinessCheck = false;
+      if constexpr (private_access::is_lazy_field<T, Ident>) {
+        skipsEmptinessCheck =
+            !private_access::is_lazy_field_deserialized<T, Ident>(t);
+      }
+      const auto& field = private_access::field_storage<kId>(t);
+      if constexpr (private_access::is_deprecated_terse_field<T, Ident>) {
+        if (!skipsEmptinessCheck &&
+            !private_access::should_write_deprecated_terse_field<T, Ident>(t)) {
+          return;
+        }
+      }
+      if constexpr (d::is_shared_or_unique_ptr_v<Ref>) {
+        if (field == nullptr) {
+          // Unlike op encode, a null terse ref is sized: generated `write`
+          // writes it.
+          if constexpr (!qualifier::is_cpp_ref_field_optional<T, FieldId>::
+                            value) {
+            s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+                serializedSizeOfNullCppRef<TypeTag>(prot);
+          }
+          return;
+        }
+        if constexpr (qualifier::is_cpp_ref_field_terse<T, FieldId>::value) {
+          if (!skipsEmptinessCheck && isEmpty<EmptinessTag<T, Ord>>(*field)) {
+            return;
+          }
+        }
+        s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+            serializedSizeOf<ZeroCopy, TypeTag>(prot, *field);
+      } else {
+        if constexpr (d::is_optional_field_ref_v<Ref>) {
+          if (!private_access::field_isset<kId>(t)) {
+            return;
+          }
+        } else if constexpr (d::is_terse_field_ref_v<Ref>) {
+          if (!skipsEmptinessCheck && isEmpty<EmptinessTag<T, Ord>>(field)) {
+            return;
+          }
+        } else {
+          static_assert(
+              d::is_field_ref_v<Ref> || d::is_required_field_ref_v<Ref>);
+        }
+        s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+            serializedSizeOf<ZeroCopy, TypeTag>(prot, field);
+      }
+    }
+  }
+};
+
+template <bool ZeroCopy, typename T>
+struct UnionSerializedSize {
+  template <typename Protocol>
+  FOLLY_ALWAYS_INLINE std::size_t operator()(Protocol& prot, const T& t) const {
+    return prot.serializedStructSize(sizedClassName<T, Protocol>()) +
+        sizeActiveMember(
+               prot, t, std::make_index_sequence<op::num_fields<T>>{}) +
+        prot.serializedSizeStop();
+  }
+
+ private:
+  template <typename Protocol, size_t... I>
+  FOLLY_ALWAYS_INLINE static std::size_t sizeActiveMember(
+      Protocol& prot, const T& t, std::index_sequence<I...>) {
+    std::size_t s = 0;
+    const auto active = folly::to_underlying(t.getType());
+    // See op::detail::for_each_ordinal_impl for why this is an unnamed array
+    // temporary rather than a fold.
+    using expand = int[];
+    static_cast<void>(expand{0, (sizeMember<I>(active, prot, t, s), 0)...});
+    return s;
+  }
+
+  template <size_t I, typename Protocol, typename Active>
+  [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ALWAYS_INLINE static void sizeMember(
+      Active active, Protocol& prot, const T& t, std::size_t& s) {
+    using Ord = type::detail::pos_to_ordinal<I>;
+    using TypeTag = op::get_type_tag<T, Ord>;
+    constexpr int16_t kId = folly::to_underlying(op::get_field_id_v<T, Ord>);
+    if (active != kId) {
+      return;
+    }
+    s += prot.serializedFieldSize(
+        sizedFieldName<T, static_cast<FieldOrdinal>(I + 1), Protocol>(),
+        typeTagToTType<TypeTag>,
+        kId);
+    const auto& member = apache::thrift::detail::union_field_storage(
+        access_field<op::get_ident<T, Ord>>(t));
+    if constexpr (apache::thrift::detail::is_shared_or_unique_ptr_v<
+                      std::remove_cvref_t<decltype(member)>>) {
+      // A cpp.ref member can be active and null. Generated `write` writes
+      // what `encodeNullCppRef` writes for it.
+      s += member != nullptr
+          ? serializedSizeOf<ZeroCopy, TypeTag>(prot, *member)
+          : serializedSizeOfNullCppRef<TypeTag>(prot);
+    } else {
+      s += serializedSizeOf<ZeroCopy, TypeTag>(
+          prot, *access_field<op::get_ident<T, Ord>>(t));
+    }
+  }
 };
 
 template <typename T>

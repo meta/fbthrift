@@ -229,6 +229,15 @@ struct struct_private_access {
     return t.__fbthrift_should_write_deprecated_terse_field(folly::tag<Ident>);
   }
 
+  template <typename T, typename Ident>
+  static constexpr bool is_lazy_field = requires(const T& t) {
+    t.__fbthrift_is_lazy_field_deserialized(folly::tag<Ident>);
+  };
+  template <typename T, typename Ident>
+  static bool is_lazy_field_deserialized(const T& t) {
+    return t.__fbthrift_is_lazy_field_deserialized(folly::tag<Ident>);
+  }
+
   template <typename T>
   static constexpr bool has_serialize_in_field_id_order =
       requires { typename T::__fbthrift_serialize_in_field_id_order; };

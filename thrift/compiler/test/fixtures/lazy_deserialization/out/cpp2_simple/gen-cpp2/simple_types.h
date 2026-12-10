@@ -866,6 +866,9 @@ class LazyFoo final  {
     std::as_const(*this).__fbthrift_read_field_field3();
     return std::nullopt;
   }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
+    return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
   const ::std::vector<::std::int32_t>& __fbthrift_read_field_field4() const;
   ::std::vector<::std::int32_t>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -882,6 +885,9 @@ class LazyFoo final  {
     }
     std::as_const(*this).__fbthrift_read_field_field4();
     return std::nullopt;
+  }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
+    return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
 
   template <class Protocol_>
@@ -1524,6 +1530,9 @@ class OptionalLazyFoo final  {
     std::as_const(*this).__fbthrift_read_field_field3();
     return std::nullopt;
   }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
+    return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
   const ::std::vector<::std::int32_t>& __fbthrift_read_field_field4() const;
   ::std::vector<::std::int32_t>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -1540,6 +1549,9 @@ class OptionalLazyFoo final  {
     }
     std::as_const(*this).__fbthrift_read_field_field4();
     return std::nullopt;
+  }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
+    return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
 
   template <class Protocol_>
@@ -1781,6 +1793,9 @@ class TerseLazyFooNoChecksum final  {
     std::as_const(*this).__fbthrift_read_field_field2();
     return std::nullopt;
   }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field2>) const {
+    return __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
   const ::std::vector<::std::int32_t>& __fbthrift_read_field_field3() const;
   ::std::vector<::std::int32_t>& __fbthrift_read_field_field3();
   void __fbthrift_read_field_field3_slow() const;
@@ -1797,6 +1812,9 @@ class TerseLazyFooNoChecksum final  {
     }
     std::as_const(*this).__fbthrift_read_field_field3();
     return std::nullopt;
+  }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
+    return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
 
   template <class Protocol_>
@@ -2078,6 +2096,9 @@ class OptionalBoxedLazyFoo final  {
     std::as_const(*this).__fbthrift_read_field_field3();
     return std::nullopt;
   }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
+    return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
   const ::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4() const;
   ::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -2094,6 +2115,9 @@ class OptionalBoxedLazyFoo final  {
     }
     std::as_const(*this).__fbthrift_read_field_field4();
     return std::nullopt;
+  }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
+    return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
 
   template <class Protocol_>
@@ -2391,6 +2415,9 @@ class LazyCppRef final  {
     std::as_const(*this).__fbthrift_read_field_field1();
     return std::nullopt;
   }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field1>) const {
+    return __fbthrift_isDeserialized_.field1.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
   const ::std::shared_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field2() const;
   ::std::shared_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field2();
   void __fbthrift_read_field_field2_slow() const;
@@ -2407,6 +2434,9 @@ class LazyCppRef final  {
     }
     std::as_const(*this).__fbthrift_read_field_field2();
     return std::nullopt;
+  }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field2>) const {
+    return __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
   const ::std::shared_ptr<const ::std::vector<::std::int32_t>>& __fbthrift_read_field_field3() const;
   ::std::shared_ptr<const ::std::vector<::std::int32_t>>& __fbthrift_read_field_field3();
@@ -2425,6 +2455,9 @@ class LazyCppRef final  {
     std::as_const(*this).__fbthrift_read_field_field3();
     return std::nullopt;
   }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
+    return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
   const ::std::unique_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4() const;
   ::std::unique_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -2441,6 +2474,9 @@ class LazyCppRef final  {
     }
     std::as_const(*this).__fbthrift_read_field_field4();
     return std::nullopt;
+  }
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
+    return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
 
   template <class Protocol_>

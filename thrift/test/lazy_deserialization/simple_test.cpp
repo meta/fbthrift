@@ -16,6 +16,8 @@
 
 #include <gtest/gtest.h>
 #include <folly/container/Foreach.h>
+#include <folly/io/IOBufQueue.h>
+#include <thrift/lib/cpp2/op/detail/Encode.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/cpp2/protocol/VirtualProtocol.h>
 #include <thrift/lib/cpp2/protocol/detail/index.h>
@@ -294,6 +296,65 @@ TYPED_TEST(Serialization, CppRef) {
     EXPECT_FALSE(bar.field3_ref());
     EXPECT_TRUE(bar.field4_ref()); // non-optional field always has value
   }
+}
+
+// Writes a struct whose fields are the given ids, each an empty list of the
+// given element type.
+template <typename Writer>
+std::string serializeEmptyLists(
+    std::initializer_list<std::pair<int16_t, protocol::TType>> fields) {
+  Writer writer;
+  folly::IOBufQueue queue;
+  writer.setOutput(&queue);
+  writer.writeStructBegin("");
+  for (auto [id, elemType] : fields) {
+    writer.writeFieldBegin("", protocol::T_LIST, id);
+    writer.writeListBegin(elemType, 0);
+    writer.writeListEnd();
+    writer.writeFieldEnd();
+  }
+  writer.writeFieldStop();
+  writer.writeStructEnd();
+  return queue.move()->to<std::string>();
+}
+
+// Generated `write` writes a terse lazy field that is not deserialized yet
+// without checking it for emptiness, so a stored empty value is sized when
+// sizing it in another protocol deserializes it.
+TYPED_TEST(Serialization, OpSerializedSizeOfStoredEmptyTerseLazyFields) {
+  using Writer = typename TypeParam::ProtocolWriter;
+  using OtherWriter = std::conditional_t<
+      std::is_same_v<Writer, CompactProtocolWriter>,
+      BinaryProtocolWriter,
+      CompactProtocolWriter>;
+  auto expectOpSizeMatchesGenerated = [](const std::string& bytes, auto make) {
+    using T = decltype(make(bytes));
+    const OtherWriter writer;
+    EXPECT_EQ(
+        (op::detail::StructSerializedSize<false, T>{}(writer, make(bytes))),
+        make(bytes).serializedSize(&writer));
+    EXPECT_EQ(
+        (op::detail::StructSerializedSize<true, T>{}(writer, make(bytes))),
+        make(bytes).serializedSizeZC(&writer));
+  };
+
+  // `@thrift.TerseWrite`, with lazy fields 2 and 3.
+  expectOpSizeMatchesGenerated(
+      serializeEmptyLists<Writer>(
+          {{1, protocol::T_I32}, {2, protocol::T_I32}, {3, protocol::T_I32}}),
+      [](const std::string& bytes) {
+        return TypeParam::template deserialize<TerseLazyFooNoChecksum>(bytes);
+      });
+  // `@cpp.DeprecatedTerseWrite`, with lazy fields 3 and 4.
+  expectOpSizeMatchesGenerated(
+      serializeEmptyLists<Writer>(
+          {{1, protocol::T_DOUBLE},
+           {2, protocol::T_I32},
+           {3, protocol::T_DOUBLE},
+           {4, protocol::T_I32}}),
+      [](const std::string& bytes) {
+        return TypeParam::template deserialize<TerseLazyFoo>(bytes);
+      });
 }
 
 TYPED_TEST(Serialization, LazyDeserializeCppRef) {

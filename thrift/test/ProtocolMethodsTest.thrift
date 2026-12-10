@@ -32,6 +32,26 @@ struct MyStruct {
   2: string_9131 str;
 }
 
+// Sized through op in `EncodeTest`, against the generated size methods.
+@thrift.DeprecatedUnvalidatedAnnotations{
+  items = {"no_default_comparators": "1"},
+}
+struct ZeroCopySizes {
+  // An opaque container, sized through its `protocol_methods` specialization,
+  // which counts its blobs as `serializedSizeZCBinary` in `serializedSizeZC`.
+  1: OpaqueBlobList blobs;
+  // A string whose adapter counts it as `serializedSizeZCBinary` when asked for
+  // a zero-copy size. Generated code never asks: the field is a string.
+  2: IOBufString iobuf_string;
+}
+
+@cpp.Type{name = "::folly::IOBuf"}
+typedef binary IOBuf
+@cpp.Type{template = "::apache::thrift::test::OpaqueBlobs"}
+typedef list<IOBuf> OpaqueBlobList
+@cpp.Adapter{name = "::apache::thrift::test::IOBufStringAdapter"}
+typedef string IOBufString
+
 // The following were automatically generated and may benefit from renaming.
 @cpp.Type{name = "MyInt"}
 typedef i32 i32_7453

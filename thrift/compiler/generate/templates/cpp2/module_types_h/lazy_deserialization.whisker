@@ -55,6 +55,10 @@
     std::as_const(*this).__fbthrift_read_field_{{field.cpp_name}}();
     return std::nullopt;
   }
+  {{! Acquire, as the generated write's check of the same state. }}
+  bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::{{field.cpp_name}}>) const {
+    return __fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
     {{/if field.lazy?}}
   {{/each}}
 

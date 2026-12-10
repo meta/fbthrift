@@ -23,6 +23,7 @@
 #include <map>
 #include <memory>
 #include <memory_resource>
+#include <ranges>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -32,6 +33,8 @@
 #include <gtest/gtest.h>
 #include <folly/concurrency/ConcurrentHashMap.h>
 #include <folly/container/range_traits.h>
+#include <folly/io/IOBuf.h>
+#include <folly/io/IOBufQueue.h>
 #include <folly/sorted_vector_types.h>
 #include <thrift/conformance/cpp2/internal/AnyStructSerializer.h>
 #include <thrift/lib/cpp/util/EnumUtils.h>
@@ -44,10 +47,16 @@
 #include <thrift/lib/cpp2/protocol/detail/protocol_methods.h>
 #include <thrift/lib/cpp2/type/Tag.h>
 #include <thrift/test/AdapterTest.h>
+#include <thrift/test/gen-cpp2/ProtocolMethodsTest_types.h>
+#include <thrift/test/gen-cpp2/ProtocolMethodsTest_types.tcc>
 #include <thrift/test/gen-cpp2/References_types.h>
+#include <thrift/test/gen-cpp2/References_types.tcc>
 #include <thrift/test/gen-cpp2/SerializationInFieldIdOrder_types.h>
+#include <thrift/test/gen-cpp2/SerializationInFieldIdOrder_types.tcc>
 #include <thrift/test/gen-cpp2/structs_terse_types.h>
+#include <thrift/test/gen-cpp2/structs_terse_types.tcc>
 #include <thrift/test/terse_write/gen-cpp2/terse_write_types.h>
+#include <thrift/test/terse_write/gen-cpp2/terse_write_types.tcc>
 #include <thrift/test/testset/Testset.h>
 
 using namespace ::apache::thrift::conformance;
@@ -852,6 +861,147 @@ TEST(SerializedSizeTest, SerializedSizeStruct) {
 TEST(SerializedSizeTest, SerializedSizeAdapted) {
   testSerializedSizeAdapted<conformance::StandardProtocol::Binary>();
   testSerializedSizeAdapted<conformance::StandardProtocol::Compact>();
+}
+
+// Binary sizes are exact, so op must account for every byte the generated
+// `write` produces, including unset references and skipped terse fields.
+// Compact sizes are estimates, which must agree with the generated ones.
+template <typename T>
+void expectOpSizeMatchesGenerated(const T& value) {
+  SCOPED_TRACE(folly::pretty_name<T>());
+  auto opSize = [&]<bool ZeroCopy>(auto& prot) -> std::size_t {
+    if constexpr (is_thrift_union_v<T>) {
+      return UnionSerializedSize<ZeroCopy, T>{}(prot, value);
+    } else {
+      return StructSerializedSize<ZeroCopy, T>{}(prot, value);
+    }
+  };
+
+  folly::IOBufQueue queue;
+  BinaryProtocolWriter binary;
+  binary.setOutput(&queue);
+  const auto written = value.write(&binary);
+  EXPECT_EQ(queue.move()->computeChainDataLength(), written);
+  EXPECT_EQ(opSize.template operator()<false>(binary), written);
+  EXPECT_EQ(opSize.template operator()<true>(binary), written);
+
+  CompactProtocolWriter compact;
+  EXPECT_EQ(
+      opSize.template operator()<false>(compact),
+      value.serializedSize(&compact));
+  EXPECT_EQ(
+      opSize.template operator()<true>(compact),
+      value.serializedSizeZC(&compact));
+}
+
+TEST(SerializedSizeTest, OpSizeMatchesGenerated) {
+  expectOpSizeMatchesGenerated(test::BasicRefsSharedTerseWrites{});
+  test::BasicRefsSharedTerseWrites refs;
+  refs.def_field() = std::make_unique<test::HasInt>();
+  refs.shared_field_req() = std::make_shared<test::HasInt>();
+  refs.shared_fields_req() = std::make_shared<std::vector<test::HasInt>>(2);
+  expectOpSizeMatchesGenerated(refs);
+
+  expectOpSizeMatchesGenerated(test::RefsWithStringAndContainerTerseWrites{});
+  test::RefsWithStringAndContainerTerseWrites emptyRefs;
+  emptyRefs.string_list_field() = std::make_shared<std::vector<std::string>>();
+  emptyRefs.string_field() = std::make_shared<std::string>();
+  expectOpSizeMatchesGenerated(emptyRefs);
+
+  expectOpSizeMatchesGenerated(test::TerseFieldsWithCustomDefault{});
+  test::TerseFieldsWithCustomDefault customDefaults;
+  customDefaults.int_field() = 0;
+  customDefaults.cpp_shared_ref_exception_field() =
+      std::make_shared<test::NestedException>();
+  expectOpSizeMatchesGenerated(customDefaults);
+
+  test::EmptiableTerseFieldsStruct terse;
+  expectOpSizeMatchesGenerated(terse);
+  terse.int_field() = 42;
+  expectOpSizeMatchesGenerated(terse);
+
+  expectOpSizeMatchesGenerated(test::NestedStruct{});
+
+  using I32Union = test::testset::union_with<type::i32_t>;
+  expectOpSizeMatchesGenerated(I32Union{});
+  I32Union i32Union;
+  i32Union.field_1_ref() = 42;
+  expectOpSizeMatchesGenerated(i32Union);
+  test::testset::union_with<type::set<type::string_t>> setUnion;
+  setUnion.field_1_ref() = {"a", "b"};
+  expectOpSizeMatchesGenerated(setUnion);
+
+  // Sized through the user's `protocol_methods` specializations.
+  test::MyStruct customTypes;
+  customTypes.num() = 7;
+  customTypes.str() = "custom";
+  expectOpSizeMatchesGenerated(customTypes);
+}
+
+// A container whose iterator is not a standard input iterator (no
+// `difference_type`, no post-increment), as some user containers have: op
+// still sizes it element by element.
+class NonStandardIteratorList {
+ public:
+  class Iterator {
+   public:
+    Iterator(const std::vector<int32_t>* v, size_t i) : v_(v), i_(i) {}
+    const int32_t& operator*() const { return (*v_)[i_]; }
+    Iterator& operator++() {
+      ++i_;
+      return *this;
+    }
+    bool operator!=(const Iterator& other) const { return i_ != other.i_; }
+
+   private:
+    const std::vector<int32_t>* v_;
+    size_t i_;
+  };
+  explicit NonStandardIteratorList(std::vector<int32_t> v) : v_(std::move(v)) {}
+  Iterator begin() const { return Iterator(&v_, 0); }
+  Iterator end() const { return Iterator(&v_, v_.size()); }
+  size_t size() const { return v_.size(); }
+
+ private:
+  std::vector<int32_t> v_;
+};
+
+TEST(SerializedSizeTest, ContainerWithNonStandardIterator) {
+  static_assert(!std::ranges::range<const NonStandardIteratorList>);
+  const NonStandardIteratorList list({1, 1000, -100000});
+  const std::vector<int32_t> expected{1, 1000, -100000};
+  CompactProtocolWriter compact;
+  EXPECT_EQ(
+      (op::serialized_size<false, type::list<type::i32_t>>(compact, list)),
+      (op::serialized_size<false, type::list<type::i32_t>>(compact, expected)));
+}
+
+// `ZeroCopy` reaches a field's own size hooks exactly as generated code passes
+// it: for an opaque `list<binary>` container (`cpp.Type{template}`), and not
+// for an adapted string whose adapter would count a zero-copy size differently.
+// The blobs are too large to pack, so zero-copy sizes differ from the others in
+// both protocols.
+TEST(SerializedSizeTest, OpSizePassesZeroCopyAsGenerated) {
+  const std::string large(2 * folly::IOBufQueue::kMaxPackCopy, 'x');
+  std::vector<folly::IOBuf> blobs;
+  blobs.emplace_back(folly::IOBuf::COPY_BUFFER, large);
+  blobs.emplace_back(folly::IOBuf::COPY_BUFFER, "small");
+  test::ZeroCopySizes value;
+  value.blobs() = test::OpaqueBlobs<folly::IOBuf>(std::move(blobs));
+  value.iobuf_string() = folly::IOBuf(folly::IOBuf::COPY_BUFFER, large);
+
+  auto expectIn = [&](const auto& prot) {
+    SCOPED_TRACE(folly::pretty_name<decltype(prot)>());
+    EXPECT_EQ(
+        (StructSerializedSize<false, test::ZeroCopySizes>{}(prot, value)),
+        value.serializedSize(&prot));
+    EXPECT_EQ(
+        (StructSerializedSize<true, test::ZeroCopySizes>{}(prot, value)),
+        value.serializedSizeZC(&prot));
+    EXPECT_LT(value.serializedSizeZC(&prot), value.serializedSize(&prot));
+  };
+  expectIn(BinaryProtocolWriter{});
+  expectIn(CompactProtocolWriter{});
 }
 
 template <conformance::StandardProtocol Protocol, typename Tag>
@@ -2011,15 +2161,18 @@ void resetNonOptionalCppRefs(T& value) {
   });
 }
 
-// Expects op::encode to match generated code for a default T and for a T whose
-// non-optional `cpp.ref` fields are null, which generated code writes as a
-// struct with no fields, an empty container or the intrinsic default.
+// Expects op::encode and op sizes to match generated code for a default T and
+// for a T whose non-optional `cpp.ref` fields are null, which generated code
+// writes as a struct with no fields, an empty container or the intrinsic
+// default.
 template <typename T>
 void expectNullNonOptionalCppRefsMatchGenerated() {
   T value;
   expectEncodeMatchesGenerated(value);
+  expectOpSizeMatchesGenerated(value);
   resetNonOptionalCppRefs(value);
   expectEncodeMatchesGenerated(value);
+  expectOpSizeMatchesGenerated(value);
 }
 
 TEST(EncodeTest, NullNonOptionalCppRef) {
@@ -2047,13 +2200,15 @@ TEST(EncodeTest, NullNonOptionalCppRef) {
 }
 
 // A null terse ref holds no value, so op::encode skips it like an empty one.
-// Generated write() instead writes the intrinsic default.
+// Generated write() instead writes the intrinsic default, which op sizes
+// count since they size generated write().
 TEST(EncodeTest, NullTerseCppRef) {
   test::terse_write::CppRefTerseStruct value;
   value.unique_int_field() = nullptr;
   value.shared_int_field() = nullptr;
   value.shared_const_int_field() = nullptr;
   expectEncodeMatchesGenerated(value, test::terse_write::CppRefTerseStruct{});
+  expectOpSizeMatchesGenerated(value);
 }
 
 TEST(EncodeTest, EmptyTerseCppRef) {

@@ -16,10 +16,14 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
+#include <folly/io/IOBuf.h>
 #include <folly/memory/UninitializedMemoryHacks.h>
 #include <thrift/lib/cpp2/protocol/detail/protocol_methods.h>
 
@@ -59,9 +63,97 @@ struct MyString {
   bool operator==(const MyString& other) const { return value == other.value; }
 };
 
+// A list that op cannot iterate: it is sized through its `protocol_methods`
+// specialization.
+template <typename T>
+class OpaqueBlobs {
+ public:
+  OpaqueBlobs() = default;
+  explicit OpaqueBlobs(std::vector<T> blobs) : blobs_(std::move(blobs)) {}
+  const std::vector<T>& blobs() const { return blobs_; }
+  std::vector<T>& blobs() { return blobs_; }
+  bool empty() const { return blobs_.empty(); }
+  void clear() { blobs_.clear(); }
+  bool operator==(const OpaqueBlobs& other) const {
+    return std::equal(
+        blobs_.begin(),
+        blobs_.end(),
+        other.blobs_.begin(),
+        other.blobs_.end(),
+        folly::IOBufEqualTo{});
+  }
+
+ private:
+  std::vector<T> blobs_;
+};
+
+struct IOBufStringAdapter {
+  static folly::IOBuf fromThrift(const std::string& value) {
+    return folly::IOBuf(folly::IOBuf::COPY_BUFFER, value);
+  }
+  static std::string toThrift(const folly::IOBuf& value) {
+    return value.to<std::string>();
+  }
+  template <typename Tag, typename Protocol>
+  static uint32_t encode(Protocol& prot, const folly::IOBuf& value) {
+    return prot.writeBinary(value);
+  }
+  template <typename Tag, typename Protocol>
+  static void decode(Protocol& prot, folly::IOBuf& value) {
+    prot.readBinary(value);
+  }
+  template <bool ZeroCopy, typename Tag, typename Protocol>
+  static uint32_t serializedSize(Protocol& prot, const folly::IOBuf& value) {
+    return ZeroCopy ? prot.serializedSizeZCBinary(value)
+                    : prot.serializedSizeBinary(value);
+  }
+};
+
 } // namespace test
 
 namespace detail::pm {
+
+template <typename ExpectedTag>
+struct protocol_methods<
+    type_class::list<type_class::binary>,
+    test::OpaqueBlobs<folly::IOBuf>,
+    ExpectedTag> {
+  template <typename Protocol>
+  static void read(Protocol& protocol, test::OpaqueBlobs<folly::IOBuf>& out) {
+    out.clear();
+    protocol::TType elemType;
+    uint32_t size;
+    protocol.readListBegin(elemType, size);
+    out.blobs().resize(size);
+    for (auto& blob : out.blobs()) {
+      protocol.readBinary(blob);
+    }
+    protocol.readListEnd();
+  }
+
+  template <typename Protocol>
+  static std::size_t write(
+      Protocol& protocol, const test::OpaqueBlobs<folly::IOBuf>& in) {
+    std::size_t s =
+        protocol.writeListBegin(protocol::T_STRING, in.blobs().size());
+    for (const auto& blob : in.blobs()) {
+      s += protocol.writeBinary(blob);
+    }
+    return s + protocol.writeListEnd();
+  }
+
+  template <bool ZeroCopy, typename Protocol>
+  static std::size_t serializedSize(
+      Protocol& protocol, const test::OpaqueBlobs<folly::IOBuf>& in) {
+    std::size_t s =
+        protocol.serializedSizeListBegin(protocol::T_STRING, in.blobs().size());
+    for (const auto& blob : in.blobs()) {
+      s += ZeroCopy ? protocol.serializedSizeZCBinary(blob)
+                    : protocol.serializedSizeBinary(blob);
+    }
+    return s + protocol.serializedSizeListEnd();
+  }
+};
 
 template <typename ExpectedTag>
 struct protocol_methods<type_class::integral, test::MyInt, ExpectedTag> {

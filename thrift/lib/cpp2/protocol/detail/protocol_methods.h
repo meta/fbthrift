@@ -570,6 +570,19 @@ struct ProtocolMethodsBridge {
     return apache::thrift::detail::pm::
         protocol_methods<TypeClass, Type, ExpectedTag>::write(protocol, value);
   }
+
+  template <bool ZeroCopy, typename Protocol, typename U>
+    requires requires(Protocol& protocol, const U& value) {
+      apache::thrift::detail::pm::protocol_methods<
+          TypeClass,
+          Type,
+          ExpectedTag>::template serializedSize<ZeroCopy>(protocol, value);
+    }
+  static std::size_t serializedSize(Protocol& protocol, const U& value) {
+    return apache::thrift::detail::pm::
+        protocol_methods<TypeClass, Type, ExpectedTag>::template serializedSize<
+            ZeroCopy>(protocol, value);
+  }
 };
 
 } // namespace apache::thrift::op::detail
