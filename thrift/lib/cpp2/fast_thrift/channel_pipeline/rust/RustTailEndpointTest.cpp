@@ -27,7 +27,7 @@
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/logging/LoggerDB.h>
-#include <folly/logging/test/TestLogHandler.h>
+#include <folly/logging/testing/TestLogHandler.h>
 #include <folly/portability/GTest.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
