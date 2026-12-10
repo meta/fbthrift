@@ -22,6 +22,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 
 #include <cstdint>
+#include <folly/Utility.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
@@ -484,31 +485,50 @@ TEST_F(PipelineBuilderTest, AddErasedHandlerPreservesRegistrationOrder) {
   EXPECT_EQ(erased_ptr->handlerAddedOrder(), 1);
 }
 
+// Cannot be copied or moved, and keeps a reference to a string of the
+// caller, so a builder can only construct it in place from the caller's
+// arguments.
+class InPlaceConstructedHandler : folly::NonCopyableNonMovable {
+ public:
+  InPlaceConstructedHandler(std::string name, std::string& addedName)
+      : name_(std::move(name)), addedName_(addedName) {}
+
+  template <typename Context>
+  Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
+    return ctx.fireRead(std::move(msg));
+  }
+  template <typename Context>
+  void onException(Context& ctx, folly::exception_wrapper e) noexcept {
+    ctx.fireException(std::move(e));
+  }
+  template <typename Context>
+  void onPipelineActive(Context&) noexcept {}
+  template <typename Context>
+  void onReadReady(Context&) noexcept {}
+
+  template <typename Context>
+  Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
+    return ctx.fireWrite(std::move(msg));
+  }
+  template <typename Context>
+  void onWriteReady(Context&) noexcept {}
+  template <typename Context>
+  void onPipelineInactive(Context&) noexcept {}
+
+  template <typename Context>
+  void handlerAdded(Context&) noexcept {
+    addedName_ = name_;
+  }
+  template <typename Context>
+  void handlerRemoved(Context&) noexcept {}
+
+ private:
+  std::string name_;
+  std::string& addedName_;
+};
+
 TEST_F(PipelineBuilderTest, AddNextDuplexWithInPlaceConstruction) {
-  struct TestHandler {
-    std::string name;
-
-    explicit TestHandler(std::string n) : name(std::move(n)) {}
-
-    Result onRead(detail::ContextImpl& ctx, TypeErasedBox&& msg) noexcept {
-      return ctx.fireRead(std::move(msg));
-    }
-    void onException(
-        detail::ContextImpl& ctx, folly::exception_wrapper e) noexcept {
-      ctx.fireException(std::move(e));
-    }
-    void onPipelineActive(detail::ContextImpl&) noexcept {}
-    void onReadReady(detail::ContextImpl&) noexcept {}
-
-    Result onWrite(detail::ContextImpl& ctx, TypeErasedBox&& msg) noexcept {
-      return ctx.fireWrite(std::move(msg));
-    }
-    void onWriteReady(detail::ContextImpl&) noexcept {}
-    void onPipelineInactive(detail::ContextImpl&) noexcept {}
-
-    void handlerAdded(detail::ContextImpl&) noexcept {}
-    void handlerRemoved(detail::ContextImpl&) noexcept {}
-  };
+  std::string addedName;
 
   auto pipeline =
       PipelineBuilder<MockHeadHandler, MockTailHandler, TestAllocator>()
@@ -516,7 +536,8 @@ TEST_F(PipelineBuilderTest, AddNextDuplexWithInPlaceConstruction) {
           .setHead(&transport_)
           .setTail(&app_)
           .setAllocator(&allocator_)
-          .addNextDuplex<TestHandler>(codec_tag, "my_codec")
+          .addNextDuplex<InPlaceConstructedHandler>(
+              codec_tag, "my_codec", addedName)
           .build();
 
   if (pipeline == nullptr) {
@@ -524,6 +545,7 @@ TEST_F(PipelineBuilderTest, AddNextDuplexWithInPlaceConstruction) {
     return;
   }
   EXPECT_EQ(pipeline->handlerCount(), 1);
+  EXPECT_THAT(addedName, Eq("my_codec"));
 }
 
 template <typename Storage>
