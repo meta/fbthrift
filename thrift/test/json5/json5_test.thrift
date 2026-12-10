@@ -2216,6 +2216,25 @@ const list<TestCase> testCases = [
   },
 }",
   },
+  // Unquoted member names can hold Unicode letters, as in JSON5; `NaN` and
+  // `1e` in them are not numbers. Writers quote names that are not ASCII.
+  TestCase{
+    name = "UnquotedUnicodeKeys",
+    example = Example{stringAsKey = {"NaNé": "a", "é1e‿": "b"}},
+    json = "{
+  \"stringAsKey\": {
+    \"NaNé\": \"a\",
+    \"é1e‿\": \"b\"
+  }
+}",
+    json5 = "{
+  stringAsKey: {
+    \"NaNé\": \"a\",
+    \"é1e‿\": \"b\",
+  },
+}",
+    additionalInputs = ["{stringAsKey: {NaNé: \"a\", é1e‿: \"b\"}}"],
+  },
   // A C1 control is not printable, so the bytes are written as base64url; a
   // no-break space is.
   TestCase{
