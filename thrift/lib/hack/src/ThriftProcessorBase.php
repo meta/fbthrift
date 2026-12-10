@@ -165,7 +165,6 @@ abstract class ThriftProcessorBase implements IThriftProcessor {
         // will be logged or possibly thrown. Do not put more than one statement in this try block
         $timer = WallTimeOperation::begin();
         try {
-          // @lint-ignore AWAIT_IN_LOOP Intentional usage.
           $should_continue = await $server_stream->genIsStreamReady();
         } finally {
           $timer->end();
@@ -180,7 +179,6 @@ abstract class ThriftProcessorBase implements IThriftProcessor {
 
       try {
         // get next item from async generator
-        // @lint-ignore AWAIT_IN_LOOP Intentional usage.
         $item = await $payload_generator->next();
         if ($item === null) {
           // send stream complete and return.
@@ -197,7 +195,6 @@ abstract class ThriftProcessorBase implements IThriftProcessor {
         // Invoke postPayloadWrite event handler
         $this->eventHandler_
           ->postStreamPayloadWrite($handler_ctx, $request_name, $pld);
-        // @lint-ignore AWAIT_IN_LOOP Intentional usage.
         $should_continue = await self::genAwaitStreamIO(
           $server_stream->genSendStreamPayload($encoded_str),
         );
@@ -267,7 +264,6 @@ abstract class ThriftProcessorBase implements IThriftProcessor {
     );
     try {
       while (true) {
-        // @lint-ignore AWAIT_IN_LOOP Intentional usage.
         $ready = await self::genAwaitStreamIO($server_sink->genIsSinkReady());
         if ($ready !== true) {
           // This will return false / null when sink is no longer active. This typically
