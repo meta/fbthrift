@@ -459,7 +459,6 @@ abstract class ThriftClientBase implements IThriftClient {
       ? (
           async function() use ($stream_gen, $handler, $name) {
             do {
-              // @lint-ignore-every AWAIT_IN_LOOP chunks are processed
               // sequentially from the stream
               await $handler->genBeforeStream($name);
               // This wall time operation is required for low level IO calls or errors
