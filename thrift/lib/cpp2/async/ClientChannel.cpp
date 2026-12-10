@@ -58,4 +58,23 @@ ClientChannel::getHostMetadata() {
       *new std::optional<ClientHostMetadata>{detail::getClientHostMetadata()};
   return hostMetadata;
 }
+
+bool ClientChannel::deferDestroyToEventBase(folly::EventBase* evb) {
+  if (evb == nullptr || evb->isInEventBaseThread()) {
+    return false;
+  }
+  evb->runInEventBaseThread(
+      [this, keepAlive = folly::getKeepAliveToken(evb)] { destroy(); });
+  return true;
+}
+
+void ClientChannel::EventBaseDestructionWatch::rewatch() {
+  cancel();
+  // A clear still pending from the old EventBase's destruction would race the
+  // channel's next owner.
+  clear_.cancelLoopCallback();
+  if (evb_ != nullptr) {
+    evb_->runOnDestruction(*this);
+  }
+}
 } // namespace apache::thrift

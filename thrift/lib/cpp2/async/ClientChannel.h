@@ -19,6 +19,7 @@
 #include <optional>
 
 #include <folly/io/async/AsyncTransport.h>
+#include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/PluggableFunction.h>
 #include <thrift/lib/cpp2/async/HeaderChannel.h>
 
@@ -97,6 +98,76 @@ class ClientChannel : public RequestChannel, public HeaderChannel {
   }
 
   static const std::optional<ClientHostMetadata>& getHostMetadata();
+
+  // For destroy() overrides of channels whose teardown has to run on their
+  // EventBase thread; call it before any teardown. Called on another thread
+  // while `evb` runs, it queues destroy() on `evb` and returns true, and the
+  // override returns without tearing anything down; the queued call re-enters
+  // the virtual destroy() on the EventBase thread. It runs after work already
+  // queued on `evb`, or in ~EventBase before its runOnDestruction callbacks if
+  // the loop stops first. Teardown, including CloseCallback::channelClosed(),
+  // then happens on the EventBase thread after destroy() has returned, so
+  // objects given to the channel must outlive it or be cleared on that thread
+  // first. A strict-loop EventBase that is not running also queues. `evb` must
+  // be null or alive; keep it with an EventBaseDestructionWatch.
+  bool deferDestroyToEventBase(folly::EventBase* evb);
+
+  // Sets a channel's EventBase pointer to nullptr in the loop-callback pass of
+  // ~EventBase, which runs after its destruction callbacks, so that loop
+  // callbacks already scheduled there, such as a detachable notification,
+  // still see the EventBase. With loopCallbacksTimeslice set, ~EventBase's
+  // single deadline-enforced pass may leave it unrun.
+  class DeferredEventBaseClear final : public folly::EventBase::LoopCallback {
+   public:
+    explicit DeferredEventBaseClear(folly::EventBase*& evb) : evb_(evb) {}
+
+    // Call from a destruction callback of `evb`.
+    void schedule(folly::EventBase& evb) {
+      target_ = &evb;
+      evb.runInLoop(this);
+    }
+
+   private:
+    void runLoopCallback() noexcept override {
+      if (evb_ == target_) {
+        evb_ = nullptr;
+      }
+    }
+
+    folly::EventBase*& evb_;
+    folly::EventBase* target_{nullptr};
+  };
+
+  // Sets the watched pointer to nullptr in the loop-callback pass of
+  // ~EventBase, after all its destruction callbacks, so that a channel
+  // outliving its EventBase is destroyed in place. That EventBase's
+  // destruction must complete before destroy() is called.
+  class EventBaseDestructionWatch final
+      : public folly::EventBase::OnDestructionCallback {
+   public:
+    explicit EventBaseDestructionWatch(folly::EventBase*& evb)
+        : evb_(evb), clear_(evb) {}
+    EventBaseDestructionWatch(const EventBaseDestructionWatch&) = delete;
+    EventBaseDestructionWatch& operator=(const EventBaseDestructionWatch&) =
+        delete;
+    EventBaseDestructionWatch(EventBaseDestructionWatch&&) = delete;
+    EventBaseDestructionWatch& operator=(EventBaseDestructionWatch&&) = delete;
+    ~EventBaseDestructionWatch() override { cancel(); }
+
+    // Call after every change to the watched pointer. The pointer is cleared
+    // in ~EventBase's loop-callback pass, after all its destruction callbacks.
+    void rewatch();
+
+   private:
+    void onEventBaseDestruction() noexcept override {
+      if (evb_ != nullptr) {
+        clear_.schedule(*evb_);
+      }
+    }
+
+    folly::EventBase*& evb_;
+    DeferredEventBaseClear clear_;
+  };
 
  private:
   folly::Function<void()> onDetachable_;

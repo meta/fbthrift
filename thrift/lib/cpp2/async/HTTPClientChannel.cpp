@@ -75,6 +75,7 @@ HTTPClientChannel::HTTPClientChannel(
       std::move(codec),
       wangle::TransportInfo(),
       this);
+  evbDestructionWatch_.rewatch();
 }
 
 HTTPClientChannel::~HTTPClientChannel() {
@@ -124,15 +125,17 @@ void HTTPClientChannel::attachEventBase(EventBase* eventBase) {
         nullptr);
   }
   evb_ = eventBase;
+  evbDestructionWatch_.rewatch();
 }
 
 void HTTPClientChannel::detachEventBase() {
-  assert(evb_->isInEventBaseThread());
+  assert(!evb_ || evb_->isInEventBaseThread());
   assert(isDetachable());
   if (httpSession_) {
     httpSession_->detachThreadLocals();
   }
   evb_ = nullptr;
+  evbDestructionWatch_.rewatch();
 }
 
 bool HTTPClientChannel::isDetachable() {
@@ -144,6 +147,9 @@ bool HTTPClientChannel::isDetachable() {
 // folly::DelayedDestruction methods
 
 void HTTPClientChannel::destroy() {
+  if (deferDestroyToEventBase(evb_)) {
+    return;
+  }
   closeNow();
   folly::DelayedDestruction::destroy();
 }

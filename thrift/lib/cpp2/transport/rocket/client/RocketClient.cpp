@@ -1858,8 +1858,10 @@ void RocketClient::OnEventBaseDestructionCallback::
   // Make sure we never run RocketClient destructor inline from
   // OnEventBaseDestructionCallback, since it will try to deregister itself from
   // the EventBase and deadlock.
-  client_.evb_->runInLoop([dg = DestructorGuard(&client_)] {});
+  auto& evb = *client_.evb_;
+  evb.runInLoop([dg = DestructorGuard(&client_)] {});
   client_.closeNow(transport::TTransportException("Destroying EventBase"));
+  client_.onEventBaseDestroyed(evb);
 }
 
 void RocketClient::terminateInteraction(int64_t id) {

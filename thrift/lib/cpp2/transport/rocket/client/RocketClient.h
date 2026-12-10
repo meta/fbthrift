@@ -492,6 +492,8 @@ class RocketClient : public virtual folly::DelayedDestruction,
 
   bool encodeMetadataUsingBinary() const { return encodeMetadataUsingBinary_; }
   virtual void handleSetupResponse(const ServerPushMetadata& serverMeta);
+  // Runs when `evb`, this client's EventBase, is destroyed, after closeNow().
+  virtual void onEventBaseDestroyed(folly::EventBase& /* evb */) noexcept {}
 
  private:
   template <class OnError>

@@ -133,6 +133,8 @@ class RocketClientChannelBase : public ClientChannel {
   void closeNow() override;
   void setCloseCallback(CloseCallback* closeCallback) override;
 
+  void destroy() override;
+
   using FlushList = folly::EventBase::LoopCallbackList;
 
   void setFlushList(FlushList* flushList);
@@ -153,10 +155,21 @@ class RocketClientChannelBase : public ClientChannel {
   std::chrono::milliseconds timeout_{kDefaultRpcTimeout};
   uint32_t maxInflightRequestsAndStreams_{std::numeric_limits<uint32_t>::max()};
   folly::EventBase* evb_{nullptr};
+  // RocketClient follows `evb_` only while it has a transport, so this covers
+  // an EventBase attached after close.
+  EventBaseDestructionWatch closedEvbDestructionWatch_{evb_};
+  DeferredEventBaseClear evbClear_{evb_};
 
   folly::F14FastMap<int64_t, ManagedStringView> pendingInteractions_;
 
   explicit RocketClientChannelBase(folly::EventBase* evb) : evb_(evb) {}
+
+  // For RocketClient::onEventBaseDestroyed(), which runs after RocketClient's
+  // close; the clear is deferred so that what that close scheduled still sees
+  // `evb_`.
+  void forgetEventBase(folly::EventBase& evb) noexcept {
+    evbClear_.schedule(evb);
+  }
   ~RocketClientChannelBase() override;
 
   RocketClientChannelBase(const RocketClientChannelBase&) = delete;

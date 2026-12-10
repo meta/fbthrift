@@ -111,6 +111,7 @@ HeaderClientChannel::HeaderClientChannel(
       agentName_(options.agentName) {
   checkSupportedClient(clientType_);
   apache::thrift::detail::hookForClientTransport(getTransport());
+  evbDestructionWatch_.rewatch();
   if (options.httpClientOptions) {
     updateHttpClientConfig(
         options.httpClientOptions->host, options.httpClientOptions->uri);
@@ -160,6 +161,9 @@ void HeaderClientChannel::closeNow() {
 }
 
 void HeaderClientChannel::destroy() {
+  if (deferDestroyToEventBase(evb_)) {
+    return;
+  }
   closeNow();
   folly::DelayedDestruction::destroy();
 }
@@ -171,10 +175,14 @@ bool HeaderClientChannel::good() {
 
 void HeaderClientChannel::attachEventBase(EventBase* eventBase) {
   cpp2Channel_->attachEventBase(eventBase);
+  evb_ = eventBase;
+  evbDestructionWatch_.rewatch();
 }
 
 void HeaderClientChannel::detachEventBase() {
   cpp2Channel_->detachEventBase();
+  evb_ = nullptr;
+  evbDestructionWatch_.rewatch();
 }
 
 bool HeaderClientChannel::isDetachable() {
@@ -496,7 +504,9 @@ HeaderClientChannel::RocketUpgradeChannel::RocketUpgradeChannel(
     std::unique_ptr<RequestSetupMetadata> rocketUpgradeSetupMetadata)
     : headerChannel_(std::move(headerChannel)),
       rocketUpgradeSetupMetadata_(std::move(rocketUpgradeSetupMetadata)),
-      state_(State::INIT) {}
+      state_(State::INIT) {
+  evbDestructionWatch_.rewatch();
+}
 
 HeaderClientChannel::RocketUpgradeChannel::~RocketUpgradeChannel() {
   if (rocketChannel_) {
@@ -602,11 +612,13 @@ void HeaderClientChannel::RocketUpgradeChannel::attachEventBase(
     folly::EventBase* evb) {
   getImpl().attachEventBase(evb);
   evb_ = evb;
+  evbDestructionWatch_.rewatch();
 }
 
 void HeaderClientChannel::RocketUpgradeChannel::detachEventBase() {
   getImpl().detachEventBase();
   evb_ = nullptr;
+  evbDestructionWatch_.rewatch();
 }
 bool HeaderClientChannel::RocketUpgradeChannel::isDetachable() {
   return state_ != State::UPGRADE_IN_PROGRESS && getImpl().isDetachable();
@@ -629,6 +641,13 @@ void HeaderClientChannel::RocketUpgradeChannel::closeNow() {
   }
   state_ = State::DONE;
   getImpl().closeNow();
+}
+
+void HeaderClientChannel::RocketUpgradeChannel::destroy() {
+  if (deferDestroyToEventBase(evb_)) {
+    return;
+  }
+  folly::DelayedDestruction::destroy();
 }
 
 CLIENT_TYPE HeaderClientChannel::RocketUpgradeChannel::getClientType() {
@@ -701,6 +720,7 @@ void HeaderClientChannel::RocketUpgradeChannel::upgradeComplete(
         notifyDetachable();
       }
     });
+    evbDestructionWatch_.rewatch();
 
     headerChannel_.reset();
   }

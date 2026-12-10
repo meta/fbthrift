@@ -237,6 +237,7 @@ class HTTPClientChannel : public ClientChannel,
 
   proxygen::HTTPUpstreamSession* httpSession_{nullptr};
   folly::EventBase* evb_{nullptr};
+  EventBaseDestructionWatch evbDestructionWatch_{evb_};
   std::string httpHost_;
   std::string httpUrl_;
   std::chrono::milliseconds timeout_{kDefaultTransactionTimeout};

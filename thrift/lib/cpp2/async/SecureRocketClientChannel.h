@@ -85,6 +85,10 @@ class SecureRocketClientChannel final : public RocketClientChannelBase,
   }
 
  private:
+  void onEventBaseDestroyed(folly::EventBase& evb) noexcept override {
+    forgetEventBase(evb);
+  }
+
   SecureRocketClientChannel(
       folly::EventBase* evb,
       folly::AsyncTransport::UniquePtr socket,

@@ -290,6 +290,9 @@ class HeaderClientChannel : public ClientChannel,
   uint32_t timeout_;
 
   std::shared_ptr<Cpp2Channel> cpp2Channel_;
+  // cpp2Channel_'s EventBase, cleared when that EventBase is destroyed.
+  folly::EventBase* evb_{cpp2Channel_->getEventBase()};
+  EventBaseDestructionWatch evbDestructionWatch_{evb_};
 
   const uint16_t protocolId_;
 
@@ -373,6 +376,8 @@ class HeaderClientChannel : public ClientChannel,
     void closeNow() override;
     CLIENT_TYPE getClientType() override;
 
+    void destroy() override;
+
    private:
     void initUpgradeIfNeeded(const RpcOptions& firstRequestRpcOptions);
     void upgradeComplete(folly::exception_wrapper ew);
@@ -390,6 +395,7 @@ class HeaderClientChannel : public ClientChannel,
     const protocol::PROTOCOL_TYPES protocolId_{
         static_cast<protocol::PROTOCOL_TYPES>(headerChannel_->getProtocolId())};
     folly::EventBase* evb_{headerChannel_->getEventBase()};
+    EventBaseDestructionWatch evbDestructionWatch_{evb_};
 
     enum class State { INIT = 0, UPGRADE_IN_PROGRESS = 1, DONE = 2 };
     State state_;

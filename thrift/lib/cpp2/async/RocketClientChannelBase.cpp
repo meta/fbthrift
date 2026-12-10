@@ -1528,7 +1528,9 @@ RocketClientChannelBase::getClientTimeout(const RpcOptions& rpcOptions) const {
 std::variant<InteractionCreate, int64_t, std::monostate>
 RocketClientChannelBase::getInteractionHandle(const RpcOptions& rpcOptions) {
   if (auto interactionId = rpcOptions.getInteractionId()) {
-    evb_->dcheckIsInEventBaseThread();
+    if (evb_) {
+      evb_->dcheckIsInEventBaseThread();
+    }
     if (auto* name = folly::get_ptr(pendingInteractions_, interactionId)) {
       InteractionCreate create;
       create.interactionId() = interactionId;
@@ -1557,6 +1559,13 @@ void RocketClientChannelBase::closeNow() {
   closeNowImpl(
       transport::TTransportException(
           transport::TTransportException::INTERRUPTED, "Client shutdown."));
+}
+
+void RocketClientChannelBase::destroy() {
+  if (deferDestroyToEventBase(evb_)) {
+    return;
+  }
+  folly::DelayedDestruction::destroy();
 }
 
 void RocketClientChannelBase::setCloseCallback(CloseCallback* closeCallback) {
@@ -1597,20 +1606,27 @@ void RocketClientChannelBase::setTimeout(uint32_t timeoutMs) {
 
 void RocketClientChannelBase::attachEventBase(folly::EventBase* evb) {
   evb->dcheckIsInEventBaseThread();
+  evb_ = evb;
   if (getRocketClientImpl().getTransportWrapper()) {
     getRocketClientImpl().attachEventBase(*evb);
+  } else {
+    closedEvbDestructionWatch_.rewatch();
   }
-  evb_ = evb;
 }
 
 void RocketClientChannelBase::detachEventBase() {
   DCHECK(isDetachable());
   DCHECK(getDestructorGuardCount() == 0);
 
+  // A clear still pending from the old EventBase's destruction would race the
+  // channel's next owner.
+  evbClear_.cancelLoopCallback();
+  evb_ = nullptr;
   if (getRocketClientImpl().getTransportWrapper()) {
     getRocketClientImpl().detachEventBase();
+  } else {
+    closedEvbDestructionWatch_.rewatch();
   }
-  evb_ = nullptr;
 }
 
 bool RocketClientChannelBase::isDetachable() {
@@ -1639,7 +1655,9 @@ void RocketClientChannelBase::unsetOnDetachable() {
 }
 
 void RocketClientChannelBase::terminateInteraction(InteractionId id) {
-  evb_->dcheckIsInEventBaseThread();
+  if (evb_) {
+    evb_->dcheckIsInEventBaseThread();
+  }
   auto pending = pendingInteractions_.find(id);
   if (pending != pendingInteractions_.end()) {
     pendingInteractions_.erase(pending);
@@ -1654,7 +1672,9 @@ InteractionId RocketClientChannelBase::registerInteraction(
     ManagedStringView&& name, int64_t id) {
   CHECK(!name.view().empty());
   CHECK_GT(id, 0);
-  evb_->dcheckIsInEventBaseThread();
+  if (evb_) {
+    evb_->dcheckIsInEventBaseThread();
+  }
 
   auto res = pendingInteractions_.insert({id, std::move(name)});
   DCHECK(res.second);
