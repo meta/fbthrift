@@ -26,13 +26,9 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineFwd.h>
 
-namespace apache::thrift::fast_thrift::channel_pipeline {
-
-// Forward declarations
-class PipelineImpl;
-
-namespace detail {
+namespace apache::thrift::fast_thrift::channel_pipeline::detail {
 
 /**
  * ContextImpl is a handler's view into its pipeline.
@@ -318,5 +314,4 @@ class alignas(64) ContextImpl {
 static_assert(sizeof(ContextImpl) <= 2 * alignof(ContextImpl));
 static_assert(alignof(ContextImpl) == 64);
 
-} // namespace detail
-} // namespace apache::thrift::fast_thrift::channel_pipeline
+} // namespace apache::thrift::fast_thrift::channel_pipeline::detail

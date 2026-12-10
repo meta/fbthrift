@@ -19,15 +19,12 @@
 #include <folly/ExceptionWrapper.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineFwd.h>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
 
 // Selects an external adapter in place of a typed pipeline endpoint.
 struct NoPipelineEndpoint {};
-
-namespace detail {
-class ContextImpl;
-}
 
 /**
  * EndpointHandlerLifecycle concept — base lifecycle methods for all endpoint

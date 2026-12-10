@@ -15,6 +15,7 @@
  */
 
 #pragma once
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineFwd.h>
 
 #include <array>
 #include <concepts>
@@ -26,8 +27,6 @@
 namespace apache::thrift::fast_thrift::channel_pipeline {
 
 namespace detail {
-class ContextImpl;
-
 template <typename... Ts>
 inline constexpr bool kDistinctTypes = true;
 

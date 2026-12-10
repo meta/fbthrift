@@ -22,6 +22,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineFwd.h>
 
 #include <array>
 #include <concepts>
@@ -32,7 +33,6 @@
 #include <utility>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
-class PipelineImpl;
 class PipelineOwner;
 class PipelineGuard;
 
