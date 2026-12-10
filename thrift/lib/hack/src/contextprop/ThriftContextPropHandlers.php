@@ -44,23 +44,7 @@ final class ThriftContextPropHandlers {
     // TODO T204080230: add a CPv2 handler for AM so it does not need its own handler
     $context_prop_state = ThriftContextPropState::get();
     try {
-      // Check if AM Traffic AND (AM Tenant OR Async job) AND JK passes with consistent rate using Request ID as the hash.
-      if (
-        (
-          $context_prop_state->getRootProductId() ==
-            MCPProductID::L4_ADS_MANAGER ||
-          MCPContext::getGlobalOriginIdDirectly__UNSAFE() ==
-            MCPProductID::L4_ADS_MANAGER
-        ) &&
-        (
-          RuntimeTenant::isAdsManagerTenant() ||
-          Environment::isAsyncEnvironment()
-        ) &&
-        JustKnobs::evalString(
-          'am_health/set_thrift_request_priority:is_am_tenant_or_async',
-          $context_prop_state->getRequestId(),
-        )
-      ) {
+      if (AMThriftContextPropUpdateRequestPriority::isEligibleRequest()) {
         $thrift_client_handler->addHandler(
           'am_thrift_context_prop_update_request_priority',
           AMThriftContextPropUpdateRequestPriority::getInstance(),
