@@ -61,8 +61,11 @@ HANDLER_TAG(context_handle_safety);
 struct ContextFixture {
   ContextFixture() {
     auto handler = std::make_unique<MockHandler>();
-    handler->setOnPipelineDeactivated([this](ContextImpl&) {
+    handler->setOnPipelineDeactivated([this](ContextImpl& context) {
       inactive.fetch_add(1, std::memory_order_relaxed);
+      if (onInactive) {
+        onInactive(context);
+      }
     });
     handler->setHandlerRemoved([this](ContextImpl&) {
       removed.fetch_add(1, std::memory_order_relaxed);
@@ -90,6 +93,7 @@ struct ContextFixture {
   TestAllocator allocator;
   std::atomic<uint32_t> inactive{0};
   std::atomic<uint32_t> removed{0};
+  std::function<void(ContextImpl&)> onInactive;
   std::function<void()> onRemoved;
   PipelineImpl::Ptr pipeline;
 
@@ -518,6 +522,27 @@ TEST(ContextHandleTest, WorkerDropReleasesGuardOnEventBase) {
   unblock.set_value();
   fixture.eventBase->runInEventBaseThreadAndWait([] {});
   EXPECT_EQ(fixture.removed.load(std::memory_order_relaxed), 1);
+}
+
+// The deactivation pass of close() runs under Closing, so a context handle
+// that fires inline from onPipelineInactive is refused.
+TEST(ContextHandleTest, InlineFireFromInactiveDuringCloseIsRefused) {
+  TestWatchdog watchdog{"inline ContextHandle fire during close"};
+  ContextFixture fixture;
+  fixture.onInactive = [](ContextImpl& handlerContext) {
+    CallbackContext context{handlerContext};
+    alignas(void*) std::array<uint8_t, 2 * sizeof(void*)> storage{};
+    context.initContextHandle(storage.data());
+    fireContextHandleRead(storage.data(), folly::IOBuf::copyBuffer("late"));
+  };
+
+  fixture.eventBase->runInEventBaseThreadAndWait([&] {
+    fixture.pipeline->activate();
+    fixture.pipeline->close();
+  });
+
+  EXPECT_EQ(fixture.inactive.load(std::memory_order_relaxed), 1);
+  EXPECT_EQ(fixture.tail.readCount(), 0);
 }
 
 } // namespace

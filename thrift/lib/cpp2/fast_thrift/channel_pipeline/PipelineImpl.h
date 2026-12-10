@@ -226,20 +226,25 @@ class alignas(detail::ContextImpl) PipelineImpl
    *
    *   Inactive  initial state; also re-entered after deactivate()
    *   Active    after activate() ran the onPipelineActive cascade
+   *   Closing   inside close(); refuses the pipeline's own fires and ready
+   *             waits like Closed
    *   Closed    handler removal begun; head/tail pointers may dangle; terminal
    *
    * Transitions:
    *   Inactive  --activate()-->   Active
    *   Active    --deactivate()--> Inactive
-   *   any       --close()-->      Closed
+   *   any       --close()-->      Closing --> Closed
    *
    * activate()/deactivate() are idempotent: a second activate() in Active
    * or deactivate() in Inactive is a no-op (no re-cascade). close() is
    * also idempotent and is terminal — no transitions out.
+   *
+   * Closing and Closed stay last, because isClosed() is one compare.
    */
   enum class State : uint8_t {
     Inactive,
     Active,
+    Closing,
     Closed,
   };
 
@@ -332,8 +337,12 @@ class alignas(detail::ContextImpl) PipelineImpl
   // === Lifecycle ===
 
   /**
-   * Close the pipeline.
-   * Calls handlerRemoved in reverse order.
+   * Close the pipeline. A nested close() returns at once.
+   *
+   * If the pipeline is active, it first calls onPipelineInactive on the tail
+   * endpoint, the outbound and duplex handlers from last to first, and the head
+   * endpoint. An inbound-only handler gets no onPipelineInactive. Then it calls
+   * handlerRemoved on the tail, every handler in reverse order, and the head.
    */
   void close() noexcept;
 
@@ -401,8 +410,8 @@ class alignas(detail::ContextImpl) PipelineImpl
    */
   BytesPtr takeOwnership(OwnedBuffer buffer) noexcept;
 
-  /** True from the start of handler removal, so also in handlerRemoved(). */
-  bool isClosed() const noexcept { return state_ == State::Closed; }
+  /** Return whether close() or handler removal has started. */
+  bool isClosed() const noexcept { return state_ >= State::Closing; }
 
   bool inRunningDomainThread() const noexcept {
     return domain_.inRunningDomainThread();
@@ -588,6 +597,9 @@ class alignas(detail::ContextImpl) PipelineImpl
   void linkTypeEventLists() noexcept;
   // Call handlerAdded for all handlers
   void callHandlerAdded() noexcept;
+  // Call onPipelineInactive on the tail, the outbound and duplex handlers from
+  // last to first, and the head. An inbound-only handler gets no call.
+  void callOnPipelineInactive() noexcept;
   // Call handlerRemoved for all handlers (reverse order)
   void callHandlerRemoved() noexcept;
   // Helper to call handlerRemoved without DestructorGuard.

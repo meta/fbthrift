@@ -19,9 +19,11 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/StaticPipelineTestHandlers.h>
 
+#include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
 
 #include <string>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -35,6 +37,7 @@ HANDLER_TAG(ready_static);
 HANDLER_TAG(publisher_static);
 HANDLER_TAG(subscriber_static);
 HANDLER_TAG(reentrant_close_static);
+HANDLER_TAG(teardown_probe_static);
 
 class EvbTraceHandler : public TraceHandler {
  public:
@@ -161,6 +164,48 @@ class ReentrantCloseHandler {
  private:
   int* inactiveCalls_;
   int* removedCalls_;
+};
+
+// Records what it sees when it calls the pipeline from onPipelineInactive:
+// fireRead's result, whether a write-ready wait armed, and isClosed().
+class TeardownProbeHandler {
+ public:
+  explicit TeardownProbeHandler(
+      std::vector<std::tuple<Result, bool, bool>>* seen)
+      : seen_(seen) {}
+
+  template <typename Context>
+  void handlerAdded(Context&) noexcept {}
+  template <typename Context>
+  void handlerRemoved(Context&) noexcept {}
+  template <typename Context>
+  void onPipelineActive(Context&) noexcept {}
+  template <typename Context>
+  void onPipelineInactive(Context& ctx) noexcept {
+    const Result read = ctx.pipeline()->fireRead(TypeErasedBox(1));
+    ctx.awaitWriteReady();
+    seen_->emplace_back(
+        read, ctx.isAwaitingWriteReady(), ctx.pipeline()->isClosed());
+  }
+  template <typename Context>
+  Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
+    return ctx.fireRead(std::move(msg));
+  }
+  template <typename Context>
+  Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
+    return ctx.fireWrite(std::move(msg));
+  }
+  template <typename Context>
+  void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
+    ctx.fireException(std::move(e));
+  }
+  template <typename Context>
+  void onReadReady(Context&) noexcept {}
+  template <typename Context>
+  void onWriteReady(Context&) noexcept {}
+
+ private:
+  std::vector<std::tuple<Result, bool, bool>>* seen_;
 };
 
 TEST(StaticPipelineTest, RoutesAndOwnsNonMovableHandlers) {
@@ -290,6 +335,44 @@ TEST(StaticPipelineTest, ReentrantCloseRemovesHandlersOnce) {
 
     EXPECT_EQ(inactiveCalls, active ? 1 : 0);
     EXPECT_EQ(removedCalls, 1);
+  }
+}
+
+TEST(StaticPipelineTest, FiresAndWaitsDuringTeardownPassAreRefused) {
+  enum class Teardown { Close, Destroy, DeferDestroy };
+  for (const auto teardown :
+       {Teardown::Close, Teardown::Destroy, Teardown::DeferDestroy}) {
+    SCOPED_TRACE(static_cast<int>(teardown));
+    folly::EventBase eventBase;
+    StaticHeadHandler head;
+    StaticTailHandler tail;
+    TestAllocator allocator;
+    std::vector<std::tuple<Result, bool, bool>> seen;
+
+    auto pipeline = StaticPipelineBuilder<
+                        StaticHeadHandler,
+                        StaticTailHandler,
+                        TestAllocator>(EvbExecutionDomain(eventBase))
+                        .setHead(&head)
+                        .setTail(&tail)
+                        .setAllocator(&allocator)
+                        .addNextDuplex<TeardownProbeHandler>(
+                            teardown_probe_static_tag, &seen)
+                        .build();
+    pipeline->activate();
+
+    if (teardown == Teardown::Close) {
+      pipeline->close();
+    } else if (teardown == Teardown::Destroy) {
+      pipeline.reset();
+    } else {
+      using Pipeline = std::remove_reference_t<decltype(*pipeline)>;
+      Pipeline::Guard guard(pipeline.get());
+      pipeline.reset();
+    }
+
+    // fireRead's result, whether the wait armed, and isClosed().
+    EXPECT_THAT(seen, ElementsAre(std::tuple(Result::Error, false, true)));
   }
 }
 

@@ -29,10 +29,15 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <thread>
+#include <tuple>
 #include <utility>
+#include <vector>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
+
+using namespace testing;
 
 HANDLER_TAG(handler1);
 HANDLER_TAG(handler2);
@@ -417,6 +422,56 @@ TEST_F(DelayedDestructionTest, HandlerRemovedCalledOnceEvenWithNestedClose) {
   }
 }
 
+TEST_F(DelayedDestructionTest, NestedCloseFromInactiveRemovesHandlersOnce) {
+  std::vector<std::string> calls;
+  auto handler1 = std::make_unique<MockHandler>();
+  auto handler2 = std::make_unique<MockHandler>();
+  handler1->setOnPipelineDeactivated(
+      [&](detail::ContextImpl&) { calls.emplace_back("handler1.inactive"); });
+  handler1->setHandlerRemoved(
+      [&](detail::ContextImpl&) { calls.emplace_back("handler1.removed"); });
+  handler2->setOnPipelineDeactivated([&](detail::ContextImpl& ctx) {
+    calls.emplace_back("handler2.inactive");
+    ctx.pipeline()->close();
+  });
+  handler2->setHandlerRemoved(
+      [&](detail::ContextImpl&) { calls.emplace_back("handler2.removed"); });
+
+  auto pipeline =
+      buildTwoHandlerPipeline(std::move(handler1), std::move(handler2));
+  pipeline->activate();
+  pipeline->close();
+
+  EXPECT_THAT(
+      calls,
+      ElementsAre(
+          "handler2.inactive",
+          "handler1.inactive",
+          "handler2.removed",
+          "handler1.removed"));
+}
+
+TEST_F(DelayedDestructionTest, FiresAndWaitsDuringCloseAreRefused) {
+  std::vector<std::tuple<Result, bool, bool>> seen;
+  auto handler = std::make_unique<MockHandler>();
+  handler->setOnPipelineDeactivated([&](detail::ContextImpl& ctx) {
+    const Result read = ctx.pipeline()->fireRead(TypeErasedBox(42));
+    ctx.awaitWriteReady();
+    ctx.pipeline()->onWriteReady();
+    seen.emplace_back(
+        read, ctx.isAwaitingWriteReady(), ctx.pipeline()->isClosed());
+  });
+
+  auto pipeline = buildSingleHandlerPipeline(std::move(handler));
+  pipeline->activate();
+  pipeline->close();
+
+  // fireRead's result, whether the wait armed, and isClosed().
+  EXPECT_THAT(seen, ElementsAre(std::tuple(Result::Error, false, true)));
+  // The write-ready pass did not start, so the tail got no call.
+  EXPECT_THAT(app_.onWriteReadyCount(), Eq(0));
+}
+
 // ==================== Ready Notification Safety ====================
 
 TEST_F(DelayedDestructionTest, CloseInWriteReadyCallbackIsSafe) {
@@ -567,8 +622,6 @@ TEST_F(DelayedDestructionTest, RecursiveFireReadDuringCloseIsSafe) {
   EXPECT_EQ(handler1_ptr_->handlerRemovedCount(), 1);
   EXPECT_EQ(handler2_ptr_->handlerRemovedCount(), 1);
 }
-
-using namespace testing;
 
 TEST_F(DelayedDestructionTest, ReleaseInsideTopLevelFireDestroysAtOnce) {
   int removedCount = 0;

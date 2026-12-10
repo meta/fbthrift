@@ -28,14 +28,20 @@
 
 #define PIPELINE_HOT_PATH [[FOLLY_ATTR_GNU_FLATTEN]]
 
-// After close(), handlers have been removed and the head/tail raw pointers
-// may dangle (their owning structs can be destroyed without nulling our
-// raw pointers). Refuse all dispatches.
-#define RETURN_IF_CLOSED(...)                   \
-  do {                                          \
-    if (state_ == State::Closed) [[unlikely]] { \
-      return __VA_ARGS__;                       \
-    }                                           \
+// From the start of close(), refuse the pipeline's own fires and type events,
+// so a handler that has run onPipelineInactive gets no new message from them.
+// The sends and a handler's fires through its ContextImpl are not checked. A
+// ContextHandle fire and the Rust bridge's deferred and stored-context fires
+// test isClosed() when they run, so one that runs during the pass is refused.
+//
+// After close(), handlers have been removed and the head/tail raw pointers may
+// dangle (their owning structs can be destroyed without nulling our raw
+// pointers).
+#define RETURN_IF_CLOSED(...)      \
+  do {                             \
+    if (isClosed()) [[unlikely]] { \
+      return __VA_ARGS__;          \
+    }                              \
   } while (0)
 
 namespace {
@@ -458,11 +464,13 @@ void PipelineImpl::activate() noexcept {
 
 void PipelineImpl::deactivate() noexcept {
   DestructorGuard dg(this);
-  if (state_ != State::Active) {
-    return;
+  if (state_ == State::Active) {
+    state_ = State::Inactive;
+    callOnPipelineInactive();
   }
-  state_ = State::Inactive;
+}
 
+void PipelineImpl::callOnPipelineInactive() noexcept {
   // Call in reverse order (LIFO)
   tailOnPipelineInactiveFn_(tailHandler_);
   if (!handlers_.empty()) {
@@ -622,14 +630,22 @@ PipelineImpl::context(HandlerId handlerId) noexcept {
 
 void PipelineImpl::close() noexcept {
   DestructorGuard dg(this);
-  if (state_ == State::Closed) {
+  if (isClosed()) {
     return;
   }
   // Honor the deactivate-before-close contract even when close() is invoked
-  // directly on an active pipeline (e.g. a setup-time rejection). deactivate()
-  // is a no-op once the pipeline is already Inactive, so the normal
-  // transport-close path (which deactivates first) is unaffected.
-  deactivate();
+  // directly on an active pipeline (e.g. a setup-time rejection). The pass
+  // runs under Closing: the pipeline refuses its own fires and type events,
+  // new ready waits and ready passes, and a nested close() returns at once.
+  // The sends and a handler's fires through its ContextImpl are not checked,
+  // so they still reach other handlers. A ContextHandle fire and the Rust
+  // bridge's deferred and stored-context fires test isClosed(), so the pass
+  // refuses them.
+  const bool wasActive = state_ == State::Active;
+  state_ = State::Closing;
+  if (wasActive) {
+    callOnPipelineInactive();
+  }
   state_ = State::Closed;
 
   // Clear ready waiters - handlers should not receive callbacks after close
@@ -729,7 +745,7 @@ size_t PipelineImpl::lookupHandler(HandlerId handlerId) const noexcept {
 
 PIPELINE_HOT_PATH void PipelineImpl::onWriteReady() noexcept {
   DestructorGuard dg(this);
-  if (state_ == State::Closed) {
+  if (isClosed()) {
     return;
   }
   if (writeReadyDispatching_) {
@@ -749,7 +765,7 @@ PIPELINE_HOT_PATH void PipelineImpl::onWriteReady() noexcept {
     if (writeReadyWaiters_.isArmed(headIndex)) {
       DCHECK(headOnWriteReadyFn_);
       headOnWriteReadyFn_(headHandler_, headCtx_);
-      if (state_ == State::Closed || writeReadyWaiters_.isArmed(headIndex)) {
+      if (isClosed() || writeReadyWaiters_.isArmed(headIndex)) {
         propagationBlocked = true;
         break;
       }
@@ -770,7 +786,7 @@ PIPELINE_HOT_PATH void PipelineImpl::onWriteReady() noexcept {
       DCHECK_LT(i, contexts_.size());
       DCHECK(handlers_[i].onWriteReadyFn);
       handlers_[i].onWriteReadyFn(handlers_[i].handlerPtr, contexts_[i]);
-      if (state_ == State::Closed || writeReadyWaiters_.isArmed(headIndex)) {
+      if (isClosed() || writeReadyWaiters_.isArmed(headIndex)) {
         propagationBlocked = true;
         break;
       }
@@ -783,14 +799,14 @@ PIPELINE_HOT_PATH void PipelineImpl::onWriteReady() noexcept {
     // Notify the tail endpoint that writes can resume.
     DCHECK(tailOnWriteReadyFn_);
     tailOnWriteReadyFn_(tailHandler_);
-  } while (writeReadyDispatchPending_ && state_ != State::Closed);
+  } while (writeReadyDispatchPending_ && !isClosed());
 
   writeReadyDispatching_ = false;
 }
 
 void PipelineImpl::onReadReady() noexcept {
   DestructorGuard dg(this);
-  if (state_ == State::Closed) {
+  if (isClosed()) {
     return;
   }
   if (readReadyDispatching_) {
@@ -816,16 +832,16 @@ void PipelineImpl::onReadReady() noexcept {
       DCHECK(handlers_[i].onReadReadyFn);
       DCHECK_LT(i, contexts_.size());
       handlers_[i].onReadReadyFn(handlers_[i].handlerPtr, contexts_[i]);
-      if (state_ == State::Closed) {
+      if (isClosed()) {
         break;
       }
     }
 
-    if (state_ != State::Closed) {
+    if (!isClosed()) {
       DCHECK(headOnReadReadyFn_);
       headOnReadReadyFn_(headHandler_);
     }
-  } while (readReadyDispatchPending_ && state_ != State::Closed);
+  } while (readReadyDispatchPending_ && !isClosed());
 
   readReadyDispatching_ = false;
 }
