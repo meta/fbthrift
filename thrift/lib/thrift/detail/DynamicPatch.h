@@ -361,11 +361,6 @@ class DynamicSetPatch : public DynamicPatchBase {
     s.insert(std::move(v));
   }
 
-  [[deprecated("Use `add` instead.")]]
-  void insert(Value v) {
-    add(std::move(v));
-  }
-
   void remove(Value v) {
     if (auto assign = get_ptr(op::PatchOp::Assign)) {
       assign->as_set().erase(v);
@@ -375,11 +370,6 @@ class DynamicSetPatch : public DynamicPatchBase {
       add->as_set().erase(v);
     }
     get(op::PatchOp::Remove).ensure_set().insert(std::move(v));
-  }
-
-  [[deprecated("Use `remove` instead.")]]
-  void erase(Value v) {
-    remove(std::move(v));
   }
 
   void addMulti(ValueSet add) {
@@ -729,15 +719,6 @@ class DynamicMapPatch {
 
   void put(Value k, Value v);
   void remove(Value k);
-
-  [[deprecated("Use `put` instead.")]]
-  void insert_or_assign(Value k, Value v) {
-    put(std::move(k), std::move(v));
-  }
-  [[deprecated("Use `remove` instead.")]]
-  void erase(Value k) {
-    remove(std::move(k));
-  }
 
   void tryPutMulti(ValueMap v);
   void removeMulti(ValueSet v) {
