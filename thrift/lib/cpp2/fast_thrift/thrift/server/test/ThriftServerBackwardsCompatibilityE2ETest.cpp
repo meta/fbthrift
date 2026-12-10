@@ -288,7 +288,7 @@ TEST_F(ThriftServerBackwardsCompatibilityE2ETest, Ping) {
   folly::Baton<> baton;
   bool success = false;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_ping()
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](auto&&) {
@@ -313,7 +313,7 @@ TEST_F(ThriftServerBackwardsCompatibilityE2ETest, EchoRequestResponse) {
   folly::Baton<> baton;
   std::string result;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_echo("hello world")
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](std::string response) {
@@ -344,7 +344,7 @@ TEST_F(ThriftServerBackwardsCompatibilityE2ETest, IncompatibleVersionRejected) {
   folly::Baton<> baton;
   bool failed = false;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_ping()
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](auto&&) { baton.post(); })
@@ -366,7 +366,7 @@ TEST_F(ThriftServerBackwardsCompatibilityE2ETest, AddNumbers) {
   folly::Baton<> baton;
   int64_t result = 0;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_add(17, 25)
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](int64_t sum) {
@@ -388,7 +388,7 @@ TEST_F(ThriftServerBackwardsCompatibilityE2ETest, MultipleRequests) {
   folly::Baton<> baton1, baton2, baton3;
   std::string echo1, echo2, echo3;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_echo("first")
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](std::string response) {
@@ -433,7 +433,7 @@ TEST_F(ThriftServerBackwardsCompatibilityE2ETest, LargeResponse) {
   folly::Baton<> baton;
   std::string result;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_sendResponse(kResponseSize)
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](std::string response) {
@@ -474,7 +474,7 @@ TEST_F(ThriftServerBackwardsCompatibilityE2ECompactMetadataTest, Ping) {
   folly::Baton<> baton;
   bool success = false;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_ping()
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](auto&&) {
@@ -501,7 +501,7 @@ TEST_F(
   folly::Baton<> baton;
   std::string result;
 
-  clientThread_->getEventBase()->runInEventBaseThread([&] {
+  clientThread_->getEventBaseKeepAlive()->runInEventBaseThread([&] {
     client->semifuture_echo("hello world")
         .via(clientThread_->getEventBaseKeepAlive())
         .thenValue([&](std::string response) {
