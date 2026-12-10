@@ -331,13 +331,6 @@ class MapPatch : public BaseContainerPatch<Patch, MapPatch<Patch>> {
     }
   }
 
-  /// Inserts a single entry if the key does not already exist.
-  template <typename K, typename V>
-  void tryPut(K&& key, V&& value) {
-    tryPutMulti(single(
-        std::pair<K&&, V&&>(std::forward<K>(key), std::forward<V>(value))));
-  }
-
   /// Removes keys.
   template <typename C = std::unordered_set<typename T::key_type>>
   void removeMulti(C&& keys) {
