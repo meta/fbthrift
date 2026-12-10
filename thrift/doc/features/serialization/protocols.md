@@ -194,7 +194,7 @@ Reversing this is `(x >> 1) ^ -(x & 1)`.
 
 ### JSON5 Protocol
 
-JSON5 serializes Thrift values only; it is not an RPC protocol. C++, thrift-python, Hack and Rust support it; Java, Go and thrift-py3 do not.
+JSON5 serializes Thrift values only; it is not an RPC protocol. C++, thrift-python, Hack and Rust support it.
 
 #### Language Support
 
