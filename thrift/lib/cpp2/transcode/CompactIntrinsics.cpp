@@ -31,6 +31,10 @@ namespace {
 
 constexpr int64_t kMalformedCompact = 1;
 constexpr size_t kMaxCompactSkipDepth = 64;
+// cpp2 reads Compact i16 and i32 values, field ids, sizes and lengths with
+// `readVarint<int16_t>` / `readVarint<int32_t>`, which reject longer encodings.
+constexpr size_t kMaxI16VarintBytes = 3;
+constexpr size_t kMaxI32VarintBytes = 5;
 
 bool skipBytes(TranscodeCursor* cursor, size_t len) {
   if (!cursorCanRead(cursor, len)) {
@@ -41,7 +45,8 @@ bool skipBytes(TranscodeCursor* cursor, size_t len) {
 }
 
 bool readCount(TranscodeCursor* cursor, int32_t* count) {
-  uint64_t raw = thrift_transcode_read_unsigned_varint(cursor);
+  uint64_t raw =
+      thrift_transcode_read_unsigned_varint_bounded(cursor, kMaxI32VarintBytes);
   if (cursor->error != 0) {
     return false;
   }
@@ -123,7 +128,11 @@ void skipCompactValue(
       skipBytes(cursor, 1);
       return;
     case wire::kCompactI16:
+      thrift_transcode_read_unsigned_varint_bounded(cursor, kMaxI16VarintBytes);
+      return;
     case wire::kCompactI32:
+      thrift_transcode_read_unsigned_varint_bounded(cursor, kMaxI32VarintBytes);
+      return;
     case wire::kCompactI64:
       thrift_transcode_read_unsigned_varint(cursor);
       return;
@@ -134,8 +143,10 @@ void skipCompactValue(
       skipBytes(cursor, 4);
       return;
     case wire::kCompactBinary: {
-      size_t len = 0;
-      thrift_transcode_read_varint_prefixed(cursor, &len);
+      int32_t len = 0;
+      if (readCount(cursor, &len)) {
+        skipBytes(cursor, static_cast<size_t>(len));
+      }
       return;
     }
     case wire::kCompactStruct: {
@@ -235,7 +246,10 @@ uint8_t thrift_transcode_compact_read_field_header(
       return 0;
     }
   } else {
-    int64_t decodedFieldId = thrift_transcode_read_zigzag_varint(cursor);
+    uint64_t zigzagFieldId = thrift_transcode_read_unsigned_varint_bounded(
+        cursor, kMaxI16VarintBytes);
+    int64_t decodedFieldId =
+        static_cast<int64_t>((zigzagFieldId >> 1) ^ -(zigzagFieldId & 1));
     if (cursor->error != 0 || !setFieldId(cursor, fieldId, decodedFieldId)) {
       *fieldId = 0;
       return 0;

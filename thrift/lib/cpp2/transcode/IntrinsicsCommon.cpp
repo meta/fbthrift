@@ -19,6 +19,7 @@
 #include <folly/CppAttributes.h>
 #include <folly/lang/Bits.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstring>
 #include <limits>
@@ -32,6 +33,7 @@ namespace {
 constexpr int64_t kReadOverrun = 1;
 constexpr int64_t kVarintTooLong = 3;
 constexpr int64_t kLengthOverflow = 4;
+constexpr size_t kMaxVarintBytes = 10;
 
 const uint8_t* FOLLY_NONNULL
 currentReadPos(TranscodeCursor* FOLLY_NONNULL cursor) {
@@ -111,18 +113,18 @@ bool ensureWrite(TranscodeCursor* FOLLY_NONNULL cursor, size_t needed) {
   return ensureWriteSlow(cursor, needed);
 }
 
-} // namespace
-
-extern "C" {
-
-uint64_t thrift_transcode_read_unsigned_varint(
-    TranscodeCursor* FOLLY_NONNULL cursor) {
+uint64_t readUnsignedVarint(
+    TranscodeCursor* FOLLY_NONNULL cursor, size_t maxBytes) {
   if (cursor->error != 0) {
     return 0;
   }
   uint64_t result = 0;
   int shift = 0;
-  while (cursor->readPos < cursor->readEnd) {
+  for (size_t i = 0; i < maxBytes; ++i) {
+    if (cursor->readPos >= cursor->readEnd) {
+      setCursorError(cursor, kReadOverrun);
+      return 0;
+    }
     const uint8_t* FOLLY_NONNULL pos = currentReadPos(cursor);
     uint8_t b = *pos++;
     cursor->readPos = pos;
@@ -135,13 +137,23 @@ uint64_t thrift_transcode_read_unsigned_varint(
       return result;
     }
     shift += 7;
-    if (shift > 63) {
-      setCursorError(cursor, kVarintTooLong);
-      return 0;
-    }
   }
-  setCursorError(cursor, kReadOverrun);
+  setCursorError(cursor, kVarintTooLong);
   return 0;
+}
+
+} // namespace
+
+extern "C" {
+
+uint64_t thrift_transcode_read_unsigned_varint(
+    TranscodeCursor* FOLLY_NONNULL cursor) {
+  return readUnsignedVarint(cursor, kMaxVarintBytes);
+}
+
+uint64_t thrift_transcode_read_unsigned_varint_bounded(
+    TranscodeCursor* FOLLY_NONNULL cursor, size_t maxBytes) {
+  return readUnsignedVarint(cursor, std::min(maxBytes, kMaxVarintBytes));
 }
 
 int64_t thrift_transcode_read_zigzag_varint(

@@ -37,6 +37,11 @@ extern "C" {
 uint64_t thrift_transcode_read_unsigned_varint(
     TranscodeCursor* FOLLY_NONNULL cursor);
 
+// Like `thrift_transcode_read_unsigned_varint`, but an encoding longer than
+// `maxBytes` (itself capped at 10) latches an error.
+uint64_t thrift_transcode_read_unsigned_varint_bounded(
+    TranscodeCursor* FOLLY_NONNULL cursor, size_t maxBytes);
+
 // Write an unsigned Compact/Protobuf varint.
 void thrift_transcode_write_unsigned_varint(
     TranscodeCursor* FOLLY_NONNULL cursor, uint64_t value);

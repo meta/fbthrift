@@ -98,6 +98,23 @@ void writeCompactMapHeader(
       cursor, static_cast<uint8_t>((keyType << 4) | valType));
 }
 
+// `low` as a varint padded with continuation bytes to `length` bytes.
+std::vector<uint8_t> paddedVarint(uint8_t low, size_t length) {
+  std::vector<uint8_t> out(length, 0x80);
+  out.front() |= low;
+  out.back() = 0x00;
+  if (length == 1) {
+    out.front() = low;
+  }
+  return out;
+}
+
+std::vector<uint8_t> concat(
+    std::vector<uint8_t> head, const std::vector<uint8_t>& tail) {
+  head.insert(head.end(), tail.begin(), tail.end());
+  return head;
+}
+
 // A small forward field-id delta packs into the single header byte's high
 // nibble and round-trips against the same previous id.
 TEST(CompactIntrinsicsTest, DeltaFieldHeaderRoundTrip) {
@@ -206,6 +223,23 @@ TEST(CompactIntrinsicsTest, DeltaFieldIdOverflowSetsError) {
 
 // A Compact bool is encoded in the header type nibble itself: the value is the
 // type, and no separate value byte follows.
+TEST(CompactIntrinsicsTest, ExplicitFieldIdRejectsVarintLongerThanThreeBytes) {
+  // zigzag(1) == 2
+  const auto threeBytes = concat({wire::kCompactI32}, paddedVarint(2, 3));
+  auto ok = makeReader(threeBytes);
+  int16_t fieldId = 0;
+  EXPECT_EQ(
+      thrift_transcode_compact_read_field_header(&ok, &fieldId, 0),
+      wire::kCompactI32);
+  EXPECT_EQ(ok.error, 0);
+  EXPECT_EQ(fieldId, 1);
+
+  const auto fourBytes = concat({wire::kCompactI32}, paddedVarint(2, 4));
+  auto bad = makeReader(fourBytes);
+  EXPECT_EQ(thrift_transcode_compact_read_field_header(&bad, &fieldId, 0), 0);
+  EXPECT_NE(bad.error, 0);
+}
+
 TEST(CompactIntrinsicsTest, BoolEncodedInTypeNibble) {
   for (bool value : {true, false}) {
     RoundTrip rt;
@@ -235,6 +269,46 @@ TEST(CompactIntrinsicsTest, SkipVarintField) {
   thrift_transcode_compact_skip_field(&r, wire::kCompactI32);
   ASSERT_EQ(r.error, 0);
   EXPECT_EQ(thrift_transcode_read_byte_checked(&r), 0x7F);
+}
+
+TEST(CompactIntrinsicsTest, SkipRejectsI16AndI32VarintsLongerThanCpp2Reads) {
+  const struct {
+    uint8_t type;
+    size_t maxBytes;
+  } cases[] = {{wire::kCompactI16, 3}, {wire::kCompactI32, 5}};
+  for (const auto& c : cases) {
+    SCOPED_TRACE(static_cast<int>(c.type));
+    const auto longest = paddedVarint(1, c.maxBytes);
+    auto ok = makeReader(longest);
+    thrift_transcode_compact_skip_field(&ok, c.type);
+    EXPECT_EQ(ok.error, 0);
+    EXPECT_EQ(ok.readPos, ok.readEnd);
+
+    const auto tooLong = paddedVarint(1, c.maxBytes + 1);
+    auto bad = makeReader(tooLong);
+    thrift_transcode_compact_skip_field(&bad, c.type);
+    EXPECT_NE(bad.error, 0);
+  }
+}
+
+TEST(CompactIntrinsicsTest, SkipRejectsSizesLongerThanFiveBytes) {
+  const auto zeroInSixBytes = paddedVarint(0, 6);
+  const struct {
+    uint8_t type;
+    std::vector<uint8_t> data;
+  } cases[] = {
+      {wire::kCompactBinary, zeroInSixBytes},
+      {wire::kCompactList,
+       concat(
+           {static_cast<uint8_t>(0xF0 | wire::kCompactI32)}, zeroInSixBytes)},
+      {wire::kCompactMap, zeroInSixBytes},
+  };
+  for (const auto& c : cases) {
+    SCOPED_TRACE(static_cast<int>(c.type));
+    auto r = makeReader(c.data);
+    thrift_transcode_compact_skip_field(&r, c.type);
+    EXPECT_NE(r.error, 0);
+  }
 }
 
 TEST(CompactIntrinsicsTest, SkipByteFieldRejectsTruncatedInput) {
