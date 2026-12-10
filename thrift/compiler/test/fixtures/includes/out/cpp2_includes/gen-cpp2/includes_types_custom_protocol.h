@@ -110,34 +110,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Included::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Included");
-  {
-    xfer += prot_->serializedFieldSize("MyIntField", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIntField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyTransitiveField", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::Foo, ::apache::thrift::type::struct_t<::cpp2::Foo>>::serializedSize<false>(*prot_, this->__fbthrift_field_MyTransitiveField);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Included>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Included::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Included");
-  {
-    xfer += prot_->serializedFieldSize("MyIntField", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIntField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyTransitiveField", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::Foo, ::apache::thrift::type::struct_t<::cpp2::Foo>>::serializedSize<true>(*prot_, this->__fbthrift_field_MyTransitiveField);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Included>{}(*prot_, *this));
 }
 
 template <class Protocol_>

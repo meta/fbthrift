@@ -86,26 +86,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Request::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Request");
-  {
-    xfer += prot_->serializedFieldSize("id", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_id);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Request>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Request::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Request");
-  {
-    xfer += prot_->serializedFieldSize("id", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_id);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Request>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -211,26 +197,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t AdaptedRequest::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AdaptedRequest");
-  {
-    xfer += prot_->serializedFieldSize("id", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_id);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, AdaptedRequest>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AdaptedRequest::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AdaptedRequest");
-  {
-    xfer += prot_->serializedFieldSize("id", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_id);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, AdaptedRequest>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -336,26 +308,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Response::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Response");
-  {
-    xfer += prot_->serializedFieldSize("text", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_text);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Response>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Response::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Response");
-  {
-    xfer += prot_->serializedFieldSize("text", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_text);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Response>{}(*prot_, *this));
 }
 
 template <class Protocol_>

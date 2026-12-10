@@ -131,42 +131,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t AllocatorVia::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocatorVia");
-  {
-    xfer += prot_->serializedFieldSize("aa_string", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::test::fixtures::cpp_allocator_via::PmrString, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_via::PmrString, ::apache::thrift::type::string_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_string);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_list", apache::thrift::protocol::TType::T_LIST, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::string>, ::test::fixtures::cpp_allocator_via::PmrStringList, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_via::PmrStringList, ::apache::thrift::type::list<::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_via::PmrString, ::apache::thrift::type::string_t>>>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_list);
-  }
-  {
-    xfer += prot_->serializedFieldSize("plain_int", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_plain_int);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, AllocatorVia>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AllocatorVia::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocatorVia");
-  {
-    xfer += prot_->serializedFieldSize("aa_string", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::test::fixtures::cpp_allocator_via::PmrString, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_via::PmrString, ::apache::thrift::type::string_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_string);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_list", apache::thrift::protocol::TType::T_LIST, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::string>, ::test::fixtures::cpp_allocator_via::PmrStringList, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_via::PmrStringList, ::apache::thrift::type::list<::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_via::PmrString, ::apache::thrift::type::string_t>>>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_list);
-  }
-  {
-    xfer += prot_->serializedFieldSize("plain_int", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_plain_int);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, AllocatorVia>{}(*prot_, *this));
 }
 
 template <class Protocol_>

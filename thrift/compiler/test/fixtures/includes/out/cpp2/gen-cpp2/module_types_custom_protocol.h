@@ -133,42 +133,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t MyStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStruct");
-  {
-    xfer += prot_->serializedFieldSize("MyIncludedField", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::Included, ::apache::thrift::type::struct_t<::cpp2::Included>>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIncludedField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyOtherIncludedField", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::Included, ::apache::thrift::type::struct_t<::cpp2::Included>>::serializedSize<false>(*prot_, this->__fbthrift_field_MyOtherIncludedField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyIncludedInt", apache::thrift::protocol::TType::T_I64, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::cpp2::IncludedInt64, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIncludedInt);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, MyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t MyStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStruct");
-  {
-    xfer += prot_->serializedFieldSize("MyIncludedField", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::Included, ::apache::thrift::type::struct_t<::cpp2::Included>>::serializedSize<true>(*prot_, this->__fbthrift_field_MyIncludedField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyOtherIncludedField", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::Included, ::apache::thrift::type::struct_t<::cpp2::Included>>::serializedSize<true>(*prot_, this->__fbthrift_field_MyOtherIncludedField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyIncludedInt", apache::thrift::protocol::TType::T_I64, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::cpp2::IncludedInt64, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIncludedInt);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, MyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>

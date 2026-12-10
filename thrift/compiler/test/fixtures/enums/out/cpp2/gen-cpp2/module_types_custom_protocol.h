@@ -153,50 +153,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t SomeStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("SomeStruct");
-  {
-    xfer += prot_->serializedFieldSize("reasonable", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::Metasyntactic, ::apache::thrift::type::enum_t<::test::fixtures::enums::Metasyntactic>>::serializedSize<false>(*prot_, this->__fbthrift_field_reasonable);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fine", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::Metasyntactic, ::apache::thrift::type::enum_t<::test::fixtures::enums::Metasyntactic>>::serializedSize<false>(*prot_, this->__fbthrift_field_fine);
-  }
-  {
-    xfer += prot_->serializedFieldSize("questionable", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::Metasyntactic, ::apache::thrift::type::enum_t<::test::fixtures::enums::Metasyntactic>>::serializedSize<false>(*prot_, this->__fbthrift_field_questionable);
-  }
-  {
-    xfer += prot_->serializedFieldSize("tags", apache::thrift::protocol::TType::T_SET, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::set<::apache::thrift::type_class::integral>, ::std::set<::std::int32_t>, ::apache::thrift::type::set<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_tags);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, SomeStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t SomeStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("SomeStruct");
-  {
-    xfer += prot_->serializedFieldSize("reasonable", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::Metasyntactic, ::apache::thrift::type::enum_t<::test::fixtures::enums::Metasyntactic>>::serializedSize<false>(*prot_, this->__fbthrift_field_reasonable);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fine", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::Metasyntactic, ::apache::thrift::type::enum_t<::test::fixtures::enums::Metasyntactic>>::serializedSize<false>(*prot_, this->__fbthrift_field_fine);
-  }
-  {
-    xfer += prot_->serializedFieldSize("questionable", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::Metasyntactic, ::apache::thrift::type::enum_t<::test::fixtures::enums::Metasyntactic>>::serializedSize<false>(*prot_, this->__fbthrift_field_questionable);
-  }
-  {
-    xfer += prot_->serializedFieldSize("tags", apache::thrift::protocol::TType::T_SET, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::set<::apache::thrift::type_class::integral>, ::std::set<::std::int32_t>, ::apache::thrift::type::set<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_tags);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, SomeStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -385,50 +347,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t MyStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStruct");
-  {
-    xfer += prot_->serializedFieldSize("me2_3", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum2, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum2>>::serializedSize<false>(*prot_, this->__fbthrift_field_me2_3);
-  }
-  {
-    xfer += prot_->serializedFieldSize("me3_n3", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum3, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum3>>::serializedSize<false>(*prot_, this->__fbthrift_field_me3_n3);
-  }
-  {
-    xfer += prot_->serializedFieldSize("me1_t1", apache::thrift::protocol::TType::T_I32, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum1, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum1>>::serializedSize<false>(*prot_, this->__fbthrift_field_me1_t1);
-  }
-  {
-    xfer += prot_->serializedFieldSize("me1_t2", apache::thrift::protocol::TType::T_I32, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum1, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum1>>::serializedSize<false>(*prot_, this->__fbthrift_field_me1_t2);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, MyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t MyStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStruct");
-  {
-    xfer += prot_->serializedFieldSize("me2_3", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum2, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum2>>::serializedSize<false>(*prot_, this->__fbthrift_field_me2_3);
-  }
-  {
-    xfer += prot_->serializedFieldSize("me3_n3", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum3, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum3>>::serializedSize<false>(*prot_, this->__fbthrift_field_me3_n3);
-  }
-  {
-    xfer += prot_->serializedFieldSize("me1_t1", apache::thrift::protocol::TType::T_I32, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum1, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum1>>::serializedSize<false>(*prot_, this->__fbthrift_field_me1_t1);
-  }
-  {
-    xfer += prot_->serializedFieldSize("me1_t2", apache::thrift::protocol::TType::T_I32, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::test::fixtures::enums::MyEnum1, ::apache::thrift::type::enum_t<::test::fixtures::enums::MyEnum1>>::serializedSize<false>(*prot_, this->__fbthrift_field_me1_t2);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, MyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>

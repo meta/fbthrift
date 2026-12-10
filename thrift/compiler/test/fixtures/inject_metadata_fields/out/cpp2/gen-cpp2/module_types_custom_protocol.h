@@ -87,26 +87,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Fields::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Fields");
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, 100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Fields>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Fields::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Fields");
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, 100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Fields>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -211,26 +197,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t FieldsInjectedToEmptyStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedToEmptyStruct");
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, -1100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, FieldsInjectedToEmptyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t FieldsInjectedToEmptyStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedToEmptyStruct");
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, -1100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, FieldsInjectedToEmptyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -356,34 +328,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t FieldsInjectedToStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedToStruct");
-  {
-    xfer += prot_->serializedFieldSize("string_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_string_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, -1100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, FieldsInjectedToStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t FieldsInjectedToStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedToStruct");
-  {
-    xfer += prot_->serializedFieldSize("string_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_string_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, -1100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, FieldsInjectedToStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -560,50 +510,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t FieldsInjectedWithIncludedStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedWithIncludedStruct");
-  {
-    xfer += prot_->serializedFieldSize("string_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_string_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, -1100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  if (this->__fbthrift_field_injected_structured_annotation_field) {
-    xfer += prot_->serializedFieldSize("injected_structured_annotation_field", apache::thrift::protocol::TType::T_STRING, -1101);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_injected_structured_annotation_field);
-  }
-  if (this->__fbthrift_field_injected_unstructured_annotation_field) {
-    xfer += prot_->serializedFieldSize("injected_unstructured_annotation_field", apache::thrift::protocol::TType::T_STRING, -1102);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_injected_unstructured_annotation_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, FieldsInjectedWithIncludedStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t FieldsInjectedWithIncludedStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedWithIncludedStruct");
-  {
-    xfer += prot_->serializedFieldSize("string_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_string_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRING, -1100);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  if (this->__fbthrift_field_injected_structured_annotation_field) {
-    xfer += prot_->serializedFieldSize("injected_structured_annotation_field", apache::thrift::protocol::TType::T_STRING, -1101);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_injected_structured_annotation_field);
-  }
-  if (this->__fbthrift_field_injected_unstructured_annotation_field) {
-    xfer += prot_->serializedFieldSize("injected_unstructured_annotation_field", apache::thrift::protocol::TType::T_STRING, -1102);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_injected_unstructured_annotation_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, FieldsInjectedWithIncludedStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -756,34 +668,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t FieldsInjectedWithFieldsWithIncludedStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedWithFieldsWithIncludedStruct");
-  {
-    xfer += prot_->serializedFieldSize("string_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_string_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRUCT, -1001);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::InjectedField, ::apache::thrift::type::struct_t<::cpp2::InjectedField>>::serializedSize<false>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, FieldsInjectedWithFieldsWithIncludedStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t FieldsInjectedWithFieldsWithIncludedStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FieldsInjectedWithFieldsWithIncludedStruct");
-  {
-    xfer += prot_->serializedFieldSize("string_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_string_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("injected_field", apache::thrift::protocol::TType::T_STRUCT, -1001);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::cpp2::InjectedField, ::apache::thrift::type::struct_t<::cpp2::InjectedField>>::serializedSize<true>(*prot_, this->__fbthrift_field_injected_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, FieldsInjectedWithFieldsWithIncludedStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>

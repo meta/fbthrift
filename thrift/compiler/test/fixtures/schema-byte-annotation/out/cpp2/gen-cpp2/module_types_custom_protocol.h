@@ -86,26 +86,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t ByteAnnotation::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ByteAnnotation");
-  {
-    xfer += prot_->serializedFieldSize("value", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_value);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, ByteAnnotation>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t ByteAnnotation::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ByteAnnotation");
-  {
-    xfer += prot_->serializedFieldSize("value", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_value);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, ByteAnnotation>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -210,26 +196,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Annotated::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Annotated");
-  {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Annotated>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Annotated::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Annotated");
-  {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Annotated>{}(*prot_, *this));
 }
 
 template <class Protocol_>

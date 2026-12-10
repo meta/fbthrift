@@ -109,34 +109,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t CustomException::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CustomException");
-  {
-    xfer += prot_->serializedFieldSize("name", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_name);
-  }
-  {
-    xfer += prot_->serializedFieldSize("result", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::facebook::thrift::test::fixtures::service_schema::Result, ::apache::thrift::type::enum_t<::facebook::thrift::test::fixtures::service_schema::Result>>::serializedSize<false>(*prot_, this->__fbthrift_field_result);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, CustomException>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t CustomException::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CustomException");
-  {
-    xfer += prot_->serializedFieldSize("name", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_name);
-  }
-  {
-    xfer += prot_->serializedFieldSize("result", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::facebook::thrift::test::fixtures::service_schema::Result, ::apache::thrift::type::enum_t<::facebook::thrift::test::fixtures::service_schema::Result>>::serializedSize<false>(*prot_, this->__fbthrift_field_result);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, CustomException>{}(*prot_, *this));
 }
 
 template <class Protocol_>

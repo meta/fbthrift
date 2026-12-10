@@ -107,34 +107,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Data::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Data");
-  {
-    xfer += prot_->serializedFieldSize("payload", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::binary, ::facebook::thrift::test::iobuf_chain::IOBufChainBinary, ::apache::thrift::type::cpp_type<::facebook::thrift::test::iobuf_chain::IOBufChainBinary, ::apache::thrift::type::binary_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_payload);
-  }
-  {
-    xfer += prot_->serializedFieldSize("text", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_text);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Data>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Data::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Data");
-  {
-    xfer += prot_->serializedFieldSize("payload", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::binary, ::facebook::thrift::test::iobuf_chain::IOBufChainBinary, ::apache::thrift::type::cpp_type<::facebook::thrift::test::iobuf_chain::IOBufChainBinary, ::apache::thrift::type::binary_t>>::serializedSize<true>(*prot_, this->__fbthrift_field_payload);
-  }
-  {
-    xfer += prot_->serializedFieldSize("text", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_text);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Data>{}(*prot_, *this));
 }
 
 template <class Protocol_>

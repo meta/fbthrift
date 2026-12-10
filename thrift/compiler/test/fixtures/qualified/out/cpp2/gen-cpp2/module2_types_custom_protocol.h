@@ -113,34 +113,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Struct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Struct");
-  {
-    xfer += prot_->serializedFieldSize("first", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::module0::Struct, ::apache::thrift::type::struct_t<::module0::Struct>>::serializedSize<false>(*prot_, this->__fbthrift_field_first);
-  }
-  {
-    xfer += prot_->serializedFieldSize("second", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::module1::Struct, ::apache::thrift::type::struct_t<::module1::Struct>>::serializedSize<false>(*prot_, this->__fbthrift_field_second);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Struct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Struct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Struct");
-  {
-    xfer += prot_->serializedFieldSize("first", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::module0::Struct, ::apache::thrift::type::struct_t<::module0::Struct>>::serializedSize<true>(*prot_, this->__fbthrift_field_first);
-  }
-  {
-    xfer += prot_->serializedFieldSize("second", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::module1::Struct, ::apache::thrift::type::struct_t<::module1::Struct>>::serializedSize<true>(*prot_, this->__fbthrift_field_second);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Struct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -275,34 +253,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t BigStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("BigStruct");
-  {
-    xfer += prot_->serializedFieldSize("s", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::module2::Struct, ::apache::thrift::type::struct_t<::module2::Struct>>::serializedSize<false>(*prot_, this->__fbthrift_field_s);
-  }
-  {
-    xfer += prot_->serializedFieldSize("id", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_id);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, BigStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t BigStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("BigStruct");
-  {
-    xfer += prot_->serializedFieldSize("s", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::module2::Struct, ::apache::thrift::type::struct_t<::module2::Struct>>::serializedSize<true>(*prot_, this->__fbthrift_field_s);
-  }
-  {
-    xfer += prot_->serializedFieldSize("id", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_id);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, BigStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>

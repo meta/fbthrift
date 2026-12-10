@@ -62,18 +62,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t EmptyStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("EmptyStruct");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, EmptyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t EmptyStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("EmptyStruct");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, EmptyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -327,82 +321,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t TestStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TestStruct");
-  {
-    xfer += prot_->serializedFieldSize("unqualified_int_field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_unqualified_int_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("unqualified_bool_field", apache::thrift::protocol::TType::T_BOOL, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, bool, ::apache::thrift::type::bool_t>::serializedSize<false>(*prot_, this->__fbthrift_field_unqualified_bool_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("unqualified_list_field", apache::thrift::protocol::TType::T_LIST, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_unqualified_list_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("unqualified_struct_field", apache::thrift::protocol::TType::T_STRUCT, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct, ::apache::thrift::type::struct_t<::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct>>::serializedSize<false>(*prot_, this->__fbthrift_field_unqualified_struct_field);
-  }
-  if (this->__isset.get(4)) {
-    xfer += prot_->serializedFieldSize("optional_int_field", apache::thrift::protocol::TType::T_I32, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_optional_int_field);
-  }
-  if (this->__isset.get(5)) {
-    xfer += prot_->serializedFieldSize("optional_bool_field", apache::thrift::protocol::TType::T_BOOL, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, bool, ::apache::thrift::type::bool_t>::serializedSize<false>(*prot_, this->__fbthrift_field_optional_bool_field);
-  }
-  if (this->__isset.get(6)) {
-    xfer += prot_->serializedFieldSize("optional_list_field", apache::thrift::protocol::TType::T_LIST, 7);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_optional_list_field);
-  }
-  if (this->__isset.get(7)) {
-    xfer += prot_->serializedFieldSize("optional_struct_field", apache::thrift::protocol::TType::T_STRUCT, 8);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct, ::apache::thrift::type::struct_t<::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct>>::serializedSize<false>(*prot_, this->__fbthrift_field_optional_struct_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, TestStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t TestStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TestStruct");
-  {
-    xfer += prot_->serializedFieldSize("unqualified_int_field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_unqualified_int_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("unqualified_bool_field", apache::thrift::protocol::TType::T_BOOL, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, bool, ::apache::thrift::type::bool_t>::serializedSize<false>(*prot_, this->__fbthrift_field_unqualified_bool_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("unqualified_list_field", apache::thrift::protocol::TType::T_LIST, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_unqualified_list_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("unqualified_struct_field", apache::thrift::protocol::TType::T_STRUCT, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct, ::apache::thrift::type::struct_t<::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct>>::serializedSize<true>(*prot_, this->__fbthrift_field_unqualified_struct_field);
-  }
-  if (this->__isset.get(4)) {
-    xfer += prot_->serializedFieldSize("optional_int_field", apache::thrift::protocol::TType::T_I32, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_optional_int_field);
-  }
-  if (this->__isset.get(5)) {
-    xfer += prot_->serializedFieldSize("optional_bool_field", apache::thrift::protocol::TType::T_BOOL, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, bool, ::apache::thrift::type::bool_t>::serializedSize<false>(*prot_, this->__fbthrift_field_optional_bool_field);
-  }
-  if (this->__isset.get(6)) {
-    xfer += prot_->serializedFieldSize("optional_list_field", apache::thrift::protocol::TType::T_LIST, 7);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_optional_list_field);
-  }
-  if (this->__isset.get(7)) {
-    xfer += prot_->serializedFieldSize("optional_struct_field", apache::thrift::protocol::TType::T_STRUCT, 8);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct, ::apache::thrift::type::struct_t<::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct>>::serializedSize<true>(*prot_, this->__fbthrift_field_optional_struct_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, TestStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>

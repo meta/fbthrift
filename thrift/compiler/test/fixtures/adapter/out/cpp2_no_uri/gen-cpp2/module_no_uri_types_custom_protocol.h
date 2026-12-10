@@ -63,50 +63,12 @@ void RefUnion::readNoXfer(Protocol_* iprot) {
 }
 template <class Protocol_>
 uint32_t RefUnion::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("RefUnion");
-  switch(this->getType()) {
-    case RefUnion::Type::field1:
-    {
-      xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_STRING, 1);
-      if (value_.field1) {
-        xfer += ::apache::thrift::op::serialized_size<false, ::apache::thrift::type::adapted<::my::Adapter1, ::apache::thrift::type::string_t>>(*prot_, *value_.field1);
-      } else {
-        xfer += prot_->serializedSizeString("");
-      }
-      break;
-    }
-    case RefUnion::Type::__EMPTY__:
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<false, RefUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t RefUnion::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("RefUnion");
-  switch(this->getType()) {
-    case RefUnion::Type::field1:
-    {
-      xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_STRING, 1);
-      if (value_.field1) {
-        xfer += ::apache::thrift::op::serialized_size<false, ::apache::thrift::type::adapted<::my::Adapter1, ::apache::thrift::type::string_t>>(*prot_, *value_.field1);
-      } else {
-        xfer += prot_->serializedSizeString("");
-      }
-      break;
-    }
-    case RefUnion::Type::__EMPTY__:;
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<true, RefUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>

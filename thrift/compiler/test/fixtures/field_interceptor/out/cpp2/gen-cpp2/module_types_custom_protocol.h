@@ -196,82 +196,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t InterceptedFields::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("InterceptedFields");
-  {
-    xfer += prot_->serializedFieldSize("access_field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_access_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("access_shared_field", apache::thrift::protocol::TType::T_I32, 2);
-    if (this->__fbthrift_field_access_shared_field) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_shared_field);
-    } else {
-      xfer += prot_->serializedSizeI32(0);
-    }
-  }
-  if (this->__fbthrift_field_access_optional_shared_field) {
-    xfer += prot_->serializedFieldSize("access_optional_shared_field", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_optional_shared_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("access_shared_const_field", apache::thrift::protocol::TType::T_I32, 4);
-    if (this->__fbthrift_field_access_shared_const_field) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_shared_const_field);
-    } else {
-      xfer += prot_->serializedSizeI32(0);
-    }
-  }
-  if (this->__fbthrift_field_access_optional_shared_const_field) {
-    xfer += prot_->serializedFieldSize("access_optional_shared_const_field", apache::thrift::protocol::TType::T_I32, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_optional_shared_const_field);
-  }
-  if (this->__fbthrift_field_access_optional_boxed_field) {
-    xfer += prot_->serializedFieldSize("access_optional_boxed_field", apache::thrift::protocol::TType::T_I32, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_optional_boxed_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, InterceptedFields>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t InterceptedFields::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("InterceptedFields");
-  {
-    xfer += prot_->serializedFieldSize("access_field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_access_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("access_shared_field", apache::thrift::protocol::TType::T_I32, 2);
-    if (this->__fbthrift_field_access_shared_field) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_shared_field);
-    } else {
-      xfer += prot_->serializedSizeI32(0);
-    }
-  }
-  if (this->__fbthrift_field_access_optional_shared_field) {
-    xfer += prot_->serializedFieldSize("access_optional_shared_field", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_optional_shared_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("access_shared_const_field", apache::thrift::protocol::TType::T_I32, 4);
-    if (this->__fbthrift_field_access_shared_const_field) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_shared_const_field);
-    } else {
-      xfer += prot_->serializedSizeI32(0);
-    }
-  }
-  if (this->__fbthrift_field_access_optional_shared_const_field) {
-    xfer += prot_->serializedFieldSize("access_optional_shared_const_field", apache::thrift::protocol::TType::T_I32, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_optional_shared_const_field);
-  }
-  if (this->__fbthrift_field_access_optional_boxed_field) {
-    xfer += prot_->serializedFieldSize("access_optional_boxed_field", apache::thrift::protocol::TType::T_I32, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_access_optional_boxed_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, InterceptedFields>{}(*prot_, *this));
 }
 
 template <class Protocol_>

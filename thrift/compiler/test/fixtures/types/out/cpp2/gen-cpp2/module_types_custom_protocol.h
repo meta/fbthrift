@@ -63,18 +63,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t empty_struct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("empty_struct");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, empty_struct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t empty_struct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("empty_struct");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, empty_struct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -171,26 +165,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t decorated_struct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("decorated_struct");
-  {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, decorated_struct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t decorated_struct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("decorated_struct");
-  {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, decorated_struct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -466,82 +446,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t ContainerStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ContainerStruct");
-  {
-    xfer += prot_->serializedFieldSize("fieldA", apache::thrift::protocol::TType::T_LIST, 12);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldA);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldB", apache::thrift::protocol::TType::T_LIST, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, std::list<::std::int32_t>, ::apache::thrift::type::cpp_type<std::list<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldB);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldC", apache::thrift::protocol::TType::T_LIST, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, std::deque<::std::int32_t>, ::apache::thrift::type::cpp_type<std::deque<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldC);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldD", apache::thrift::protocol::TType::T_LIST, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, folly::fbvector<::std::int32_t>, ::apache::thrift::type::cpp_type<folly::fbvector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldD);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldE", apache::thrift::protocol::TType::T_LIST, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, folly::small_vector<::std::int32_t>, ::apache::thrift::type::cpp_type<folly::small_vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldE);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldF", apache::thrift::protocol::TType::T_SET, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::set<::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::set_i32_7194, ::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::set_i32_7194, ::apache::thrift::type::set<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldF);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldG", apache::thrift::protocol::TType::T_MAP, 7);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::string>, folly::sorted_vector_map<::std::int32_t, ::std::string>, ::apache::thrift::type::cpp_type<folly::sorted_vector_map<::std::int32_t, ::std::string>, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::string_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldG);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldH", apache::thrift::protocol::TType::T_MAP, 8);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::string>, ::apache::thrift::fixtures::types::SomeMap, ::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::SomeMap, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::string_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldH);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, ContainerStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t ContainerStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ContainerStruct");
-  {
-    xfer += prot_->serializedFieldSize("fieldA", apache::thrift::protocol::TType::T_LIST, 12);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::std::vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldA);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldB", apache::thrift::protocol::TType::T_LIST, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, std::list<::std::int32_t>, ::apache::thrift::type::cpp_type<std::list<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldB);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldC", apache::thrift::protocol::TType::T_LIST, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, std::deque<::std::int32_t>, ::apache::thrift::type::cpp_type<std::deque<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldC);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldD", apache::thrift::protocol::TType::T_LIST, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, folly::fbvector<::std::int32_t>, ::apache::thrift::type::cpp_type<folly::fbvector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldD);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldE", apache::thrift::protocol::TType::T_LIST, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, folly::small_vector<::std::int32_t>, ::apache::thrift::type::cpp_type<folly::small_vector<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldE);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldF", apache::thrift::protocol::TType::T_SET, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::set<::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::set_i32_7194, ::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::set_i32_7194, ::apache::thrift::type::set<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldF);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldG", apache::thrift::protocol::TType::T_MAP, 7);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::string>, folly::sorted_vector_map<::std::int32_t, ::std::string>, ::apache::thrift::type::cpp_type<folly::sorted_vector_map<::std::int32_t, ::std::string>, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::string_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldG);
-  }
-  {
-    xfer += prot_->serializedFieldSize("fieldH", apache::thrift::protocol::TType::T_MAP, 8);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::string>, ::apache::thrift::fixtures::types::SomeMap, ::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::SomeMap, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::string_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldH);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, ContainerStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -698,26 +608,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t CppTypeStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CppTypeStruct");
-  {
-    xfer += prot_->serializedFieldSize("fieldA", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, std::list<::std::int32_t>, ::apache::thrift::type::cpp_type<std::list<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldA);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, CppTypeStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t CppTypeStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CppTypeStruct");
-  {
-    xfer += prot_->serializedFieldSize("fieldA", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, std::list<::std::int32_t>, ::apache::thrift::type::cpp_type<std::list<::std::int32_t>, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>>::serializedSize<false>(*prot_, this->__fbthrift_field_fieldA);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, CppTypeStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -822,26 +718,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t VirtualStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("VirtualStruct");
-  {
-    xfer += prot_->serializedFieldSize("MyIntField", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIntField);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, VirtualStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t VirtualStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("VirtualStruct");
-  {
-    xfer += prot_->serializedFieldSize("MyIntField", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIntField);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, VirtualStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -967,34 +849,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t MyStructWithForwardRefEnum::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStructWithForwardRefEnum");
-  {
-    xfer += prot_->serializedFieldSize("a", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::apache::thrift::fixtures::types::MyForwardRefEnum, ::apache::thrift::type::enum_t<::apache::thrift::fixtures::types::MyForwardRefEnum>>::serializedSize<false>(*prot_, this->__fbthrift_field_a);
-  }
-  {
-    xfer += prot_->serializedFieldSize("b", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::apache::thrift::fixtures::types::MyForwardRefEnum, ::apache::thrift::type::enum_t<::apache::thrift::fixtures::types::MyForwardRefEnum>>::serializedSize<false>(*prot_, this->__fbthrift_field_b);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, MyStructWithForwardRefEnum>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t MyStructWithForwardRefEnum::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStructWithForwardRefEnum");
-  {
-    xfer += prot_->serializedFieldSize("a", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::apache::thrift::fixtures::types::MyForwardRefEnum, ::apache::thrift::type::enum_t<::apache::thrift::fixtures::types::MyForwardRefEnum>>::serializedSize<false>(*prot_, this->__fbthrift_field_a);
-  }
-  {
-    xfer += prot_->serializedFieldSize("b", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::enumeration, ::apache::thrift::fixtures::types::MyForwardRefEnum, ::apache::thrift::type::enum_t<::apache::thrift::fixtures::types::MyForwardRefEnum>>::serializedSize<false>(*prot_, this->__fbthrift_field_b);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, MyStructWithForwardRefEnum>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -1127,34 +987,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t TrivialNumeric::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TrivialNumeric");
-  {
-    xfer += prot_->serializedFieldSize("a", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_a);
-  }
-  {
-    xfer += prot_->serializedFieldSize("b", apache::thrift::protocol::TType::T_BOOL, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, bool, ::apache::thrift::type::bool_t>::serializedSize<false>(*prot_, this->__fbthrift_field_b);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, TrivialNumeric>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t TrivialNumeric::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TrivialNumeric");
-  {
-    xfer += prot_->serializedFieldSize("a", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_a);
-  }
-  {
-    xfer += prot_->serializedFieldSize("b", apache::thrift::protocol::TType::T_BOOL, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, bool, ::apache::thrift::type::bool_t>::serializedSize<false>(*prot_, this->__fbthrift_field_b);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, TrivialNumeric>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -1289,34 +1127,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t TrivialNestedWithDefault::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TrivialNestedWithDefault");
-  {
-    xfer += prot_->serializedFieldSize("z", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_z);
-  }
-  {
-    xfer += prot_->serializedFieldSize("n", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::TrivialNumeric, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::TrivialNumeric>>::serializedSize<false>(*prot_, this->__fbthrift_field_n);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, TrivialNestedWithDefault>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t TrivialNestedWithDefault::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TrivialNestedWithDefault");
-  {
-    xfer += prot_->serializedFieldSize("z", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_z);
-  }
-  {
-    xfer += prot_->serializedFieldSize("n", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::TrivialNumeric, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::TrivialNumeric>>::serializedSize<true>(*prot_, this->__fbthrift_field_n);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, TrivialNestedWithDefault>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -1452,34 +1268,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t ComplexString::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ComplexString");
-  {
-    xfer += prot_->serializedFieldSize("a", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_a);
-  }
-  {
-    xfer += prot_->serializedFieldSize("b", apache::thrift::protocol::TType::T_MAP, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::string, ::apache::thrift::type_class::integral>, ::std::map<::std::string, ::std::int32_t>, ::apache::thrift::type::map<::apache::thrift::type::string_t, ::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_b);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, ComplexString>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t ComplexString::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ComplexString");
-  {
-    xfer += prot_->serializedFieldSize("a", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_a);
-  }
-  {
-    xfer += prot_->serializedFieldSize("b", apache::thrift::protocol::TType::T_MAP, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::string, ::apache::thrift::type_class::integral>, ::std::map<::std::string, ::std::int32_t>, ::apache::thrift::type::map<::apache::thrift::type::string_t, ::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_b);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, ComplexString>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -1614,34 +1408,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t ComplexNestedWithDefault::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ComplexNestedWithDefault");
-  {
-    xfer += prot_->serializedFieldSize("z", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_z);
-  }
-  {
-    xfer += prot_->serializedFieldSize("n", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ComplexString, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ComplexString>>::serializedSize<false>(*prot_, this->__fbthrift_field_n);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, ComplexNestedWithDefault>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t ComplexNestedWithDefault::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ComplexNestedWithDefault");
-  {
-    xfer += prot_->serializedFieldSize("z", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_z);
-  }
-  {
-    xfer += prot_->serializedFieldSize("n", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ComplexString, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ComplexString>>::serializedSize<true>(*prot_, this->__fbthrift_field_n);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, ComplexNestedWithDefault>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -1832,58 +1604,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t MinPadding::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MinPadding");
-  {
-    xfer += prot_->serializedFieldSize("small", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_small);
-  }
-  {
-    xfer += prot_->serializedFieldSize("big", apache::thrift::protocol::TType::T_I64, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_big);
-  }
-  {
-    xfer += prot_->serializedFieldSize("medium", apache::thrift::protocol::TType::T_I16, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, this->__fbthrift_field_medium);
-  }
-  {
-    xfer += prot_->serializedFieldSize("biggish", apache::thrift::protocol::TType::T_I32, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_biggish);
-  }
-  {
-    xfer += prot_->serializedFieldSize("tiny", apache::thrift::protocol::TType::T_BYTE, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_tiny);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, MinPadding>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t MinPadding::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MinPadding");
-  {
-    xfer += prot_->serializedFieldSize("small", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_small);
-  }
-  {
-    xfer += prot_->serializedFieldSize("big", apache::thrift::protocol::TType::T_I64, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_big);
-  }
-  {
-    xfer += prot_->serializedFieldSize("medium", apache::thrift::protocol::TType::T_I16, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, this->__fbthrift_field_medium);
-  }
-  {
-    xfer += prot_->serializedFieldSize("biggish", apache::thrift::protocol::TType::T_I32, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_biggish);
-  }
-  {
-    xfer += prot_->serializedFieldSize("tiny", apache::thrift::protocol::TType::T_BYTE, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_tiny);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, MinPadding>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -2095,58 +1821,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t MinPaddingWithCustomType::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MinPaddingWithCustomType");
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::byte_t>(this->__fbthrift_field_small))) {
-    xfer += prot_->serializedFieldSize("small", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_small);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::i32_t>(this->__fbthrift_field_biggish))) {
-    xfer += prot_->serializedFieldSize("biggish", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_biggish);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::op::get_field_tag<MinPaddingWithCustomType, ::apache::thrift::field_id<3>>>(this->__fbthrift_field_medium))) {
-    xfer += prot_->serializedFieldSize("medium", apache::thrift::protocol::TType::T_I16, 3);
-    xfer += ::apache::thrift::op::serialized_size<false, ::apache::thrift::type::adapted<::my::Adapter, ::apache::thrift::type::i16_t>>(*prot_, this->__fbthrift_field_medium);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::i64_t>(this->__fbthrift_field_big))) {
-    xfer += prot_->serializedFieldSize("big", apache::thrift::protocol::TType::T_I64, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_big);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::byte_t>(this->__fbthrift_field_tiny))) {
-    xfer += prot_->serializedFieldSize("tiny", apache::thrift::protocol::TType::T_BYTE, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_tiny);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, MinPaddingWithCustomType>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t MinPaddingWithCustomType::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MinPaddingWithCustomType");
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::byte_t>(this->__fbthrift_field_small))) {
-    xfer += prot_->serializedFieldSize("small", apache::thrift::protocol::TType::T_BYTE, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_small);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::i32_t>(this->__fbthrift_field_biggish))) {
-    xfer += prot_->serializedFieldSize("biggish", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_biggish);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::op::get_field_tag<MinPaddingWithCustomType, ::apache::thrift::field_id<3>>>(this->__fbthrift_field_medium))) {
-    xfer += prot_->serializedFieldSize("medium", apache::thrift::protocol::TType::T_I16, 3);
-    xfer += ::apache::thrift::op::serialized_size<false, ::apache::thrift::type::adapted<::my::Adapter, ::apache::thrift::type::i16_t>>(*prot_, this->__fbthrift_field_medium);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::i64_t>(this->__fbthrift_field_big))) {
-    xfer += prot_->serializedFieldSize("big", apache::thrift::protocol::TType::T_I64, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_big);
-  }
-  if (!(::apache::thrift::op::isEmpty<::apache::thrift::type::byte_t>(this->__fbthrift_field_tiny))) {
-    xfer += prot_->serializedFieldSize("tiny", apache::thrift::protocol::TType::T_BYTE, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_tiny);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, MinPaddingWithCustomType>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -2354,50 +2034,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t MyStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStruct");
-  {
-    xfer += prot_->serializedFieldSize("MyIntField", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIntField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyStringField", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyStringField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("majorVer", apache::thrift::protocol::TType::T_I64, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_majorVer);
-  }
-  {
-    xfer += prot_->serializedFieldSize("data", apache::thrift::protocol::TType::T_STRUCT, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::MyDataItem, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::MyDataItem>>::serializedSize<false>(*prot_, this->__fbthrift_field_data);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, MyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t MyStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyStruct");
-  {
-    xfer += prot_->serializedFieldSize("MyIntField", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyIntField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("MyStringField", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_MyStringField);
-  }
-  {
-    xfer += prot_->serializedFieldSize("majorVer", apache::thrift::protocol::TType::T_I64, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_majorVer);
-  }
-  {
-    xfer += prot_->serializedFieldSize("data", apache::thrift::protocol::TType::T_STRUCT, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::MyDataItem, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::MyDataItem>>::serializedSize<true>(*prot_, this->__fbthrift_field_data);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, MyStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -2499,18 +2141,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t MyDataItem::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyDataItem");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, MyDataItem>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t MyDataItem::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("MyDataItem");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, MyDataItem>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -2607,26 +2243,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Renamed::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Renaming");
-  {
-    xfer += prot_->serializedFieldSize("foo", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_bar);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Renamed>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Renamed::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Renaming");
-  {
-    xfer += prot_->serializedFieldSize("foo", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_bar);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Renamed>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -2755,34 +2377,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t AnnotatedTypes::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AnnotatedTypes");
-  {
-    xfer += prot_->serializedFieldSize("binary_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::binary, ::apache::thrift::fixtures::types::TBinary_8623, ::apache::thrift::type::binary_t>::serializedSize<false>(*prot_, this->__fbthrift_field_binary_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("list_field", apache::thrift::protocol::TType::T_LIST, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::string>>, ::apache::thrift::fixtures::types::SomeListOfTypeMap_2468, ::apache::thrift::type::list<::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::SomeMap, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::string_t>>>>::serializedSize<false>(*prot_, this->__fbthrift_field_list_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, AnnotatedTypes>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AnnotatedTypes::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AnnotatedTypes");
-  {
-    xfer += prot_->serializedFieldSize("binary_field", apache::thrift::protocol::TType::T_STRING, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::binary, ::apache::thrift::fixtures::types::TBinary_8623, ::apache::thrift::type::binary_t>::serializedSize<true>(*prot_, this->__fbthrift_field_binary_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("list_field", apache::thrift::protocol::TType::T_LIST, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::string>>, ::apache::thrift::fixtures::types::SomeListOfTypeMap_2468, ::apache::thrift::type::list<::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::SomeMap, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::string_t>>>>::serializedSize<false>(*prot_, this->__fbthrift_field_list_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, AnnotatedTypes>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -2920,34 +2520,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t ForwardUsageRoot::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ForwardUsageRoot");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("ForwardUsageStruct", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageStruct, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageStruct>>::serializedSize<false>(*prot_, this->__fbthrift_field_ForwardUsageStruct);
-  }
-  if (this->__fbthrift_field_ForwardUsageByRef) {
-    xfer += prot_->serializedFieldSize("ForwardUsageByRef", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageByRef, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageByRef>>::serializedSize<false>(*prot_, *this->__fbthrift_field_ForwardUsageByRef);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, ForwardUsageRoot>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t ForwardUsageRoot::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ForwardUsageRoot");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("ForwardUsageStruct", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageStruct, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageStruct>>::serializedSize<true>(*prot_, this->__fbthrift_field_ForwardUsageStruct);
-  }
-  if (this->__fbthrift_field_ForwardUsageByRef) {
-    xfer += prot_->serializedFieldSize("ForwardUsageByRef", apache::thrift::protocol::TType::T_STRUCT, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageByRef, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageByRef>>::serializedSize<true>(*prot_, *this->__fbthrift_field_ForwardUsageByRef);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, ForwardUsageRoot>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3066,26 +2644,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t ForwardUsageStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ForwardUsageStruct");
-  if (this->__fbthrift_field_foo) {
-    xfer += prot_->serializedFieldSize("foo", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageRoot, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageRoot>>::serializedSize<false>(*prot_, *this->__fbthrift_field_foo);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, ForwardUsageStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t ForwardUsageStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ForwardUsageStruct");
-  if (this->__fbthrift_field_foo) {
-    xfer += prot_->serializedFieldSize("foo", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageRoot, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageRoot>>::serializedSize<true>(*prot_, *this->__fbthrift_field_foo);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, ForwardUsageStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3195,26 +2759,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t ForwardUsageByRef::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ForwardUsageByRef");
-  if (this->__fbthrift_field_foo) {
-    xfer += prot_->serializedFieldSize("foo", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageRoot, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageRoot>>::serializedSize<false>(*prot_, *this->__fbthrift_field_foo);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, ForwardUsageByRef>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t ForwardUsageByRef::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("ForwardUsageByRef");
-  if (this->__fbthrift_field_foo) {
-    xfer += prot_->serializedFieldSize("foo", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::ForwardUsageRoot, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::ForwardUsageRoot>>::serializedSize<true>(*prot_, *this->__fbthrift_field_foo);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, ForwardUsageByRef>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3324,26 +2874,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t IncompleteMap::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteMap");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_MAP, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::structure>, ::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::IncompleteMapDep>>>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, IncompleteMap>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t IncompleteMap::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteMap");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_MAP, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::structure>, ::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::IncompleteMapDep>>>::serializedSize<true>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, IncompleteMap>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3426,18 +2962,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t IncompleteMapDep::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteMapDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, IncompleteMapDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t IncompleteMapDep::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteMapDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, IncompleteMapDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3537,26 +3067,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t CompleteMap::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteMap");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_MAP, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::structure>, std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>, ::apache::thrift::type::cpp_type<std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::CompleteMapDep>>>>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, CompleteMap>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t CompleteMap::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteMap");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_MAP, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::structure>, std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>, ::apache::thrift::type::cpp_type<std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::CompleteMapDep>>>>::serializedSize<true>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, CompleteMap>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3639,18 +3155,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t CompleteMapDep::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteMapDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, CompleteMapDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t CompleteMapDep::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteMapDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, CompleteMapDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3750,26 +3260,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t IncompleteList::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::structure>, ::std::list<::apache::thrift::fixtures::types::IncompleteListDep>, ::apache::thrift::type::cpp_type<::std::list<::apache::thrift::fixtures::types::IncompleteListDep>, ::apache::thrift::type::list<::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::IncompleteListDep>>>>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, IncompleteList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t IncompleteList::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::structure>, ::std::list<::apache::thrift::fixtures::types::IncompleteListDep>, ::apache::thrift::type::cpp_type<::std::list<::apache::thrift::fixtures::types::IncompleteListDep>, ::apache::thrift::type::list<::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::IncompleteListDep>>>>::serializedSize<true>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, IncompleteList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3852,18 +3348,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t IncompleteListDep::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteListDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, IncompleteListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t IncompleteListDep::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("IncompleteListDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, IncompleteListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -3963,26 +3453,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t CompleteList::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::structure>, folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>, ::apache::thrift::type::cpp_type<folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>, ::apache::thrift::type::list<::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::CompleteListDep>>>>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, CompleteList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t CompleteList::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::structure>, folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>, ::apache::thrift::type::cpp_type<folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>, ::apache::thrift::type::list<::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::CompleteListDep>>>>::serializedSize<true>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, CompleteList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -4065,18 +3541,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t CompleteListDep::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteListDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, CompleteListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t CompleteListDep::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("CompleteListDep");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, CompleteListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -4175,26 +3645,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t AdaptedList::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AdaptedList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::op::serialized_size<false, ::apache::thrift::type::list<::apache::thrift::type::adapted<IdentityAdapter<detail::AdaptedListDep>, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::detail::AdaptedListDep>>>>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, AdaptedList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AdaptedList::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AdaptedList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::op::serialized_size<true, ::apache::thrift::type::list<::apache::thrift::type::adapted<IdentityAdapter<detail::AdaptedListDep>, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::detail::AdaptedListDep>>>>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, AdaptedList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -4304,26 +3760,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t AdaptedListDep::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AdaptedListDep");
-  {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::AdaptedList, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::AdaptedList>>::serializedSize<false>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, AdaptedListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AdaptedListDep::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AdaptedListDep");
-  {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_STRUCT, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::structure, ::apache::thrift::fixtures::types::AdaptedList, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::AdaptedList>>::serializedSize<true>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, AdaptedListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -4431,26 +3873,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t DependentAdaptedList::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("DependentAdaptedList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::op::serialized_size<false, ::apache::thrift::type::list<::apache::thrift::type::adapted<IdentityAdapter<detail::DependentAdaptedListDep>, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::detail::DependentAdaptedListDep>>>>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, DependentAdaptedList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t DependentAdaptedList::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("DependentAdaptedList");
-  if (this->__isset.get(0)) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::op::serialized_size<true, ::apache::thrift::type::list<::apache::thrift::type::adapted<IdentityAdapter<detail::DependentAdaptedListDep>, ::apache::thrift::type::struct_t<::apache::thrift::fixtures::types::detail::DependentAdaptedListDep>>>>(*prot_, this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, DependentAdaptedList>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -4559,26 +3987,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t DependentAdaptedListDep::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("DependentAdaptedListDep");
-  if (this->__fbthrift_field_field) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_I16, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, DependentAdaptedListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t DependentAdaptedListDep::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("DependentAdaptedListDep");
-  if (this->__fbthrift_field_field) {
-    xfer += prot_->serializedFieldSize("field", apache::thrift::protocol::TType::T_I16, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, DependentAdaptedListDep>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -4823,90 +4237,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t AllocatorAware::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocatorAware");
-  {
-    xfer += prot_->serializedFieldSize("aa_list", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::list_i32_9187, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_list);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_set", apache::thrift::protocol::TType::T_SET, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::set<::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::set_i32_7070, ::apache::thrift::type::set<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_set);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_map", apache::thrift::protocol::TType::T_MAP, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::map_i32_i32_9565, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_map);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_string", apache::thrift::protocol::TType::T_STRING, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::apache::thrift::fixtures::types::string_5252, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_string);
-  }
-  {
-    xfer += prot_->serializedFieldSize("not_a_container", apache::thrift::protocol::TType::T_I32, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_not_a_container);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_unique", apache::thrift::protocol::TType::T_I32, 6);
-    if (this->__fbthrift_field_aa_unique) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_aa_unique);
-    } else {
-      xfer += prot_->serializedSizeI32(0);
-    }
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_shared", apache::thrift::protocol::TType::T_STRING, 7);
-    if (this->__fbthrift_field_aa_shared) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::apache::thrift::fixtures::types::string_5252, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_aa_shared);
-    } else {
-      xfer += prot_->serializedSizeString("");
-    }
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, AllocatorAware>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AllocatorAware::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocatorAware");
-  {
-    xfer += prot_->serializedFieldSize("aa_list", apache::thrift::protocol::TType::T_LIST, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::list_i32_9187, ::apache::thrift::type::list<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_list);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_set", apache::thrift::protocol::TType::T_SET, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::set<::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::set_i32_7070, ::apache::thrift::type::set<::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_set);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_map", apache::thrift::protocol::TType::T_MAP, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::integral, ::apache::thrift::type_class::integral>, ::apache::thrift::fixtures::types::map_i32_i32_9565, ::apache::thrift::type::map<::apache::thrift::type::i32_t, ::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_map);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_string", apache::thrift::protocol::TType::T_STRING, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::apache::thrift::fixtures::types::string_5252, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_aa_string);
-  }
-  {
-    xfer += prot_->serializedFieldSize("not_a_container", apache::thrift::protocol::TType::T_I32, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_not_a_container);
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_unique", apache::thrift::protocol::TType::T_I32, 6);
-    if (this->__fbthrift_field_aa_unique) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_aa_unique);
-    } else {
-      xfer += prot_->serializedSizeI32(0);
-    }
-  }
-  {
-    xfer += prot_->serializedFieldSize("aa_shared", apache::thrift::protocol::TType::T_STRING, 7);
-    if (this->__fbthrift_field_aa_shared) {
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::apache::thrift::fixtures::types::string_5252, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_aa_shared);
-    } else {
-      xfer += prot_->serializedSizeString("");
-    }
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, AllocatorAware>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -5083,34 +4419,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t AllocatorAware2::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocatorAware2");
-  {
-    xfer += prot_->serializedFieldSize("not_a_container", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_not_a_container);
-  }
-  if (this->__fbthrift_field_box_field) {
-    xfer += prot_->serializedFieldSize("box_field", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_box_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, AllocatorAware2>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AllocatorAware2::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocatorAware2");
-  {
-    xfer += prot_->serializedFieldSize("not_a_container", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_not_a_container);
-  }
-  if (this->__fbthrift_field_box_field) {
-    xfer += prot_->serializedFieldSize("box_field", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, *this->__fbthrift_field_box_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, AllocatorAware2>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -5266,42 +4580,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t TypedefStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TypedefStruct");
-  {
-    xfer += prot_->serializedFieldSize("i32_field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_i32_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("IntTypedef_field", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::apache::thrift::fixtures::types::IntTypedef, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_IntTypedef_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("UintTypedef_field", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::apache::thrift::fixtures::types::UintTypedef, ::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::UintTypedef, ::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_UintTypedef_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, TypedefStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t TypedefStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("TypedefStruct");
-  {
-    xfer += prot_->serializedFieldSize("i32_field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_i32_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("IntTypedef_field", apache::thrift::protocol::TType::T_I32, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::apache::thrift::fixtures::types::IntTypedef, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_IntTypedef_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("UintTypedef_field", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::apache::thrift::fixtures::types::UintTypedef, ::apache::thrift::type::cpp_type<::apache::thrift::fixtures::types::UintTypedef, ::apache::thrift::type::i32_t>>::serializedSize<false>(*prot_, this->__fbthrift_field_UintTypedef_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, TypedefStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -5420,26 +4704,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t StructWithDoubleUnderscores::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("StructWithDoubleUnderscores");
-  {
-    xfer += prot_->serializedFieldSize("__field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field___field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, StructWithDoubleUnderscores>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t StructWithDoubleUnderscores::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("StructWithDoubleUnderscores");
-  {
-    xfer += prot_->serializedFieldSize("__field", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field___field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, StructWithDoubleUnderscores>{}(*prot_, *this));
 }
 
 template <class Protocol_>

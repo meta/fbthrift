@@ -96,86 +96,12 @@ void AllocUnion::readNoXfer(Protocol_* iprot) {
 }
 template <class Protocol_>
 uint32_t AllocUnion::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocUnion");
-  switch(this->getType()) {
-    case AllocUnion::Type::aa_string:
-    {
-      xfer += prot_->serializedFieldSize("aa_string", apache::thrift::protocol::TType::T_STRING, 1);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::string_t>>::serializedSize<false>(*prot_, value_.aa_string);
-      break;
-    }
-    case AllocUnion::Type::aa_list:
-    {
-      xfer += prot_->serializedFieldSize("aa_list", apache::thrift::protocol::TType::T_LIST, 2);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::string>, ::test::fixtures::cpp_allocator_union::PmrStringList, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrStringList, ::apache::thrift::type::list<::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::string_t>>>>::serializedSize<false>(*prot_, value_.aa_list);
-      break;
-    }
-    case AllocUnion::Type::plain_int:
-    {
-      xfer += prot_->serializedFieldSize("plain_int", apache::thrift::protocol::TType::T_I32, 3);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, value_.plain_int);
-      break;
-    }
-    case AllocUnion::Type::aa_shared_string:
-    {
-      xfer += prot_->serializedFieldSize("aa_shared_string", apache::thrift::protocol::TType::T_STRING, 4);
-      if (value_.aa_shared_string) {
-        xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::string_t>>::serializedSize<false>(*prot_, *value_.aa_shared_string);
-      } else {
-        xfer += prot_->serializedSizeString("");
-      }
-      break;
-    }
-    case AllocUnion::Type::__EMPTY__:
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<false, AllocUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t AllocUnion::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("AllocUnion");
-  switch(this->getType()) {
-    case AllocUnion::Type::aa_string:
-    {
-      xfer += prot_->serializedFieldSize("aa_string", apache::thrift::protocol::TType::T_STRING, 1);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::string_t>>::serializedSize<false>(*prot_, value_.aa_string);
-      break;
-    }
-    case AllocUnion::Type::aa_list:
-    {
-      xfer += prot_->serializedFieldSize("aa_list", apache::thrift::protocol::TType::T_LIST, 2);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::list<::apache::thrift::type_class::string>, ::test::fixtures::cpp_allocator_union::PmrStringList, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrStringList, ::apache::thrift::type::list<::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::string_t>>>>::serializedSize<false>(*prot_, value_.aa_list);
-      break;
-    }
-    case AllocUnion::Type::plain_int:
-    {
-      xfer += prot_->serializedFieldSize("plain_int", apache::thrift::protocol::TType::T_I32, 3);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, value_.plain_int);
-      break;
-    }
-    case AllocUnion::Type::aa_shared_string:
-    {
-      xfer += prot_->serializedFieldSize("aa_shared_string", apache::thrift::protocol::TType::T_STRING, 4);
-      if (value_.aa_shared_string) {
-        xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::cpp_type<::test::fixtures::cpp_allocator_union::PmrString, ::apache::thrift::type::string_t>>::serializedSize<false>(*prot_, *value_.aa_shared_string);
-      } else {
-        xfer += prot_->serializedSizeString("");
-      }
-      break;
-    }
-    case AllocUnion::Type::__EMPTY__:;
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<true, AllocUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>

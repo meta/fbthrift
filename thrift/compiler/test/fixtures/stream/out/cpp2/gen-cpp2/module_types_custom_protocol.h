@@ -62,18 +62,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t FooStreamEx::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FooStreamEx");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, FooStreamEx>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t FooStreamEx::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FooStreamEx");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, FooStreamEx>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -146,18 +140,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t FooEx::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FooEx");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, FooEx>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t FooEx::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FooEx");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, FooEx>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -230,18 +218,12 @@ _loop:
 
 template <class Protocol_>
 uint32_t FooEx2::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FooEx2");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, FooEx2>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t FooEx2::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("FooEx2");
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, FooEx2>{}(*prot_, *this));
 }
 
 template <class Protocol_>

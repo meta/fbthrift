@@ -107,34 +107,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t NonOrderableStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("NonOrderableStruct");
-  {
-    xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field1);
-  }
-  {
-    xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field2);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, NonOrderableStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t NonOrderableStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("NonOrderableStruct");
-  {
-    xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field1);
-  }
-  {
-    xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field2);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, NonOrderableStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -231,54 +209,12 @@ void NonOrderableUnion::readNoXfer(Protocol_* iprot) {
 }
 template <class Protocol_>
 uint32_t NonOrderableUnion::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("NonOrderableUnion");
-  switch(this->getType()) {
-    case NonOrderableUnion::Type::int_value:
-    {
-      xfer += prot_->serializedFieldSize("int_value", apache::thrift::protocol::TType::T_I32, 1);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, value_.int_value);
-      break;
-    }
-    case NonOrderableUnion::Type::string_value:
-    {
-      xfer += prot_->serializedFieldSize("string_value", apache::thrift::protocol::TType::T_STRING, 2);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, value_.string_value);
-      break;
-    }
-    case NonOrderableUnion::Type::__EMPTY__:
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<false, NonOrderableUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t NonOrderableUnion::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("NonOrderableUnion");
-  switch(this->getType()) {
-    case NonOrderableUnion::Type::int_value:
-    {
-      xfer += prot_->serializedFieldSize("int_value", apache::thrift::protocol::TType::T_I32, 1);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, value_.int_value);
-      break;
-    }
-    case NonOrderableUnion::Type::string_value:
-    {
-      xfer += prot_->serializedFieldSize("string_value", apache::thrift::protocol::TType::T_STRING, 2);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, value_.string_value);
-      break;
-    }
-    case NonOrderableUnion::Type::__EMPTY__:;
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<true, NonOrderableUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -410,34 +346,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t OrderableStruct::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("OrderableStruct");
-  {
-    xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field1);
-  }
-  {
-    xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field2);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, OrderableStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t OrderableStruct::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("OrderableStruct");
-  {
-    xfer += prot_->serializedFieldSize("field1", apache::thrift::protocol::TType::T_I32, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field1);
-  }
-  {
-    xfer += prot_->serializedFieldSize("field2", apache::thrift::protocol::TType::T_STRING, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, this->__fbthrift_field_field2);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, OrderableStruct>{}(*prot_, *this));
 }
 
 template <class Protocol_>
@@ -534,54 +448,12 @@ void OrderableUnion::readNoXfer(Protocol_* iprot) {
 }
 template <class Protocol_>
 uint32_t OrderableUnion::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("OrderableUnion");
-  switch(this->getType()) {
-    case OrderableUnion::Type::int_value:
-    {
-      xfer += prot_->serializedFieldSize("int_value", apache::thrift::protocol::TType::T_I32, 1);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, value_.int_value);
-      break;
-    }
-    case OrderableUnion::Type::string_value:
-    {
-      xfer += prot_->serializedFieldSize("string_value", apache::thrift::protocol::TType::T_STRING, 2);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, value_.string_value);
-      break;
-    }
-    case OrderableUnion::Type::__EMPTY__:
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<false, OrderableUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t OrderableUnion::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("OrderableUnion");
-  switch(this->getType()) {
-    case OrderableUnion::Type::int_value:
-    {
-      xfer += prot_->serializedFieldSize("int_value", apache::thrift::protocol::TType::T_I32, 1);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, value_.int_value);
-      break;
-    }
-    case OrderableUnion::Type::string_value:
-    {
-      xfer += prot_->serializedFieldSize("string_value", apache::thrift::protocol::TType::T_STRING, 2);
-      xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::string, ::std::string, ::apache::thrift::type::string_t>::serializedSize<false>(*prot_, value_.string_value);
-      break;
-    }
-    case OrderableUnion::Type::__EMPTY__:;
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<true, OrderableUnion>{}(*prot_, *this));
 }
 
 template <class Protocol_>

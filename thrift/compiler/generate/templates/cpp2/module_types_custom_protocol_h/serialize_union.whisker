@@ -16,36 +16,12 @@
 
 }}template <class Protocol_>
 uint32_t {{struct.cpp_underlying_name}}::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("{{struct.name}}");
-  switch(this->getType()) {
-  {{#each struct.fields as |field|}}
-  {{> module_types_custom_protocol_h/serialize_field_size}}
-  {{/each}}
-    case {{struct.cpp_underlying_name}}::Type::__EMPTY__:
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<false, {{struct.cpp_underlying_name}}>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t {{struct.cpp_underlying_name}}::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("{{struct.name}}");
-  switch(this->getType()) {
-  {{#each struct.fields as |field|}}
-  {{> module_types_custom_protocol_h/serialize_field_size_zc}}
-  {{/each}}
-    case {{struct.cpp_underlying_name}}::Type::__EMPTY__:;
-      break;
-    default:
-      break;
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::UnionSerializedSize<true, {{struct.cpp_underlying_name}}>{}(*prot_, *this));
 }
 
   {{#if (not (has_compiler_option? "tablebased"))}}

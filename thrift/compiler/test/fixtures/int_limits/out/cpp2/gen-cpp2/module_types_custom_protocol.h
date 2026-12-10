@@ -233,82 +233,12 @@ _skip:
 
 template <class Protocol_>
 uint32_t Limits::serializedSize(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Limits");
-  {
-    xfer += prot_->serializedFieldSize("max_i64_field", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_i64_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_i64_field", apache::thrift::protocol::TType::T_I64, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_i64_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("max_i32_field", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_i32_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_i32_field", apache::thrift::protocol::TType::T_I32, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_i32_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("max_i16_field", apache::thrift::protocol::TType::T_I16, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_i16_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_i16_field", apache::thrift::protocol::TType::T_I16, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_i16_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("max_byte_field", apache::thrift::protocol::TType::T_BYTE, 7);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_byte_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_byte_field", apache::thrift::protocol::TType::T_BYTE, 8);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_byte_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<false, Limits>{}(*prot_, *this));
 }
 
 template <class Protocol_>
 uint32_t Limits::serializedSizeZC(Protocol_ const* prot_) const {
-  uint32_t xfer = 0;
-  xfer += prot_->serializedStructSize("Limits");
-  {
-    xfer += prot_->serializedFieldSize("max_i64_field", apache::thrift::protocol::TType::T_I64, 1);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_i64_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_i64_field", apache::thrift::protocol::TType::T_I64, 2);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int64_t, ::apache::thrift::type::i64_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_i64_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("max_i32_field", apache::thrift::protocol::TType::T_I32, 3);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_i32_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_i32_field", apache::thrift::protocol::TType::T_I32, 4);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int32_t, ::apache::thrift::type::i32_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_i32_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("max_i16_field", apache::thrift::protocol::TType::T_I16, 5);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_i16_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_i16_field", apache::thrift::protocol::TType::T_I16, 6);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int16_t, ::apache::thrift::type::i16_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_i16_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("max_byte_field", apache::thrift::protocol::TType::T_BYTE, 7);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_max_byte_field);
-  }
-  {
-    xfer += prot_->serializedFieldSize("min_byte_field", apache::thrift::protocol::TType::T_BYTE, 8);
-    xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::integral, ::std::int8_t, ::apache::thrift::type::byte_t>::serializedSize<false>(*prot_, this->__fbthrift_field_min_byte_field);
-  }
-  xfer += prot_->serializedSizeStop();
-  return xfer;
+  return static_cast<uint32_t>(::apache::thrift::op::detail::StructSerializedSize<true, Limits>{}(*prot_, *this));
 }
 
 template <class Protocol_>
