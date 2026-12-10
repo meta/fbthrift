@@ -73,6 +73,7 @@ class PoissonLoadGenerator : public BaseLoadGenerator {
       std::chrono::steady_clock::time_point measurementEnd) override;
   void start() override;
   void stop() override;
+  std::optional<TimingThreadState> getTimingThreadState() const override;
 
  private:
   const double targetQps_;
@@ -88,6 +89,12 @@ class PoissonLoadGenerator : public BaseLoadGenerator {
   MarkerEnqueuedCallback markerEnqueuedCallback_;
   std::chrono::steady_clock::time_point (*const now_)();
   uint64_t nextSequence_{0};
+
+  // Only the timing thread writes them. time_point::max() means that it plans
+  // no arrival.
+  std::atomic<uint64_t> timingThreadId_{0};
+  std::atomic<std::chrono::steady_clock::time_point> nextArrival_{
+      std::chrono::steady_clock::time_point::max()};
 
   void generateRequestSignals();
   bool emitRequestedBoundary(

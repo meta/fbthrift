@@ -19,6 +19,7 @@
 #include <algorithm>
 
 #include <folly/portability/Asm.h>
+#include <folly/system/ThreadId.h>
 
 namespace apache::thrift::stress {
 
@@ -87,6 +88,7 @@ PoissonLoadGenerator::getRequestSignals() {
 }
 
 void PoissonLoadGenerator::generateRequestSignals() {
+  timingThreadId_.store(folly::getOSThreadID(), std::memory_order_relaxed);
   // An empty request path still stays alive to emit its measurement boundary.
   std::optional<std::exponential_distribution<double>> gaps;
   if (targetQps_ > 0.0) {
@@ -100,6 +102,7 @@ void PoissonLoadGenerator::generateRequestSignals() {
     nextArrival +=
         std::chrono::duration_cast<std::chrono::steady_clock::duration>(
             std::chrono::duration<double>((*gaps)(gen_)));
+    nextArrival_.store(nextArrival, std::memory_order_relaxed);
   }
   while (running_.load(std::memory_order_relaxed)) {
     if (emitRequestedBoundary(nextArrival, gaps ? &*gaps : nullptr)) {
@@ -163,6 +166,7 @@ void PoissonLoadGenerator::generateRequestSignals() {
     nextArrival +=
         std::chrono::duration_cast<std::chrono::steady_clock::duration>(
             std::chrono::duration<double>((*gaps)(gen_)));
+    nextArrival_.store(nextArrival, std::memory_order_relaxed);
   }
 }
 
@@ -192,6 +196,9 @@ bool PoissonLoadGenerator::emitRequestedBoundary(
     nextArrival +=
         std::chrono::duration_cast<std::chrono::steady_clock::duration>(
             std::chrono::duration<double>((*gaps)(gen_)));
+  }
+  if (gaps != nullptr) {
+    nextArrival_.store(nextArrival, std::memory_order_relaxed);
   }
 
   boundary->markerSequence = nextSequence_++;
@@ -255,6 +262,18 @@ void PoissonLoadGenerator::stop() {
     queue_.enqueue(RequestSignal{});
     controlCondition_.notify_one();
   }
+}
+
+std::optional<BaseLoadGenerator::TimingThreadState>
+PoissonLoadGenerator::getTimingThreadState() const {
+  const uint64_t threadId = timingThreadId_.load(std::memory_order_relaxed);
+  const std::chrono::steady_clock::time_point nextArrival =
+      nextArrival_.load(std::memory_order_relaxed);
+  if (!running_.load(std::memory_order_relaxed) || threadId == 0 ||
+      nextArrival == std::chrono::steady_clock::time_point::max()) {
+    return std::nullopt;
+  }
+  return TimingThreadState{.threadId = threadId, .nextArrival = nextArrival};
 }
 
 PoissonLoadGenerator::~PoissonLoadGenerator() {

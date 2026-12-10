@@ -19,6 +19,7 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <optional>
 
 #include <folly/coro/AsyncGenerator.h>
 #include <folly/coro/Coroutine.h>
@@ -68,6 +69,17 @@ class BaseLoadGenerator {
     MeasurementBoundary measurementBoundary;
   };
 
+  // The thread that plans the arrivals of a generator.
+  struct TimingThreadState {
+    // The OS id of the thread, as folly::getOSThreadID() gives it.
+    uint64_t threadId{};
+
+    // The planned time of the next arrival that the thread has not queued.
+    std::chrono::steady_clock::time_point nextArrival;
+
+    bool operator==(const TimingThreadState&) const = default;
+  };
+
   using MarkerEnqueuedCallback =
       std::function<void(const MarkerEnqueuedEvent&)>;
 
@@ -90,6 +102,16 @@ class BaseLoadGenerator {
       std::chrono::steady_clock::time_point /* measurementEnd */) {}
   virtual void start() = 0;
   virtual void stop() = 0;
+
+  /**
+   * Returns the state of the thread that plans the arrivals, or none if the
+   * generator has no such thread, plans no arrival, or is not running.
+   *
+   * Any thread may call it while the generator lives.
+   */
+  virtual std::optional<TimingThreadState> getTimingThreadState() const {
+    return std::nullopt;
+  }
 };
 
 } // namespace apache::thrift::stress

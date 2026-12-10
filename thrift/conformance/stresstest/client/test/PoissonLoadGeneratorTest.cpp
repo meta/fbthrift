@@ -17,17 +17,23 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <filesystem>
 #include <future>
 #include <iterator>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <thread>
+#include <tuple>
 #include <vector>
 
+#include <fmt/format.h>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <folly/coro/BlockingWait.h>
 #include <folly/coro/Task.h>
 #include <folly/synchronization/Baton.h>
+#include <folly/system/ThreadId.h>
 #include <thrift/conformance/stresstest/client/PoissonLoadGenerator.h>
 
 using namespace apache::thrift;
@@ -184,6 +190,54 @@ TEST(PoissonLoadGeneratorTest, BoundaryOrdersSignalsAndGenerationContinues) {
   const std::lock_guard<std::mutex> lock(eventMutex);
   ASSERT_THAT(events, SizeIs(1));
   EXPECT_THAT(events.front().boundary.markerSequence, Eq(marker->sequence));
+}
+
+TEST(PoissonLoadGeneratorTest, GivesTheNextArrivalThatItHasNotQueued) {
+  manualClockTicks.store(0);
+  PoissonLoadGenerator generator(1000, {}, &manualClock);
+  const std::optional<BaseLoadGenerator::TimingThreadState> beforeStart =
+      generator.getTimingThreadState();
+  generator.start();
+
+  // The clock stands still, so the timing thread waits for its first arrival
+  // until the clock reaches it.
+  std::optional<BaseLoadGenerator::TimingThreadState> planned;
+  while (!(planned = generator.getTimingThreadState())) {
+    std::this_thread::yield();
+  }
+  manualClockTicks.store(planned->nextArrival.time_since_epoch().count());
+  DetailedSignals signals = generator.getRequestSignals();
+  const DetailedSignals::NextResult first =
+      folly::coro::blockingWait(signals.next());
+
+  // After it queues the first arrival, the thread plans the second one.
+  std::optional<BaseLoadGenerator::TimingThreadState> next;
+  while (!(next = generator.getTimingThreadState()) ||
+         next->nextArrival == planned->nextArrival) {
+    std::this_thread::yield();
+  }
+  // The thread exits soon after stop(), so its /proc entry is read before.
+  const bool timingThreadIsLive = planned->threadId != folly::getOSThreadID() &&
+      std::filesystem::exists(fmt::format(
+          "/proc/self/task/{}", planned->threadId));
+  generator.stop();
+
+  ASSERT_THAT(first.has_value(), IsTrue());
+  EXPECT_THAT(
+      std::tuple(
+          beforeStart,
+          first->plannedArrival,
+          next->threadId,
+          next->nextArrival > planned->nextArrival,
+          timingThreadIsLive,
+          generator.getTimingThreadState()),
+      Eq(std::tuple(
+          std::optional<BaseLoadGenerator::TimingThreadState>(),
+          planned->nextArrival,
+          planned->threadId,
+          true,
+          true,
+          std::optional<BaseLoadGenerator::TimingThreadState>())));
 }
 
 TEST(PoissonLoadGeneratorTest, EmptyPathEmitsOneBoundary) {
