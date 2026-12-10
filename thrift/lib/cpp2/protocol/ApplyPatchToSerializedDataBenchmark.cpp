@@ -49,7 +49,7 @@ DynamicPatch getPatch1And4(bool clear) {
     listPatch
         .ensure_object()[FieldId{static_cast<int16_t>(op::PatchOp::Clear)}] =
         asValueStruct<type::bool_t>(true);
-    objPatch.objectValue_ref().ensure()[FieldId{1}] = listPatch;
+    objPatch.ensure_object()[FieldId{1}] = listPatch;
   }
   Object patchObj;
   patchObj[FieldId{static_cast<int16_t>(op::PatchOp::PatchAfter)}] = objPatch;
