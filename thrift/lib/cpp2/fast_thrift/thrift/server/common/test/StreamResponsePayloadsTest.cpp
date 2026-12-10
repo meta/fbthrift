@@ -31,6 +31,7 @@
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/server/MetadataProtocol.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/StreamResponsePayloads.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipelineBuild.h>
 
 namespace apache::thrift::fast_thrift::thrift {
 

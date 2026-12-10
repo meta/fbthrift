@@ -53,6 +53,11 @@ class StreamFactory {
    * Application-supplied producer composition: adds the application's producer
    * handlers to the builder, using the encoder to turn each `T` (and any
    * producer failure) into a wire chunk.
+   *
+   * A caller must include ProducerPipelineBuild.h (target
+   * `stream:producer_pipeline_build`), or the call does not compile. This
+   * header leaves it out, so that code which only names `StreamFactory<T>`
+   * and calls `bind()` does not depend on the static pipeline builder.
    */
   template <typename Compose>
     requires(!std::same_as<std::remove_cvref_t<Compose>, StreamFactory>)

@@ -20,7 +20,7 @@
 // recording sink, and assert that inbound demand drives producer output out
 // through the sink.
 
-#include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipeline.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipelineBuild.h>
 
 #include <cstdint>
 #include <memory>

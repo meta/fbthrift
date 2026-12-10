@@ -46,7 +46,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
-#include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipeline.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipelineBuild.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/common/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/handler/InboundCreditHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/handler/PayloadPrefetchHandler.h>

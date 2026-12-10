@@ -48,7 +48,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/StreamResponsePayloads.h>
-#include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipeline.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/stream/ProducerPipelineBuild.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/common/Messages.h>
 
 namespace apache::thrift::fast_thrift::thrift {
