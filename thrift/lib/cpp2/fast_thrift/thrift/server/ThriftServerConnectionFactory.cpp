@@ -289,7 +289,6 @@ PipelineOwner addStaticCompression(
 
 template <
     bool WithStats,
-    bool WithHeaders,
     bool WithChecksum,
     bool WithExtensions,
     typename TailAdapter>
@@ -323,7 +322,7 @@ PipelineOwner buildStaticThriftPipeline(
                 config.requestExtensionLayout.get(),
                 config.methodMetadata.get(),
                 std::move(connContext),
-                WithHeaders),
+                config.enableRequestHeaders),
         config,
         extensionStates,
         negotiation,
@@ -336,7 +335,7 @@ PipelineOwner buildStaticThriftPipeline(
                 config.requestExtensionLayout.get(),
                 config.methodMetadata.get(),
                 std::move(connContext),
-                WithHeaders),
+                config.enableRequestHeaders),
         config,
         extensionStates,
         negotiation,
@@ -344,11 +343,7 @@ PipelineOwner buildStaticThriftPipeline(
   }
 }
 
-template <
-    bool WithStats,
-    bool WithHeaders,
-    bool WithChecksum,
-    typename TailAdapter>
+template <bool WithStats, bool WithChecksum, typename TailAdapter>
 PipelineOwner selectStaticExtensions(
     const ThriftServerConnectionFactoryConfig& config,
     folly::EventBase* evb,
@@ -360,11 +355,7 @@ PipelineOwner selectStaticExtensions(
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     ServerStatsShard* statsShard) {
   if (negotiation || !config.thriftPipelineRegistrations.empty()) {
-    return buildStaticThriftPipeline<
-        WithStats,
-        WithHeaders,
-        WithChecksum,
-        true>(
+    return buildStaticThriftPipeline<WithStats, WithChecksum, true>(
         evb,
         transportAdapter,
         tailAdapter,
@@ -375,7 +366,7 @@ PipelineOwner selectStaticExtensions(
         config,
         statsShard);
   }
-  return buildStaticThriftPipeline<WithStats, WithHeaders, WithChecksum, false>(
+  return buildStaticThriftPipeline<WithStats, WithChecksum, false>(
       evb,
       transportAdapter,
       tailAdapter,
@@ -387,7 +378,7 @@ PipelineOwner selectStaticExtensions(
       statsShard);
 }
 
-template <bool WithStats, bool WithHeaders, typename TailAdapter>
+template <bool WithStats, typename TailAdapter>
 PipelineOwner selectStaticChecksum(
     const ThriftServerConnectionFactoryConfig& config,
     folly::EventBase* evb,
@@ -399,7 +390,7 @@ PipelineOwner selectStaticChecksum(
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     ServerStatsShard* statsShard) {
   if (config.enableChecksum) {
-    return selectStaticExtensions<WithStats, WithHeaders, true>(
+    return selectStaticExtensions<WithStats, true>(
         config,
         evb,
         transportAdapter,
@@ -410,42 +401,7 @@ PipelineOwner selectStaticChecksum(
         negotiation,
         statsShard);
   }
-  return selectStaticExtensions<WithStats, WithHeaders, false>(
-      config,
-      evb,
-      transportAdapter,
-      tailAdapter,
-      allocator,
-      std::move(connContext),
-      extensionStates,
-      negotiation,
-      statsShard);
-}
-
-template <bool WithStats, typename TailAdapter>
-PipelineOwner selectStaticHeaders(
-    const ThriftServerConnectionFactoryConfig& config,
-    folly::EventBase* evb,
-    ThriftServerTransportAdapter* transportAdapter,
-    TailAdapter* tailAdapter,
-    SimpleBufferAllocator* allocator,
-    boost::intrusive_ptr<ThriftConnContext> connContext,
-    ExtensionStateStore& extensionStates,
-    std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
-    ServerStatsShard* statsShard) {
-  if (config.enableRequestHeaders) {
-    return selectStaticChecksum<WithStats, true>(
-        config,
-        evb,
-        transportAdapter,
-        tailAdapter,
-        allocator,
-        std::move(connContext),
-        extensionStates,
-        negotiation,
-        statsShard);
-  }
-  return selectStaticChecksum<WithStats, false>(
+  return selectStaticExtensions<WithStats, false>(
       config,
       evb,
       transportAdapter,
@@ -469,7 +425,7 @@ PipelineOwner selectStaticThriftStats(
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     ServerStatsShard* statsShard) {
   if (statsShard != nullptr) {
-    return selectStaticHeaders<true>(
+    return selectStaticChecksum<true>(
         config,
         evb,
         transportAdapter,
@@ -480,7 +436,7 @@ PipelineOwner selectStaticThriftStats(
         negotiation,
         statsShard);
   }
-  return selectStaticHeaders<false>(
+  return selectStaticChecksum<false>(
       config,
       evb,
       transportAdapter,
