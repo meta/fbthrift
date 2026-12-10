@@ -612,7 +612,7 @@ class StaticPipelineImpl final {
       if constexpr (kHasStaticSegments) {
         return staticSegments_.segments().front().onReadFirst(std::move(msg));
       } else {
-        return fireReadFromStaticHandler(0, std::move(msg));
+        return erasedRun().fireReadFromStaticHandler(*this, 0, std::move(msg));
       }
     } else {
       return fireReadTypedAt<Index>(std::move(msg));
@@ -646,7 +646,8 @@ class StaticPipelineImpl final {
       if constexpr (kHasStaticSegments) {
         return staticSegments_.segments().back().onWriteLast(std::move(msg));
       } else {
-        return fireWriteFromStaticHandler(staticHandlerCount(), std::move(msg));
+        return erasedRun().fireWriteFromStaticHandler(
+            *this, erasedRun().staticHandlerCount(), std::move(msg));
       }
     } else {
       return fireWriteTypedAt<Count>(std::move(msg));
@@ -680,7 +681,7 @@ class StaticPipelineImpl final {
       if constexpr (kHasStaticSegments) {
         staticSegments_.segments().front().onExceptionFirst(std::move(e));
       } else {
-        fireExceptionFromStaticHandler(0, std::move(e));
+        erasedRun().fireExceptionFromStaticHandler(*this, 0, std::move(e));
       }
     } else {
       fireExceptionTypedAt<Index>(std::move(e));
@@ -709,7 +710,7 @@ class StaticPipelineImpl final {
 
   template <std::size_t Index>
   std::size_t contextHandlerIndex() const noexcept {
-    return logicalHandlerIndex<Index>();
+    return erasedRun().template logicalHandlerIndex<Index>();
   }
 
   template <std::size_t Index>
@@ -724,7 +725,8 @@ class StaticPipelineImpl final {
   template <std::size_t Count>
   void deactivateFrom() noexcept {
     if constexpr (kHasStaticHandlers && Count == kStaticHandlerIndex) {
-      deactivateStaticHandlersFrom(staticHandlerCount());
+      erasedRun().deactivateStaticHandlersFrom(
+          erasedRun().staticHandlerCount());
       deactivateTypedHandlers<Count>();
     } else if constexpr (Count > 0) {
       auto& slot = handlerAt<Count - 1>();
@@ -746,21 +748,21 @@ class StaticPipelineImpl final {
 
   Result sendRead(HandlerId id, TypeErasedBox&& msg) noexcept {
     Guard guard(this);
-    if (auto index = findStaticHandler(id)) {
+    if (auto index = erasedRun().findStaticHandler(id)) {
       return erasedRun().staticOnRead(*index, std::move(msg));
     }
     return sendReadAt<0>(id, std::move(msg));
   }
   Result sendWrite(HandlerId id, TypeErasedBox&& msg) noexcept {
     Guard guard(this);
-    if (auto index = findStaticHandler(id)) {
+    if (auto index = erasedRun().findStaticHandler(id)) {
       return erasedRun().staticOnWrite(*index, std::move(msg));
     }
     return sendWriteAt<0>(id, std::move(msg));
   }
   void sendException(HandlerId id, folly::exception_wrapper&& e) noexcept {
     Guard guard(this);
-    if (auto index = findStaticHandler(id)) {
+    if (auto index = erasedRun().findStaticHandler(id)) {
       erasedRun().staticOnException(*index, std::move(e));
       return;
     }
@@ -795,7 +797,7 @@ class StaticPipelineImpl final {
     return state_ == State::Closing || state_ == State::Closed;
   }
   std::size_t handlerCount() const noexcept {
-    return kHandlerCount + staticHandlerCount();
+    return kHandlerCount + erasedRun().staticHandlerCount();
   }
   bool hasPendingWriteReady() const noexcept {
     return !writeReadyWaiters_.empty();
@@ -945,7 +947,8 @@ class StaticPipelineImpl final {
       }
     } else {
       if (handlesWriteReady<Index>()) {
-        writeReadyWaiters_.arm(logicalHandlerIndex<Index>());
+        writeReadyWaiters_.arm(
+            erasedRun().template logicalHandlerIndex<Index>());
       }
     }
   }
@@ -957,7 +960,8 @@ class StaticPipelineImpl final {
       }
     } else {
       if (handlesWriteReady<Index>()) {
-        writeReadyWaiters_.cancel(logicalHandlerIndex<Index>());
+        writeReadyWaiters_.cancel(
+            erasedRun().template logicalHandlerIndex<Index>());
       }
     }
   }
@@ -969,7 +973,8 @@ class StaticPipelineImpl final {
       return hook != nullptr && writeReadyWaiters_.isArmed(*hook);
     } else {
       return handlesWriteReady<Index>() &&
-          writeReadyWaiters_.isArmed(logicalHandlerIndex<Index>());
+          writeReadyWaiters_.isArmed(
+              erasedRun().template logicalHandlerIndex<Index>());
     }
   }
   template <std::size_t Index>
@@ -983,7 +988,8 @@ class StaticPipelineImpl final {
       }
     } else {
       if (handlesReadReady<Index>()) {
-        readReadyWaiters_.arm(logicalHandlerIndex<Index>());
+        readReadyWaiters_.arm(
+            erasedRun().template logicalHandlerIndex<Index>());
       }
     }
   }
@@ -995,7 +1001,8 @@ class StaticPipelineImpl final {
       }
     } else {
       if (handlesReadReady<Index>()) {
-        readReadyWaiters_.cancel(logicalHandlerIndex<Index>());
+        readReadyWaiters_.cancel(
+            erasedRun().template logicalHandlerIndex<Index>());
       }
     }
   }
@@ -1007,7 +1014,8 @@ class StaticPipelineImpl final {
       return hook != nullptr && readReadyWaiters_.isArmed(*hook);
     } else {
       return handlesReadReady<Index>() &&
-          readReadyWaiters_.isArmed(logicalHandlerIndex<Index>());
+          readReadyWaiters_.isArmed(
+              erasedRun().template logicalHandlerIndex<Index>());
     }
   }
 
@@ -1390,13 +1398,13 @@ class StaticPipelineImpl final {
   void activateHandlers(std::index_sequence<Index...>) noexcept {
     (activateHandler<Index>(), ...);
     if constexpr (kHasStaticHandlers && kStaticHandlerIndex == kHandlerCount) {
-      activateStaticHandlers();
+      erasedRun().activateStaticHandlers();
     }
   }
   template <std::size_t Index>
   void activateHandler() noexcept {
     if constexpr (kHasStaticHandlers && Index == kStaticHandlerIndex) {
-      activateStaticHandlers();
+      erasedRun().activateStaticHandlers();
     }
     auto& slot = handlerAt<Index>();
     using H = typename std::remove_reference_t<decltype(slot)>::Handler;
@@ -1446,14 +1454,14 @@ class StaticPipelineImpl final {
   void callHandlerAddedImpl(std::index_sequence<Index...>) noexcept {
     (callHandlerAddedAt<Index>(), ...);
     if constexpr (kHasStaticHandlers && kStaticHandlerIndex == kHandlerCount) {
-      callStaticHandlersAdded();
+      erasedRun().callStaticHandlersAdded();
     }
   }
 
   template <std::size_t Index>
   void callHandlerAddedAt() noexcept {
     if constexpr (kHasStaticHandlers && Index == kStaticHandlerIndex) {
-      callStaticHandlersAdded();
+      erasedRun().callStaticHandlersAdded();
     }
     handlerAt<Index>().handler().handlerAdded(handlerAt<Index>().context());
   }
@@ -1471,7 +1479,7 @@ class StaticPipelineImpl final {
   template <std::size_t Count>
   void removeHandlers() noexcept {
     if constexpr (kHasStaticHandlers && Count == kStaticHandlerIndex) {
-      callStaticHandlersRemoved();
+      erasedRun().callStaticHandlersRemoved();
       removeTypedHandlers<Count>();
     } else if constexpr (Count > 0) {
       auto& slot = handlerAt<Count - 1>();
@@ -1545,7 +1553,7 @@ class StaticPipelineImpl final {
   }
 
   void dispatchWriteReadyTarget(std::size_t target) noexcept {
-    if (isStaticHandlerIndex(target)) {
+    if (erasedRun().isStaticHandlerIndex(target)) {
       erasedRun().staticOnWriteReady(target - kStaticHandlerIndex);
       return;
     }
@@ -1555,7 +1563,7 @@ class StaticPipelineImpl final {
   template <std::size_t Index>
   void dispatchWriteReady(std::size_t target) noexcept {
     if constexpr (Index < kHandlerCount) {
-      if (target == logicalHandlerIndex<Index>()) {
+      if (target == erasedRun().template logicalHandlerIndex<Index>()) {
         auto& slot = handlerAt<Index>();
         using H = typename std::remove_reference_t<decltype(slot)>::Handler;
         using Context =
@@ -1572,7 +1580,7 @@ class StaticPipelineImpl final {
     }
   }
   void dispatchReadReadyTarget(std::size_t target) noexcept {
-    if (isStaticHandlerIndex(target)) {
+    if (erasedRun().isStaticHandlerIndex(target)) {
       erasedRun().staticOnReadReady(target - kStaticHandlerIndex);
       return;
     }
@@ -1582,7 +1590,7 @@ class StaticPipelineImpl final {
   template <std::size_t Index>
   void dispatchReadReady(std::size_t target) noexcept {
     if constexpr (Index < kHandlerCount) {
-      if (target == logicalHandlerIndex<Index>()) {
+      if (target == erasedRun().template logicalHandlerIndex<Index>()) {
         auto& slot = handlerAt<Index>();
         using H = typename std::remove_reference_t<decltype(slot)>::Handler;
         using Context =
@@ -1642,7 +1650,9 @@ class StaticPipelineImpl final {
             .visitRun =
                 [&]() noexcept {
                   if constexpr (kHasStaticHandlers) {
-                    dispatchStaticHandlerEvents(key, payload);
+                    erasedRun()
+                        .template dispatchStaticHandlerEvents<
+                            Policy::eventOrder>(key, payload);
                   }
                 },
             .visitTail =
@@ -1658,139 +1668,14 @@ class StaticPipelineImpl final {
     }
   }
 
-  template <std::size_t TypedIndex>
-  std::size_t logicalHandlerIndex() const noexcept {
-    if constexpr (kHasStaticHandlers && TypedIndex >= kStaticHandlerIndex) {
-      return TypedIndex + staticHandlerCount();
-    }
-    return TypedIndex;
-  }
-
-  bool isStaticHandlerIndex(std::size_t index) const noexcept {
-    return kHasStaticHandlers && index >= kStaticHandlerIndex &&
-        index < kStaticHandlerIndex + staticHandlerCount();
-  }
-
-  std::size_t staticHandlerCount() const noexcept {
-    if constexpr (kHasStaticSegments) {
-      return staticSegments_.size();
-    } else {
-      return staticHandlers_.size();
-    }
-  }
-
   ErasedRun<StaticHandlerConfig> erasedRun() noexcept {
     return ErasedRun<StaticHandlerConfig>(staticHandlers_, staticSegments_);
   }
 
-  std::optional<std::size_t> findStaticHandler(HandlerId id) noexcept {
-    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-      if (erasedRun().staticHandlerId(i) == id) {
-        return i;
-      }
-    }
-    return std::nullopt;
-  }
-
-  Result fireReadFromStaticHandler(
-      std::size_t index, TypeErasedBox&& msg) noexcept {
-    if (index == staticHandlerCount()) {
-      return fireReadTypedAt<kStaticHandlerIndex>(std::move(msg));
-    }
-    return erasedRun().staticOnRead(index, std::move(msg));
-  }
-
-  Result fireWriteFromStaticHandler(
-      std::size_t count, TypeErasedBox&& msg) noexcept {
-    if (count == 0) {
-      return fireWriteTypedAt<kStaticHandlerIndex>(std::move(msg));
-    }
-    return erasedRun().staticOnWrite(count - 1, std::move(msg));
-  }
-
-  void fireExceptionFromStaticHandler(
-      std::size_t index, folly::exception_wrapper&& e) noexcept {
-    if (index == staticHandlerCount()) {
-      fireExceptionTypedAt<kStaticHandlerIndex>(std::move(e));
-      return;
-    }
-    erasedRun().staticOnException(index, std::move(e));
-  }
-
-  Result fireReadAfterSegment(
-      std::size_t segmentIndex, TypeErasedBox&& msg) noexcept {
-    if constexpr (!kHasStaticSegments) {
-      return fireReadTypedAt<kStaticHandlerIndex>(std::move(msg));
-    } else {
-      auto& segments = staticSegments_.segments();
-      if (++segmentIndex == segments.size()) {
-        return fireReadTypedAt<kStaticHandlerIndex>(std::move(msg));
-      }
-      return segments[segmentIndex].onReadFirst(std::move(msg));
-    }
-  }
-
-  Result fireWriteBeforeSegment(
-      std::size_t segmentIndex, TypeErasedBox&& msg) noexcept {
-    if constexpr (!kHasStaticSegments) {
-      return fireWriteTypedAt<kStaticHandlerIndex>(std::move(msg));
-    } else {
-      if (segmentIndex == 0) {
-        return fireWriteTypedAt<kStaticHandlerIndex>(std::move(msg));
-      }
-      return staticSegments_.segments()[segmentIndex - 1].onWriteLast(
-          std::move(msg));
-    }
-  }
-
-  void fireExceptionAfterSegment(
-      std::size_t segmentIndex, folly::exception_wrapper&& e) noexcept {
-    if constexpr (!kHasStaticSegments) {
-      fireExceptionTypedAt<kStaticHandlerIndex>(std::move(e));
-    } else {
-      auto& segments = staticSegments_.segments();
-      if (++segmentIndex == segments.size()) {
-        fireExceptionTypedAt<kStaticHandlerIndex>(std::move(e));
-        return;
-      }
-      segments[segmentIndex].onExceptionFirst(std::move(e));
-    }
-  }
-
-  void activateStaticHandlers() noexcept {
-    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-      erasedRun().staticOnPipelineActive(i);
-    }
-  }
-
-  void deactivateStaticHandlersFrom(std::size_t count) noexcept {
-    while (count != 0) {
-      erasedRun().staticOnPipelineInactive(--count);
-    }
-  }
-
-  void callStaticHandlersAdded() noexcept {
-    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-      erasedRun().staticHandlerAdded(i);
-    }
-  }
-
-  void callStaticHandlersRemoved() noexcept {
-    for (std::size_t i = staticHandlerCount(); i != 0; --i) {
-      erasedRun().staticHandlerRemoved(i - 1);
-    }
-  }
-
-  void dispatchStaticHandlerEvents(EventKey key, const void* payload) noexcept {
-    if constexpr (Policy::eventOrder == EventOrder::HeadToTail) {
-      for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-        erasedRun().staticFireEvent(i, key, payload);
-      }
-    } else {
-      for (std::size_t i = staticHandlerCount(); i != 0; --i) {
-        erasedRun().staticFireEvent(i - 1, key, payload);
-      }
-    }
+  // Safe while callers use only the const queries, which only read the
+  // storages; a copy such as `auto run = erasedRun();` is a mutable run.
+  const ErasedRun<StaticHandlerConfig> erasedRun() const noexcept {
+    return const_cast<Self*>(this)->erasedRun();
   }
 
   void bindStaticHandlerContexts() noexcept {
@@ -1826,8 +1711,9 @@ class StaticPipelineImpl final {
             },
         .fireRead =
             +[](void* p, std::size_t index, TypeErasedBox&& msg) noexcept {
-              return static_cast<Self*>(p)->fireReadFromStaticHandler(
-                  index + 1, std::move(msg));
+              auto* self = static_cast<Self*>(p);
+              return self->erasedRun().fireReadFromStaticHandler(
+                  *self, index + 1, std::move(msg));
             },
         .fireWrite =
             +[](void* p, std::size_t index, TypeErasedBox&& msg) noexcept {
@@ -1836,41 +1722,46 @@ class StaticPipelineImpl final {
                     ->template fireWriteTypedAt<kStaticHandlerIndex>(
                         std::move(msg));
               }
-              return static_cast<Self*>(p)->fireWriteFromStaticHandler(
-                  index, std::move(msg));
+              auto* self = static_cast<Self*>(p);
+              return self->erasedRun().fireWriteFromStaticHandler(
+                  *self, index, std::move(msg));
             },
         .fireException =
             +[](void* p,
                 std::size_t index,
                 folly::exception_wrapper&& e) noexcept {
-              static_cast<Self*>(p)->fireExceptionFromStaticHandler(
-                  index + 1, std::move(e));
+              auto* self = static_cast<Self*>(p);
+              self->erasedRun().fireExceptionFromStaticHandler(
+                  *self, index + 1, std::move(e));
             },
         .fireReadAfterSegment =
             +[](void* p,
                 std::size_t segmentIndex,
                 TypeErasedBox&& msg) noexcept {
-              return static_cast<Self*>(p)->fireReadAfterSegment(
-                  segmentIndex, std::move(msg));
+              auto* self = static_cast<Self*>(p);
+              return self->erasedRun().fireReadAfterSegment(
+                  *self, segmentIndex, std::move(msg));
             },
         .fireWriteBeforeSegment =
             +[](void* p,
                 std::size_t segmentIndex,
                 TypeErasedBox&& msg) noexcept {
-              return static_cast<Self*>(p)->fireWriteBeforeSegment(
-                  segmentIndex, std::move(msg));
+              auto* self = static_cast<Self*>(p);
+              return self->erasedRun().fireWriteBeforeSegment(
+                  *self, segmentIndex, std::move(msg));
             },
         .fireExceptionAfterSegment =
             +[](void* p,
                 std::size_t segmentIndex,
                 folly::exception_wrapper&& e) noexcept {
-              static_cast<Self*>(p)->fireExceptionAfterSegment(
-                  segmentIndex, std::move(e));
+              auto* self = static_cast<Self*>(p);
+              self->erasedRun().fireExceptionAfterSegment(
+                  *self, segmentIndex, std::move(e));
             },
         .deactivate =
             +[](void* p, std::size_t index) noexcept {
               auto* self = static_cast<Self*>(p);
-              self->deactivateStaticHandlersFrom(index + 1);
+              self->erasedRun().deactivateStaticHandlersFrom(index + 1);
               self->template deactivateTypedHandlers<kStaticHandlerIndex>();
             },
         .fireEvent =

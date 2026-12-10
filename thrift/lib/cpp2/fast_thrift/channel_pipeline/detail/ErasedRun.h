@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <exception>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -118,9 +119,13 @@ class ErasedStaticSegmentStorage<false> {
 };
 
 /**
- * Reaches the erased handlers or typed segments of a static pipeline by their
- * index in the run. In segment mode, an index counts the logical handlers of
- * all segments in order.
+ * The erased run of a static pipeline: its erased handlers, or its erased
+ * segments of typed handlers, at typed index Config::index.
+ *
+ * It dispatches to a handler by its index in the run. In segment mode, an
+ * index counts the logical handlers of all segments in order. It also runs the
+ * lifecycle loops and the event fan-out over the run, and passes messages
+ * between the run and the pipeline's typed handlers.
  *
  * A run refers to the pipeline's two storages and owns no data, so it is valid
  * only while they live.
@@ -233,6 +238,172 @@ class ErasedRun {
       return position.segment->handlesReadReady(position.localIndex);
     } else {
       return staticHandlers_[index].handlesReadReady();
+    }
+  }
+
+  template <std::size_t TypedIndex>
+  std::size_t logicalHandlerIndex() const noexcept {
+    if constexpr (kHasStaticHandlers && TypedIndex >= kStaticHandlerIndex) {
+      return TypedIndex + staticHandlerCount();
+    }
+    return TypedIndex;
+  }
+
+  bool isStaticHandlerIndex(std::size_t index) const noexcept {
+    return kHasStaticHandlers && index >= kStaticHandlerIndex &&
+        index < kStaticHandlerIndex + staticHandlerCount();
+  }
+
+  std::size_t staticHandlerCount() const noexcept {
+    if constexpr (kHasStaticSegments) {
+      return staticSegments_.size();
+    } else {
+      return staticHandlers_.size();
+    }
+  }
+
+  std::optional<std::size_t> findStaticHandler(HandlerId id) noexcept {
+    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
+      if (staticHandlerId(i) == id) {
+        return i;
+      }
+    }
+    return std::nullopt;
+  }
+
+  /**
+   * Pass a message on inside the run, or out of it into the pipeline's typed
+   * handlers.
+   *
+   * - fireReadFromStaticHandler and fireExceptionFromStaticHandler deliver to
+   *   the run handler at `index`; index staticHandlerCount() leaves the run.
+   * - fireWriteFromStaticHandler delivers to the run handler `count - 1`; a
+   *   count of 0 leaves the run toward the head.
+   * - The segment forms take the segment that the message leaves. A read or an
+   *   exception goes to the next segment, and a write to the previous one.
+   *   Past either end of the run, or in a run without segments, the message
+   *   enters the typed handlers.
+   */
+  template <typename Pipeline>
+  Result fireReadFromStaticHandler(
+      Pipeline& pipeline, std::size_t index, TypeErasedBox&& msg) noexcept {
+    if (index == staticHandlerCount()) {
+      return pipeline.template fireReadTypedAt<kStaticHandlerIndex>(
+          std::move(msg));
+    }
+    return staticOnRead(index, std::move(msg));
+  }
+
+  template <typename Pipeline>
+  Result fireWriteFromStaticHandler(
+      Pipeline& pipeline, std::size_t count, TypeErasedBox&& msg) noexcept {
+    if (count == 0) {
+      return pipeline.template fireWriteTypedAt<kStaticHandlerIndex>(
+          std::move(msg));
+    }
+    return staticOnWrite(count - 1, std::move(msg));
+  }
+
+  template <typename Pipeline>
+  void fireExceptionFromStaticHandler(
+      Pipeline& pipeline,
+      std::size_t index,
+      folly::exception_wrapper&& e) noexcept {
+    if (index == staticHandlerCount()) {
+      pipeline.template fireExceptionTypedAt<kStaticHandlerIndex>(std::move(e));
+      return;
+    }
+    staticOnException(index, std::move(e));
+  }
+
+  template <typename Pipeline>
+  Result fireReadAfterSegment(
+      Pipeline& pipeline,
+      std::size_t segmentIndex,
+      TypeErasedBox&& msg) noexcept {
+    if constexpr (!kHasStaticSegments) {
+      return pipeline.template fireReadTypedAt<kStaticHandlerIndex>(
+          std::move(msg));
+    } else {
+      auto& segments = staticSegments_.segments();
+      if (++segmentIndex == segments.size()) {
+        return pipeline.template fireReadTypedAt<kStaticHandlerIndex>(
+            std::move(msg));
+      }
+      return segments[segmentIndex].onReadFirst(std::move(msg));
+    }
+  }
+
+  template <typename Pipeline>
+  Result fireWriteBeforeSegment(
+      Pipeline& pipeline,
+      std::size_t segmentIndex,
+      TypeErasedBox&& msg) noexcept {
+    if constexpr (!kHasStaticSegments) {
+      return pipeline.template fireWriteTypedAt<kStaticHandlerIndex>(
+          std::move(msg));
+    } else {
+      if (segmentIndex == 0) {
+        return pipeline.template fireWriteTypedAt<kStaticHandlerIndex>(
+            std::move(msg));
+      }
+      return staticSegments_.segments()[segmentIndex - 1].onWriteLast(
+          std::move(msg));
+    }
+  }
+
+  template <typename Pipeline>
+  void fireExceptionAfterSegment(
+      Pipeline& pipeline,
+      std::size_t segmentIndex,
+      folly::exception_wrapper&& e) noexcept {
+    if constexpr (!kHasStaticSegments) {
+      pipeline.template fireExceptionTypedAt<kStaticHandlerIndex>(std::move(e));
+    } else {
+      auto& segments = staticSegments_.segments();
+      if (++segmentIndex == segments.size()) {
+        pipeline.template fireExceptionTypedAt<kStaticHandlerIndex>(
+            std::move(e));
+        return;
+      }
+      segments[segmentIndex].onExceptionFirst(std::move(e));
+    }
+  }
+
+  void activateStaticHandlers() noexcept {
+    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
+      staticOnPipelineActive(i);
+    }
+  }
+
+  void deactivateStaticHandlersFrom(std::size_t count) noexcept {
+    while (count != 0) {
+      staticOnPipelineInactive(--count);
+    }
+  }
+
+  void callStaticHandlersAdded() noexcept {
+    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
+      staticHandlerAdded(i);
+    }
+  }
+
+  void callStaticHandlersRemoved() noexcept {
+    for (std::size_t i = staticHandlerCount(); i != 0; --i) {
+      staticHandlerRemoved(i - 1);
+    }
+  }
+
+  template <EventOrder Order>
+  void dispatchStaticHandlerEvents(EventKey key, const void* payload) noexcept {
+    if constexpr (Order == EventOrder::HeadToTail) {
+      for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
+        staticFireEvent(i, key, payload);
+      }
+    } else {
+      for (std::size_t i = staticHandlerCount(); i != 0; --i) {
+        staticFireEvent(i - 1, key, payload);
+      }
     }
   }
 
