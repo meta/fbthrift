@@ -17,6 +17,8 @@
 #pragma once
 
 #include <fmt/core.h>
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 #include <folly/lang/Hint.h>
@@ -102,69 +104,29 @@ class RocketServerRequestResponseHandler {
     auto& request = msg.get<RocketRequestMessage>();
 
     // Pattern filter: only act on streams established as REQUEST_RESPONSE.
-    // Frames belonging to other RPC patterns flow through unchanged so their
-    // respective pattern handlers can process them.
-    if (request.streamType !=
-        apache::thrift::fast_thrift::frame::FrameType::REQUEST_RESPONSE) {
-      return ctx.fireRead(std::move(msg));
+    // Frames belonging to other RPC patterns, and the initial request itself,
+    // flow through unchanged.
+    if (request.streamType ==
+            apache::thrift::fast_thrift::frame::FrameType::REQUEST_RESPONSE &&
+        request.frame.type() !=
+            apache::thrift::fast_thrift::frame::FrameType::REQUEST_RESPONSE)
+        [[unlikely]] {
+      const auto frameType = request.frame.type();
+      if (frameType != apache::thrift::fast_thrift::frame::FrameType::CANCEL) {
+        // EXT frames carry an `ignore` flag: per RSocket spec, an unrecognized
+        // EXT MUST be dropped silently when ignore=true and rejected with
+        // ERROR(INVALID) otherwise.
+        if (frameType == apache::thrift::fast_thrift::frame::FrameType::EXT &&
+            request.frame.metadata.shouldIgnore()) {
+          return apache::thrift::fast_thrift::channel_pipeline::Result::Success;
+        }
+        // Anything else (REQUEST_N, REQUEST_STREAM/CHANNEL/FNF on an active RR
+        // streamId, non-ignorable EXT, etc.) is a peer protocol violation per
+        // RSocket spec, which warrants closing the stream.
+        return handleProtocolViolation(ctx, request);
+      }
     }
-
-    auto frameType = request.frame.type();
-
-    // Hot path: the initial REQUEST_RESPONSE frame from the client.
-    if (frameType ==
-        apache::thrift::fast_thrift::frame::FrameType::REQUEST_RESPONSE)
-        [[likely]] {
-      return ctx.fireRead(std::move(msg));
-    }
-
-    // Cold path: CANCEL is the only other valid client-initiated frame on an
-    // RR stream. Forward to the application so it can abort in-flight work.
-    if (frameType == apache::thrift::fast_thrift::frame::FrameType::CANCEL) {
-      return ctx.fireRead(std::move(msg));
-    }
-
-    // EXT frames carry an `ignore` flag: per RSocket spec, an unrecognized
-    // EXT MUST be dropped silently when ignore=true and rejected with
-    // ERROR(INVALID) otherwise.
-    if (frameType == apache::thrift::fast_thrift::frame::FrameType::EXT &&
-        request.frame.metadata.shouldIgnore()) {
-      return apache::thrift::fast_thrift::channel_pipeline::Result::Success;
-    }
-
-    // Anything else (REQUEST_N, REQUEST_STREAM/CHANNEL/FNF on an active RR
-    // streamId, non-ignorable EXT, etc.) is a peer protocol violation per
-    // RSocket spec, which warrants closing the stream.
-    XLOG(ERR) << "Unexpected frame type for REQUEST_RESPONSE stream: streamId="
-              << request.streamId << ", frameType=" << request.frame.typeName()
-              << "; sending ERROR(INVALID)";
-
-    auto description = fmt::format(
-        "unexpected frame type {} on REQUEST_RESPONSE stream",
-        request.frame.typeName());
-    RocketResponseMessage errorResponse{
-        .frame =
-            apache::thrift::fast_thrift::frame::ComposedFrame{
-                .frameType =
-                    apache::thrift::fast_thrift::frame::FrameType::ERROR,
-                .streamId = request.streamId,
-                .metadata = nullptr,
-                .data = folly::IOBuf::fromString(std::move(description)),
-                .errorCode = static_cast<uint32_t>(
-                    apache::thrift::fast_thrift::frame::ErrorCode::INVALID),
-            },
-        .streamType =
-            apache::thrift::fast_thrift::frame::FrameType::REQUEST_RESPONSE,
-    };
-    // On Backpressure the pipeline accepted the ERROR frame. As a read result,
-    // Backpressure would pause reads on the whole connection.
-    if (ctx.fireWrite(
-            apache::thrift::fast_thrift::channel_pipeline::erase_and_box(
-                std::move(errorResponse))) ==
-        apache::thrift::fast_thrift::channel_pipeline::Result::Error) {
-      return apache::thrift::fast_thrift::channel_pipeline::Result::Error;
-    }
-    return apache::thrift::fast_thrift::channel_pipeline::Result::Success;
+    return ctx.fireRead(std::move(msg));
   }
 
   template <typename Context>
@@ -204,6 +166,48 @@ class RocketServerRequestResponseHandler {
 
   template <typename Context>
   void onWriteReady(Context& /*ctx*/) noexcept {}
+
+ private:
+  template <typename Context>
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE static apache::thrift::fast_thrift::
+      channel_pipeline::Result
+      handleProtocolViolation(
+          Context& ctx, const RocketRequestMessage& request) noexcept {
+    // On Backpressure the pipeline accepted the ERROR frame. As a read result,
+    // Backpressure would pause reads on the whole connection.
+    if (ctx.fireWrite(
+            apache::thrift::fast_thrift::channel_pipeline::erase_and_box(
+                makeProtocolViolationError(request))) ==
+        apache::thrift::fast_thrift::channel_pipeline::Result::Error) {
+      return apache::thrift::fast_thrift::channel_pipeline::Result::Error;
+    }
+    return apache::thrift::fast_thrift::channel_pipeline::Result::Success;
+  }
+
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE static RocketResponseMessage
+  makeProtocolViolationError(const RocketRequestMessage& request) {
+    XLOG(ERR) << "Unexpected frame type for REQUEST_RESPONSE stream: streamId="
+              << request.streamId << ", frameType=" << request.frame.typeName()
+              << "; sending ERROR(INVALID)";
+
+    auto description = fmt::format(
+        "unexpected frame type {} on REQUEST_RESPONSE stream",
+        request.frame.typeName());
+    return RocketResponseMessage{
+        .frame =
+            apache::thrift::fast_thrift::frame::ComposedFrame{
+                .frameType =
+                    apache::thrift::fast_thrift::frame::FrameType::ERROR,
+                .streamId = request.streamId,
+                .metadata = nullptr,
+                .data = folly::IOBuf::fromString(std::move(description)),
+                .errorCode = static_cast<uint32_t>(
+                    apache::thrift::fast_thrift::frame::ErrorCode::INVALID),
+            },
+        .streamType =
+            apache::thrift::fast_thrift::frame::FrameType::REQUEST_RESPONSE,
+    };
+  }
 };
 
 } // namespace apache::thrift::fast_thrift::rocket::server::handler
