@@ -444,7 +444,7 @@ TEST(AnyRegistryTest, ForceRegister) {
   EXPECT_TRUE(registry.registerSerializer<protocol::Value>(
       &getAnyStandardSerializer<protocol::Value, StandardProtocol::Compact>()));
   protocol::Value expected;
-  expected.boolValue_ref() = true;
+  expected.emplace_bool(true);
   Any any = registry.store(
       expected, getStandardProtocol<StandardProtocol::Compact>());
   EXPECT_EQ(any.type(), "va");
