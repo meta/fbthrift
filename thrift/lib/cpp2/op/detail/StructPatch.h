@@ -162,13 +162,6 @@ class FieldPatch : public BasePatch<Patch, FieldPatch<Patch>> {
   using Base::operator=;
   using Base::get;
 
-  template <typename T>
-  static FieldPatch createFrom(T&& val) {
-    FieldPatch patch;
-    patch.assignFrom(std::forward<T>(val));
-    return patch;
-  }
-
   /// Returns the pointer to the Thrift patch struct.
   Patch* operator->() noexcept { return &data_; }
   const Patch* operator->() const noexcept { return &data_; }
