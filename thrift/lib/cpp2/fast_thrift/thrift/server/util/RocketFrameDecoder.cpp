@@ -18,6 +18,8 @@
 
 #include <fmt/core.h>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/FrameViews.h>
@@ -26,6 +28,53 @@
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
 
 namespace apache::thrift::fast_thrift::thrift {
+
+namespace {
+
+using DecodedFrame = folly::
+    Expected<ThriftServerInboundPayloadVariant, folly::exception_wrapper>;
+
+[[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE DecodedFrame fromSetupFrame(
+    frame::read::ParsedFrame&& frame,
+    rocket::server::MetadataProtocol metadataProtocol) {
+  const frame::read::SetupView view(frame);
+  rocket::server::SetupParameters rocketSetup{
+      .majorVersion = view.majorVersion(),
+      .minorVersion = view.minorVersion(),
+      .keepaliveTime = view.keepaliveTime(),
+      .maxLifetime = view.maxLifetime(),
+      .hasLease = view.hasLease(),
+      .metadataProtocol = metadataProtocol,
+  };
+  auto clientSetup =
+      parseSetupMetadata(std::move(frame).extractMetadata(), metadataProtocol);
+  if (!clientSetup.hasValue()) {
+    return folly::makeUnexpected(
+        folly::make_exception_wrapper<apache::thrift::TApplicationException>(
+            "Failed to deserialize the client's SETUP metadata"));
+  }
+  auto setup = std::make_unique<ConnectionSetupData>();
+  setup->clientSetup = std::move(clientSetup).value();
+  setup->rocketSetup = rocketSetup;
+  return ThriftServerInboundPayloadVariant{
+      ThriftConnectionSetupPayload{.setup = std::move(setup)}};
+}
+
+[[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE DecodedFrame
+rejectFrameType(frame::FrameType type) {
+  const bool notWired = type == frame::FrameType::REQUEST_FNF ||
+      type == frame::FrameType::REQUEST_CHANNEL;
+  return folly::makeUnexpected(
+      folly::make_exception_wrapper<apache::thrift::TApplicationException>(
+          notWired ? fmt::format(
+                         "fromRocketFrame: frame type {} not yet wired",
+                         static_cast<int>(type))
+                   : fmt::format(
+                         "fromRocketFrame: unexpected inbound frame type {}",
+                         static_cast<int>(type))));
+}
+
+} // namespace
 
 folly::Expected<ThriftServerInboundPayloadVariant, folly::exception_wrapper>
 fromRocketFrame(
@@ -36,8 +85,8 @@ fromRocketFrame(
   switch (frame.type()) {
     case FrameType::REQUEST_RESPONSE: {
       auto metadata = makeServerRequestMetadata();
-      if (auto ew =
-              deserializeRequestMetadata(frame, *metadata, metadataProtocol)) {
+      if (auto ew = deserializeRequestMetadata(
+              frame, *metadata, metadataProtocol)) [[unlikely]] {
         return folly::makeUnexpected(std::move(ew));
       }
       auto data = std::move(frame).extractData();
@@ -46,30 +95,8 @@ fromRocketFrame(
               .data = std::move(data), .metadata = std::move(metadata)}};
     }
 
-    case FrameType::SETUP: {
-      const frame::read::SetupView view(frame);
-      rocket::server::SetupParameters rocketSetup{
-          .majorVersion = view.majorVersion(),
-          .minorVersion = view.minorVersion(),
-          .keepaliveTime = view.keepaliveTime(),
-          .maxLifetime = view.maxLifetime(),
-          .hasLease = view.hasLease(),
-          .metadataProtocol = metadataProtocol,
-      };
-      auto clientSetup = parseSetupMetadata(
-          std::move(frame).extractMetadata(), metadataProtocol);
-      if (!clientSetup.hasValue()) {
-        return folly::makeUnexpected(
-            folly::make_exception_wrapper<
-                apache::thrift::TApplicationException>(
-                "Failed to deserialize the client's SETUP metadata"));
-      }
-      auto setup = std::make_unique<ConnectionSetupData>();
-      setup->clientSetup = std::move(clientSetup).value();
-      setup->rocketSetup = rocketSetup;
-      return ThriftServerInboundPayloadVariant{
-          ThriftConnectionSetupPayload{.setup = std::move(setup)}};
-    }
+    case FrameType::SETUP:
+      return fromSetupFrame(std::move(frame), metadataProtocol);
 
     case FrameType::REQUEST_N: {
       const auto n =
@@ -87,8 +114,8 @@ fromRocketFrame(
           frame::read::asView<frame::read::RequestStreamView>(frame)
               .initialRequestN();
       auto metadata = std::make_unique<apache::thrift::RequestRpcMetadata>();
-      if (auto ew =
-              deserializeRequestMetadata(frame, *metadata, metadataProtocol)) {
+      if (auto ew = deserializeRequestMetadata(
+              frame, *metadata, metadataProtocol)) [[unlikely]] {
         return folly::makeUnexpected(std::move(ew));
       }
       auto data = std::move(frame).extractData();
@@ -98,20 +125,8 @@ fromRocketFrame(
           .initialRequestN = initialRequestN}};
     }
 
-    case FrameType::REQUEST_FNF:
-    case FrameType::REQUEST_CHANNEL:
-      return folly::makeUnexpected(
-          folly::make_exception_wrapper<apache::thrift::TApplicationException>(
-              fmt::format(
-                  "fromRocketFrame: frame type {} not yet wired",
-                  static_cast<int>(frame.type()))));
-
     default:
-      return folly::makeUnexpected(
-          folly::make_exception_wrapper<apache::thrift::TApplicationException>(
-              fmt::format(
-                  "fromRocketFrame: unexpected inbound frame type {}",
-                  static_cast<int>(frame.type()))));
+      return rejectFrameType(frame.type());
   }
 }
 
