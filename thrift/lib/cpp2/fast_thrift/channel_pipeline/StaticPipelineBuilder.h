@@ -245,27 +245,14 @@ class StaticPipelineBuilder {
     static_assert(
         detail::StaticTupleTypeCount<StateTuple, T>::value == 0,
         "each static pipeline state type may be registered once");
-    using NewStateTuple = decltype(std::tuple_cat(
-        std::declval<StateTuple&&>(), std::declval<std::tuple<T>>()));
-    return StaticPipelineBuilder<
-        HeadHandler,
-        TailHandler,
-        Allocator,
-        NewStateTuple,
-        StaticHandlerConfig,
-        Overrides,
-        Policy>(
-        detail::StaticPipelineBuilderRebindTag{},
-        std::move(domain_),
-        std::move(headSource_),
-        std::move(tailSource_),
-        std::move(allocatorSource_),
-        std::tuple<>{},
-        std::tuple_cat(
-            std::move(stateTuple_),
-            std::tuple<T>(T(std::forward<Args>(args)...))),
-        std::move(staticHandlers_),
-        std::move(staticSegments_));
+    return std::move(*this)
+        .template rebind<StaticHandlerConfig, Overrides, Policy>(
+            std::tuple<>{},
+            std::tuple_cat(
+                std::move(stateTuple_),
+                std::tuple<T>(T(std::forward<Args>(args)...))),
+            std::move(staticHandlers_),
+            std::move(staticSegments_));
   }
 
   /**
@@ -349,24 +336,8 @@ class StaticPipelineBuilder {
           "StaticPipelineBuilder: static handler list must not be empty");
     }
     using Config = detail::ErasedStaticHandlersAt<sizeof...(Entry)>;
-    return StaticPipelineBuilder<
-        HeadHandler,
-        TailHandler,
-        Allocator,
-        StateTuple,
-        Config,
-        Overrides,
-        Policy,
-        Entry...>(
-        detail::StaticPipelineBuilderRebindTag{},
-        std::move(domain_),
-        std::move(headSource_),
-        std::move(tailSource_),
-        std::move(allocatorSource_),
-        std::move(factories_),
-        std::move(stateTuple_),
-        std::move(handlers),
-        {});
+    return std::move(*this).template rebind<Config, Overrides, Policy>(
+        std::move(factories_), std::move(stateTuple_), std::move(handlers), {});
   }
 
   auto addStaticSegments(std::vector<detail::ErasedStaticSegment> segments) &&
@@ -377,24 +348,8 @@ class StaticPipelineBuilder {
           "StaticPipelineBuilder: static segment list must not be empty");
     }
     using Config = detail::ErasedStaticSegmentsAt<sizeof...(Entry)>;
-    return StaticPipelineBuilder<
-        HeadHandler,
-        TailHandler,
-        Allocator,
-        StateTuple,
-        Config,
-        Overrides,
-        Policy,
-        Entry...>(
-        detail::StaticPipelineBuilderRebindTag{},
-        std::move(domain_),
-        std::move(headSource_),
-        std::move(tailSource_),
-        std::move(allocatorSource_),
-        std::move(factories_),
-        std::move(stateTuple_),
-        {},
-        std::move(segments));
+    return std::move(*this).template rebind<Config, Overrides, Policy>(
+        std::move(factories_), std::move(stateTuple_), {}, std::move(segments));
   }
 
   auto build() && {
@@ -441,27 +396,14 @@ class StaticPipelineBuilder {
           "static pipeline handler IDs must be unique");
       using NewEntry =
           detail::StaticHandlerFactory<H, Id, Direction, std::decay_t<Args>...>;
-      return StaticPipelineBuilder<
-          HeadHandler,
-          TailHandler,
-          Allocator,
-          StateTuple,
-          StaticHandlerConfig,
-          Overrides,
-          Policy,
-          Entry...,
-          NewEntry>(
-          detail::StaticPipelineBuilderRebindTag{},
-          std::move(domain_),
-          std::move(headSource_),
-          std::move(tailSource_),
-          std::move(allocatorSource_),
-          std::tuple_cat(
-              std::move(factories_),
-              std::tuple<NewEntry>(NewEntry(std::forward<Args>(args)...))),
-          std::move(stateTuple_),
-          std::move(staticHandlers_),
-          std::move(staticSegments_));
+      return std::move(*this)
+          .template rebind<StaticHandlerConfig, Overrides, Policy>(
+              std::tuple_cat(
+                  std::move(factories_),
+                  std::tuple<NewEntry>(NewEntry(std::forward<Args>(args)...))),
+              std::move(stateTuple_),
+              std::move(staticHandlers_),
+              std::move(staticSegments_));
     }
   }
 
@@ -480,72 +422,73 @@ class StaticPipelineBuilder {
           "static pipeline handler IDs must be unique");
       using NewEntry = detail::
           StaticHandlerTemplateFactory<H, Id, Direction, std::decay_t<Args>...>;
-      return StaticPipelineBuilder<
-          HeadHandler,
-          TailHandler,
-          Allocator,
-          StateTuple,
-          StaticHandlerConfig,
-          Overrides,
-          Policy,
-          Entry...,
-          NewEntry>(
-          detail::StaticPipelineBuilderRebindTag{},
-          std::move(domain_),
-          std::move(headSource_),
-          std::move(tailSource_),
-          std::move(allocatorSource_),
-          std::tuple_cat(
-              std::move(factories_),
-              std::tuple<NewEntry>(NewEntry(std::forward<Args>(args)...))),
-          std::move(stateTuple_),
-          std::move(staticHandlers_),
-          std::move(staticSegments_));
+      return std::move(*this)
+          .template rebind<StaticHandlerConfig, Overrides, Policy>(
+              std::tuple_cat(
+                  std::move(factories_),
+                  std::tuple<NewEntry>(NewEntry(std::forward<Args>(args)...))),
+              std::move(stateTuple_),
+              std::move(staticHandlers_),
+              std::move(staticSegments_));
     }
   }
 
   template <typename NewOverrides>
   auto rebindOverrides() && {
-    return StaticPipelineBuilder<
-        HeadHandler,
-        TailHandler,
-        Allocator,
-        StateTuple,
-        StaticHandlerConfig,
-        NewOverrides,
-        Policy,
-        Entry...>(
-        detail::StaticPipelineBuilderRebindTag{},
-        std::move(domain_),
-        std::move(headSource_),
-        std::move(tailSource_),
-        std::move(allocatorSource_),
-        std::move(factories_),
-        std::move(stateTuple_),
-        std::move(staticHandlers_),
-        std::move(staticSegments_));
+    return std::move(*this)
+        .template rebind<StaticHandlerConfig, NewOverrides, Policy>(
+            std::move(factories_),
+            std::move(stateTuple_),
+            std::move(staticHandlers_),
+            std::move(staticSegments_));
   }
 
   template <typename NewPolicy>
   auto rebindPolicy() && {
+    return std::move(*this)
+        .template rebind<
+            StaticHandlerConfig,
+            Overrides,
+            detail::StaticPipelinePolicyForDomain<NewPolicy, D>>(
+            std::move(factories_),
+            std::move(stateTuple_),
+            std::move(staticHandlers_),
+            std::move(staticSegments_));
+  }
+
+  // Builds the builder that each type-changing call returns. The call passes
+  // the new builder's handler factories, states, erased handlers and erased
+  // segments. The domain, the endpoint sources and the allocator source move
+  // here, so a new run-time member of the builder needs no edit in those calls.
+  template <
+      typename NewConfig,
+      typename NewOverrides,
+      typename NewPolicy,
+      typename NewStateTuple,
+      typename... NewEntry>
+  auto rebind(
+      std::tuple<NewEntry...>&& factories,
+      NewStateTuple&& stateTuple,
+      std::vector<detail::ErasedStaticHandler>&& staticHandlers,
+      std::vector<detail::ErasedStaticSegment>&& staticSegments) && {
     return StaticPipelineBuilder<
         HeadHandler,
         TailHandler,
         Allocator,
-        StateTuple,
-        StaticHandlerConfig,
-        Overrides,
-        detail::StaticPipelinePolicyForDomain<NewPolicy, D>,
-        Entry...>(
+        NewStateTuple,
+        NewConfig,
+        NewOverrides,
+        NewPolicy,
+        NewEntry...>(
         detail::StaticPipelineBuilderRebindTag{},
         std::move(domain_),
         std::move(headSource_),
         std::move(tailSource_),
         std::move(allocatorSource_),
-        std::move(factories_),
-        std::move(stateTuple_),
-        std::move(staticHandlers_),
-        std::move(staticSegments_));
+        std::move(factories),
+        std::forward<NewStateTuple>(stateTuple),
+        std::move(staticHandlers),
+        std::move(staticSegments));
   }
 
   // The override adds its handlers through a builder without overrides, so its
