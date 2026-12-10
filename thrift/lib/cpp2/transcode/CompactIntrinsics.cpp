@@ -78,6 +78,12 @@ bool readCollectionHeader(
   }
 
   *elemType = byte & 0x0F;
+  // An empty collection never reaches the per-element check in
+  // skipCompactValue. 0 stays accepted, as cpp2's `getType` maps it to T_STOP.
+  if (*elemType > wire::kCompactFloat) {
+    setCursorError(cursor, kMalformedCompact);
+    return false;
+  }
   *count = (byte >> 4) & 0x0F;
   if (*count == 0x0F) {
     return readCount(cursor, count);

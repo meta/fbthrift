@@ -402,6 +402,28 @@ TEST(CompactIntrinsicsTest, SkipListField) {
   EXPECT_EQ(thrift_transcode_read_byte_checked(&r), 0x7F);
 }
 
+TEST(CompactIntrinsicsTest, SkipEmptyListOrSetRejectsUnknownElementType) {
+  const struct {
+    uint8_t type;
+    std::vector<uint8_t> data;
+  } cases[] = {
+      {wire::kCompactList, {0x0E}},
+      {wire::kCompactSet, {0x0F}},
+      {wire::kCompactList, {0xFE, 0x00}},
+  };
+  for (const auto& c : cases) {
+    SCOPED_TRACE(static_cast<int>(c.data.front()));
+    auto r = makeReader(c.data);
+    thrift_transcode_compact_skip_field(&r, c.type);
+    EXPECT_NE(r.error, 0);
+  }
+
+  const std::vector<uint8_t> emptyFloatList = {wire::kCompactFloat};
+  auto r = makeReader(emptyFloatList);
+  thrift_transcode_compact_skip_field(&r, wire::kCompactList);
+  EXPECT_EQ(r.error, 0);
+}
+
 TEST(CompactIntrinsicsTest, SkipListFieldWithExtendedCount) {
   RoundTrip rt;
   auto w = rt.writer();
