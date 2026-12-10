@@ -230,7 +230,7 @@ final class TJson5Reader {
       return $token;
     }
     $word = $this->peekWord();
-    if ($word === '') {
+    if ($word === '' && $this->peekIdentifierName() === '') {
       $this->fail('expected value');
     }
     return $word === 'null' ? TJson5Token::NULL : TJson5Token::NUMBER;
@@ -263,7 +263,7 @@ final class TJson5Reader {
     if ($this->isAtQuote()) {
       $name = $this->readQuoted();
     } else {
-      $name = $this->peekMatch(re"/\G[A-Za-z_\$][A-Za-z0-9_\$]*/");
+      $name = $this->peekIdentifierName();
       if ($name === '') {
         $this->fail('expected object name');
       }
@@ -533,6 +533,19 @@ final class TJson5Reader {
   // identifier, as in C++ `isNumberPart()`, so `01` is one invalid number.
   private function peekWord()[]: string {
     return $this->peekMatch(re"/\G[A-Za-z0-9_\$.+-]*/");
+  }
+
+  // An unquoted member name: an ECMAScript 5.1 IdentifierName without escape
+  // sequences. A `u` pattern makes PCRE check that the whole input is UTF-8
+  // on every match, so an ASCII name is matched without one.
+  private function peekIdentifierName()[]: string {
+    $name =
+      $this->peekMatch(re"/\G[A-Za-z_\$][A-Za-z0-9_\$]*+(?![\x80-\xFF])/");
+    return $name !== ''
+      ? $name
+      : $this->peekMatch(
+        re"/\G[\p{L}\p{Nl}_\$][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}\$]*/u",
+      );
   }
 
   // The word at the cursor, which must be a value: a number, `true`, `false`

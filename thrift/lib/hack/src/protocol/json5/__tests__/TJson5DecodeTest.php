@@ -38,8 +38,6 @@ final class TJson5DecodeTest extends WWWTest {
     'TerseNonEmptiableStruct' =>
       'Hack does not write a terse struct field that holds only default '.
       'values, even when the struct has an unqualified field',
-    'UnquotedUnicodeKeys' =>
-      'Hack reads only ASCII letters in an unquoted member name',
   ];
 
   public static function providerSharedCase(): dict<string, shape(
