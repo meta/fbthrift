@@ -16,6 +16,9 @@
 
 #pragma once
 
+#include <folly/ExceptionWrapper.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticSegment.h>
 
@@ -112,6 +115,145 @@ class ErasedStaticSegmentStorage<false> {
   explicit ErasedStaticSegmentStorage(
       std::vector<ErasedStaticSegment>&&) noexcept {}
   constexpr std::size_t size() const noexcept { return 0; }
+};
+
+/**
+ * Reaches the erased handlers or typed segments of a static pipeline by their
+ * index in the run. In segment mode, an index counts the logical handlers of
+ * all segments in order.
+ *
+ * A run refers to the pipeline's two storages and owns no data, so it is valid
+ * only while they live.
+ */
+template <typename Config>
+class ErasedRun {
+ public:
+  static constexpr bool kHasStaticHandlers = Config::enabled;
+  static constexpr bool kHasStaticSegments =
+      kHasStaticHandlers && Config::segmented;
+  static constexpr bool kHasErasedHandlers =
+      kHasStaticHandlers && !kHasStaticSegments;
+  static constexpr std::size_t kStaticHandlerIndex = Config::index;
+
+  ErasedRun(
+      ErasedStaticHandlerStorage<kHasErasedHandlers>& staticHandlers,
+      ErasedStaticSegmentStorage<kHasStaticSegments>& staticSegments) noexcept
+      : staticHandlers_(staticHandlers), staticSegments_(staticSegments) {}
+
+  HandlerId staticHandlerId(std::size_t index) noexcept {
+    if constexpr (kHasStaticSegments) {
+      auto position = staticSegmentPosition(index);
+      return position.segment->handlerId(position.localIndex);
+    } else {
+      return staticHandlers_[index].handlerId();
+    }
+  }
+
+  Result staticOnRead(std::size_t index, TypeErasedBox&& msg) noexcept {
+    if constexpr (kHasStaticSegments) {
+      auto position = staticSegmentPosition(index);
+      if (position.localIndex == 0) {
+        return position.segment->onReadFirst(std::move(msg));
+      }
+      return position.segment->onReadAt(position.localIndex, std::move(msg));
+    } else {
+      return staticHandlers_[index].onRead(std::move(msg));
+    }
+  }
+  Result staticOnWrite(std::size_t index, TypeErasedBox&& msg) noexcept {
+    if constexpr (kHasStaticSegments) {
+      auto position = staticSegmentPosition(index);
+      if (position.localIndex + 1 == position.segment->handlerCount()) {
+        return position.segment->onWriteLast(std::move(msg));
+      }
+      return position.segment->onWriteAt(position.localIndex, std::move(msg));
+    } else {
+      return staticHandlers_[index].onWrite(std::move(msg));
+    }
+  }
+  void staticOnException(
+      std::size_t index, folly::exception_wrapper&& e) noexcept {
+    if constexpr (kHasStaticSegments) {
+      auto position = staticSegmentPosition(index);
+      if (position.localIndex == 0) {
+        position.segment->onExceptionFirst(std::move(e));
+      } else {
+        position.segment->onExceptionAt(position.localIndex, std::move(e));
+      }
+    } else {
+      staticHandlers_[index].onException(std::move(e));
+    }
+  }
+
+#define THRIFT_STATIC_SEGMENT_VOID_DISPATCH(                \
+    Name, SegmentMethod, HandlerMethod)                     \
+  void Name(std::size_t index) noexcept {                   \
+    if constexpr (kHasStaticSegments) {                     \
+      auto position = staticSegmentPosition(index);         \
+      position.segment->SegmentMethod(position.localIndex); \
+    } else {                                                \
+      staticHandlers_[index].HandlerMethod();               \
+    }                                                       \
+  }
+
+  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
+      staticOnWriteReady, onWriteReady, onWriteReady)
+  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
+      staticOnReadReady, onReadReady, onReadReady)
+  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
+      staticOnPipelineActive, onPipelineActive, onPipelineActive)
+  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
+      staticOnPipelineInactive, onPipelineInactive, onPipelineInactive)
+  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
+      staticHandlerAdded, handlerAdded, handlerAdded)
+  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
+      staticHandlerRemoved, handlerRemoved, handlerRemoved)
+#undef THRIFT_STATIC_SEGMENT_VOID_DISPATCH
+
+  void staticFireEvent(
+      std::size_t index, EventKey key, const void* payload) noexcept {
+    if constexpr (kHasStaticSegments) {
+      auto position = staticSegmentPosition(index);
+      position.segment->fireEvent(position.localIndex, key, payload);
+    } else {
+      staticHandlers_[index].fireEvent(key, payload);
+    }
+  }
+  bool staticHandlesWriteReady(std::size_t index) noexcept {
+    if constexpr (kHasStaticSegments) {
+      auto position = staticSegmentPosition(index);
+      return position.segment->handlesWriteReady(position.localIndex);
+    } else {
+      return staticHandlers_[index].handlesWriteReady();
+    }
+  }
+  bool staticHandlesReadReady(std::size_t index) noexcept {
+    if constexpr (kHasStaticSegments) {
+      auto position = staticSegmentPosition(index);
+      return position.segment->handlesReadReady(position.localIndex);
+    } else {
+      return staticHandlers_[index].handlesReadReady();
+    }
+  }
+
+ private:
+  struct SegmentPosition {
+    ErasedStaticSegment* segment;
+    std::size_t localIndex;
+  };
+
+  SegmentPosition staticSegmentPosition(std::size_t index) noexcept {
+    for (auto& segment : staticSegments_.segments()) {
+      if (index < segment.handlerCount()) {
+        return {&segment, index};
+      }
+      index -= segment.handlerCount();
+    }
+    std::terminate();
+  }
+
+  ErasedStaticHandlerStorage<kHasErasedHandlers>& staticHandlers_;
+  ErasedStaticSegmentStorage<kHasStaticSegments>& staticSegments_;
 };
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline::detail

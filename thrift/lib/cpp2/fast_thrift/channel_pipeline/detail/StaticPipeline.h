@@ -441,14 +441,16 @@ class StaticPipelineImpl final {
       std::conditional_t<kUniformHandlers, IntrusiveReadyWaiters, ReadyWaiters>;
   using ExecutionDomainType = typename Resources::ExecutionDomainType;
   static constexpr std::size_t kHandlerCount = sizeof...(Specs);
-  static constexpr bool kHasStaticHandlers = StaticHandlerConfig::enabled;
+  static constexpr bool kHasStaticHandlers =
+      ErasedRun<StaticHandlerConfig>::kHasStaticHandlers;
   static_assert(
       !kUniformHandlers || (kHandlerCount > 0 && !kHasStaticHandlers));
   static constexpr bool kHasStaticSegments =
-      kHasStaticHandlers && StaticHandlerConfig::segmented;
+      ErasedRun<StaticHandlerConfig>::kHasStaticSegments;
   static constexpr bool kHasErasedHandlers =
-      kHasStaticHandlers && !kHasStaticSegments;
-  static constexpr std::size_t kStaticHandlerIndex = StaticHandlerConfig::index;
+      ErasedRun<StaticHandlerConfig>::kHasErasedHandlers;
+  static constexpr std::size_t kStaticHandlerIndex =
+      ErasedRun<StaticHandlerConfig>::kStaticHandlerIndex;
   static_assert(!kHasStaticHandlers || kStaticHandlerIndex <= kHandlerCount);
   using EndpointContext =
       StaticContext<Self, D, kHandlerCount, 0, StateTuple, /*IsEndpoint=*/true>;
@@ -745,21 +747,21 @@ class StaticPipelineImpl final {
   Result sendRead(HandlerId id, TypeErasedBox&& msg) noexcept {
     Guard guard(this);
     if (auto index = findStaticHandler(id)) {
-      return staticOnRead(*index, std::move(msg));
+      return erasedRun().staticOnRead(*index, std::move(msg));
     }
     return sendReadAt<0>(id, std::move(msg));
   }
   Result sendWrite(HandlerId id, TypeErasedBox&& msg) noexcept {
     Guard guard(this);
     if (auto index = findStaticHandler(id)) {
-      return staticOnWrite(*index, std::move(msg));
+      return erasedRun().staticOnWrite(*index, std::move(msg));
     }
     return sendWriteAt<0>(id, std::move(msg));
   }
   void sendException(HandlerId id, folly::exception_wrapper&& e) noexcept {
     Guard guard(this);
     if (auto index = findStaticHandler(id)) {
-      staticOnException(*index, std::move(e));
+      erasedRun().staticOnException(*index, std::move(e));
       return;
     }
     sendExceptionAt<0>(id, std::move(e));
@@ -1544,7 +1546,7 @@ class StaticPipelineImpl final {
 
   void dispatchWriteReadyTarget(std::size_t target) noexcept {
     if (isStaticHandlerIndex(target)) {
-      staticOnWriteReady(target - kStaticHandlerIndex);
+      erasedRun().staticOnWriteReady(target - kStaticHandlerIndex);
       return;
     }
     dispatchWriteReady<0>(target);
@@ -1571,7 +1573,7 @@ class StaticPipelineImpl final {
   }
   void dispatchReadReadyTarget(std::size_t target) noexcept {
     if (isStaticHandlerIndex(target)) {
-      staticOnReadReady(target - kStaticHandlerIndex);
+      erasedRun().staticOnReadReady(target - kStaticHandlerIndex);
       return;
     }
     dispatchReadReady<0>(target);
@@ -1677,120 +1679,13 @@ class StaticPipelineImpl final {
     }
   }
 
-  struct SegmentPosition {
-    ErasedStaticSegment* segment;
-    std::size_t localIndex;
-  };
-
-  SegmentPosition staticSegmentPosition(std::size_t index) noexcept {
-    for (auto& segment : staticSegments_.segments()) {
-      if (index < segment.handlerCount()) {
-        return {&segment, index};
-      }
-      index -= segment.handlerCount();
-    }
-    std::terminate();
-  }
-
-  HandlerId staticHandlerId(std::size_t index) noexcept {
-    if constexpr (kHasStaticSegments) {
-      auto position = staticSegmentPosition(index);
-      return position.segment->handlerId(position.localIndex);
-    } else {
-      return staticHandlers_[index].handlerId();
-    }
-  }
-
-  Result staticOnRead(std::size_t index, TypeErasedBox&& msg) noexcept {
-    if constexpr (kHasStaticSegments) {
-      auto position = staticSegmentPosition(index);
-      if (position.localIndex == 0) {
-        return position.segment->onReadFirst(std::move(msg));
-      }
-      return position.segment->onReadAt(position.localIndex, std::move(msg));
-    } else {
-      return staticHandlers_[index].onRead(std::move(msg));
-    }
-  }
-  Result staticOnWrite(std::size_t index, TypeErasedBox&& msg) noexcept {
-    if constexpr (kHasStaticSegments) {
-      auto position = staticSegmentPosition(index);
-      if (position.localIndex + 1 == position.segment->handlerCount()) {
-        return position.segment->onWriteLast(std::move(msg));
-      }
-      return position.segment->onWriteAt(position.localIndex, std::move(msg));
-    } else {
-      return staticHandlers_[index].onWrite(std::move(msg));
-    }
-  }
-  void staticOnException(
-      std::size_t index, folly::exception_wrapper&& e) noexcept {
-    if constexpr (kHasStaticSegments) {
-      auto position = staticSegmentPosition(index);
-      if (position.localIndex == 0) {
-        position.segment->onExceptionFirst(std::move(e));
-      } else {
-        position.segment->onExceptionAt(position.localIndex, std::move(e));
-      }
-    } else {
-      staticHandlers_[index].onException(std::move(e));
-    }
-  }
-
-#define THRIFT_STATIC_SEGMENT_VOID_DISPATCH(                \
-    Name, SegmentMethod, HandlerMethod)                     \
-  void Name(std::size_t index) noexcept {                   \
-    if constexpr (kHasStaticSegments) {                     \
-      auto position = staticSegmentPosition(index);         \
-      position.segment->SegmentMethod(position.localIndex); \
-    } else {                                                \
-      staticHandlers_[index].HandlerMethod();               \
-    }                                                       \
-  }
-
-  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
-      staticOnWriteReady, onWriteReady, onWriteReady)
-  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
-      staticOnReadReady, onReadReady, onReadReady)
-  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
-      staticOnPipelineActive, onPipelineActive, onPipelineActive)
-  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
-      staticOnPipelineInactive, onPipelineInactive, onPipelineInactive)
-  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
-      staticHandlerAdded, handlerAdded, handlerAdded)
-  THRIFT_STATIC_SEGMENT_VOID_DISPATCH(
-      staticHandlerRemoved, handlerRemoved, handlerRemoved)
-#undef THRIFT_STATIC_SEGMENT_VOID_DISPATCH
-
-  void staticFireEvent(
-      std::size_t index, EventKey key, const void* payload) noexcept {
-    if constexpr (kHasStaticSegments) {
-      auto position = staticSegmentPosition(index);
-      position.segment->fireEvent(position.localIndex, key, payload);
-    } else {
-      staticHandlers_[index].fireEvent(key, payload);
-    }
-  }
-  bool staticHandlesWriteReady(std::size_t index) noexcept {
-    if constexpr (kHasStaticSegments) {
-      auto position = staticSegmentPosition(index);
-      return position.segment->handlesWriteReady(position.localIndex);
-    } else {
-      return staticHandlers_[index].handlesWriteReady();
-    }
-  }
-  bool staticHandlesReadReady(std::size_t index) noexcept {
-    if constexpr (kHasStaticSegments) {
-      auto position = staticSegmentPosition(index);
-      return position.segment->handlesReadReady(position.localIndex);
-    } else {
-      return staticHandlers_[index].handlesReadReady();
-    }
+  ErasedRun<StaticHandlerConfig> erasedRun() noexcept {
+    return ErasedRun<StaticHandlerConfig>(staticHandlers_, staticSegments_);
   }
 
   std::optional<std::size_t> findStaticHandler(HandlerId id) noexcept {
     for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-      if (staticHandlerId(i) == id) {
+      if (erasedRun().staticHandlerId(i) == id) {
         return i;
       }
     }
@@ -1802,7 +1697,7 @@ class StaticPipelineImpl final {
     if (index == staticHandlerCount()) {
       return fireReadTypedAt<kStaticHandlerIndex>(std::move(msg));
     }
-    return staticOnRead(index, std::move(msg));
+    return erasedRun().staticOnRead(index, std::move(msg));
   }
 
   Result fireWriteFromStaticHandler(
@@ -1810,7 +1705,7 @@ class StaticPipelineImpl final {
     if (count == 0) {
       return fireWriteTypedAt<kStaticHandlerIndex>(std::move(msg));
     }
-    return staticOnWrite(count - 1, std::move(msg));
+    return erasedRun().staticOnWrite(count - 1, std::move(msg));
   }
 
   void fireExceptionFromStaticHandler(
@@ -1819,7 +1714,7 @@ class StaticPipelineImpl final {
       fireExceptionTypedAt<kStaticHandlerIndex>(std::move(e));
       return;
     }
-    staticOnException(index, std::move(e));
+    erasedRun().staticOnException(index, std::move(e));
   }
 
   Result fireReadAfterSegment(
@@ -1864,36 +1759,36 @@ class StaticPipelineImpl final {
 
   void activateStaticHandlers() noexcept {
     for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-      staticOnPipelineActive(i);
+      erasedRun().staticOnPipelineActive(i);
     }
   }
 
   void deactivateStaticHandlersFrom(std::size_t count) noexcept {
     while (count != 0) {
-      staticOnPipelineInactive(--count);
+      erasedRun().staticOnPipelineInactive(--count);
     }
   }
 
   void callStaticHandlersAdded() noexcept {
     for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-      staticHandlerAdded(i);
+      erasedRun().staticHandlerAdded(i);
     }
   }
 
   void callStaticHandlersRemoved() noexcept {
     for (std::size_t i = staticHandlerCount(); i != 0; --i) {
-      staticHandlerRemoved(i - 1);
+      erasedRun().staticHandlerRemoved(i - 1);
     }
   }
 
   void dispatchStaticHandlerEvents(EventKey key, const void* payload) noexcept {
     if constexpr (Policy::eventOrder == EventOrder::HeadToTail) {
       for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
-        staticFireEvent(i, key, payload);
+        erasedRun().staticFireEvent(i, key, payload);
       }
     } else {
       for (std::size_t i = staticHandlerCount(); i != 0; --i) {
-        staticFireEvent(i - 1, key, payload);
+        erasedRun().staticFireEvent(i - 1, key, payload);
       }
     }
   }
@@ -1922,7 +1817,8 @@ class StaticPipelineImpl final {
         .handlerId =
             +[](const void* p, std::size_t index) noexcept {
               return const_cast<Self*>(static_cast<const Self*>(p))
-                  ->staticHandlerId(index);
+                  ->erasedRun()
+                  .staticHandlerId(index);
             },
         .handlerIndex =
             +[](const void*, std::size_t index) noexcept {
@@ -2036,33 +1932,34 @@ class StaticPipelineImpl final {
   }
 
   void awaitStaticWriteReady(std::size_t index) noexcept {
-    if (!isClosed() && staticHandlesWriteReady(index)) {
+    if (!isClosed() && erasedRun().staticHandlesWriteReady(index)) {
       writeReadyWaiters_.arm(kStaticHandlerIndex + index);
     }
   }
   void cancelStaticWriteReady(std::size_t index) noexcept {
-    if (staticHandlesWriteReady(index)) {
+    if (erasedRun().staticHandlesWriteReady(index)) {
       writeReadyWaiters_.cancel(kStaticHandlerIndex + index);
     }
   }
   bool isAwaitingStaticWriteReady(std::size_t index) const noexcept {
     // Safe: only reads, but the segment lookup returns a mutable segment.
-    return const_cast<Self*>(this)->staticHandlesWriteReady(index) &&
+    return const_cast<Self*>(this)->erasedRun().staticHandlesWriteReady(
+               index) &&
         writeReadyWaiters_.isArmed(kStaticHandlerIndex + index);
   }
   void awaitStaticReadReady(std::size_t index) noexcept {
-    if (!isClosed() && staticHandlesReadReady(index)) {
+    if (!isClosed() && erasedRun().staticHandlesReadReady(index)) {
       readReadyWaiters_.arm(kStaticHandlerIndex + index);
     }
   }
   void cancelStaticReadReady(std::size_t index) noexcept {
-    if (staticHandlesReadReady(index)) {
+    if (erasedRun().staticHandlesReadReady(index)) {
       readReadyWaiters_.cancel(kStaticHandlerIndex + index);
     }
   }
   bool isAwaitingStaticReadReady(std::size_t index) const noexcept {
     // Safe: only reads, but the segment lookup returns a mutable segment.
-    return const_cast<Self*>(this)->staticHandlesReadReady(index) &&
+    return const_cast<Self*>(this)->erasedRun().staticHandlesReadReady(index) &&
         readReadyWaiters_.isArmed(kStaticHandlerIndex + index);
   }
 
