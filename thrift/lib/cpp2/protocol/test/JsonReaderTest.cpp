@@ -17,6 +17,7 @@
 #include <thrift/lib/cpp2/protocol/detail/JsonReader.h>
 
 #include <cmath>
+#include <string>
 #include <gtest/gtest.h>
 #include <folly/io/IOBuf.h>
 #include <thrift/lib/cpp/protocol/TProtocolException.h>
@@ -116,6 +117,43 @@ TEST_F(Json5ReaderTest, StringSpanningBuffers) {
   Json5Reader r;
   r.setCursor(folly::io::Cursor(chain.get()));
   EXPECT_EQ(std::get<std::string>(r.readPrimitive()), "a\"b\xc3\xa9\xc3\xa9");
+}
+
+TEST_F(Json5ReaderTest, UnicodeUnquotedObjectNames) {
+  // A letter (including a letter number such as Ⅻ) starts a name; marks,
+  // digits, connector punctuation, ZWNJ and ZWJ can follow.
+  for (std::string_view name :
+       {"é",
+        "名前",
+        "Ⅻ",
+        "_é1",
+        "e\u0301",
+        "a\u0903",
+        "a١",
+        "a‿b",
+        "a\u200Cb"}) {
+    auto r = reader("{" + std::string(name) + "\u00A0: 1}");
+    r.readObjectBegin();
+    EXPECT_EQ(r.readObjectName(), name);
+  }
+}
+
+TEST_F(Json5ReaderTest, NonIdentifierUnquotedObjectNames) {
+  for (std::string_view input :
+       {"{\u0301: 1}", "{١: 1}", "{€: 1}", "{a€: 1}"}) {
+    auto r = reader(input);
+    r.readObjectBegin();
+    EXPECT_THROW((void)r.readObjectName(), protocol::TProtocolException)
+        << input;
+  }
+}
+
+TEST_F(Json5ReaderTest, UnicodeObjectNameSpanningBuffers) {
+  auto chain = splitIntoBytes("{名前: 1}");
+  Json5Reader r;
+  r.setCursor(folly::io::Cursor(chain.get()));
+  r.readObjectBegin();
+  EXPECT_EQ(r.readObjectName(), "名前");
 }
 
 TEST_F(Json5ReaderTest, LongStringSpanningBuffers) {

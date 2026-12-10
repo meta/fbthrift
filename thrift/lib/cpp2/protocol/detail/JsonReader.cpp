@@ -24,6 +24,7 @@
 #include <span>
 #include <utility>
 
+#include <boost/spirit/home/support/char_encoding/unicode/query.hpp>
 #include <fmt/core.h>
 #include <folly/CPortability.h>
 #include <folly/Conv.h>
@@ -83,6 +84,28 @@ bool isIdentifierStart(char c) {
 
 bool isIdentifierPart(char c) {
   return isIdentifierStart(c) || isAsciiDigit(c);
+}
+
+// The non-ASCII characters of an ECMAScript 5.1 IdentifierName, which JSON5
+// member names follow. Boost.Spirit's tables follow Unicode 5.2, so letters
+// added later are rejected.
+bool isUnicodeIdentifierStart(char32_t c) {
+  namespace ucd = boost::spirit::ucd;
+  return ucd::get_major_category(c) == ucd::properties::letter ||
+      ucd::get_category(c) == ucd::properties::letter_number;
+}
+
+bool isUnicodeIdentifierPart(char32_t c) {
+  namespace ucd = boost::spirit::ucd;
+  switch (ucd::get_category(c)) {
+    case ucd::properties::nonspacing_mark:
+    case ucd::properties::spacing_mark:
+    case ucd::properties::decimal_number:
+    case ucd::properties::connector_punctuation:
+      return true;
+    default:
+      return c == U'\u200C' || c == U'\u200D' || isUnicodeIdentifierStart(c);
+  }
 }
 
 // Messages may echo input bytes, but must stay valid UTF-8 (thrift-python
@@ -326,6 +349,21 @@ std::size_t lineTerminatorSize(folly::io::Cursor cursor) {
   }
 }
 
+// Appends to `name`, the ASCII start of an unquoted member name (an
+// IdentifierName without escape sequences), the rest of the name from its first
+// non-ASCII character on.
+void readNonAsciiIdentifierParts(folly::io::Cursor& cursor, std::string& name) {
+  while (static_cast<unsigned char>(peekNext(cursor)) >= 0x80) {
+    const auto [codePoint, size] = peekCodePoint(cursor);
+    if (!(name.empty() ? isUnicodeIdentifierStart(codePoint)
+                       : isUnicodeIdentifierPart(codePoint))) {
+      return;
+    }
+    name += cursor.readFixedString(size);
+    name += cursor.readWhile(isIdentifierPart);
+  }
+}
+
 } // namespace
 
 // -- cursor operations ----------------------------------------------------
@@ -561,10 +599,12 @@ void Json5Reader::readObjectName(std::string& name) {
     cursor().skip(1);
     name.clear();
     parseString(c, name);
-  } else if (isIdentifierStart(c)) {
-    name = cursor().readWhile(isIdentifierPart);
   } else {
-    throwParseError(fmt::format("expected object name, got '{}'", c));
+    name = isIdentifierStart(c) ? cursor().readWhile(isIdentifierPart) : "";
+    readNonAsciiIdentifierParts(cursor(), name);
+    if (name.empty()) {
+      throwParseError(fmt::format("expected object name, got '{}'", c));
+    }
   }
   skipWhitespaceAndComments();
   consume(':');

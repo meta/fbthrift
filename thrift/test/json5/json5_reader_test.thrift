@@ -159,7 +159,7 @@ const list<ReaderTestCase> readerTestCases = [
   ReaderTestCase{name = "MissingCommaBetweenContainers", input = "[[][]]"},
   ReaderTestCase{name = "ObjectNameStartsWithDigit", input = "{123: 456}"},
   ReaderTestCase{name = "MissingColon", input = "{\"key\" 123}"},
-  ReaderTestCase{name = "NonAsciiUnquotedObjectName", input = "{é: 1}"},
+  ReaderTestCase{name = "NonLetterUnquotedObjectName", input = "{€: 1}"},
   // Comments and whitespace
   ReaderTestCase{name = "LineCommentBefore", input = "// line comment\n42", output = "42"},
   ReaderTestCase{name = "LineCommentAfter", input = "42// trailing", output = "42"},
