@@ -125,7 +125,8 @@ TYPED_TEST_P(OpSerializedSizeTest, Populated) {
 }
 
 // Lazy fields read from Binary or Compact stay serialized until they are
-// accessed. Sizing them in another protocol deserializes them.
+// accessed, and are sized from the stored bytes in the protocol they were read
+// from. Sizing them in another protocol deserializes them.
 TYPED_TEST_P(OpSerializedSizeTest, Deserialized) {
   std::mt19937 rng;
   const auto value = test::populated<TypeParam>(rng);
@@ -134,12 +135,8 @@ TYPED_TEST_P(OpSerializedSizeTest, Deserialized) {
       return Serializer::template deserialize<TypeParam>(bytes);
     };
   };
-  expectOpSizeMatchesGeneratedIn<CompactSerializer>(read(BinarySerializer{}));
-  expectOpSizeMatchesGeneratedIn<SimpleJSONSerializer>(
-      read(BinarySerializer{}));
-  expectOpSizeMatchesGeneratedIn<BinarySerializer>(read(CompactSerializer{}));
-  expectOpSizeMatchesGeneratedIn<SimpleJSONSerializer>(
-      read(CompactSerializer{}));
+  expectOpSizeMatchesGeneratedInEveryProtocol(read(BinarySerializer{}));
+  expectOpSizeMatchesGeneratedInEveryProtocol(read(CompactSerializer{}));
 }
 
 REGISTER_TYPED_TEST_SUITE_P(

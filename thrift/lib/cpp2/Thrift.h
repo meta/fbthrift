@@ -237,6 +237,13 @@ struct struct_private_access {
   static bool is_lazy_field_deserialized(const T& t) {
     return t.__fbthrift_is_lazy_field_deserialized(folly::tag<Ident>);
   }
+  // The size of a lazy field that is still serialized in `prot`'s protocol,
+  // or empty if it must be deserialized to be sized.
+  template <bool ZeroCopy, typename T, typename Ident, typename Protocol>
+  static auto try_size_lazy_field(const T& t, const Protocol& prot) {
+    return t.template __fbthrift_try_size_lazy_field<ZeroCopy>(
+        folly::tag<Ident>, &prot);
+  }
 
   template <typename T>
   static constexpr bool has_serialize_in_field_id_order =

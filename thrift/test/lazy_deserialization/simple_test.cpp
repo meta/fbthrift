@@ -249,6 +249,36 @@ TYPED_TEST(LazyDeserialization, CheckDataMember) {
   EXPECT_EQ(get_field4(lazyFoo), foo.field4_ref());
 }
 
+TYPED_TEST(LazyDeserialization, OpSerializedSize) {
+  using LazyStruct = typename TypeParam::LazyStruct;
+  using Writer = typename TypeParam::Serializer::ProtocolWriter;
+  auto expectOpSizeMatchesGenerated = [](const LazyStruct& value,
+                                         const auto& writer) {
+    EXPECT_EQ(
+        (op::detail::StructSerializedSize<false, LazyStruct>{}(writer, value)),
+        value.serializedSize(&writer));
+    EXPECT_EQ(
+        (op::detail::StructSerializedSize<true, LazyStruct>{}(writer, value)),
+        value.serializedSizeZC(&writer));
+  };
+
+  auto lazyFoo = this->template deserialize<LazyStruct>(
+      this->serialize(this->genLazyStruct()));
+  expectOpSizeMatchesGenerated(lazyFoo, Writer{});
+  EXPECT_TRUE(get_field3(lazyFoo).empty());
+  EXPECT_TRUE(get_field4(lazyFoo).empty());
+
+  // Sizing in another protocol deserializes the fields.
+  using OtherWriter = std::conditional_t<
+      std::is_same_v<Writer, CompactProtocolWriter>,
+      BinaryProtocolWriter,
+      CompactProtocolWriter>;
+  expectOpSizeMatchesGenerated(lazyFoo, OtherWriter{});
+  EXPECT_FALSE(get_field3(lazyFoo).empty());
+  EXPECT_FALSE(get_field4(lazyFoo).empty());
+  expectOpSizeMatchesGenerated(lazyFoo, Writer{});
+}
+
 // Lazy deserialization does not support virtual protocol, but deserialization
 // of a struct with lazy fields should still be possible.
 TYPED_TEST(LazyDeserialization, VirtualProtocol) {
@@ -319,8 +349,9 @@ std::string serializeEmptyLists(
 }
 
 // Generated `write` writes a terse lazy field that is not deserialized yet
-// without checking it for emptiness, so a stored empty value is sized when
-// sizing it in another protocol deserializes it.
+// without checking it for emptiness, so a stored empty value is sized, from
+// the stored bytes in the protocol it was read from, and by deserializing it
+// in the other one.
 TYPED_TEST(Serialization, OpSerializedSizeOfStoredEmptyTerseLazyFields) {
   using Writer = typename TypeParam::ProtocolWriter;
   using OtherWriter = std::conditional_t<
@@ -329,13 +360,16 @@ TYPED_TEST(Serialization, OpSerializedSizeOfStoredEmptyTerseLazyFields) {
       CompactProtocolWriter>;
   auto expectOpSizeMatchesGenerated = [](const std::string& bytes, auto make) {
     using T = decltype(make(bytes));
-    const OtherWriter writer;
-    EXPECT_EQ(
-        (op::detail::StructSerializedSize<false, T>{}(writer, make(bytes))),
-        make(bytes).serializedSize(&writer));
-    EXPECT_EQ(
-        (op::detail::StructSerializedSize<true, T>{}(writer, make(bytes))),
-        make(bytes).serializedSizeZC(&writer));
+    auto expectIn = [&](const auto& writer) {
+      EXPECT_EQ(
+          (op::detail::StructSerializedSize<false, T>{}(writer, make(bytes))),
+          make(bytes).serializedSize(&writer));
+      EXPECT_EQ(
+          (op::detail::StructSerializedSize<true, T>{}(writer, make(bytes))),
+          make(bytes).serializedSizeZC(&writer));
+    };
+    expectIn(Writer{});
+    expectIn(OtherWriter{});
   };
 
   // `@thrift.TerseWrite`, with lazy fields 2 and 3.

@@ -869,6 +869,18 @@ class LazyFoo final  {
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
     return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field3>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field3).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
+  }
   const ::std::vector<::std::int32_t>& __fbthrift_read_field_field4() const;
   ::std::vector<::std::int32_t>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -888,6 +900,18 @@ class LazyFoo final  {
   }
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
     return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field4>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (*__fbthrift_serializedData_.field4).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
   }
 
   template <class Protocol_>
@@ -1533,6 +1557,18 @@ class OptionalLazyFoo final  {
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
     return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field3>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field3).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
+  }
   const ::std::vector<::std::int32_t>& __fbthrift_read_field_field4() const;
   ::std::vector<::std::int32_t>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -1552,6 +1588,18 @@ class OptionalLazyFoo final  {
   }
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
     return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field4>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field4).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
   }
 
   template <class Protocol_>
@@ -1796,6 +1844,18 @@ class TerseLazyFooNoChecksum final  {
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field2>) const {
     return __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field2>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field2).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
+  }
   const ::std::vector<::std::int32_t>& __fbthrift_read_field_field3() const;
   ::std::vector<::std::int32_t>& __fbthrift_read_field_field3();
   void __fbthrift_read_field_field3_slow() const;
@@ -1815,6 +1875,18 @@ class TerseLazyFooNoChecksum final  {
   }
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
     return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field3>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field3).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
   }
 
   template <class Protocol_>
@@ -2099,6 +2171,18 @@ class OptionalBoxedLazyFoo final  {
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
     return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field3>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field3).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
+  }
   const ::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4() const;
   ::apache::thrift::detail::boxed_value_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -2118,6 +2202,18 @@ class OptionalBoxedLazyFoo final  {
   }
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
     return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field4>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field4).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
   }
 
   template <class Protocol_>
@@ -2418,6 +2514,18 @@ class LazyCppRef final  {
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field1>) const {
     return __fbthrift_isDeserialized_.field1.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field1>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field1.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field1).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
+  }
   const ::std::shared_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field2() const;
   ::std::shared_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field2();
   void __fbthrift_read_field_field2_slow() const;
@@ -2437,6 +2545,18 @@ class LazyCppRef final  {
   }
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field2>) const {
     return __fbthrift_isDeserialized_.field2.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field2>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field2.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field2).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
   }
   const ::std::shared_ptr<const ::std::vector<::std::int32_t>>& __fbthrift_read_field_field3() const;
   ::std::shared_ptr<const ::std::vector<::std::int32_t>>& __fbthrift_read_field_field3();
@@ -2458,6 +2578,18 @@ class LazyCppRef final  {
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field3>) const {
     return __fbthrift_isDeserialized_.field3.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field3>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field3.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field3).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
+  }
   const ::std::unique_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4() const;
   ::std::unique_ptr<::std::vector<::std::int32_t>>& __fbthrift_read_field_field4();
   void __fbthrift_read_field_field4_slow() const;
@@ -2477,6 +2609,18 @@ class LazyCppRef final  {
   }
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::field4>) const {
     return __fbthrift_isDeserialized_.field4.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
+  }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::field4>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.field4.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : (__fbthrift_serializedData_.field4).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
   }
 
   template <class Protocol_>

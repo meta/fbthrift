@@ -59,6 +59,18 @@
   bool __fbthrift_is_lazy_field_deserialized(folly::tag_t<::apache::thrift::ident::{{field.cpp_name}}>) const {
     return __fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_acquire) & ::apache::thrift::detail::LazyDeserializationState::DESERIALIZED;
   }
+  template <bool ZeroCopy, typename Protocol_>
+  std::optional<uint32_t> __fbthrift_try_size_lazy_field(folly::tag_t<::apache::thrift::ident::{{field.cpp_name}}>, Protocol_ const* prot_) const {
+    if constexpr (Protocol_::kHasIndexSupport()) {
+      if (prot_->protocolType() == __fbthrift_protocol_) {
+        auto lock = std::shared_lock(__fbthrift_deserializationMutex_);
+        if (__fbthrift_isDeserialized_.{{field.cpp_name}}.load(std::memory_order_relaxed) == ::apache::thrift::detail::LazyDeserializationState::UNTAINTED) {
+          return ZeroCopy ? 0 : ({{#if field.lazy_ref?}}*{{/if}}__fbthrift_serializedData_.{{field.cpp_name}}).computeChainDataLength();
+        }
+      }
+    }
+    return std::nullopt;
+  }
     {{/if field.lazy?}}
   {{/each}}
 

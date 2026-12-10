@@ -851,6 +851,8 @@ std::size_t serializedSizeOfNullCppRef(Protocol& prot) {
 // parameter so that the linker can still drop the `serializedSize` call graph
 // of programs that only call `serializedSizeZC`, and fold the two where they
 // are identical.
+// Lazy fields that are still serialized in the target protocol are sized
+// without deserializing them.
 template <bool ZeroCopy, typename T>
 struct StructSerializedSize {
   template <typename Protocol>
@@ -895,6 +897,16 @@ struct StructSerializedSize {
     constexpr int16_t kId = folly::to_underlying(op::get_field_id_v<T, Ord>);
     using Ref = std::remove_cvref_t<decltype(access_field<Ident>(t))>;
 
+    if constexpr (private_access::is_lazy_field<T, Ident> && requires {
+                    requires Protocol::kHasIndexSupport();
+                  }) {
+      if (auto size = private_access::try_size_lazy_field<ZeroCopy, T, Ident>(
+              t, prot)) {
+        s += sizeFieldHeader<kOrd>(prot, kType, kId) + *size;
+        return;
+      }
+    }
+
     if constexpr (
         d::is_optional_boxed_field_ref_v<Ref> ||
         d::is_intern_boxed_field_ref_v<Ref> ||
@@ -926,6 +938,8 @@ struct StructSerializedSize {
         skipsEmptinessCheck =
             !private_access::is_lazy_field_deserialized<T, Ident>(t);
       }
+      // Reading the storage deserializes a lazy field, which the deprecated
+      // terse check below relies on.
       const auto& field = private_access::field_storage<kId>(t);
       if constexpr (private_access::is_deprecated_terse_field<T, Ident>) {
         if (!skipsEmptinessCheck &&
