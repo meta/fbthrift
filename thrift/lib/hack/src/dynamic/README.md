@@ -1,0 +1,76 @@
+# Dynamic Thrift values for Hack
+
+Thrift values typed by a `ThriftTypeRef` ([../type_system/README.md](../type_system/README.md)), a codec driven by the type, and bridges to generated objects. They are the Hack counterparts of the C++ `DynamicValue` (`thrift/lib/cpp2/dynamic/DynamicValue.h`), `serializeValue` and `deserializeValue` (`Serialization.h`), and `toDynamicValue` and `fromDynamicValue` (`ValueConversion.h`). The Python port (`thrift/lib/python/schema`: `_datum.py`, `dynamic_value.py`, `serialization.py`) is the precedent for a language without templates. The execution plan is in [PLAN.md](PLAN.md).
+
+## Usage
+
+```hack
+$type = ThriftLinkedTypeSystem::get()->forStruct<MyKey>();
+$value = ThriftDynamicBridge::toDynamicValue($type, $my_key);   // generated object → value
+ThriftDynamicCodec::serialize($value, $protocol);               // C++ semantics on any TProtocol
+$copy = ThriftDynamicCodec::deserialize($type, $protocol);
+```
+
+## Classes
+
+| Hack | C++ | Role |
+|---|---|---|
+| `ThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus plain Thrift-level data, checked when built. |
+| `ThriftDynamicCodec` | `serializeValue`, `deserializeValue` | Writes and reads values through any `TProtocol`, walking the type. |
+| `ThriftDynamicBridge` | `toDynamicValue`, `fromDynamicValue` | Converts generated objects and Hack values through the existing serializers. |
+
+## How it works
+
+### Values
+
+| Kind | Data |
+|---|---|
+| bool, byte, i16, i32, i64 | `bool` or `int`, range-checked to the declared width |
+| float, double | `float`; `float` rounded to 32 bits |
+| string, binary | `string` |
+| enum | `int`, including values the enum doesn't define |
+| list | `vec` of element data |
+| set | elements in insertion order, plus an index on a canonical form of each element |
+| map | entries in insertion order, plus an index on a canonical form of each key |
+| struct | `dict` from field id to data; every non-optional field present, optional fields only when set |
+| union | empty, or a field id and its data |
+| any | a copy of the standard `AnyStruct` |
+
+- **Presence follows C++:** every non-optional field always holds a value, so there is no null unqualified field.
+- **Canonical keys:** `int` and `string` keys index directly. Other keys (`bool`, `float`, structs, containers) are indexed by their compact encoding, since Hack arrays key only on `int` and `string`.
+- **Immutable.** Building a value copies its input; nothing can change it afterwards.
+
+### Codec
+
+- Walks the `ThriftTypeRef` over `TProtocol`, with the rules of C++ `Serialization.h`: struct fields in definition order, optional fields only when set, terse fields omitted at their intrinsic default, sets and maps in the value's order.
+- Reading: a missing field takes its default; unknown fields are skipped.
+- SimpleJSON output identical to C++ comes from `TSimpleJSONProtocol` with its C++ switches (raw string bytes, unpadded base64, shortest floats). Compact and binary work through their protocols.
+- Pure Hack; the HHVM extension isn't involved.
+
+### Bridges
+
+```
+generated object ──► existing serializer (reads SPEC) ──► value protocol (guided by ThriftTypeRef) ──► ThriftDynamicValue
+                     adapters, wrappers, collections       defaults for skipped fields, checks
+```
+
+- The existing Hack serializer already turns a generated object into Thrift-level calls (`writeFieldBegin`, `writeI32`, …). The bridge passes it a protocol that builds a value instead of bytes.
+- The Hack writer skips null unqualified struct and enum fields. When a struct ends, the protocol writes the defaults of the non-optional fields it didn't see, so the value matches what C++ holds.
+- A non-struct Hack value (a raw container of adapted values, say) goes through the same serializer with the spec node for its position, which comes from the generated class through `ThriftLinkedTypeSystem`.
+- `fromDynamicValue` is the reverse: a protocol answers the existing deserializer's reads from a value.
+- Fallback for a codegen variant the protocol can't serve: a round trip through compact bytes.
+- No new code reads `SPEC`; the existing serializer is the only reader.
+
+### Coeffects
+
+Values are pure. The codec and bridges are `[write_props]`, as the protocols are. Unwrapping field wrappers is async.
+
+## Not provided
+
+Mutable values (`DynamicRef`), records (`protocol::Object`) and operations (equality beyond value comparison, hashing, ordering, validation). Each is added with a consumer.
+
+## Changing this code
+
+- **Match C++.** Codec rules follow `Serialization.h`; conversion follows `ValueConversion.h`. Conformance checks codec bytes against C++.
+- **Don't read `SPEC`.** Generated objects cross through the existing serializers.
+- **Tests** run over built and serialized types; bridge tests pair fixture classes with matching types.

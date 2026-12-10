@@ -1,0 +1,44 @@
+# Dynamic Thrift values for Hack: execution plan
+
+Task: T293740874. Design: [README.md](README.md). Prerequisite: type system phase 1 ([../type_system/PLAN.md](../type_system/PLAN.md)). Prerequisite for Thrift Path ([../path/PLAN.md](../path/PLAN.md)). Delete this file when all commits have landed.
+
+## Scope
+
+Only what Thrift Path needs: immutable values, the codec for SimpleJSON, compact and binary, and the bridge from generated objects.
+
+| C++ feature | Hack |
+|---|---|
+| `DynamicValue` (immutable use) | `ThriftDynamicValue` |
+| `serializeValue`, `deserializeValue` | `ThriftDynamicCodec` |
+| `SimpleJSONProtocolWriter` output | `TSimpleJSONProtocol` with C++ switches |
+| `toDynamicValue` | `ThriftDynamicBridge::toDynamicValue` |
+
+Later, with a consumer: `fromDynamicValue`, mutable values, records.
+
+## Commits
+
+Commits 1–5 are checked in Hack and need nothing from conformance. Commits 6–8 write SimpleJSON as C++ does and land after Path phase 0 ([../path/PLAN.md](../path/PLAN.md)), whose cases supply the C++ output.
+
+| # | Commit | Contents | Validation |
+|---|---|---|---|
+| 1 | Values: scalars, strings, enums, lists | `ThriftDynamicValue`, construction checks (kind, range, float rounding). | Every scalar kind; out-of-range and wrong-kind errors. |
+| 2 | Values: structs and unions | Presence as C++; defaults for missing non-optional fields, custom defaults included (needs the field's custom default from the type system). | Every presence; custom defaults; empty union. |
+| 3 | Values: sets and maps | Ordered entries plus canonical-key index; duplicates rejected. | `int`, `string`, `bool`, `float`, struct and container keys. |
+| 4 | Codec: compact and binary | `ThriftDynamicCodec::serialize`, `deserialize`; missing fields default, unknown fields skipped. | Bytes equal the generated classes' compact and binary serializers for the same values (conformance already checks those against C++); round trips. |
+| 5 | Bridge: generated object → value | Value protocol driven by the existing serializer; non-struct values with their spec node. | Fixture classes with matching types: adapters, field wrappers, collection options, terse fields, null unqualified fields, strict unions. |
+| 6 | SimpleJSON: C++ string and binary output | Opt-in switches: raw bytes ≥ 0x20 except `"` and `\`; unpadded base64. | Conformance key cases; default output unchanged. |
+| 7 | SimpleJSON: C++ float output | Opt-in switch: shortest round-trip doubles and floats, in scientific notation where fmt 12.2.0 switches (below 1e-4; from 1e16 for doubles, 1e7 for floats), as `fbcode/thrift` builds do. | Conformance key cases, including edge values. |
+| 8 | Codec: SimpleJSON | The codec over `TSimpleJSONProtocol` with the switches. | Conformance key cases. |
+
+## Risks
+
+- **Float output across C++ builds.** C++ writes floats with whichever fmt its binary links: `fbcode/thrift` selects 12.2.0, but binaries outside it still default to 9.1.0, which prints floats from 1e7 to 1e16 in fixed notation. Hack follows 12.2.0, as conformance does.
+- **Serializer coverage.** Unverified that the existing serializer runs through a custom protocol for every codegen variant, async field wrappers especially. Fallback: compact round trip.
+- **C++ set and map order** is hash order, so the bytes of a value with more than one set element or map entry can't be compared across languages.
+- **Canonical-key cost** for struct and container keys: one compact encoding per key when built.
+
+## Alternatives considered
+
+- **A bridge written over `SPEC`:** duplicates the serializers' adapter, wrapper and collection handling.
+- **A tree of value objects** instead of plain data under one typed handle: an allocation per node; Python and C++ keep plain data.
+- **Mutable values first:** Path needs none; C++ `DynamicRef` semantics can be added later.

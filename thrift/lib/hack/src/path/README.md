@@ -16,6 +16,8 @@ $profile->enterField('scores')->enterListElement(0)->toString();
 
 Each `enter*` call checks the step against the schema and returns a new builder; the original is unchanged. A recursive walker passes a child builder to each call and keeps the builder wherever it wants to report a location.
 
+`forStruct<T>()` needs generated types in the type system (type system phase 2). Until then, `forType()` takes a `ThriftTypeRef` from a built or serialized type system.
+
 ## String format
 
 The format is a cross-language contract: stored strings are parsed by every language. Change it only together with C++.
@@ -31,7 +33,7 @@ The format is a cross-language contract: stored strings are parsed by every lang
 ```
 
 - **Root type:** Thrift name for primitives (`i32`, `string`, `any`, …), `list<T>`, `set<T>`, `map<K, V>`, and the last segment of the URI for user-defined types. Parsers ignore it.
-- **Keys** (`{value}`, `[value]`) are SimpleJSON as C++ writes it. Strings escape only `"`, `\` and bytes below 0x20. Binary is unpadded base64. Doubles and floats use the shortest round-trip form (`1e+16`, `-0`, `"NaN"`), floats through 32 bits. Structs list fields in declaration order without unset optional fields and terse fields at their default; an empty union is `{}`. Map keys are always quoted.
+- **Keys** (`{value}`, `[value]`) are SimpleJSON as C++ writes it. Strings escape only `"`, `\` and bytes below 0x20. Binary is unpadded base64. Doubles and floats use the shortest round-trip form (`1e+16`, `-0`, `"NaN"`), floats through 32 bits. Structs list fields in definition order without unset optional fields and terse fields at their default (generated types report terse fields as unqualified; see the type system's linked-in types); an empty union is `{}`. Map keys are always quoted. Sets and maps list entries in the value's order; C++ uses hash order, so a key holding more than one set element or map entry has no cross-language string.
 - **`any` steps** use the full name: the URI for user types, `any`, or container syntax with full element names.
 
 ```
@@ -44,47 +46,48 @@ map<string, list<set<i64>>>["key"][3]{-1}
 | Class | Role | Phase |
 |---|---|---|
 | `ThriftTypeSystem`, `ThriftTypeRef` | From the type system (prerequisite); the C++ `TypeSystem` and `TypeRef`. | 1 |
+| `ThriftDynamicValue`, `ThriftDynamicCodec`, `ThriftDynamicBridge` | From dynamic values (prerequisite); keys and their printing. | 1 |
 | `ThriftPathBuilder` | Immutable node: parent, step kind, step data, type after the step. Prints itself. | 1 |
 | `ThriftInvalidPathAccessException` | Invalid step or key; C++ wording. | 1 |
-| `ThriftPath`, `ThriftPathComponent` and one final class per step | Path value with inspectable steps, from `ThriftPathBuilder::getPath()`. | 1 |
+| `ThriftPath`, `ThriftPathComponent` and one final class per step | Path value with inspectable steps, from `ThriftPathBuilder::path()`. | 1 |
 | `ThriftPathBuilder::fromString(ThriftTypeSystem, ThriftTypeRef, string)` | Parser; signature as in C++. | 1 |
-| `ThriftPath::traverse`, `::genTraverse` | Follow a path through a value. | 2 |
+| `ThriftPath::traverse` | Follow a path through a value. | 2 |
 
 ## How it works
 
 ### Types
 
-Every step needs the type at that point, to check the next step and key and to print names. Types come from the Hack type system ([../type_system/README.md](../type_system/README.md)), the C++ `TypeRef` counterpart.
+Every step needs the type at that point, to check the next step and key and to print names. Types come from the Hack type system ([../type_system/README.md](../type_system/README.md)), whichever source they came from.
 
-- **Printed names.** A root is printed as the last segment of its URI; printing a path whose root has no URI throws, as in C++. `any` steps use the full `getTypeName()`. Hack class names are never printed.
-- **Field names** are IDL names everywhere (`@hack.Name` doesn't apply to struct fields).
-- **Adapters and wrappers** never change a path string; the types still carry them for traversal.
+- **Printed names.** A root is printed as the last segment of its URI. `any` steps use the full `typeName()`. Hack class names are never printed. Types without a URI have no `ThriftTypeRef`, so no path is rooted at or passes through one, as in C++.
+- **Field names** are IDL names everywhere.
+- **Adapters and wrappers** never change a path string; they belong to the Hack representation, not the type.
 
 ### Builder
 
 - **A node is a path.** Nodes never change, so keeping one is a snapshot (C++ needs `path()` to copy its mutable builder). There are no scope guards: Hack has no destructors, and the scope is the value itself, so exceptions can't leave a builder broken.
 - **Field steps store the field id.** Names and types are read from the type.
-- **Keys are Hack values**, as stored in the generated container (what `ThriftMap::get` takes). They are checked when entered: exact kind (no int for `double`), ints range-checked to the declared width, enums any i32, structs instances of the declared class, containers recursively. Adapted key types aren't checked at entry and fail when printed if wrong.
-- **Struct keys are snapshotted** to their SimpleJSON text when entered, since structs are mutable. Other keys are immutable or copy-on-write and are kept as is.
-- **Printing** writes keys with `ThriftSerializationHelper::writeStructHelper` into `TSimpleJSONProtocol` with its C++-compatibility switches on, the same approach as C++. There is no separate encoder. `toString()` is memoized per node and extends the parent's string.
-- **Coeffects.** Entering fields, list elements, `any` and type contexts is pure. Key steps and printing are `[write_props]` because the writer is.
+- **Keys are dynamic values of the key type,** as in C++. Entering a key converts it with `ThriftDynamicBridge`: Hack scalars directly, generated objects and other Hack values through the existing serializer, and a `ThriftDynamicValue` only if its type is identity-equal to the key type. A failed conversion throws `ThriftInvalidPathAccessException` with the C++ message.
+- **Conversion is the snapshot.** The value is copied when entered, so a later change to the caller's object doesn't change the path.
+- **Printing** writes each key with `ThriftDynamicCodec` into `TSimpleJSONProtocol` with its C++ switches, as C++ does with `serializeValue` and its SimpleJSON writer. `toString()` is memoized per node and extends the parent's string.
+- **Coeffects.** Entering fields, list elements, `any` and type contexts is pure. Key steps and printing are `[write_props]` because the bridge and codec are.
 
 ### Path values and parser
 
-- `getPath()` builds `ThriftPath` components from the node chain, memoized per node. Components are values; inspect them with `is` checks.
-- `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type and reads keys with `TSimpleJSONProtocol`'s reader, building the same nodes as the builder. Each key is read from the current offset; the bytes consumed are the buffer length minus `available()`.
+- `path()` builds `ThriftPath` components from the node chain, memoized per node. Components are values; inspect them with `is` checks. Key components hold the `ThriftDynamicValue`, as C++ components hold a `DynamicValue`.
+- `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type and reads each key with `ThriftDynamicCodec` through `TSimpleJSONProtocol` from the current offset; the bytes consumed are the buffer length minus `available()`. It builds the same nodes as the builder, so it works for types from any source.
 
 ### Traversal (phase 2)
 
-- Traversal reads values through a small accessor interface (field, element, key lookup) rather than generated classes directly. Phase 2 implements it for generated values; a dynamic value can implement it later.
-- `traverse` returns `null` when a step finds nothing and throws when a step doesn't fit the value. It converts adapted values with `toThrift` when more steps follow. Wrappers unwrap only asynchronously, so `traverse` stops at a wrapper and `genTraverse` awaits it. Traversing into an `any` throws, as in C++.
+- `traverse` walks a `ThriftDynamicValue`, as C++ `DynamicConstRef::traverse` does. A generated object is converted through the bridge first.
+- It returns `null` when a step finds nothing and throws when a step doesn't fit the value. Traversing into an `any` throws, as in C++.
 
 ## Changing this code
 
 - **Match C++ first.** Strings, error messages and step semantics follow `Path.h`/`Path.cpp`. A new step kind or format change lands in C++ first, then here, with the conformance cases updated.
 - **Keep additions additive.** Later phases add methods and classes; don't change shipped signatures or coeffects.
-- **Keep the entering hot path to one allocation per step.** Recursive walkers enter a step per level and rarely print. Measured alternatives (mutable `Vector` stack, positional stack, closures) were 1.5–4× slower per step.
-- **Tests.** Builder, path and parse tests are ported from `thrift/lib/cpp2/dynamic/test/PathTest.cpp`. The cross-language test is the Thrift conformance `path` test case: add cases to its generator, which takes the expected output from C++. The SimpleJSON golden table holds C++ output; update it only from C++.
+- **Keep the entering hot path to one allocation per step** for field, list and `any` steps. Recursive walkers enter a step per level and rarely print. Measured alternatives (mutable `Vector` stack, positional stack, closures) were 1.5–4× slower per step.
+- **Tests.** Builder, path and parse tests are ported from `thrift/lib/cpp2/dynamic/test/PathTest.cpp`, over built types as there. The cross-language test is the Thrift conformance `path` test case: add cases to its generator, which takes the expected output from C++. The SimpleJSON golden table holds C++ output; update it only from C++.
 
 ## Mapping from C++
 
@@ -92,10 +95,11 @@ Every step needs the type at that point, to check the next step and key and to p
 |---|---|
 | `TypeRef` | `ThriftTypeRef` |
 | `FastFieldHandle` | field id |
-| `DynamicValue` key | Hack value as stored in the container, plus its type |
+| `DynamicValue` key | `ThriftDynamicValue` |
+| `toDynamicValue` in `makeSelector` | `ThriftDynamicBridge::toDynamicValue` |
 | `ScopeGuard`, type stack | immutable builder node |
-| `PathBuilder::path()` | `getPath()`; the node itself is already an immutable snapshot |
+| `PathBuilder::path()` | `path()`; the node itself is already an immutable snapshot |
 | `std::variant` components | `ThriftPathComponent` subclasses |
-| `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `writeStructHelper` |
+| `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `ThriftDynamicCodec` |
 | `InvalidPathAccessError` | `ThriftInvalidPathAccessException` |
 | `DynamicRef` (mutable) traversal | not provided |

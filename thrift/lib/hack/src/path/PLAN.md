@@ -1,20 +1,37 @@
 # Thrift Path for Hack: execution plan
 
-Task: T293740874. Design: [README.md](README.md). Prerequisite: type system phase 1 ([../type_system/PLAN.md](../type_system/PLAN.md)). Delete this file when all phases have landed.
+Task: T293740874. Design: [README.md](README.md). Prerequisites: type system phase 1 ([../type_system/PLAN.md](../type_system/PLAN.md)) and dynamic values ([../dynamic/PLAN.md](../dynamic/PLAN.md)). Delete this file when all phases have landed.
+
+## Order
+
+A commit lands after the conformance cases that test it. Work that is checked only in Hack goes first.
+
+```
+ type system phase 1 ──► dynamic values, Hack-checked ───────────┐
+ (done)                  values, compact/binary codec, bridge     │
+                                                                  ├──► dynamic values, C++-checked ──► Path phase 1
+ Path phase 0a–0d (conformance: path cases, SimpleJSON keys) ─────┘    SimpleJSON output, codec        builder, toString,
+                                                                                                       ThriftPath, fromString
+
+ 0e (type entries) ──► type system phase 2 (codegen rollout) ──► generated types: forStruct<T>(), paths over www types
+ 0f (traversal cases) ──► Path phase 2: traverse
+```
+
+Path phase 1 needs no codegen change: it is tested over built types, as C++ `PathTest` is, and conformance sends its fixture types as a `SerializableTypeSystem`.
 
 ## Scope
 
-Port everything the C++ reference supports. Phases follow the C++ code: phase 1 is everything in `Path.h` (the builder, path values, printing and parsing), phase 2 is traversal (`DynamicValue::traverse`). Phase 0 adds a `path` test case to Thrift conformance first, so every Hack commit is checked against C++ output as it lands.
+Port everything the C++ reference supports. Phase 1 is everything in `Path.h` (the builder, path values, printing and parsing); phase 2 is traversal (`DynamicConstRef::traverse`).
 
 | C++ feature | Hack | Phase |
 |---|---|---|
 | - | conformance `path` test case | 0 |
 | `TypeRef`, `typeDisplayName` | `ThriftTypeRef` (type system, prerequisite) | 1 |
-| SimpleJSON writer and reader for keys | `TSimpleJSONProtocol` + C++-compatibility switches | 1 |
+| `DynamicValue`, `toDynamicValue`, SimpleJSON writer and reader | dynamic values (prerequisite) | 1 |
 | `PathBuilder`, every `enter*`, `currentType`, `toString`, `InvalidPathAccessError` | `ThriftPathBuilder`, `ThriftInvalidPathAccessException` | 1 |
-| `Path`, components, `path()` | `ThriftPath`, `ThriftPathComponent` subclasses, `getPath()` | 1 |
+| `Path`, components, `path()` | `ThriftPath`, `ThriftPathComponent` subclasses, `path()` | 1 |
 | `PathBuilder::fromString`, `InvalidTypeError` | `ThriftPathBuilder::fromString`, `ThriftInvalidTypeException` | 1 |
-| `DynamicConstRef::traverse` | `ThriftPath::traverse`, `genTraverse` | 2 |
+| `DynamicConstRef::traverse` | `ThriftPath::traverse` | 2 |
 
 Not ported: mutable traversal (`DynamicRef`) and `any` traversal (unsupported in C++ too). C++ `Path` has no equality, so Hack adds none for now.
 
@@ -24,12 +41,14 @@ The cross-language test is a new test case kind in Thrift conformance (`fbcode/t
 
 | # | Commit | Contents |
 |---|---|---|
-| 0a | IDL | `if/path.thrift`: `PathRequest` (root type, user types by URI; steps, with keys as language-neutral values; optional string to parse), `PathResponse` (printed string, parsed steps, or error kind), `PathTestCase`. `TestCaseUnion` member `4: path`. `PathResponse path(1: PathRequest request)` on `ConformanceService`, stubbed in the C#, Go, Java, Python, Rust and Hack servers. ThriftSync to www. |
-| 0b | Generator | Fixture types with URIs and a generator covering every step kind, every key type, primitive, container and `any` roots, invalid steps, and the escaping and float edge cases. |
-| 0c | Harness and C++ server | Harness support for the case kind; `path` in the C++ handler, using a `SchemaRegistry` type system over the fixture types; C++ test target. |
+| 0a | IDL | `if/path.thrift`: `PathRequest` (the fixture types as a `SerializableTypeSystem`, root type by URI, steps with keys as language-neutral values, optional string to parse), `PathResponse` (printed string, parsed steps, or error kind), `PathTestCase`. `TestCaseUnion` member `4: path`. `PathResponse path(1: PathRequest request)` on `ConformanceService`, stubbed in the C#, Go, Java, Python, Rust and Hack servers. ThriftSync to www. |
+| 0b | Generator | Fixture types with URIs and a generator covering every step kind, every key type, primitive, container and `any` roots, invalid steps, and the escaping and float edge cases. Keys hold at most one set element or map entry (C++ writes them in hash order). |
+| 0c | Harness and C++ server | Harness support for the case kind; `path` in the C++ handler, building its type system from the request; C++ test target. |
 | 0d | Hack target | `path-test-hack` on the existing Hack `ConformanceService` tier, every case listed as nonconforming. |
+| 0e | Type entries | The generator also writes C++ `SerializableTypeSystemBuilder` entries for the conformance IDL's types. Before type system phase 2: its converter must produce the same bytes. |
+| 0f | Traversal cases | `PathRequest` carries a value (compact bytes) to traverse; the response is the selected value, nothing, or the error kind. Before Path phase 2. |
 
-Phase 1 implements `path` in the Hack handler: commit 4 removes the printing cases from the nonconforming list, commit 6 the parsing cases.
+Carrying the types in the request lets the Hack handler use `ThriftSerializedTypeSystem` before generated types exist. Phase 1 implements `path` in the Hack handler: commit 2 removes the printing cases from the nonconforming list, commit 4 the parsing cases.
 
 ## Phase 1 commits
 
@@ -37,32 +56,28 @@ Each commit typechecks and passes tests on its own.
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
-| 1 | SimpleJSON: raw bytes, unpadded base64 | Two opt-in switches: write every byte ≥ 0x20 except `"` and `\` as is (including 0x7F and malformed UTF-8); base64 without padding. The reader accepts both. | Golden table of C++ output; default output unchanged. |
-| 2 | SimpleJSON: shortest floats | Opt-in switch: shortest round-trip `double` (`1e+16`, `-0`) and 32-bit `float`. Reader accepts the same forms. | Golden table, including edge values. |
-| 3 | Builder: steps and checks | Nodes, every `enter*`, key checks, struct key snapshot, `getCurrentType`, exception. | Ported C++ builder tests; benchmark (below). |
-| 4 | Builder: `toString` | Root and `any` names, step fragments, keys through SimpleJSON with C++ switches. | Ported formatting tests; Hack `path` handler; printing conformance cases pass. |
-| 5 | `ThriftPath` and components | `getPath()`, the six component classes, root and target type, iteration. | Ported path tests (basics, all components, target type, inspection, export). |
-| 6 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; keys read with `TSimpleJSONProtocol` from the current offset (bytes consumed = buffer length − `available()`); `any` names and container type names resolved through the type system. | Ported parse tests; all conformance cases pass. |
-| 7 | Docs | Thrift docs page for Hack paths. | |
+| 1 | Builder: steps and checks | Nodes, every `enter*`, keys converted to dynamic values, `currentType`, exception. | Ported C++ builder tests; benchmark (below). |
+| 2 | Builder: `toString` | Root and `any` names, step fragments, keys through `ThriftDynamicCodec` and `TSimpleJSONProtocol` with C++ switches. | Ported formatting tests; Hack `path` handler; printing conformance cases pass. |
+| 3 | `ThriftPath` and components | `path()`, the six component classes, root and target type, iteration. | Ported path tests (basics, all components, target type, inspection, export). |
+| 4 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; keys read with `ThriftDynamicCodec` from the current offset (bytes consumed = buffer length − `available()`); `any` names and container type names resolved through the type system. | Ported parse tests; all conformance cases pass. |
+| 5 | Docs | Thrift docs page for Hack paths. | |
 
 ## Phase 2: traversal
 
 | # | Commit | Contents |
 |---|---|---|
-| 8 | `traverse` | Value accessor interface and its implementation for generated values: every representation, adapters, object-key containers. Ported traversal tests from `DynamicValueTest.cpp`. |
-| 9 | `genTraverse` | Async unwrap of field, type and struct wrappers. |
+| 6 | `traverse` | `ThriftPath::traverse` over `ThriftDynamicValue`; generated objects through the bridge. Ported traversal tests from `DynamicValueTest.cpp`. |
 
 First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks.
 
 ## Risks and open questions
 
-- **Roots without a URI** throw when printed, as in C++. Such types are common in www, so paths over them can be built and inspected but not printed. If a consumer needs them, the type system README describes the IDL name constant that would fix it; C++ would need the same change.
-- **Adapted key types** can't be checked at entry; a wrong value fails when printed.
-- **Struct key snapshot** makes the three key steps `[write_props]`. Pure walkers can still enter fields, list elements and `any` steps.
-- **SimpleJSON reader on C++ output.** Unverified that the reader accepts raw non-UTF-8 bytes, unpadded base64 and every C++ float form; commits 1, 2 and 6 cover it.
+- **Types without a URI** have no `ThriftTypeRef`, as in C++, so paths can't pass through them. Such types are common in www; they need a package.
+- **Generated types wait for the codegen rollout** (type system phase 2). Phase 1 ships over built and serialized types.
+- **Set and map keys with several entries** have no cross-language string (C++ hash order). Conformance covers keys with at most one entry.
+- **SimpleJSON reader on C++ output.** Unverified that the reader accepts raw non-UTF-8 bytes, unpadded base64 and every C++ float form; the dynamic values SimpleJSON commits cover it, checked by the 0b cases.
 - **Hack conformance server deployment.** Unverified how the Hack `ConformanceService` tier picks up handler changes. If it serves deployed code, Hack cases move off the nonconforming list only after a push.
 - **Conformance review.** Phase 0 changes the shared conformance IDL and every server's handler (stubs); the Thrift conformance owners review it.
-- **Cached child-type lookup vs direct spec read** on the builder hot path: measure in commit 3 and use the faster one internally.
 
 ## Alternatives considered
 
@@ -77,22 +92,21 @@ First consumer, after phase 1: a Thrift value differ that reports the path of ev
 - Node plus a separate step object: two allocations per step; 1.7× slower.
 - Steps as builder subclasses: a finished path's steps would carry `enter*` methods.
 
-**Types and names**: see the type system plan.
+**Types and names**: see the type system plan and the strategy's Appendix B.
 
 **Keys and printing**
+- Keys as Hack values printed by the generic Hack writer (earlier draft): the writer omits null unqualified struct and enum fields that C++ writes as defaults, types without a generated class have no Hack value, and components couldn't hold dynamic values as in C++.
+- A protocol from Hack values straight to text: fixes printing without values, but values are needed anyway for types without classes, leaving two mechanisms.
 - Custom SimpleJSON encoder for keys: a second serializer to maintain; C++ uses its standard SimpleJSON writer.
 - Changing `TSimpleJSONProtocol` defaults to C++ output: would change bytes for existing users; opt-in switches instead.
-- Keys as Thrift (unadapted) values: entering would need `toThrift` (`[write_props]`), and traversal would do O(size) lookups in adapted containers. Hack values match `ThriftMap` and the generic writer.
-- Keeping struct keys by reference: a later change to the caller's object would silently change the path string.
-- Snapshotting struct keys as compact key bytes: printing would have to decode them; the SimpleJSON text is what gets printed.
 
 **Phasing**
 - Builder only in phase 1, with `ThriftPath` and `fromString` later: the builder's only output would be a string and a type, and printing couldn't be round-trip tested. C++ `PathBuilder` owns `path()` and `fromString`, so they belong with it.
+- Waiting for generated types before Path: Path depends only on the type API; built and serialized types cover tests and conformance.
 - Cross-language test last: Hack and C++ could drift while phase 1 lands; with the test first, every commit is checked.
 - Shared fixture `.thrift` with golden constants, read by separate C++ and Hack tests: cheaper, but goldens are copied by hand, it isn't a conformance test, and other languages can't reuse it.
 - Separate `PathConformanceService`: no stubs in other languages, but Hack would need a new XController and SR tier; `patch` set the precedent of one service with stubs.
 - Path equality: C++ has none; add it when a consumer needs it.
-- Synchronous traversal through wrappers via the runtime's internal accessor: it bypasses wrapper logic, so wrappers get an async `genTraverse` instead.
 
 ## Benchmarks
 
@@ -107,4 +121,4 @@ Scope tracking, measured with `phps --force-standalone-jit`, best of 5 interleav
 | `Vector` stack + `finally` (C++ shape) | 73 | 79 | 93 |
 | closure-scoped push/pop | 163 | 170 | 182 |
 
-Commit 3 adds: 5-step build ×1M and `toString`, against the same baseline.
+Commit 1 adds: 5-step build ×1M and `toString`, against the same baseline.
