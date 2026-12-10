@@ -140,7 +140,7 @@ TEST_F(Json5ReaderTest, UnicodeUnquotedObjectNames) {
 
 TEST_F(Json5ReaderTest, NonIdentifierUnquotedObjectNames) {
   for (std::string_view input :
-       {"{\u0301: 1}", "{١: 1}", "{€: 1}", "{a€: 1}"}) {
+       {"{\u0301: 1}", "{١: 1}", "{€: 1}", "{a€: 1}", "{😀: 1}", "{a😀: 1}"}) {
     auto r = reader(input);
     r.readObjectBegin();
     EXPECT_THROW((void)r.readObjectName(), protocol::TProtocolException)

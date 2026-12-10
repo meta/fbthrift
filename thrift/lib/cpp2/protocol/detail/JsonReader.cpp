@@ -88,11 +88,13 @@ bool isIdentifierPart(char c) {
 
 // The non-ASCII characters of an ECMAScript 5.1 IdentifierName, which JSON5
 // member names follow. Boost.Spirit's tables follow Unicode 5.2, so letters
-// added later are rejected.
+// added later are rejected: the tables give a code point unassigned there the
+// category of an uppercase letter, but not the alphabetic property.
 bool isUnicodeIdentifierStart(char32_t c) {
   namespace ucd = boost::spirit::ucd;
-  return ucd::get_major_category(c) == ucd::properties::letter ||
-      ucd::get_category(c) == ucd::properties::letter_number;
+  return ucd::is_alphabetic(c) &&
+      (ucd::get_major_category(c) == ucd::properties::letter ||
+       ucd::get_category(c) == ucd::properties::letter_number);
 }
 
 bool isUnicodeIdentifierPart(char32_t c) {
