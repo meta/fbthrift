@@ -224,13 +224,13 @@ TEST(CompareTest, StructWithFloat) {
   EqualTo<type::struct_t<protocol::Value>> equal;
   IdenticalTo<type::struct_t<protocol::Value>> identical;
 
-  lhs.floatValue_ref().ensure() = std::numeric_limits<float>::quiet_NaN();
-  rhs.floatValue_ref().ensure() = std::numeric_limits<float>::quiet_NaN();
+  lhs.ensure_float() = std::numeric_limits<float>::quiet_NaN();
+  rhs.ensure_float() = std::numeric_limits<float>::quiet_NaN();
   EXPECT_FALSE(op::equal<protocol::Value>(lhs, rhs));
   EXPECT_FALSE(op::identical<protocol::Value>(lhs, rhs)); // Should be true!
 
-  lhs.floatValue_ref().ensure() = -0.0f;
-  rhs.floatValue_ref().ensure() = +0.0f;
+  lhs.ensure_float() = -0.0f;
+  rhs.ensure_float() = +0.0f;
   EXPECT_TRUE(equal(lhs, rhs));
   EXPECT_TRUE(identical(lhs, rhs)); // Should be false!
 }
