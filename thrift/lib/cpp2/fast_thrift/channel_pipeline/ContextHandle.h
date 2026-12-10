@@ -27,9 +27,9 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
 
 namespace coro {
 class ContextHandle;
-class ReadAwaitable;
-class WriteAwaitable;
-class ExceptionAwaitable;
+enum class FireOp;
+template <FireOp Op>
+class DomainAwaitable;
 } // namespace coro
 
 /**
@@ -126,9 +126,8 @@ class ContextHandle final {
   folly::DelayedDestruction::DestructorGuard pipelineGuard_;
 
   friend class coro::ContextHandle;
-  friend class coro::ReadAwaitable;
-  friend class coro::WriteAwaitable;
-  friend class coro::ExceptionAwaitable;
+  template <coro::FireOp>
+  friend class coro::DomainAwaitable;
 };
 
 static_assert(!std::is_copy_constructible_v<ContextHandle>);

@@ -17,6 +17,7 @@
 #pragma once
 
 #include <folly/CancellationToken.h>
+#include <folly/CppAttributes.h>
 #include <folly/Executor.h>
 #include <folly/Try.h>
 #include <folly/coro/Coroutine.h>
@@ -69,16 +70,40 @@ struct AsyncFrameCapture {
   }
 };
 
+// Stands in for the result of an exception fire, which returns nothing.
+struct NoFireResult {
+  constexpr explicit NoFireResult(Result) noexcept {}
+};
+
 } // namespace detail
 
-class ReadAwaitable final {
+enum class FireOp { Read, Write, Exception };
+
+/**
+ * Fires one message or exception on a ContextHandle's context in its execution
+ * domain, then resumes the awaiting coroutine.
+ *
+ * On the domain thread the fire runs inline and the coroutine does not
+ * suspend. Elsewhere the fire is posted to the domain, and the coroutine
+ * resumes on its own executor if it has one, else on the domain thread.
+ *
+ * Once the pipeline is closing or closed, a read or a write resumes with
+ * Result::Error, and an exception is dropped.
+ */
+template <FireOp Op>
+class DomainAwaitable final {
+  static constexpr bool kIsException = Op == FireOp::Exception;
+  using Payload =
+      std::conditional_t<kIsException, folly::exception_wrapper, TypeErasedBox>;
+  using FireResult = std::conditional_t<kIsException, void, Result>;
+
  public:
-  ReadAwaitable(
-      channel_pipeline::ContextHandle handle, TypeErasedBox message) noexcept
-      : handle_(std::move(handle)), message_(std::move(message)) {}
+  DomainAwaitable(
+      channel_pipeline::ContextHandle handle, Payload payload) noexcept
+      : handle_(std::move(handle)), payload_(std::move(payload)) {}
 
   /** Preserve the awaiting Task's executor after domain completion. */
-  ReadAwaitable&& viaIfAsync(
+  DomainAwaitable&& viaIfAsync(
       folly::Executor::KeepAlive<> executor) && noexcept {
     executor_ = std::move(executor);
     return std::move(*this);
@@ -87,8 +112,7 @@ class ReadAwaitable final {
   bool await_ready() noexcept {
     return std::move(handle_).runInlineIfInDomain(
         [this](channel_pipeline::detail::ContextImpl& context, bool closed) {
-          result_ =
-              closed ? Result::Error : context.fireRead(std::move(message_));
+          fire(context, closed);
         });
   }
 
@@ -100,8 +124,7 @@ class ReadAwaitable final {
         [this, h, cap, savedCtx = std::move(savedCtx)](
             channel_pipeline::detail::ContextImpl& ctxImpl,
             bool closed) mutable noexcept {
-          result_ =
-              closed ? Result::Error : ctxImpl.fireRead(std::move(message_));
+          fire(ctxImpl, closed);
           folly::Executor* domainExecutor =
               ctxImpl.pipeline()->domain().getExecutor();
           if (executor_ && executor_.get() == domainExecutor) {
@@ -124,191 +147,58 @@ class ReadAwaitable final {
     return true;
   }
 
-  Result await_resume() const noexcept { return result_; }
-  folly::Try<Result> await_resume_try() const noexcept {
-    return folly::Try<Result>(result_);
+  FireResult await_resume() const noexcept {
+    if constexpr (!kIsException) {
+      return result_;
+    }
+  }
+  folly::Try<FireResult> await_resume_try() const noexcept {
+    if constexpr (kIsException) {
+      return folly::Try<void>();
+    } else {
+      return folly::Try<Result>(result_);
+    }
   }
 
   // Trusted awaitable: we handle async-stack + cancellation ourselves,
   // so folly::coro::Task doesn't wrap us in ViaIfAsync/WithAsyncStack.
-  friend ReadAwaitable tag_invoke(
+  friend DomainAwaitable tag_invoke(
       folly::cpo_t<folly::coro::co_withAsyncStack>,
-      ReadAwaitable&& self) noexcept {
+      DomainAwaitable&& self) noexcept {
     return std::move(self);
   }
-  friend ReadAwaitable co_withCancellation(
-      const folly::CancellationToken&, ReadAwaitable&& self) noexcept {
+  friend DomainAwaitable co_withCancellation(
+      const folly::CancellationToken&, DomainAwaitable&& self) noexcept {
     return std::move(self);
   }
-  friend ReadAwaitable co_withCancellation(
-      folly::CancellationToken&&, ReadAwaitable&& self) noexcept {
+  friend DomainAwaitable co_withCancellation(
+      folly::CancellationToken&&, DomainAwaitable&& self) noexcept {
     return std::move(self);
   }
 
  private:
+  void fire(
+      channel_pipeline::detail::ContextImpl& context, bool closed) noexcept {
+    if constexpr (Op == FireOp::Read) {
+      result_ = closed ? Result::Error : context.fireRead(std::move(payload_));
+    } else if constexpr (Op == FireOp::Write) {
+      result_ = closed ? Result::Error : context.fireWrite(std::move(payload_));
+    } else if (!closed) {
+      context.fireException(std::move(payload_));
+    }
+  }
+
   channel_pipeline::ContextHandle handle_;
-  TypeErasedBox message_;
+  Payload payload_;
   folly::Executor::KeepAlive<> executor_;
-  Result result_{Result::Error};
+  [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] std::
+      conditional_t<kIsException, detail::NoFireResult, Result> result_{
+          Result::Error};
 };
 
-class WriteAwaitable final {
- public:
-  WriteAwaitable(
-      channel_pipeline::ContextHandle handle, TypeErasedBox message) noexcept
-      : handle_(std::move(handle)), message_(std::move(message)) {}
-
-  WriteAwaitable&& viaIfAsync(
-      folly::Executor::KeepAlive<> executor) && noexcept {
-    executor_ = std::move(executor);
-    return std::move(*this);
-  }
-
-  bool await_ready() noexcept {
-    return std::move(handle_).runInlineIfInDomain(
-        [this](channel_pipeline::detail::ContextImpl& context, bool closed) {
-          result_ =
-              closed ? Result::Error : context.fireWrite(std::move(message_));
-        });
-  }
-
-  template <typename Promise>
-  bool await_suspend(folly::coro::coroutine_handle<Promise> h) noexcept {
-    auto cap = detail::AsyncFrameCapture<Promise>::capture(h);
-    auto savedCtx = folly::RequestContext::saveContext();
-    std::move(handle_).runOnDomain(
-        [this, h, cap, savedCtx = std::move(savedCtx)](
-            channel_pipeline::detail::ContextImpl& ctxImpl,
-            bool closed) mutable noexcept {
-          result_ =
-              closed ? Result::Error : ctxImpl.fireWrite(std::move(message_));
-          folly::Executor* domainExecutor =
-              ctxImpl.pipeline()->domain().getExecutor();
-          if (executor_ && executor_.get() == domainExecutor) {
-            cap.resumeWithContext(h, std::move(savedCtx));
-            return;
-          }
-          if (executor_) {
-            try {
-              executor_->add(
-                  [h, cap, savedCtx = std::move(savedCtx)]() mutable noexcept {
-                    cap.resumeWithContext(h, std::move(savedCtx));
-                  });
-              return;
-            } catch (...) {
-              cap.restoreOnThrow();
-            }
-          }
-          cap.resumeWithContext(h, std::move(savedCtx));
-        });
-    return true;
-  }
-
-  Result await_resume() const noexcept { return result_; }
-  folly::Try<Result> await_resume_try() const noexcept {
-    return folly::Try<Result>(result_);
-  }
-
-  friend WriteAwaitable tag_invoke(
-      folly::cpo_t<folly::coro::co_withAsyncStack>,
-      WriteAwaitable&& self) noexcept {
-    return std::move(self);
-  }
-  friend WriteAwaitable co_withCancellation(
-      const folly::CancellationToken&, WriteAwaitable&& self) noexcept {
-    return std::move(self);
-  }
-  friend WriteAwaitable co_withCancellation(
-      folly::CancellationToken&&, WriteAwaitable&& self) noexcept {
-    return std::move(self);
-  }
-
- private:
-  channel_pipeline::ContextHandle handle_;
-  TypeErasedBox message_;
-  folly::Executor::KeepAlive<> executor_;
-  Result result_{Result::Error};
-};
-
-class ExceptionAwaitable final {
- public:
-  ExceptionAwaitable(
-      channel_pipeline::ContextHandle handle,
-      folly::exception_wrapper exception) noexcept
-      : handle_(std::move(handle)), exception_(std::move(exception)) {}
-
-  ExceptionAwaitable&& viaIfAsync(
-      folly::Executor::KeepAlive<> executor) && noexcept {
-    executor_ = std::move(executor);
-    return std::move(*this);
-  }
-
-  bool await_ready() noexcept {
-    return std::move(handle_).runInlineIfInDomain(
-        [this](channel_pipeline::detail::ContextImpl& context, bool closed) {
-          if (!closed) {
-            context.fireException(std::move(exception_));
-          }
-        });
-  }
-
-  template <typename Promise>
-  bool await_suspend(folly::coro::coroutine_handle<Promise> h) noexcept {
-    auto cap = detail::AsyncFrameCapture<Promise>::capture(h);
-    auto savedCtx = folly::RequestContext::saveContext();
-    std::move(handle_).runOnDomain(
-        [this, h, cap, savedCtx = std::move(savedCtx)](
-            channel_pipeline::detail::ContextImpl& ctxImpl,
-            bool closed) mutable noexcept {
-          if (!closed) {
-            ctxImpl.fireException(std::move(exception_));
-          }
-          folly::Executor* domainExecutor =
-              ctxImpl.pipeline()->domain().getExecutor();
-          if (executor_ && executor_.get() == domainExecutor) {
-            cap.resumeWithContext(h, std::move(savedCtx));
-            return;
-          }
-          if (executor_) {
-            try {
-              executor_->add(
-                  [h, cap, savedCtx = std::move(savedCtx)]() mutable noexcept {
-                    cap.resumeWithContext(h, std::move(savedCtx));
-                  });
-              return;
-            } catch (...) {
-              cap.restoreOnThrow();
-            }
-          }
-          cap.resumeWithContext(h, std::move(savedCtx));
-        });
-    return true;
-  }
-
-  void await_resume() const noexcept {}
-  folly::Try<void> await_resume_try() const noexcept {
-    return folly::Try<void>();
-  }
-
-  friend ExceptionAwaitable tag_invoke(
-      folly::cpo_t<folly::coro::co_withAsyncStack>,
-      ExceptionAwaitable&& self) noexcept {
-    return std::move(self);
-  }
-  friend ExceptionAwaitable co_withCancellation(
-      const folly::CancellationToken&, ExceptionAwaitable&& self) noexcept {
-    return std::move(self);
-  }
-  friend ExceptionAwaitable co_withCancellation(
-      folly::CancellationToken&&, ExceptionAwaitable&& self) noexcept {
-    return std::move(self);
-  }
-
- private:
-  channel_pipeline::ContextHandle handle_;
-  folly::exception_wrapper exception_;
-  folly::Executor::KeepAlive<> executor_;
-};
+using ReadAwaitable = DomainAwaitable<FireOp::Read>;
+using WriteAwaitable = DomainAwaitable<FireOp::Write>;
+using ExceptionAwaitable = DomainAwaitable<FireOp::Exception>;
 
 /** Allocation-free coroutine adapter for channel_pipeline ContextHandle. */
 class ContextHandle final {
