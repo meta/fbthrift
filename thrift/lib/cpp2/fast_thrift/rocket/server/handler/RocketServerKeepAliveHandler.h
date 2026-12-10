@@ -22,6 +22,8 @@
 #include <memory>
 #include <stdexcept>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/AsyncTimeout.h>
@@ -108,21 +110,60 @@ class RocketServerKeepAliveHandler {
       Context& ctx,
       apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&&
           msg) noexcept {
-    auto& request = msg.get<RocketRequestMessage>();
-    auto& frame = request.frame;
+    auto& frame = msg.get<RocketRequestMessage>().frame;
+    const auto type = frame.type();
 
     if (enforcePeerLiveness_ &&
-        frame.type() == apache::thrift::fast_thrift::frame::FrameType::SETUP)
+        type == apache::thrift::fast_thrift::frame::FrameType::SETUP)
         [[unlikely]] {
       armFromSetup(frame);
-      return ctx.fireRead(std::move(msg));
     }
 
-    if (frame.type() !=
-        apache::thrift::fast_thrift::frame::FrameType::KEEPALIVE) [[likely]] {
+    if (type != apache::thrift::fast_thrift::frame::FrameType::KEEPALIVE)
+        [[likely]] {
       return ctx.fireRead(std::move(msg));
     }
+    return onKeepAlive(ctx, frame);
+  }
 
+  template <typename Context>
+  void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
+    ctx.fireException(std::move(e));
+  }
+
+  // === OutboundHandler ===
+
+  template <typename Context>
+  [[nodiscard]] apache::thrift::fast_thrift::channel_pipeline::Result onWrite(
+      Context& ctx,
+      apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&&
+          msg) noexcept {
+    return ctx.fireWrite(std::move(msg));
+  }
+
+  template <typename Context>
+  void onPipelineInactive(Context& /*ctx*/) noexcept {
+    active_ = false;
+    if (timer_) {
+      timer_->cancelTimeout();
+    }
+  }
+
+  template <typename Context>
+  void onWriteReady(Context& /*ctx*/) noexcept {}
+
+ private:
+  using Clock = std::chrono::steady_clock;
+  using Milliseconds = std::chrono::milliseconds;
+
+  // Consumes the KEEPALIVE frame; it is never forwarded downstream.
+  template <typename Context>
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE
+      apache::thrift::fast_thrift::channel_pipeline::Result
+      onKeepAlive(
+          Context& ctx,
+          apache::thrift::fast_thrift::frame::read::ParsedFrame&
+              frame) noexcept {
     // KEEPALIVE is a connection-level frame; a non-zero stream ID is a peer
     // protocol violation that terminates the connection (stock parity).
     if (!frame.isConnectionFrame()) [[unlikely]] {
@@ -165,37 +206,7 @@ class RocketServerKeepAliveHandler {
     return apache::thrift::fast_thrift::channel_pipeline::Result::Success;
   }
 
-  template <typename Context>
-  void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
-    ctx.fireException(std::move(e));
-  }
-
-  // === OutboundHandler ===
-
-  template <typename Context>
-  [[nodiscard]] apache::thrift::fast_thrift::channel_pipeline::Result onWrite(
-      Context& ctx,
-      apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&&
-          msg) noexcept {
-    return ctx.fireWrite(std::move(msg));
-  }
-
-  template <typename Context>
-  void onPipelineInactive(Context& /*ctx*/) noexcept {
-    active_ = false;
-    if (timer_) {
-      timer_->cancelTimeout();
-    }
-  }
-
-  template <typename Context>
-  void onWriteReady(Context& /*ctx*/) noexcept {}
-
- private:
-  using Clock = std::chrono::steady_clock;
-  using Milliseconds = std::chrono::milliseconds;
-
-  void armFromSetup(
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void armFromSetup(
       const apache::thrift::fast_thrift::frame::read::ParsedFrame&
           frame) noexcept {
     const apache::thrift::fast_thrift::frame::read::SetupView view(frame);
