@@ -226,14 +226,14 @@ class alignas(detail::ContextImpl) PipelineImpl
    *
    *   Inactive  initial state; also re-entered after deactivate()
    *   Active    after activate() ran the onPipelineActive cascade
-   *   Closing   inside close(); refuses the pipeline's own fires and ready
-   *             waits like Closed
+   *   Closing   teardown by close() or by the destroy of an unclosed pipeline;
+   *             refuses the pipeline's own fires and ready waits like Closed
    *   Closed    handler removal begun; head/tail pointers may dangle; terminal
    *
    * Transitions:
-   *   Inactive  --activate()-->   Active
-   *   Active    --deactivate()--> Inactive
-   *   any       --close()-->      Closing --> Closed
+   *   Inactive  --activate()-->          Active
+   *   Active    --deactivate()-->        Inactive
+   *   any       --close() or destroy-->  Closing --> Closed
    *
    * activate()/deactivate() are idempotent: a second activate() in Active
    * or deactivate() in Inactive is a no-op (no re-cascade). close() is
@@ -410,7 +410,10 @@ class alignas(detail::ContextImpl) PipelineImpl
    */
   BytesPtr takeOwnership(OwnedBuffer buffer) noexcept;
 
-  /** Return whether close() or handler removal has started. */
+  /**
+   * Return whether close() or the teardown of a destroyed pipeline has started,
+   * so it is true in their onPipelineInactive pass and in handlerRemoved().
+   */
   bool isClosed() const noexcept { return state_ >= State::Closing; }
 
   bool inRunningDomainThread() const noexcept {
@@ -514,20 +517,12 @@ class alignas(detail::ContextImpl) PipelineImpl
   // Called via DelayedDestruction when guardCount reaches zero.
   ~PipelineImpl() override;
 
-  // Releasing a temporary guard can re-enter while handlerRemoved() runs.
-  void onDelayedDestroy(bool delayed) override {
-    if (destroying_ || (delayed && !getDestroyPending())) {
-      return;
-    }
-    destroying_ = true;
-    if (state_ != State::Closed) {
-      state_ = State::Closed;
-      writeReadyWaiters_.clear();
-      readReadyWaiters_.clear();
-      callHandlerRemovedImpl();
-    }
-    delete this;
-  }
+  // Runs the teardown of close() if close() has not run, then deletes the
+  // pipeline. A guard taken and released during the teardown re-enters here
+  // and returns at once. A guard that a handler keeps from the teardown, such
+  // as one inside a ContextHandle, refers to the deleted pipeline: the delete
+  // does not wait for it yet.
+  void onDelayedDestroy(bool delayed) override;
 
  private:
   template <typename Storage, typename HandlerContainer>
@@ -600,11 +595,9 @@ class alignas(detail::ContextImpl) PipelineImpl
   // Call onPipelineInactive on the tail, the outbound and duplex handlers from
   // last to first, and the head. An inbound-only handler gets no call.
   void callOnPipelineInactive() noexcept;
-  // Call handlerRemoved for all handlers (reverse order)
-  void callHandlerRemoved() noexcept;
-  // Helper to call handlerRemoved without DestructorGuard.
-  // Used by both callHandlerRemoved() and onDelayedDestroy().
-  void callHandlerRemovedImpl() noexcept;
+  // close() without its DestructorGuard and its isClosed() test.
+  // Used by both close() and onDelayedDestroy().
+  void closeImpl() noexcept;
   void propagatePipelineState() noexcept;
 
   // The domain outlives contexts and owned endpoints.

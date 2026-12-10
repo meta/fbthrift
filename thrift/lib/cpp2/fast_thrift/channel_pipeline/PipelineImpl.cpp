@@ -28,14 +28,15 @@
 
 #define PIPELINE_HOT_PATH [[FOLLY_ATTR_GNU_FLATTEN]]
 
-// From the start of close(), refuse the pipeline's own fires and type events,
-// so a handler that has run onPipelineInactive gets no new message from them.
-// The sends and a handler's fires through its ContextImpl are not checked. A
-// ContextHandle fire and the Rust bridge's deferred and stored-context fires
-// test isClosed() when they run, so one that runs during the pass is refused.
+// From the start of close(), or of the teardown of a destroyed pipeline, refuse
+// the pipeline's own fires and type events, so a handler that has run
+// onPipelineInactive gets no new message from them. The sends and a handler's
+// fires through its ContextImpl are not checked. A ContextHandle fire and the
+// Rust bridge's deferred and stored-context fires test isClosed() when they
+// run, so one that runs during the pass is refused.
 //
-// After close(), handlers have been removed and the head/tail raw pointers may
-// dangle (their owning structs can be destroyed without nulling our raw
+// After the teardown, handlers have been removed and the head/tail raw pointers
+// may dangle (their owning structs can be destroyed without nulling our raw
 // pointers).
 #define RETURN_IF_CLOSED(...)      \
   do {                             \
@@ -430,7 +431,26 @@ void PipelineImpl::propagatePipelineState() noexcept {
   tailCtx_.pipelineState_ = pipelineState_;
 }
 
-void PipelineImpl::callHandlerRemovedImpl() noexcept {
+void PipelineImpl::closeImpl() noexcept {
+  // Honor the deactivate-before-close contract even when an active pipeline
+  // is closed or destroyed directly (e.g. a setup-time rejection). The pass
+  // runs under Closing: the pipeline refuses its own fires and type events,
+  // new ready waits and ready passes, and a nested close() returns at once.
+  // The sends and a handler's fires through its ContextImpl are not checked,
+  // so they still reach other handlers. A ContextHandle fire and the Rust
+  // bridge's deferred and stored-context fires test isClosed(), so the pass
+  // refuses them.
+  const bool wasActive = state_ == State::Active;
+  state_ = State::Closing;
+  if (wasActive) {
+    callOnPipelineInactive();
+  }
+  state_ = State::Closed;
+
+  // Clear ready waiters - handlers should not receive callbacks after close
+  writeReadyWaiters_.clear();
+  readReadyWaiters_.clear();
+
   // Call in reverse order (LIFO)
   tailHandlerRemovedFn_(tailHandler_);
   for (size_t i = handlers_.size(); i > 0; --i) {
@@ -441,9 +461,15 @@ void PipelineImpl::callHandlerRemovedImpl() noexcept {
   headHandlerRemovedFn_(headHandler_);
 }
 
-void PipelineImpl::callHandlerRemoved() noexcept {
-  DestructorGuard dg(this);
-  callHandlerRemovedImpl();
+void PipelineImpl::onDelayedDestroy(bool delayed) {
+  if (destroying_ || (delayed && !getDestroyPending())) {
+    return;
+  }
+  destroying_ = true;
+  if (state_ != State::Closed) {
+    closeImpl();
+  }
+  delete this;
 }
 
 void PipelineImpl::activate() noexcept {
@@ -630,29 +656,9 @@ PipelineImpl::context(HandlerId handlerId) noexcept {
 
 void PipelineImpl::close() noexcept {
   DestructorGuard dg(this);
-  if (isClosed()) {
-    return;
+  if (!isClosed()) {
+    closeImpl();
   }
-  // Honor the deactivate-before-close contract even when close() is invoked
-  // directly on an active pipeline (e.g. a setup-time rejection). The pass
-  // runs under Closing: the pipeline refuses its own fires and type events,
-  // new ready waits and ready passes, and a nested close() returns at once.
-  // The sends and a handler's fires through its ContextImpl are not checked,
-  // so they still reach other handlers. A ContextHandle fire and the Rust
-  // bridge's deferred and stored-context fires test isClosed(), so the pass
-  // refuses them.
-  const bool wasActive = state_ == State::Active;
-  state_ = State::Closing;
-  if (wasActive) {
-    callOnPipelineInactive();
-  }
-  state_ = State::Closed;
-
-  // Clear ready waiters - handlers should not receive callbacks after close
-  writeReadyWaiters_.clear();
-  readReadyWaiters_.clear();
-
-  callHandlerRemoved();
 }
 
 PIPELINE_HOT_PATH Result

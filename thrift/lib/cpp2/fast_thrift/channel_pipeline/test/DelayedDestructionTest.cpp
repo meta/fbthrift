@@ -22,6 +22,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
 
+#include <fmt/format.h>
 #include <folly/io/async/DelayedDestruction.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GMock.h>
@@ -30,6 +31,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <tuple>
 #include <utility>
@@ -90,6 +92,40 @@ class DelayedDestructionTest : public ::testing::Test {
         .build();
   }
 
+  // Records a teardown call and the endpoints' counts at that moment, as
+  // "<call> tail=<inactive>/<removed> head=<inactive>/<removed>".
+  void record(std::string_view call) {
+    calls_.push_back(
+        fmt::format(
+            "{} tail={}/{} head={}/{}",
+            call,
+            app_.pipelineInactiveCount(),
+            app_.handlerRemovedCount(),
+            transport_.pipelineInactiveCount(),
+            transport_.handlerRemovedCount()));
+  }
+
+  // Builds two handlers that record their inactive and removal calls. The
+  // second one runs onSecondInactive after it records its inactive call.
+  PipelineImpl::Ptr buildRecordingPipeline(
+      MockHandler::LifecycleCallback onSecondInactive) {
+    auto handler1 = std::make_unique<MockHandler>();
+    auto handler2 = std::make_unique<MockHandler>();
+    handler1->setOnPipelineDeactivated(
+        [this](detail::ContextImpl&) { record("handler1.inactive"); });
+    handler1->setHandlerRemoved(
+        [this](detail::ContextImpl&) { record("handler1.removed"); });
+    handler2->setOnPipelineDeactivated(
+        [this, onSecondInactive = std::move(onSecondInactive)](
+            detail::ContextImpl& ctx) {
+          record("handler2.inactive");
+          onSecondInactive(ctx);
+        });
+    handler2->setHandlerRemoved(
+        [this](detail::ContextImpl&) { record("handler2.removed"); });
+    return buildTwoHandlerPipeline(std::move(handler1), std::move(handler2));
+  }
+
   folly::EventBase evb_;
   MockHeadHandler transport_; // Head = writes (transport side)
   MockTailHandler app_; // Tail = reads (app side)
@@ -98,6 +134,7 @@ class DelayedDestructionTest : public ::testing::Test {
   MockHandler* handler_ptr_{nullptr};
   MockHandler* handler1_ptr_{nullptr};
   MockHandler* handler2_ptr_{nullptr};
+  std::vector<std::string> calls_;
 };
 
 // ==================== Basic DestructorGuard Behavior ====================
@@ -470,6 +507,58 @@ TEST_F(DelayedDestructionTest, FiresAndWaitsDuringCloseAreRefused) {
   EXPECT_THAT(seen, ElementsAre(std::tuple(Result::Error, false, true)));
   // The write-ready pass did not start, so the tail got no call.
   EXPECT_THAT(app_.onWriteReadyCount(), Eq(0));
+}
+
+TEST_F(DelayedDestructionTest, DestroyingActivePipelineDeactivatesFirst) {
+  for (const bool deferred : {false, true}) {
+    SCOPED_TRACE(deferred);
+    transport_.reset();
+    app_.reset();
+    calls_.clear();
+    auto pipeline = buildRecordingPipeline([this](detail::ContextImpl& ctx) {
+      ctx.pipeline()->close();
+      const Result read = ctx.pipeline()->fireRead(TypeErasedBox(42));
+      record(read == Result::Error ? "fireRead refused" : "fireRead passed");
+    });
+    pipeline->activate();
+
+    if (deferred) {
+      folly::DelayedDestructionBase::DestructorGuard guard(pipeline.get());
+      pipeline.reset();
+      record("guard held");
+    } else {
+      pipeline.reset();
+    }
+    record("destroyed");
+
+    std::vector<std::string> expected;
+    if (deferred) {
+      expected.emplace_back("guard held tail=0/0 head=0/0");
+    }
+    for (const char* call :
+         {"handler2.inactive tail=1/0 head=0/0",
+          "fireRead refused tail=1/0 head=0/0",
+          "handler1.inactive tail=1/0 head=0/0",
+          "handler2.removed tail=1/1 head=1/0",
+          "handler1.removed tail=1/1 head=1/0",
+          "destroyed tail=1/1 head=1/1"}) {
+      expected.emplace_back(call);
+    }
+    EXPECT_THAT(calls_, Eq(expected));
+  }
+}
+
+TEST_F(DelayedDestructionTest, DestroyingInactivePipelineSkipsDeactivation) {
+  auto pipeline = buildRecordingPipeline([](detail::ContextImpl&) {});
+  pipeline.reset();
+  record("destroyed");
+
+  EXPECT_THAT(
+      calls_,
+      ElementsAre(
+          "handler2.removed tail=0/1 head=0/0",
+          "handler1.removed tail=0/1 head=0/0",
+          "destroyed tail=0/1 head=0/1"));
 }
 
 // ==================== Ready Notification Safety ====================
