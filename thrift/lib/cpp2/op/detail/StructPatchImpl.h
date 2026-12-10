@@ -30,7 +30,7 @@ auto BaseEnsurePatch<Patch, Derived>::patchImpl() -> patch_type& {
   if constexpr (
       op::get_ordinal_v<typename patch_type::underlying_type, FieldId> !=
       FieldOrdinal{0}) {
-    maybeEnsure<FieldId>();
+    ensure<FieldId>();
     patchAfter<FieldId>();
     return *data_.patch();
   } else {
