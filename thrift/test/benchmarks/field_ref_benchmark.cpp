@@ -69,7 +69,7 @@ void add_benchmark() {
       } else if constexpr (apache::thrift::is_thrift_union_v<Struct>) {
         s.set_field_1("a");
         folly::doNotOptimizeAway(s.field_1_ref());
-        folly::doNotOptimizeAway(s.get_field_1());
+        folly::doNotOptimizeAway(s.field_1_ref().value());
       } else {
         s.field_1_ref().value() = "a";
         folly::doNotOptimizeAway(s.field_1_ref());

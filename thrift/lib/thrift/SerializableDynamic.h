@@ -27,16 +27,16 @@ namespace detail {
 
 template <typename ThriftType>
 folly::dynamic fromThriftDynamic(ThriftType value) {
-  if constexpr (requires { value.get_boolean(); }) {
+  if constexpr (requires { value.boolean(); }) {
     switch (value.getType()) {
       case ThriftType::Type::__EMPTY__:
         return nullptr;
       case ThriftType::Type::boolean:
-        return value.get_boolean();
+        return value.boolean().value();
       case ThriftType::Type::integer:
-        return value.get_integer();
+        return value.integer().value();
       case ThriftType::Type::doubl:
-        return value.get_doubl();
+        return value.doubl().value();
       case ThriftType::Type::str:
         return value.move_str();
       case ThriftType::Type::arr: {
@@ -59,11 +59,11 @@ folly::dynamic fromThriftDynamic(ThriftType value) {
       case ThriftType::Type::__EMPTY__:
         return nullptr;
       case ThriftType::Type::b:
-        return value.get_b();
+        return value.b().value();
       case ThriftType::Type::i:
-        return value.get_i();
+        return value.i().value();
       case ThriftType::Type::d:
-        return value.get_d();
+        return value.d().value();
       case ThriftType::Type::s:
         return value.move_s();
       case ThriftType::Type::l: {
@@ -96,8 +96,8 @@ class SerializableDynamic {
 
   template <typename ThriftType>
     requires(
-        requires(ThriftType& value) { value.get_boolean(); } ||
-        requires(ThriftType& value) { value.get_b(); })
+        requires(ThriftType& value) { value.boolean(); } ||
+        requires(ThriftType& value) { value.b(); })
   /* implicit */ SerializableDynamic(ThriftType value)
       : value_(detail::fromThriftDynamic(std::move(value))) {}
 
