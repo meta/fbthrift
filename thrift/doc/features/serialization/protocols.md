@@ -209,7 +209,7 @@ Rust writes on a single line by default. For the indentation in [Output Formatti
 
 #### Conventions
 
-* **Encoding:** Input must be UTF-8 encoded; strings (including object names) that are not well-formed UTF-8 are rejected. The contents of comments are not validated.
+* **Encoding:** Input must be UTF-8 encoded; strings (including object names) that are not well-formed UTF-8 are rejected.
 * **Format:** Input must be valid JSON5 data; invalid input is rejected.
 * **Member names:** Same as [JSON5](https://spec.json5.org/#prod-JSON5MemberName): an unquoted member name can contain Unicode letters, e.g. `{é: 1}`.
 * **Whitespace:** Leading/trailing whitespace are accepted; JSON5 comments (`//`, `/* ... */`) allowed anywhere whitespace is permitted (per JSON5 spec). A UTF-8 BOM (byte sequence `EF BB BF`) at the start of input is whitespace too, as JSON5 lists U+FEFF as whitespace.
