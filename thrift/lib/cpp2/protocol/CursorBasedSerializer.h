@@ -22,6 +22,7 @@
 #include <folly/io/Cursor.h>
 #include <folly/io/IOBufQueue.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
+#include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/cpp2/protocol/detail/CursorBasedSerialization.h>
 #include <thrift/lib/cpp2/type/NativeType.h>
@@ -82,14 +83,15 @@ class CursorSerializationWrapper {
   using Tag = type::infer_tag<T>;
   static_assert(
       type::is_a_v<Tag, type::structured_c>, "T must be a thrift class");
-  // NOTE: We will expand Reader and Writer so Compact can be used in following
-  // diffs.
+  // Compact is supported for cursor reads only; cursor writes need Binary.
   static_assert(
-      std::is_same_v<ProtocolReader, BinaryProtocolReader>,
-      "ProtocolReader must be BinaryProtocolReader");
-  static_assert(
-      std::is_same_v<ProtocolWriter, BinaryProtocolWriter>,
-      "ProtocolWriter must be BinaryProtocolWriter");
+      (std::is_same_v<ProtocolReader, BinaryProtocolReader> &&
+       std::is_same_v<ProtocolWriter, BinaryProtocolWriter>) ||
+          (std::is_same_v<ProtocolReader, CompactProtocolReader> &&
+           std::is_same_v<ProtocolWriter, CompactProtocolWriter>),
+      "Protocol must be Binary or Compact");
+  static constexpr bool kSupportsCursorWrite =
+      std::is_same_v<ProtocolWriter, BinaryProtocolWriter>;
   using ProtocolSerializer = Serializer<ProtocolReader, ProtocolWriter>;
 
  public:
@@ -179,16 +181,22 @@ class CursorSerializationWrapper {
 
   /** Cursor write path */
   StructuredCursorWriter<Tag, ProtocolWriter> beginWriteWithOpts(
-      CursorWriteOpts opts) {
+      CursorWriteOpts opts)
+    requires kSupportsCursorWrite
+  {
     serializedData_.reset(); // Prevent concurrent read from seeing wrong data.
     return StructuredCursorWriter<Tag, ProtocolWriter>(writer(opts));
   }
 
-  StructuredCursorWriter<Tag, ProtocolWriter> beginWrite() {
+  StructuredCursorWriter<Tag, ProtocolWriter> beginWrite()
+    requires kSupportsCursorWrite
+  {
     return beginWriteWithOpts(CursorWriteOpts{});
   }
 
-  void endWrite(StructuredCursorWriter<Tag, ProtocolWriter>&& writer) {
+  void endWrite(StructuredCursorWriter<Tag, ProtocolWriter>&& writer)
+    requires kSupportsCursorWrite
+  {
     writer.finalize();
     serializedData_ = queue_.move();
     done();
@@ -200,7 +208,9 @@ class CursorSerializationWrapper {
    * CursorSerializationWrapper dtor from throwing if the write was not
    * completed.
    */
-  void abandonWrite(StructuredCursorWriter<Tag, ProtocolWriter>&& writer) {
+  void abandonWrite(StructuredCursorWriter<Tag, ProtocolWriter>&& writer)
+    requires kSupportsCursorWrite
+  {
     writer.abandon();
     queue_.reset();
     done();
@@ -489,8 +499,8 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
     if (readState_.fieldType != TType::T_STOP) {
       protocol_->skip(readState_.fieldType);
       readState_.readFieldEnd(protocol_);
-      // Because there's no struct begin marker in Binary protocol this skips
-      // the rest of the struct.
+      // Because there's no struct begin marker in Binary or Compact protocol
+      // this skips the rest of the struct.
       protocol_->skip(TType::T_STRUCT);
     }
     readState_.readStructEnd(protocol_);
@@ -596,7 +606,8 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
   friend class StructuredCursorReader;
   template <typename, typename, bool>
   friend class ContainerCursorReader;
-  friend class CursorSerializationWrapper<T>;
+  template <typename, ThriftProtocolReader, ThriftProtocolWriter>
+  friend class CursorSerializationWrapper;
   friend struct detail::CursorAccess;
 };
 
@@ -1418,11 +1429,14 @@ ContainerCursorReader<Tag, ProtocolReader, Contiguous>::ContainerCursorReader(
   } else if constexpr (type::is_a_v<Tag, type::map_c>) {
     TType key, value;
     protocol_->readMapBegin(key, value, remaining_);
-    if (key !=
-            op::typeTagToTType<typename detail::ContainerTraits<Tag>::KeyTag> ||
-        value !=
-            op::typeTagToTType<
-                typename detail::ContainerTraits<Tag>::ValueTag>) {
+    // Compact protocol omits the key and value types of an empty map.
+    if (remaining_ != 0 &&
+        (key !=
+             op::typeTagToTType<
+                 typename detail::ContainerTraits<Tag>::KeyTag> ||
+         value !=
+             op::typeTagToTType<
+                 typename detail::ContainerTraits<Tag>::ValueTag>)) {
       folly::throw_exception<std::runtime_error>("Unexpected key type in map");
     }
   } else {

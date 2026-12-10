@@ -123,6 +123,20 @@ struct Containers {
   1: list<string> list_of_string;
 }
 
+@cpp.Type{name = "folly::IOBuf"}
+typedef binary IOBufBinary
+
+@thrift.DeprecatedUnvalidatedAnnotations{items = {"cpp.noncomparable": "1"}}
+struct MapOfBinary {
+  1: map<string, IOBufBinary> rows;
+  2: optional bool flag;
+}
+
+struct BoolContainers {
+  1: list<bool> list_of_bool;
+  2: map<string, bool> map_of_bool;
+}
+
 struct Types {
   @cpp.Type{name = "folly::IOBuf"}
   1: binary iobuf;

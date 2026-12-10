@@ -1158,3 +1158,162 @@ TEST(CursorSerializer, AbandonReadAbsentStructField) {
       ThrowsMessage<std::runtime_error>("Reader abandoned"));
   wrapper.abandonRead(std::move(reader));
 }
+
+namespace {
+template <typename T>
+using CompactCursor =
+    CursorSerializationWrapper<T, CompactProtocolReader, CompactProtocolWriter>;
+
+template <typename W>
+concept CanCursorWrite = requires(W w) { w.beginWrite(); };
+
+Struct makeCompactTestStruct() {
+  Struct obj;
+  obj.string_field() = "foo";
+  obj.i32_field() = 42;
+  obj.union_field()->binary_field() = "bar";
+  obj.list_field() = {1, 2, 3};
+  Stringish inner;
+  inner.string_field() = "baz";
+  obj.set_nested_field() = std::vector{std::set{inner}};
+  obj.map_field() = {{'a', 'b'}, {'c', 'd'}};
+  obj.bool_field() = true;
+  return obj;
+}
+} // namespace
+
+static_assert(CanCursorWrite<CursorSerializationWrapper<Struct>>);
+static_assert(!CanCursorWrite<CompactCursor<Struct>>);
+
+TEST(CursorSerializerCompact, SerializesWithCompact) {
+  auto obj = makeCompactTestStruct();
+  CompactCursor<Struct> wrapper(obj);
+  EXPECT_EQ(
+      wrapper.serializedData().to<std::string>(),
+      CompactSerializer::serialize<std::string>(obj));
+  EXPECT_EQ(wrapper.deserialize(), obj);
+}
+
+TEST(CursorSerializerCompact, ReadAllFields) {
+  auto obj = makeCompactTestStruct();
+  CompactCursor<Struct> wrapper(obj);
+  auto reader = wrapper.beginRead();
+  EXPECT_EQ(reader.read<ident::string_field>(), "foo");
+  EXPECT_EQ(reader.read<ident::i32_field>(), 42);
+
+  auto unionReader = reader.beginRead<ident::union_field>();
+  EXPECT_EQ(unionReader.readType(), Inner::Type::binary_field);
+  EXPECT_EQ(unionReader.read<ident::binary_field>(), "bar");
+  reader.endRead(std::move(unionReader));
+
+  auto listReader = reader.beginRead<ident::list_field>();
+  std::vector<int8_t> list(listReader.begin(), listReader.end());
+  EXPECT_EQ(list, *obj.list_field());
+  reader.endRead(std::move(listReader));
+
+  auto outerReader = reader.beginRead<ident::set_nested_field>();
+  auto setReader = outerReader.beginRead();
+  auto stringishReader = setReader.beginRead();
+  EXPECT_EQ(stringishReader.read<ident::string_field>(), "baz");
+  setReader.endRead(std::move(stringishReader));
+  outerReader.endRead(std::move(setReader));
+  reader.endRead(std::move(outerReader));
+
+  auto mapReader = reader.beginRead<ident::map_field>();
+  std::unordered_map<int8_t, int8_t> map(mapReader.begin(), mapReader.end());
+  EXPECT_EQ(map, *obj.map_field());
+  reader.endRead(std::move(mapReader));
+
+  EXPECT_TRUE(reader.read<ident::bool_field>());
+  wrapper.endRead(std::move(reader));
+}
+
+TEST(CursorSerializerCompact, SkipsFieldsBeforeBool) {
+  CompactCursor<Struct> wrapper(makeCompactTestStruct());
+  auto reader = wrapper.beginRead();
+  EXPECT_TRUE(reader.read<ident::bool_field>());
+  wrapper.endRead(std::move(reader));
+}
+
+TEST(CursorSerializerCompact, EndReadSkipsRemainingFields) {
+  Meal meal;
+  meal.cookie()->id() = 7;
+  CompactCursor<Meal> wrapper(meal);
+  auto outerReader = wrapper.beginRead();
+  EXPECT_EQ(outerReader.read<ident::appetizer>(), 1);
+  auto innerReader = outerReader.beginRead<ident::cookie>();
+  EXPECT_EQ(innerReader.read<ident::id>(), 7);
+  outerReader.endRead(std::move(innerReader));
+  EXPECT_EQ(outerReader.read<ident::dessert>(), 3);
+  wrapper.endRead(std::move(outerReader));
+
+  // A struct ending in a bool is skipped without reading the bool.
+  CompactCursor<Struct> structWrapper(makeCompactTestStruct());
+  auto structReader = structWrapper.beginRead();
+  EXPECT_EQ(structReader.read<ident::string_field>(), "foo");
+  structWrapper.endRead(std::move(structReader));
+}
+
+TEST(CursorSerializerCompact, EmptyMap) {
+  Struct obj;
+  obj.bool_field() = true;
+  CompactCursor<Struct> wrapper(obj);
+  auto reader = wrapper.beginRead();
+  auto mapReader = reader.beginRead<ident::map_field>();
+  EXPECT_EQ(mapReader.remaining(), 0);
+  EXPECT_EQ(mapReader.begin(), mapReader.end());
+  reader.endRead(std::move(mapReader));
+  EXPECT_TRUE(reader.read<ident::bool_field>());
+  wrapper.endRead(std::move(reader));
+}
+
+TEST(CursorSerializerCompact, IterateMapOfBinary) {
+  MapOfBinary obj;
+  obj.rows()["k1"] = folly::IOBuf::wrapBufferAsValue("v1", 2);
+  obj.rows()["k2"] = folly::IOBuf::wrapBufferAsValue("v2", 2);
+  obj.flag() = true;
+  CompactCursor<MapOfBinary> wrapper(obj);
+
+  auto reader = wrapper.beginRead</* Contiguous = */ true>();
+  auto rowsReader = reader.beginRead<ident::rows>();
+  std::map<std::string, std::string> rows;
+  for (auto& [key, value] : rowsReader) {
+    rows[key] = value.to<std::string>();
+  }
+  reader.endRead(std::move(rowsReader));
+  EXPECT_EQ(reader.read<ident::flag>(), true);
+  wrapper.endRead(std::move(reader));
+
+  const std::map<std::string, std::string> expected{{"k1", "v1"}, {"k2", "v2"}};
+  EXPECT_EQ(rows, expected);
+}
+
+TEST(CursorSerializerCompact, SkipsPastBoolToLaterBool) {
+  FieldLookup12 obj;
+  obj.sixth() = true;
+  obj.last() = false;
+  CompactCursor<FieldLookup12> wrapper(obj);
+
+  auto reader = wrapper.beginRead();
+  EXPECT_FALSE(reader.read<ident::last>());
+  wrapper.endRead(std::move(reader));
+}
+
+TEST(CursorSerializerCompact, ContainersOfBool) {
+  BoolContainers obj;
+  obj.list_of_bool() = {true, false, true};
+  obj.map_of_bool() = {{"a", true}, {"b", false}};
+  CompactCursor<BoolContainers> wrapper(obj);
+
+  auto reader = wrapper.beginRead();
+  auto listReader = reader.beginRead<ident::list_of_bool>();
+  std::vector<bool> list(listReader.begin(), listReader.end());
+  reader.endRead(std::move(listReader));
+  EXPECT_EQ(list, *obj.list_of_bool());
+
+  auto mapReader = reader.beginRead<ident::map_of_bool>();
+  std::map<std::string, bool> map(mapReader.begin(), mapReader.end());
+  reader.endRead(std::move(mapReader));
+  EXPECT_EQ(map, *obj.map_of_bool());
+  wrapper.endRead(std::move(reader));
+}
