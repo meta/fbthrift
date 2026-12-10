@@ -14,11 +14,15 @@
  * limitations under the License.
  */
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticSegmentBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedRun.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/StaticPipelineTestHandlers.h>
 
 #include <folly/ExceptionWrapper.h>
+#include <folly/io/IOBuf.h>
+#include <folly/io/async/EventBase.h>
 #include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
 
@@ -102,15 +106,23 @@ template <typename>
 using SegmentRecordingHandler = RecordingHandler;
 
 // An inbound handler with onReadReady() and no onWriteReady(), so it can wait
-// for read ready but not for write ready.
+// for read ready but not for write ready. It records the handler index that
+// its context reports when it is added.
 class InboundOnlyHandler {
  public:
+  explicit InboundOnlyHandler(std::vector<std::size_t>* indices)
+      : indices_(indices) {}
+
   template <typename Context>
-  void handlerAdded(Context&) noexcept {}
+  void handlerAdded(Context& ctx) noexcept {
+    indices_->push_back(ctx.handlerIndex());
+  }
   template <typename Context>
   void handlerRemoved(Context&) noexcept {}
   template <typename Context>
   void onPipelineActive(Context&) noexcept {}
+  template <typename Context>
+  void onPipelineInactive(Context&) noexcept {}
   template <typename Context>
   Result onRead(Context&, TypeErasedBox&&) noexcept {
     return Result::Success;
@@ -119,7 +131,13 @@ class InboundOnlyHandler {
   void onException(Context&, folly::exception_wrapper&&) noexcept {}
   template <typename Context>
   void onReadReady(Context&) noexcept {}
+
+ private:
+  std::vector<std::size_t>* indices_;
 };
+
+template <typename>
+using SegmentInboundOnlyHandler = InboundOnlyHandler;
 
 // Records each call from the run into typed code with its template argument:
 // the typed index that a read or an exception enters, and for a write the
@@ -130,21 +148,100 @@ class TypedCodeRecorder {
 
   template <std::size_t Index>
   Result fireReadTypedAt(TypeErasedBox&&) noexcept {
-    calls_->push_back("typed.read@" + std::to_string(Index));
+    record("typed.read@" + std::to_string(Index));
     return Result::Success;
   }
   template <std::size_t Count>
   Result fireWriteTypedAt(TypeErasedBox&&) noexcept {
-    calls_->push_back("typed.write@" + std::to_string(Count));
+    record("typed.write@" + std::to_string(Count));
     return Result::Success;
   }
   template <std::size_t Index>
   void fireExceptionTypedAt(folly::exception_wrapper&&) noexcept {
-    calls_->push_back("typed.exception@" + std::to_string(Index));
+    record("typed.exception@" + std::to_string(Index));
+  }
+
+ protected:
+  void record(std::string call) const noexcept {
+    calls_->push_back(std::move(call));
   }
 
  private:
   std::vector<std::string>* calls_;
+};
+
+// A pipeline for the run's context table. It records each call from the table,
+// and its run is the handler run that it gets.
+class RecordingPipeline : public TypedCodeRecorder {
+ public:
+  using HandlerRun = detail::ErasedRun<detail::ErasedStaticHandlersAt<1>>;
+
+  class Guard {
+   public:
+    explicit Guard(RecordingPipeline*) noexcept {}
+  };
+
+  RecordingPipeline(
+      std::vector<std::string>* calls,
+      folly::EventBase& eventBase,
+      HandlerRun run)
+      : TypedCodeRecorder(calls), domain_(eventBase), run_(run) {}
+
+  // PipelineRef needs these members. The table does not call them.
+  Result fireRead(TypeErasedBox&&) noexcept { return Result::Success; }
+  Result fireWrite(TypeErasedBox&&) noexcept { return Result::Success; }
+  void fireException(folly::exception_wrapper&&) noexcept {}
+  void activate() noexcept {}
+  void deactivate() noexcept {}
+  void onReadReady() noexcept {}
+  void onWriteReady() noexcept {}
+  BoundEventRoute bindEvent(EventKey key) noexcept {
+    return BoundEventRoute{key};
+  }
+
+  HandlerRun erasedRun() noexcept { return run_; }
+  template <std::size_t Index>
+  void deactivateTypedHandlers() noexcept {
+    record("typed.deactivate@" + std::to_string(Index));
+  }
+  void fireBoundEvent(BoundEventRoute, const void*) noexcept {
+    record("event");
+  }
+  BytesPtr allocate(std::size_t size) noexcept {
+    record("allocate " + std::to_string(size));
+    return folly::IOBuf::create(size);
+  }
+  BytesPtr copyBuffer(const void* data, std::size_t size) noexcept {
+    record("copyBuffer " + std::to_string(size));
+    return folly::IOBuf::copyBuffer(data, size);
+  }
+  EvbExecutionDomain& executionDomain() noexcept { return domain_; }
+  const EvbExecutionDomain& executionDomain() const noexcept { return domain_; }
+  void close() noexcept { record("close"); }
+  void awaitStaticWriteReady(std::size_t index) noexcept {
+    record("awaitWriteReady@" + std::to_string(index));
+  }
+  void cancelStaticWriteReady(std::size_t index) noexcept {
+    record("cancelWriteReady@" + std::to_string(index));
+  }
+  bool isAwaitingStaticWriteReady(std::size_t index) const noexcept {
+    record("isAwaitingWriteReady@" + std::to_string(index));
+    return true;
+  }
+  void awaitStaticReadReady(std::size_t index) noexcept {
+    record("awaitReadReady@" + std::to_string(index));
+  }
+  void cancelStaticReadReady(std::size_t index) noexcept {
+    record("cancelReadReady@" + std::to_string(index));
+  }
+  bool isAwaitingStaticReadReady(std::size_t index) const noexcept {
+    record("isAwaitingReadReady@" + std::to_string(index));
+    return false;
+  }
+
+ private:
+  EvbExecutionDomain domain_;
+  HandlerRun run_;
 };
 
 // Three recording handlers, named handler0 to handler2.
@@ -180,7 +277,8 @@ std::vector<detail::ErasedStaticSegment> makeRecordingSegments(
 }
 
 // Both runs sit at typed index 1. The handler run holds handler0 to handler2,
-// and the segment run holds the two segments of makeRecordingSegments().
+// and the segment run holds the two segments of makeRecordingSegments(). The
+// pipeline's run is the handler run.
 class ErasedRunTest : public Test {
  protected:
   std::vector<std::string> calls_;
@@ -194,6 +292,8 @@ class ErasedRunTest : public Test {
       handlers_, noSegments_};
   detail::ErasedRun<detail::ErasedStaticSegmentsAt<1>> segmentRun_{
       noHandlers_, segments_};
+  folly::EventBase eventBase_;
+  RecordingPipeline pipeline_{&calls_, eventBase_, handlerRun_};
 };
 
 TEST_F(ErasedRunTest, DispatchesToErasedHandlerByIndex) {
@@ -237,10 +337,11 @@ TEST_F(ErasedRunTest, DispatchesToErasedHandlerByIndex) {
 }
 
 TEST_F(ErasedRunTest, ReportsReadyCapabilityPerHandler) {
+  std::vector<std::size_t> indices;
   std::vector<detail::ErasedStaticHandler> erased;
   erased.reserve(3);
   erased.push_back(
-      detail::makeErasedStaticHandler<InboundOnlyHandler>(kIds[0]));
+      detail::makeErasedStaticHandler<InboundOnlyHandler>(kIds[0], &indices));
   // It has onWriteReady() and no onReadReady(), so it can wait for write
   // ready only.
   erased.push_back(
@@ -394,6 +495,124 @@ TEST_F(ErasedRunTest, FansOutEventsInTheGivenOrder) {
       "handler1.event",
       "handler2.event"};
   EXPECT_THAT(calls_, Eq(expected));
+}
+
+TEST_F(ErasedRunTest, BindsEachContextToItsLogicalIndex) {
+  std::vector<std::size_t> indices;
+  std::vector<detail::ErasedStaticHandler> erased;
+  erased.reserve(3);
+  for (std::size_t i = 0; i < 3; ++i) {
+    erased.push_back(
+        detail::makeErasedStaticHandler<InboundOnlyHandler>(kIds[i], &indices));
+  }
+  detail::ErasedStaticHandlerStorage<true> handlers(std::move(erased));
+  detail::ErasedRun<detail::ErasedStaticHandlersAt<1>> run(
+      handlers, noSegments_);
+  std::vector<detail::ErasedStaticSegment> built;
+  built.reserve(2);
+  built.push_back(
+      StaticSegmentBuilder<>()
+          .addHandler<SegmentInboundOnlyHandler>(kIds[0], &indices)
+          .addHandler<SegmentInboundOnlyHandler>(kIds[1], &indices)
+          .build());
+  built.push_back(
+      StaticSegmentBuilder<>()
+          .addHandler<SegmentInboundOnlyHandler>(kIds[2], &indices)
+          .addHandler<SegmentInboundOnlyHandler>(kIds[3], &indices)
+          .addHandler<SegmentInboundOnlyHandler>(kIds[4], &indices)
+          .build());
+  detail::ErasedStaticSegmentStorage<true> segments(std::move(built));
+  // A segment handler reports its position in the run. That position is its
+  // logical index only when the run starts at typed index 0.
+  detail::ErasedRun<detail::ErasedStaticSegmentsAt<0>> segmentRun(
+      noHandlers_, segments);
+
+  run.bindStaticHandlerContexts(&pipeline_);
+  segmentRun.bindStaticHandlerContexts(&pipeline_);
+  run.callStaticHandlersAdded();
+  segmentRun.callStaticHandlersAdded();
+
+  const std::vector<std::size_t> expected{1, 2, 3, 0, 1, 2, 3, 4};
+  EXPECT_THAT(indices, Eq(expected));
+}
+
+TEST_F(ErasedRunTest, ContextTableCrossesThroughTheRun) {
+  const detail::StaticHandlerContextOps& ops =
+      RecordingPipeline::HandlerRun::staticHandlerContextOps<
+          RecordingPipeline>();
+  const auto error = [] {
+    return folly::make_exception_wrapper<std::runtime_error>("failed");
+  };
+
+  std::vector<Result> results;
+  results.push_back(ops.fireRead(&pipeline_, 0, TypeErasedBox{1}));
+  results.push_back(ops.fireWrite(&pipeline_, 0, TypeErasedBox{1}));
+  results.push_back(ops.fireWrite(&pipeline_, 2, TypeErasedBox{1}));
+  ops.fireException(&pipeline_, 2, error());
+  results.push_back(ops.fireReadAfterSegment(&pipeline_, 0, TypeErasedBox{1}));
+  results.push_back(
+      ops.fireWriteBeforeSegment(&pipeline_, 0, TypeErasedBox{1}));
+  ops.fireExceptionAfterSegment(&pipeline_, 0, error());
+  ops.deactivate(&pipeline_, 1);
+
+  const std::vector<std::string> expected{
+      "handler1.read",
+      "typed.write@1",
+      "handler1.write",
+      "typed.exception@1",
+      "typed.read@1",
+      "typed.write@1",
+      "typed.exception@1",
+      "handler1.inactive",
+      "handler0.inactive",
+      "typed.deactivate@1"};
+  EXPECT_THAT(ops.handlerId(&pipeline_, 2), Eq(kIds[2]));
+  EXPECT_THAT(ops.handlerIndex(&pipeline_, 2), Eq(std::size_t{3}));
+  EXPECT_THAT(results, Each(Eq(Result::Success)));
+  EXPECT_THAT(calls_, Eq(expected));
+}
+
+TEST_F(ErasedRunTest, ContextTableCallsThePipeline) {
+  const detail::StaticHandlerContextOps& ops =
+      RecordingPipeline::HandlerRun::staticHandlerContextOps<
+          RecordingPipeline>();
+  const int value = 7;
+  const char data[] = "abc";
+
+  ops.fireEvent(&pipeline_, eventKey<ValueEvent>(), &value);
+  EXPECT_THAT(ops.allocate(&pipeline_, 16), NotNull());
+  EXPECT_THAT(ops.copyBuffer(&pipeline_, data, 3), NotNull());
+  ops.close(&pipeline_);
+  ops.awaitWriteReady(&pipeline_, 2);
+  ops.cancelAwaitWriteReady(&pipeline_, 2);
+  const bool awaitingWrite = ops.isAwaitingWriteReady(&pipeline_, 2);
+  ops.awaitReadReady(&pipeline_, 0);
+  ops.cancelAwaitReadReady(&pipeline_, 0);
+  const bool awaitingRead = ops.isAwaitingReadReady(&pipeline_, 0);
+
+  bool postedTaskRanInDomainThread = false;
+  ops.post(&pipeline_, [&] {
+    postedTaskRanInDomainThread = ops.inRunningDomainThread(&pipeline_);
+  });
+  eventBase_.loopOnce();
+
+  const std::vector<std::string> expected{
+      "event",
+      "allocate 16",
+      "copyBuffer 3",
+      "close",
+      "awaitWriteReady@2",
+      "cancelWriteReady@2",
+      "isAwaitingWriteReady@2",
+      "awaitReadReady@0",
+      "cancelReadReady@0",
+      "isAwaitingReadReady@0"};
+  EXPECT_THAT(calls_, Eq(expected));
+  EXPECT_THAT(awaitingWrite, IsTrue());
+  EXPECT_THAT(awaitingRead, IsFalse());
+  EXPECT_THAT(postedTaskRanInDomainThread, IsTrue());
+  EXPECT_THAT(ops.inRunningDomainThread(&pipeline_), IsFalse());
+  EXPECT_THAT(ops.pipeline(&pipeline_), Eq(PipelineRef(pipeline_)));
 }
 
 } // namespace

@@ -536,7 +536,7 @@ class StaticPipelineImpl final {
       CHECK(allocatorSource.ops == nullptr)
           << "static pipeline allocator ownership is disabled";
     }
-    bindStaticHandlerContexts();
+    erasedRun().bindStaticHandlerContexts(this);
   }
 
   template <typename FactoryTuple>
@@ -1189,6 +1189,7 @@ class StaticPipelineImpl final {
 
  private:
   friend class channel_pipeline::PipelineRef;
+  friend class ErasedRun<StaticHandlerConfig>;
 
   bool bindReadAdapter(detail::AdapterStorage adapter) noexcept {
     if constexpr (Policy::enableBinding) {
@@ -1676,150 +1677,6 @@ class StaticPipelineImpl final {
   // storages; a copy such as `auto run = erasedRun();` is a mutable run.
   const ErasedRun<StaticHandlerConfig> erasedRun() const noexcept {
     return const_cast<Self*>(this)->erasedRun();
-  }
-
-  void bindStaticHandlerContexts() noexcept {
-    if constexpr (!kHasStaticHandlers) {
-      return;
-    }
-    const auto& ops = staticHandlerContextOps();
-    if constexpr (kHasStaticSegments) {
-      std::size_t base = 0;
-      std::size_t segmentIndex = 0;
-      for (auto& segment : staticSegments_.segments()) {
-        segment.bindContext(this, ops, base, segmentIndex++);
-        base += segment.handlerCount();
-      }
-    } else {
-      for (std::size_t i = 0; i < staticHandlers_.size(); ++i) {
-        staticHandlers_[i].bindContext(this, ops, i);
-      }
-    }
-  }
-
-  static const StaticHandlerContextOps& staticHandlerContextOps() noexcept {
-    static const StaticHandlerContextOps ops{
-        .handlerId =
-            +[](const void* p, std::size_t index) noexcept {
-              return const_cast<Self*>(static_cast<const Self*>(p))
-                  ->erasedRun()
-                  .staticHandlerId(index);
-            },
-        .handlerIndex =
-            +[](const void*, std::size_t index) noexcept {
-              return kStaticHandlerIndex + index;
-            },
-        .fireRead =
-            +[](void* p, std::size_t index, TypeErasedBox&& msg) noexcept {
-              auto* self = static_cast<Self*>(p);
-              return self->erasedRun().fireReadFromStaticHandler(
-                  *self, index + 1, std::move(msg));
-            },
-        .fireWrite =
-            +[](void* p, std::size_t index, TypeErasedBox&& msg) noexcept {
-              if (index == 0) {
-                return static_cast<Self*>(p)
-                    ->template fireWriteTypedAt<kStaticHandlerIndex>(
-                        std::move(msg));
-              }
-              auto* self = static_cast<Self*>(p);
-              return self->erasedRun().fireWriteFromStaticHandler(
-                  *self, index, std::move(msg));
-            },
-        .fireException =
-            +[](void* p,
-                std::size_t index,
-                folly::exception_wrapper&& e) noexcept {
-              auto* self = static_cast<Self*>(p);
-              self->erasedRun().fireExceptionFromStaticHandler(
-                  *self, index + 1, std::move(e));
-            },
-        .fireReadAfterSegment =
-            +[](void* p,
-                std::size_t segmentIndex,
-                TypeErasedBox&& msg) noexcept {
-              auto* self = static_cast<Self*>(p);
-              return self->erasedRun().fireReadAfterSegment(
-                  *self, segmentIndex, std::move(msg));
-            },
-        .fireWriteBeforeSegment =
-            +[](void* p,
-                std::size_t segmentIndex,
-                TypeErasedBox&& msg) noexcept {
-              auto* self = static_cast<Self*>(p);
-              return self->erasedRun().fireWriteBeforeSegment(
-                  *self, segmentIndex, std::move(msg));
-            },
-        .fireExceptionAfterSegment =
-            +[](void* p,
-                std::size_t segmentIndex,
-                folly::exception_wrapper&& e) noexcept {
-              auto* self = static_cast<Self*>(p);
-              self->erasedRun().fireExceptionAfterSegment(
-                  *self, segmentIndex, std::move(e));
-            },
-        .deactivate =
-            +[](void* p, std::size_t index) noexcept {
-              auto* self = static_cast<Self*>(p);
-              self->erasedRun().deactivateStaticHandlersFrom(index + 1);
-              self->template deactivateTypedHandlers<kStaticHandlerIndex>();
-            },
-        .fireEvent =
-            +[](void* p, EventKey key, const void* payload) noexcept {
-              static_cast<Self*>(p)->fireBoundEvent(
-                  BoundEventRoute{key}, payload);
-            },
-        .allocate =
-            +[](void* p, std::size_t size) noexcept {
-              return static_cast<Self*>(p)->allocate(size);
-            },
-        .copyBuffer =
-            +[](void* p, const void* data, std::size_t size) noexcept {
-              return static_cast<Self*>(p)->copyBuffer(data, size);
-            },
-        .post =
-            +[](void* p, folly::Function<void()>&& task) {
-              static_cast<Self*>(p)->executionDomain().post(std::move(task));
-            },
-        .inRunningDomainThread =
-            +[](const void* p) noexcept {
-              return static_cast<const Self*>(p)
-                  ->executionDomain()
-                  .inRunningDomainThread();
-            },
-        .pipeline =
-            +[](void* p) noexcept {
-              return PipelineRef(*static_cast<Self*>(p));
-            },
-        .close = +[](void* p) noexcept { static_cast<Self*>(p)->close(); },
-        .awaitWriteReady =
-            +[](void* p, std::size_t index) noexcept {
-              static_cast<Self*>(p)->awaitStaticWriteReady(index);
-            },
-        .cancelAwaitWriteReady =
-            +[](void* p, std::size_t index) noexcept {
-              static_cast<Self*>(p)->cancelStaticWriteReady(index);
-            },
-        .isAwaitingWriteReady =
-            +[](const void* p, std::size_t index) noexcept {
-              return static_cast<const Self*>(p)->isAwaitingStaticWriteReady(
-                  index);
-            },
-        .awaitReadReady =
-            +[](void* p, std::size_t index) noexcept {
-              static_cast<Self*>(p)->awaitStaticReadReady(index);
-            },
-        .cancelAwaitReadReady =
-            +[](void* p, std::size_t index) noexcept {
-              static_cast<Self*>(p)->cancelStaticReadReady(index);
-            },
-        .isAwaitingReadReady =
-            +[](const void* p, std::size_t index) noexcept {
-              return static_cast<const Self*>(p)->isAwaitingStaticReadReady(
-                  index);
-            },
-    };
-    return ops;
   }
 
   void awaitStaticWriteReady(std::size_t index) noexcept {

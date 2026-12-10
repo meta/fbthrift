@@ -17,10 +17,13 @@
 #pragma once
 
 #include <folly/ExceptionWrapper.h>
+#include <folly/Function.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticSegment.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticHandlerContext.h>
 
 #include <cstddef>
 #include <exception>
@@ -124,8 +127,9 @@ class ErasedStaticSegmentStorage<false> {
  *
  * It dispatches to a handler by its index in the run. In segment mode, an
  * index counts the logical handlers of all segments in order. It also runs the
- * lifecycle loops and the event fan-out over the run, and passes messages
- * between the run and the pipeline's typed handlers.
+ * lifecycle loops and the event fan-out over the run, passes messages between
+ * the run and the pipeline's typed handlers, and binds each handler's context
+ * to the pipeline through one context table per pipeline type.
  *
  * A run refers to the pipeline's two storages and owns no data, so it is valid
  * only while they live.
@@ -405,6 +409,153 @@ class ErasedRun {
         staticFireEvent(i - 1, key, payload);
       }
     }
+  }
+
+  template <typename Pipeline>
+  void bindStaticHandlerContexts(Pipeline* pipeline) noexcept {
+    if constexpr (!kHasStaticHandlers) {
+      return;
+    }
+    const auto& ops = staticHandlerContextOps<Pipeline>();
+    if constexpr (kHasStaticSegments) {
+      std::size_t base = 0;
+      std::size_t segmentIndex = 0;
+      for (auto& segment : staticSegments_.segments()) {
+        segment.bindContext(pipeline, ops, base, segmentIndex++);
+        base += segment.handlerCount();
+      }
+    } else {
+      for (std::size_t i = 0; i < staticHandlers_.size(); ++i) {
+        staticHandlers_[i].bindContext(pipeline, ops, i);
+      }
+    }
+  }
+
+  template <typename Pipeline>
+  static const StaticHandlerContextOps& staticHandlerContextOps() noexcept {
+    static const StaticHandlerContextOps ops{
+        .handlerId =
+            +[](const void* p, std::size_t index) noexcept {
+              return const_cast<Pipeline*>(static_cast<const Pipeline*>(p))
+                  ->erasedRun()
+                  .staticHandlerId(index);
+            },
+        .handlerIndex =
+            +[](const void*, std::size_t index) noexcept {
+              return kStaticHandlerIndex + index;
+            },
+        .fireRead =
+            +[](void* p, std::size_t index, TypeErasedBox&& msg) noexcept {
+              auto* self = static_cast<Pipeline*>(p);
+              return self->erasedRun().fireReadFromStaticHandler(
+                  *self, index + 1, std::move(msg));
+            },
+        .fireWrite =
+            +[](void* p, std::size_t index, TypeErasedBox&& msg) noexcept {
+              if (index == 0) {
+                return static_cast<Pipeline*>(p)
+                    ->template fireWriteTypedAt<kStaticHandlerIndex>(
+                        std::move(msg));
+              }
+              auto* self = static_cast<Pipeline*>(p);
+              return self->erasedRun().fireWriteFromStaticHandler(
+                  *self, index, std::move(msg));
+            },
+        .fireException =
+            +[](void* p,
+                std::size_t index,
+                folly::exception_wrapper&& e) noexcept {
+              auto* self = static_cast<Pipeline*>(p);
+              self->erasedRun().fireExceptionFromStaticHandler(
+                  *self, index + 1, std::move(e));
+            },
+        .fireReadAfterSegment =
+            +[](void* p,
+                std::size_t segmentIndex,
+                TypeErasedBox&& msg) noexcept {
+              auto* self = static_cast<Pipeline*>(p);
+              return self->erasedRun().fireReadAfterSegment(
+                  *self, segmentIndex, std::move(msg));
+            },
+        .fireWriteBeforeSegment =
+            +[](void* p,
+                std::size_t segmentIndex,
+                TypeErasedBox&& msg) noexcept {
+              auto* self = static_cast<Pipeline*>(p);
+              return self->erasedRun().fireWriteBeforeSegment(
+                  *self, segmentIndex, std::move(msg));
+            },
+        .fireExceptionAfterSegment =
+            +[](void* p,
+                std::size_t segmentIndex,
+                folly::exception_wrapper&& e) noexcept {
+              auto* self = static_cast<Pipeline*>(p);
+              self->erasedRun().fireExceptionAfterSegment(
+                  *self, segmentIndex, std::move(e));
+            },
+        .deactivate =
+            +[](void* p, std::size_t index) noexcept {
+              auto* self = static_cast<Pipeline*>(p);
+              self->erasedRun().deactivateStaticHandlersFrom(index + 1);
+              self->template deactivateTypedHandlers<kStaticHandlerIndex>();
+            },
+        .fireEvent =
+            +[](void* p, EventKey key, const void* payload) noexcept {
+              static_cast<Pipeline*>(p)->fireBoundEvent(
+                  BoundEventRoute{key}, payload);
+            },
+        .allocate =
+            +[](void* p, std::size_t size) noexcept {
+              return static_cast<Pipeline*>(p)->allocate(size);
+            },
+        .copyBuffer =
+            +[](void* p, const void* data, std::size_t size) noexcept {
+              return static_cast<Pipeline*>(p)->copyBuffer(data, size);
+            },
+        .post =
+            +[](void* p, folly::Function<void()>&& task) {
+              static_cast<Pipeline*>(p)->executionDomain().post(
+                  std::move(task));
+            },
+        .inRunningDomainThread =
+            +[](const void* p) noexcept {
+              return static_cast<const Pipeline*>(p)
+                  ->executionDomain()
+                  .inRunningDomainThread();
+            },
+        .pipeline =
+            +[](void* p) noexcept {
+              return PipelineRef(*static_cast<Pipeline*>(p));
+            },
+        .close = +[](void* p) noexcept { static_cast<Pipeline*>(p)->close(); },
+        .awaitWriteReady =
+            +[](void* p, std::size_t index) noexcept {
+              static_cast<Pipeline*>(p)->awaitStaticWriteReady(index);
+            },
+        .cancelAwaitWriteReady =
+            +[](void* p, std::size_t index) noexcept {
+              static_cast<Pipeline*>(p)->cancelStaticWriteReady(index);
+            },
+        .isAwaitingWriteReady =
+            +[](const void* p, std::size_t index) noexcept {
+              return static_cast<const Pipeline*>(p)
+                  ->isAwaitingStaticWriteReady(index);
+            },
+        .awaitReadReady =
+            +[](void* p, std::size_t index) noexcept {
+              static_cast<Pipeline*>(p)->awaitStaticReadReady(index);
+            },
+        .cancelAwaitReadReady =
+            +[](void* p, std::size_t index) noexcept {
+              static_cast<Pipeline*>(p)->cancelStaticReadReady(index);
+            },
+        .isAwaitingReadReady =
+            +[](const void* p, std::size_t index) noexcept {
+              return static_cast<const Pipeline*>(p)->isAwaitingStaticReadReady(
+                  index);
+            },
+    };
+    return ops;
   }
 
  private:
