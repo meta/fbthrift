@@ -159,6 +159,32 @@ inline constexpr bool kPeeksJsonValueTypes = requires(ProtocolReader& reader) {
   reader.peekValueTType();
 };
 
+// Like isJsonTypeCompatible, but also accepts the strings that JSON writers
+// emit for non-finite floating-point values ("NaN", "Infinity", ...).
+template <typename ProtocolReader>
+bool isPeekedJsonValueCompatible(
+    ProtocolReader& reader, protocol::TType peeked, protocol::TType expected) {
+  if (isJsonTypeCompatible(peeked, expected)) {
+    return true;
+  }
+  return peeked == protocol::TType::T_STRING &&
+      (expected == protocol::TType::T_DOUBLE ||
+       expected == protocol::TType::T_FLOAT) &&
+      reader.peekNonFiniteFloatingPointString();
+}
+
+// Like isJsonTypeCompatible for a map key, but also accepts the strings
+// "true" and "false" for a bool key.
+template <typename ProtocolReader>
+bool isPeekedJsonMapKeyCompatible(
+    ProtocolReader& reader, protocol::TType peeked, protocol::TType expected) {
+  if (isJsonTypeCompatible(peeked, expected, /*isMapKey=*/true)) {
+    return true;
+  }
+  return peeked == protocol::TType::T_STRING &&
+      expected == protocol::TType::T_BOOL && reader.peekBoolString();
+}
+
 // Mirrors the static path (detail::st::translate_field_name_or_id): readers
 // of name-based protocols identify a field by name, by id (with an empty
 // name), or by both, which must then agree.
@@ -472,7 +498,7 @@ Set deserialize(
     while (reader.peekSet()) {
       if constexpr (detail::kPeeksJsonValueTypes<ProtocolReader>) {
         auto peeked = reader.peekValueTType();
-        if (!isJsonTypeCompatible(peeked, expected)) {
+        if (!detail::isPeekedJsonValueCompatible(reader, peeked, expected)) {
           callbacks.onTypeMismatch("set element", expected, peeked);
           reader.skip(protocol::TType::T_VOID);
           continue;
@@ -554,13 +580,14 @@ Map deserialize(
       // For protocols without wire type info, peek at the key's JSON type.
       if constexpr (detail::kPeeksJsonValueTypes<ProtocolReader>) {
         auto peekedKey = reader.peekValueTType();
-        if (!isJsonTypeCompatible(
-                peekedKey, expectedKeyTType, /*isMapKey=*/true)) {
+        if (!detail::isPeekedJsonMapKeyCompatible(
+                reader, peekedKey, expectedKeyTType)) {
           callbacks.onTypeMismatch("map key", expectedKeyTType, peekedKey);
           reader.skip(protocol::TType::T_VOID); // skip key
           // Still check value type before skipping it
           auto peekedValue = reader.peekValueTType();
-          if (!isJsonTypeCompatible(peekedValue, expectedValueTType)) {
+          if (!detail::isPeekedJsonValueCompatible(
+                  reader, peekedValue, expectedValueTType)) {
             callbacks.onTypeMismatch(
                 "map value", expectedValueTType, peekedValue);
           }
@@ -573,7 +600,8 @@ Map deserialize(
       // For protocols without wire type info, peek at the value's JSON type.
       if constexpr (detail::kPeeksJsonValueTypes<ProtocolReader>) {
         auto peekedValue = reader.peekValueTType();
-        if (!isJsonTypeCompatible(peekedValue, expectedValueTType)) {
+        if (!detail::isPeekedJsonValueCompatible(
+                reader, peekedValue, expectedValueTType)) {
           callbacks.onTypeMismatch(
               "map value", expectedValueTType, peekedValue);
           reader.skip(protocol::TType::T_VOID);
@@ -859,7 +887,8 @@ List deserialize(
           while (reader.peekList()) {
             if constexpr (detail::kPeeksJsonValueTypes<ProtocolReader>) {
               auto peeked = reader.peekValueTType();
-              if (!isJsonTypeCompatible(peeked, expected)) {
+              if (!detail::isPeekedJsonValueCompatible(
+                      reader, peeked, expected)) {
                 callbacks.onTypeMismatch("list element", expected, peeked);
                 reader.skip(protocol::TType::T_VOID);
                 continue;
@@ -1050,7 +1079,8 @@ Struct deserialize(
       } else if constexpr (detail::kPeeksJsonValueTypes<ProtocolReader>) {
         if (ftype == protocol::TType::T_VOID) {
           auto peeked = reader.peekValueTType();
-          if (!isJsonTypeCompatible(peeked, field.wireType())) {
+          if (!detail::isPeekedJsonValueCompatible(
+                  reader, peeked, field.wireType())) {
             callbacks.onTypeMismatch(
                 fmt::format(
                     "field '{}' on struct '{}'",
@@ -1173,7 +1203,8 @@ Union deserialize(
     } else if constexpr (detail::kPeeksJsonValueTypes<ProtocolReader>) {
       if (ftype == protocol::TType::T_VOID) {
         auto peeked = reader.peekValueTType();
-        if (!isJsonTypeCompatible(peeked, field.wireType())) {
+        if (!detail::isPeekedJsonValueCompatible(
+                reader, peeked, field.wireType())) {
           callbacks.onTypeMismatch(
               fmt::format(
                   "field '{}' on union '{}'",

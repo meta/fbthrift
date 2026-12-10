@@ -985,7 +985,8 @@ inline int8_t JSONProtocolReaderCommon::peekCharSafe() {
   return peek.empty() ? 0 : *peek.data();
 }
 
-inline protocol::TType JSONProtocolReaderCommon::peekValueTType() {
+template <typename F, typename R>
+inline R JSONProtocolReaderCommon::peekRestoringState(F&& peek, R onFailure) {
   // Save all reader state that ensureAndReadContext/readWhitespace modify.
   auto savedIn = in_;
   auto savedWhitespace = skippedWhitespace_;
@@ -1009,27 +1010,62 @@ inline protocol::TType JSONProtocolReaderCommon::peekValueTType() {
     bool keyish;
     ensureAndReadContext(keyish);
     readWhitespace();
-    auto ch = peekCharSafe();
+    R ret = peek();
     restoreState();
-
-    using namespace apache::thrift::detail::json;
-    if (ch == kJSONObjectStart) {
-      return protocol::TType::T_STRUCT;
-    } else if (ch == kJSONArrayStart) {
-      return protocol::TType::T_LIST;
-    } else if (ch == kJSONStringDelimiter) {
-      return protocol::TType::T_STRING;
-    } else if (ch == 't' || ch == 'f') {
-      return protocol::TType::T_BOOL;
-    } else if (ch == '-' || ch == '+' || (ch >= '0' && ch <= '9')) {
-      return protocol::TType::T_DOUBLE;
-    }
-    // 'n' (null), EOF, or unknown
-    return protocol::TType::T_VOID;
+    return ret;
   } catch (...) {
     restoreState();
-    return protocol::TType::T_VOID;
+    return onFailure;
   }
+}
+
+inline protocol::TType JSONProtocolReaderCommon::peekValueTType() {
+  auto ch = peekRestoringState([&] { return peekCharSafe(); }, int8_t{0});
+
+  namespace json = apache::thrift::detail::json;
+  if (ch == json::kJSONObjectStart) {
+    return protocol::TType::T_STRUCT;
+  } else if (ch == json::kJSONArrayStart) {
+    return protocol::TType::T_LIST;
+  } else if (ch == json::kJSONStringDelimiter) {
+    return protocol::TType::T_STRING;
+  } else if (ch == 't' || ch == 'f') {
+    return protocol::TType::T_BOOL;
+  } else if (ch == '-' || ch == '+' || (ch >= '0' && ch <= '9')) {
+    return protocol::TType::T_DOUBLE;
+  }
+  // 'n' (null), EOF, or unknown
+  return protocol::TType::T_VOID;
+}
+
+inline bool JSONProtocolReaderCommon::peekNonFiniteFloatingPointString() {
+  return peekRestoringState(
+      [&] {
+        namespace json = apache::thrift::detail::json;
+        if (peekCharSafe() != json::kJSONStringDelimiter) {
+          return false;
+        }
+        std::string str;
+        readJSONString(str);
+        return str == json::kThriftNan || str == json::kThriftNegativeNan ||
+            str == json::kThriftInfinity ||
+            str == json::kThriftNegativeInfinity;
+      },
+      false);
+}
+
+inline bool JSONProtocolReaderCommon::peekBoolString() {
+  return peekRestoringState(
+      [&] {
+        if (peekCharSafe() !=
+            apache::thrift::detail::json::kJSONStringDelimiter) {
+          return false;
+        }
+        std::string str;
+        readJSONString(str);
+        return str == "true" || str == "false";
+      },
+      false);
 }
 
 } // namespace thrift

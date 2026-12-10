@@ -329,6 +329,70 @@ TEST_F(JSONProtocolCommonTest, peekValueTType_does_not_consume) {
   EXPECT_EQ(pos_before, pos_after);
 }
 
+TEST_F(JSONProtocolCommonTest, peekNonFiniteFloatingPointString) {
+  auto peek = [](std::string_view json) {
+    auto buf = folly::IOBuf::copyBuffer(json);
+    apache::thrift::JSONProtocolReaderCommon reader;
+    reader.setInput(buf.get());
+    return reader.peekNonFiniteFloatingPointString();
+  };
+
+  EXPECT_TRUE(peek("\"NaN\""));
+  EXPECT_TRUE(peek("\"-NaN\""));
+  EXPECT_TRUE(peek("\"Infinity\""));
+  EXPECT_TRUE(peek("  \"-Infinity\""));
+
+  EXPECT_FALSE(peek("\"nan\""));
+  EXPECT_FALSE(peek("\"Infinity and beyond\""));
+  EXPECT_FALSE(peek("\"\""));
+  EXPECT_FALSE(peek("1.5"));
+  EXPECT_FALSE(peek("null"));
+  EXPECT_FALSE(peek("\"NaN"));
+  EXPECT_FALSE(peek(""));
+}
+
+TEST_F(
+    JSONProtocolCommonTest, peekNonFiniteFloatingPointString_does_not_consume) {
+  auto buf = folly::IOBuf::copyBuffer("\"NaN\"");
+  apache::thrift::JSONProtocolReaderCommon reader;
+  reader.setInput(buf.get());
+
+  auto pos_before = reader.getCursorPosition();
+  EXPECT_TRUE(reader.peekNonFiniteFloatingPointString());
+  EXPECT_EQ(pos_before, reader.getCursorPosition());
+  EXPECT_EQ(apache::thrift::protocol::TType::T_STRING, reader.peekValueTType());
+}
+
+TEST_F(JSONProtocolCommonTest, peekBoolString) {
+  auto peek = [](std::string_view json) {
+    auto buf = folly::IOBuf::copyBuffer(json);
+    apache::thrift::JSONProtocolReaderCommon reader;
+    reader.setInput(buf.get());
+    return reader.peekBoolString();
+  };
+
+  EXPECT_TRUE(peek("\"true\""));
+  EXPECT_TRUE(peek("  \"false\""));
+
+  EXPECT_FALSE(peek("\"yes\""));
+  EXPECT_FALSE(peek("\"True\""));
+  EXPECT_FALSE(peek("\"\""));
+  EXPECT_FALSE(peek("true"));
+  EXPECT_FALSE(peek("\"true"));
+  EXPECT_FALSE(peek(""));
+}
+
+TEST_F(JSONProtocolCommonTest, peekBoolString_does_not_consume) {
+  auto buf = folly::IOBuf::copyBuffer("\"true\"");
+  apache::thrift::JSONProtocolReaderCommon reader;
+  reader.setInput(buf.get());
+
+  auto pos_before = reader.getCursorPosition();
+  EXPECT_TRUE(reader.peekBoolString());
+  EXPECT_EQ(pos_before, reader.getCursorPosition());
+  EXPECT_EQ(apache::thrift::protocol::TType::T_STRING, reader.peekValueTType());
+}
+
 TEST_F(JSONProtocolCommonTest, isJsonTypeCompatible) {
   using TType = apache::thrift::protocol::TType;
   using apache::thrift::isJsonTypeCompatible;

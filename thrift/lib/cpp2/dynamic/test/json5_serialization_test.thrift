@@ -80,3 +80,10 @@ struct AllTypes {
   3: Choice choice;
   4: Key key;
 }
+
+// Values that SimpleJSON writers encode as JSON strings.
+struct JsonStringEncodedValues {
+  1: list<double> doubles;
+  2: map<string, float> floats;
+  3: map<bool, string> byFlag;
+}

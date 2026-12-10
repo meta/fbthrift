@@ -22,14 +22,18 @@
 #include <folly/io/IOBufQueue.h>
 #include <thrift/lib/cpp2/dynamic/test/gen-cpp2/json5_serialization_test_types.h>
 #include <thrift/lib/cpp2/dynamic/test/gen-cpp2/json5_serialization_test_types_custom_protocol.h>
+#include <thrift/lib/cpp2/op/Encode.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/cpp2/runtime/SchemaRegistry.h>
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <memory_resource>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace apache::thrift::dynamic {
 namespace {
@@ -165,6 +169,112 @@ TEST(ValueSerializerTest, ReadsStaticSerializerOutput) {
           json5::detail::toJsonImpl<type::infer_tag<gen::AllTypes>>(all, {}),
           type)),
       all);
+}
+
+template <typename T>
+std::string encodeSimpleJson(const T& value) {
+  folly::IOBufQueue queue;
+  SimpleJSONProtocolWriter writer;
+  writer.setOutput(&queue);
+  op::encode<type::infer_tag<T>>(writer, value);
+  return queue.move()->to<std::string>();
+}
+
+template <typename T>
+T decodeSimpleJson(const std::string& json) {
+  return toStatic<T>(SimpleJSONValueSerializer::deserialize(json, typeOf<T>()));
+}
+
+TEST(ValueSerializerTest, ReadsSimpleJsonInfinity) {
+  constexpr auto kInf = std::numeric_limits<double>::infinity();
+  constexpr auto kFloatInf = std::numeric_limits<float>::infinity();
+  gen::Scalars scalars;
+  scalars.floatField() = -kFloatInf;
+  scalars.doubleField() = kInf;
+  gen::JsonStringEncodedValues values;
+  values.doubles() = {kInf, -kInf, 1.5};
+  values.floats() = {{"inf", kFloatInf}, {"negInf", -kFloatInf}};
+
+  EXPECT_EQ(decodeSimpleJson<gen::Scalars>(encodeSimpleJson(scalars)), scalars);
+  EXPECT_EQ(
+      decodeSimpleJson<gen::JsonStringEncodedValues>(encodeSimpleJson(values)),
+      values);
+}
+
+TEST(ValueSerializerTest, ReadsSimpleJsonNaN) {
+  constexpr auto kNaN = std::numeric_limits<double>::quiet_NaN();
+  gen::Scalars scalars;
+  scalars.floatField() = std::numeric_limits<float>::quiet_NaN();
+  scalars.doubleField() = kNaN;
+  gen::JsonStringEncodedValues values;
+  values.doubles() = {kNaN};
+  values.floats() = {{"nan", std::numeric_limits<float>::quiet_NaN()}};
+
+  const auto decodedScalars =
+      decodeSimpleJson<gen::Scalars>(encodeSimpleJson(scalars));
+  EXPECT_TRUE(std::isnan(*decodedScalars.floatField()));
+  EXPECT_TRUE(std::isnan(*decodedScalars.doubleField()));
+  const auto decodedValues =
+      decodeSimpleJson<gen::JsonStringEncodedValues>(encodeSimpleJson(values));
+  ASSERT_EQ(decodedValues.doubles()->size(), 1);
+  EXPECT_TRUE(std::isnan(decodedValues.doubles()->front()));
+  ASSERT_EQ(decodedValues.floats()->count("nan"), 1);
+  EXPECT_TRUE(std::isnan(decodedValues.floats()->at("nan")));
+}
+
+TEST(ValueSerializerTest, ReadsSimpleJsonBoolMapKeys) {
+  gen::JsonStringEncodedValues values;
+  values.byFlag() = {{true, "yes"}, {false, "no"}};
+
+  EXPECT_EQ(
+      decodeSimpleJson<gen::JsonStringEncodedValues>(encodeSimpleJson(values)),
+      values);
+}
+
+// Records type mismatches instead of throwing, so mismatched values are
+// skipped.
+struct TolerantCallbacks {
+  void onUnknownField(
+      const type_system::StructuredNode&,
+      int16_t,
+      std::string_view,
+      protocol::TType) {}
+  void onTypeMismatch(
+      std::string_view context, protocol::TType, protocol::TType) {
+    mismatches.emplace_back(context);
+  }
+  void onMultipleUnionFields(const type_system::UnionNode&, uint32_t) {}
+
+  std::vector<std::string> mismatches;
+};
+
+TEST(ValueSerializerTest, SkipsOtherSimpleJsonStringsForBoolMapKeys) {
+  const std::string json = R"({"byFlag":{"true":"yes","yes":"no"}})";
+  auto buf = folly::IOBuf::copyBuffer(json);
+  SimpleJSONProtocolReader reader;
+  reader.setInput(buf.get());
+  TolerantCallbacks callbacks;
+
+  const auto values = toStatic<gen::JsonStringEncodedValues>(deserializeValue(
+      reader, typeOf<gen::JsonStringEncodedValues>(), nullptr, callbacks));
+
+  const std::map<bool, std::string> expected{{true, "yes"}};
+  EXPECT_EQ(*values.byFlag(), expected);
+  EXPECT_EQ(callbacks.mismatches, std::vector<std::string>{"map key"});
+}
+
+TEST(ValueSerializerTest, RejectsOtherSimpleJsonStringsForBoolMapKeys) {
+  EXPECT_THROW(
+      decodeSimpleJson<gen::JsonStringEncodedValues>(
+          R"({"byFlag":{"yes":"no"}})"),
+      std::runtime_error);
+}
+
+TEST(ValueSerializerTest, RejectsOtherSimpleJsonStringsForFloatingPoint) {
+  EXPECT_THROW(
+      decodeSimpleJson<gen::Scalars>(
+          R"({"doubleField":"Infinity and beyond"})"),
+      std::exception);
 }
 
 // Like apache::thrift::Serializer::deserialize.

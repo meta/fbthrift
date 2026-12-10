@@ -218,8 +218,27 @@ class JSONProtocolReaderCommon : public detail::ProtocolBase {
    */
   protocol::TType peekValueTType();
 
+  /**
+   * Whether the next JSON value is a string holding a non-finite
+   * floating-point value ("NaN", "-NaN", "Infinity" or "-Infinity"), which is
+   * how JSON writers encode those values. Does not consume any data.
+   */
+  bool peekNonFiniteFloatingPointString();
+
+  /**
+   * Whether the next JSON value is the string "true" or "false", which is how
+   * JSON writers encode bool map keys. Does not consume any data.
+   */
+  bool peekBoolString();
+
  protected:
   enum class ContextType { MAP, ARRAY };
+
+  // Reads the context and whitespace before the next value, returns
+  // `peek()`, and restores the reader state. Returns `onFailure` if reading
+  // throws.
+  template <typename F, typename R>
+  R peekRestoringState(F&& peek, R onFailure);
 
   using DecodedEscapeSequence = folly::unicode_code_point_utf8;
 
