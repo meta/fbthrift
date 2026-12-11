@@ -813,7 +813,7 @@ FOLLY_ALWAYS_INLINE std::size_t serializedSizeOf(
 
 // Protocols that do not size names are not passed any.
 template <typename T, typename Protocol>
-FOLLY_ALWAYS_INLINE const char* sizedClassName() {
+consteval const char* sizedClassName() {
   if constexpr (usesFieldNames<std::remove_cv_t<Protocol>>()) {
     return apache::thrift::detail::st::private_access::class_name_v<T>.data();
   } else {
@@ -822,7 +822,7 @@ FOLLY_ALWAYS_INLINE const char* sizedClassName() {
 }
 
 template <typename T, FieldOrdinal Ord, typename Protocol>
-FOLLY_ALWAYS_INLINE const char* sizedFieldName() {
+consteval const char* sizedFieldName() {
   if constexpr (usesFieldNames<std::remove_cv_t<Protocol>>()) {
     return apache::thrift::detail::st::private_access::field_name_v<T, Ord>.data();
   } else {
@@ -871,7 +871,7 @@ struct StructSerializedSize {
     // See op::detail::for_each_ordinal_impl for why this is an unnamed array
     // temporary rather than a fold.
     using expand = int[];
-    static_cast<void>(expand{0, (sizeField<I>(prot, t, s), 0)...});
+    static_cast<void>(expand{0, (s += sizeField<I>(prot, t), 0)...});
     return s;
   }
 
@@ -883,8 +883,8 @@ struct StructSerializedSize {
   }
 
   template <size_t I, typename Protocol>
-  [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ALWAYS_INLINE static void sizeField(
-      Protocol& prot, const T& t, std::size_t& s) {
+  [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ALWAYS_INLINE static std::size_t sizeField(
+      Protocol& prot, const T& t) {
     using Ord = type::detail::pos_to_ordinal<I>;
     using TypeTag = op::get_type_tag<T, Ord>;
     using Ident = op::get_ident<T, Ord>;
@@ -902,8 +902,7 @@ struct StructSerializedSize {
                   }) {
       if (auto size = private_access::try_size_lazy_field<ZeroCopy, T, Ident>(
               t, prot)) {
-        s += sizeFieldHeader<kOrd>(prot, kType, kId) + *size;
-        return;
+        return sizeFieldHeader<kOrd>(prot, kType, kId) + *size;
       }
     }
 
@@ -915,19 +914,19 @@ struct StructSerializedSize {
       auto&& field = access_field<Ident>(t);
       if constexpr (private_access::is_deprecated_terse_field<T, Ident>) {
         if (!private_access::should_write_deprecated_terse_field<T, Ident>(t)) {
-          return;
+          return 0;
         }
       }
       if constexpr (d::is_optional_boxed_field_ref_v<Ref>) {
         if (!field.has_value()) {
-          return;
+          return 0;
         }
       } else if constexpr (d::is_terse_intern_boxed_field_ref_v<Ref>) {
         if (isEmpty<EmptinessTag<T, Ord>>(*field)) {
-          return;
+          return 0;
         }
       }
-      s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+      return sizeFieldHeader<kOrd>(prot, kType, kId) +
           serializedSizeOf<ZeroCopy, TypeTag>(prot, *field);
     } else {
       // Generated `write` writes a terse lazy field that is not deserialized
@@ -944,7 +943,7 @@ struct StructSerializedSize {
       if constexpr (private_access::is_deprecated_terse_field<T, Ident>) {
         if (!skipsEmptinessCheck &&
             !private_access::should_write_deprecated_terse_field<T, Ident>(t)) {
-          return;
+          return 0;
         }
       }
       if constexpr (d::is_shared_or_unique_ptr_v<Ref>) {
@@ -953,32 +952,32 @@ struct StructSerializedSize {
           // writes it.
           if constexpr (!qualifier::is_cpp_ref_field_optional<T, FieldId>::
                             value) {
-            s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+            return sizeFieldHeader<kOrd>(prot, kType, kId) +
                 serializedSizeOfNullCppRef<TypeTag>(prot);
           }
-          return;
+          return 0;
         }
         if constexpr (qualifier::is_cpp_ref_field_terse<T, FieldId>::value) {
           if (!skipsEmptinessCheck && isEmpty<EmptinessTag<T, Ord>>(*field)) {
-            return;
+            return 0;
           }
         }
-        s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+        return sizeFieldHeader<kOrd>(prot, kType, kId) +
             serializedSizeOf<ZeroCopy, TypeTag>(prot, *field);
       } else {
         if constexpr (d::is_optional_field_ref_v<Ref>) {
           if (!private_access::field_isset<kId>(t)) {
-            return;
+            return 0;
           }
         } else if constexpr (d::is_terse_field_ref_v<Ref>) {
           if (!skipsEmptinessCheck && isEmpty<EmptinessTag<T, Ord>>(field)) {
-            return;
+            return 0;
           }
         } else {
           static_assert(
               d::is_field_ref_v<Ref> || d::is_required_field_ref_v<Ref>);
         }
-        s += sizeFieldHeader<kOrd>(prot, kType, kId) +
+        return sizeFieldHeader<kOrd>(prot, kType, kId) +
             serializedSizeOf<ZeroCopy, TypeTag>(prot, field);
       }
     }
@@ -1004,20 +1003,20 @@ struct UnionSerializedSize {
     // See op::detail::for_each_ordinal_impl for why this is an unnamed array
     // temporary rather than a fold.
     using expand = int[];
-    static_cast<void>(expand{0, (sizeMember<I>(active, prot, t, s), 0)...});
+    static_cast<void>(expand{0, (s += sizeMember<I>(active, prot, t), 0)...});
     return s;
   }
 
   template <size_t I, typename Protocol, typename Active>
-  [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ALWAYS_INLINE static void sizeMember(
-      Active active, Protocol& prot, const T& t, std::size_t& s) {
+  [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ALWAYS_INLINE static std::size_t sizeMember(
+      Active active, Protocol& prot, const T& t) {
     using Ord = type::detail::pos_to_ordinal<I>;
     using TypeTag = op::get_type_tag<T, Ord>;
     constexpr int16_t kId = folly::to_underlying(op::get_field_id_v<T, Ord>);
     if (active != kId) {
-      return;
+      return 0;
     }
-    s += prot.serializedFieldSize(
+    const std::size_t header = prot.serializedFieldSize(
         sizedFieldName<T, static_cast<FieldOrdinal>(I + 1), Protocol>(),
         typeTagToTType<TypeTag>,
         kId);
@@ -1027,12 +1026,14 @@ struct UnionSerializedSize {
                       std::remove_cvref_t<decltype(member)>>) {
       // A cpp.ref member can be active and null. Generated `write` writes
       // what `encodeNullCppRef` writes for it.
-      s += member != nullptr
-          ? serializedSizeOf<ZeroCopy, TypeTag>(prot, *member)
-          : serializedSizeOfNullCppRef<TypeTag>(prot);
+      return header +
+          (member != nullptr
+               ? serializedSizeOf<ZeroCopy, TypeTag>(prot, *member)
+               : serializedSizeOfNullCppRef<TypeTag>(prot));
     } else {
-      s += serializedSizeOf<ZeroCopy, TypeTag>(
-          prot, *access_field<op::get_ident<T, Ord>>(t));
+      return header +
+          serializedSizeOf<ZeroCopy, TypeTag>(
+                 prot, *access_field<op::get_ident<T, Ord>>(t));
     }
   }
 };
