@@ -6,10 +6,10 @@ Task: T293740874. Design: [README.md](README.md). Prerequisite for dynamic value
 
 | C++ feature | Hack | Phase |
 |---|---|---|
-| `TypeRef`: kind, predicates, element, key and value types | `ThriftTypeRef`, `ThriftTypeRefKind` | 1 |
+| `TypeRef`: kind, predicates, element, key and value types | sealed `ThriftTypeRef` with a class per kind, `ThriftTypeRefKind` | 1 |
 | `TypeSystem`: primitives, containers, `getUserDefinedType`, `UserDefined` | `ThriftTypeSystem` | 1 |
 | `SerializableTypeSystem` read through `TypeSystemBuilder` | `ThriftSerializedTypeSystem` | 1 |
-| `StructuredNode` field lookup; `FieldDefinition` id, name, type, presence | on `ThriftTypeRef`; `ThriftFieldDefinition`, `ThriftPresenceQualifier` | 1 |
+| `StructuredNode` field lookup; `FieldDefinition` id, name, type, presence | on `ThriftTypeRef`; `ThriftFieldDefinition` with the generated `PresenceQualifier` | 1 |
 | `uri()`, `TypeId` name, `isEqualIdentityTo` | `uri()`, `typeName()`, `isEqualIdentityTo()` | 1 |
 | `TypeSystemBuilder` | `ThriftTypeSystemBuilder` | 1 |
 | `SchemaRegistry` | `ThriftLinkedTypeSystem` over generated definition constants | 2 |
@@ -20,10 +20,10 @@ Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
-| 1 | Kinds and children | `ThriftTypeRefKind`, `ThriftTypeRef` over entries and `TypeId`s (kind, predicates, children), primitives and containers on `ThriftTypeSystem`, `ThriftInvalidTypeException`. | Unit tests: every kind, nested containers. |
-| 2 | Serialized type systems | `ThriftSerializedTypeSystem` from a `SerializableTypeSystem` struct or compact bytes; lookup by URI; user types resolved on first use. | Test fixture of entries; unknown URI; recursive types. |
-| 3 | Fields | `ThriftFieldDefinition`, `ThriftPresenceQualifier`, lookup by id and name. | Every presence; absent fields. |
-| 4 | URIs, names, identity | `uri`, `typeName`, `isEqualIdentityTo`. | Type names match C++ for every kind; identity across two type systems. |
+| 1 | Primitive and container types | Module `thrift.type_system`; `ThriftTypeRefKind`; sealed `ThriftTypeRef`; `ThriftPrimitiveTypeRef`, `ThriftListTypeRef`, `ThriftSetTypeRef`, `ThriftMapTypeRef`; primitives, shared through `ThriftPrimitiveTypes`, and containers on `ThriftTypeSystem`; `ThriftInvalidTypeException`. | Every primitive kind; primitives are shared; nested containers. |
+| 2 | Serialized type systems | The user-defined classes (struct, union, enum, opaque alias and its target) with their URI; `ThriftSerializedTypeSystem` from a `SerializableTypeSystem` struct or compact bytes, one object per URI; `resolveTypeId`. | Test fixture of entries; a class per kind; unknown URI; empty definitions and `TypeId`s. |
+| 3 | Fields | `ThriftFieldDefinition`; fields of structs and unions by id and name. | Every presence; recursive and union fields; absent fields. |
+| 4 | Names and identity | `typeName`, `isEqualIdentityTo` on every kind. | Type names match C++ for every kind; identity across two type systems. |
 | 5 | Builder | `ThriftTypeSystemBuilder`, producing entries; opaque aliases. | Built and serialized types compare identity-equal. |
 
 ## Phase 2 commits
@@ -46,5 +46,7 @@ Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 
 The choice of representation and of where linked-in facts come from (`SPEC`, metadata, new constants next to `SPEC`, `ThriftTypeInfo`, existing schema bundling, a sandbox cache) is in the strategy's Appendix B.
 
 - **`BaseTypeEnum` from `type.thrift` as the kind:** it has `Void` and `Exception` and lacks `ANY` and `OPAQUE_ALIAS`, so C++ code that switches on `TypeRef::Kind` wouldn't port directly.
-- **One class per kind, as in Python:** idiomatic there; the enum keeps C++ switches portable.
-- **Definition classes now (`StructuredNode`, `EnumNode`):** C++ parity, but Thrift Path needs only fields. They can be added without changing this API.
+- **One class with all kinds' state, the shape of the C++ `TypeRef`:** fewer classes, but asking for a fact the kind doesn't have becomes a runtime error, and kind-specific facts pile up as nullable properties.
+- **Separate ref and node classes** (C++ `TypeRef` and `StructNode`; Python `StructTypeRef.node`; the Hack SyntaxGraph's `SGStructTypeRef` and `SGStructNode`): an extra object per user-type reference and an extra hop on every field lookup, and their reasons don't apply. C++ needs value handles and owned nodes; Python builds nodes in two phases and keys dicts by edges; the SyntaxGraph has typedef refs.
+- **Pure primitive accessors.** A new object per call costs about 100 ns on every lookup. Memoized static accessors (as Python caches its primitives) share them, but a memoized static method that returns an object needs an entry in the `MUTABLE_MEMOIZE_RETURN_WITHOUT_ACCESS_GLOBALS` lint allowlist. No planned consumer, and no C++ or Python use, needs a pure caller, so primitives are enum-class constants read with `write_props`.
+- **Case types for groups of kinds** (for example "a set or map type"): added when a consumer needs one; the sealed abstract classes cover the groups used so far.

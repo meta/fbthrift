@@ -8,12 +8,12 @@ Types from every source are held in one form: `SerializableTypeSystem` entries (
 
 ```hack
 $ts = ThriftLinkedTypeSystem::get();
-$t = $ts->forStruct<MyStruct>();
-$t->kind();                                  // ThriftTypeRefKind::STRUCT
+$t = $ts->forStruct<MyStruct>();                // ThriftStructTypeRef
 $users = $t->atName('users');           // ThriftFieldDefinition
-$users->presence();                          // ThriftPresenceQualifier::UNQUALIFIED
-$users->type()->valueType()->uri();    // 'meta.com/thrift/test/UserProfile'
-$ts->listOf(ThriftTypeSystem::i32())->typeName();  // 'list<i32>'
+$users->presence();                          // PresenceQualifier::UNQUALIFIED
+$map = $users->type() as ThriftMapTypeRef;
+$map->valueType()->typeName();            // 'meta.com/thrift/test/UserProfile'
+ThriftTypeSystem::listOf(ThriftTypeSystem::i32())->typeName();  // 'list<i32>'
 
 $other = ThriftSerializedTypeSystem::fromStruct($serializable_type_system);
 $other->userDefined('meta.com/thrift/test/UserProfile');
@@ -27,20 +27,26 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 | `ThriftSerializedTypeSystem` | `SerializableTypeSystem` read through `TypeSystemBuilder` | Types from a `SerializableTypeSystem`: another schema version, an artifact, a conformance request. |
 | `ThriftTypeSystemBuilder` | `TypeSystemBuilder` | Types defined in code, for tests. Produces entries. |
 | `ThriftLinkedTypeSystem` | `SchemaRegistry` | Types of the generated classes in this build. Adds entry points from a class. |
-| `ThriftTypeRef` | `TypeRef` | One type: kind, children, fields, names, identity. Interned. |
-| `ThriftTypeRefKind` | `TypeRef::Kind` | `BOOL BYTE I16 I32 I64 FLOAT DOUBLE STRING BINARY ANY STRUCT UNION ENUM OPAQUE_ALIAS LIST SET MAP`. |
-| `ThriftFieldDefinition` | `FieldDefinition` | A field: id, name, type, presence. |
-| `ThriftPresenceQualifier` | `PresenceQualifier` | `UNQUALIFIED OPTIONAL TERSE`. |
-| `ThriftInvalidTypeException` | `InvalidTypeError` | Unknown URI, missing URI, wrong kind accessed. |
+| `ThriftTypeRef` | `TypeRef` | Sealed base of one class per kind: kind, name, identity. |
+| `ThriftPrimitiveTypeRef` | `TypeRef` of a primitive kind | `bool` to `binary`, and `any`. |
+| `ThriftListTypeRef`, `ThriftSetTypeRef`, `ThriftMapTypeRef` | `TypeRef::List`, `Set`, `Map` | Element, key and value types. |
+| `ThriftUserDefinedTypeRef` | `DefinitionRef` | Sealed base of the user-defined kinds: URI. |
+| `ThriftStructuredTypeRef` (`ThriftStructTypeRef`, `ThriftUnionTypeRef`) | `StructuredNode` (`StructNode`, `UnionNode`) | Fields. |
+| `ThriftEnumTypeRef` | `EnumNode` | An enum. |
+| `ThriftOpaqueAliasTypeRef` | `OpaqueAliasNode` | Target type. |
+| `ThriftTypeRefKind` | `TypeRef::Kind` | `BOOL BYTE I16 I32 I64 FLOAT DOUBLE STRING BINARY ANY LIST SET MAP STRUCT UNION ENUM OPAQUE_ALIAS`. |
+| `ThriftFieldDefinition` | `FieldDefinition` | A field: id, name, type, presence (the generated `PresenceQualifier` from `type_system.thrift`, as in C++). |
+| `ThriftInvalidTypeException` | `InvalidTypeError` | Unknown URI, empty definition, absent field. |
 
 ## API
 
 ```
 ThriftTypeSystem
   static bool(), byte(), i16(), i32(), i64(), float(), double(), string(), binary(), any()
-  listOf(ThriftTypeRef), setOf(ThriftTypeRef), mapOf(ThriftTypeRef, ThriftTypeRef)
-  getUserDefinedType(string $uri): ?ThriftTypeRef
-  userDefined(string $uri): ThriftTypeRef              throws if unknown
+  static listOf(ThriftTypeRef), setOf(ThriftTypeRef), mapOf(ThriftTypeRef, ThriftTypeRef)
+  getUserDefinedType(string $uri): ?ThriftUserDefinedTypeRef
+  userDefined(string $uri): ThriftUserDefinedTypeRef   throws if unknown
+  resolveTypeId(TypeId): ThriftTypeRef                 the type a generated `TypeId` names
 
 ThriftSerializedTypeSystem extends ThriftTypeSystem
   static fromStruct(SerializableTypeSystem), fromBytes(string $compact)
@@ -50,18 +56,22 @@ ThriftTypeSystemBuilder
 
 ThriftLinkedTypeSystem extends ThriftTypeSystem
   static get()
-  forStruct<reify T as IThriftStruct>(), forStructClass(class<IThriftStruct>), forEnum(string $enum)
-  getStructClass(ThriftTypeRef), getEnumClass(ThriftTypeRef)     bridges to generated code
+  forStruct<reify T as IThriftStruct>(): ThriftStructuredTypeRef, forStructClass(class<IThriftStruct>)
+  forEnum(string $enum): ThriftEnumTypeRef
+  getStructClass(ThriftStructuredTypeRef), getEnumClass(ThriftEnumTypeRef)   bridges to generated code
 
-ThriftTypeRef
+ThriftTypeRef (sealed)
   kind(), isStructured(), isStruct(), isUnion(), isEnum(), isAny(), isOpaqueAlias(), isList(), isSet(), isMap()
-  elementType(), keyType(), valueType()        throw on other kinds
-  fields(): vec<ThriftFieldDefinition>               definition order
-  atId(int), atName(string)                 throw if absent
-  tryAtId(int), tryAtName(string)               null if absent
-  uri(): string
   typeName(): string                                 `TypeId` name: URI, `list<x>`, `map<k, v>`
   isEqualIdentityTo(ThriftTypeRef): bool
+
+ThriftListTypeRef, ThriftSetTypeRef    elementType()
+ThriftMapTypeRef                       keyType(), valueType()
+
+ThriftUserDefinedTypeRef (sealed)      uri()
+ThriftStructuredTypeRef (sealed)       fields() in definition order; atId(int), atName(string)
+                                       throw if absent; tryAtId(int), tryAtName(string) null if absent
+ThriftOpaqueAliasTypeRef               targetType()
 
 ThriftFieldDefinition
   id(), name(), type(), presence()
@@ -76,11 +86,13 @@ ThriftFieldDefinition
  SerializableTypeSystem (data) ──► ThriftSerializedTypeSystem ─┘      one per URI
 ```
 
+- **One class per kind,** sealed, as in Python's port; C++ pairs `TypeRef::Kind` with node classes the same way. Each fact lives only on the kinds that have it, so asking a list for its fields is a type error. Code that handles several kinds switches on `kind()`, which Hack checks for every case, and narrows with `as`. Hot loops (the codec, protocols) dispatch that way too, never through a method on each class.
+- **A module,** `thrift.type_system`. Constructors are `internal`: only type systems create types.
 - **One form.** Every backing produces a `SerializableTypeDefinitionEntry` per URI, and `ThriftTypeRef` reads only entries. A field's type is a `TypeId`: a primitive, a container of `TypeId`s, or the URI of a user type, resolved through the same type system on first use.
 - **Linked-in types.** Codegen converts each generated type to its entry and emits it as a constant on the class (on `<Enum>_TEnumStaticMetadata` for enums). `ThriftLinkedTypeSystem` finds the class through `ThriftTypeRegistry` and decodes the constant once per class. `ThriftTypeInfo` and its caches are unchanged. Their terse and required fields are `UNQUALIFIED`, as C++ `SyntaxGraph` reports them (a C++ TODO), so codecs write them even at their default; the converter keeps that, though the Hack SyntaxGraph has the raw qualifier.
 - **`SPEC` isn't read.** It describes how a type is stored in Hack (adapters, field wrappers, container classes), is typed only a few levels deep and has no presence. It stays with the serializers. Adapters and wrappers aren't part of a type.
-- **Interning.** Types are memoized per type system by URI, child types per instance.
-- **Identity** follows C++ `TypeId` equality: kind, URI and children. Interned objects compare by reference first.
+- **Interning.** A user-defined type is created once per type system, on first lookup by URI, so a recursive field's type is its parent. Primitives are shared by every type system, as in C++: each is one constant of the internal enum class `ThriftPrimitiveTypes`. Reading an enum-class constant needs `write_props` (the first read builds it), so the primitive accessors, and every lookup that can return a primitive, are `[write_props]`; kind checks stay pure. Containers are small and created per call; compare types with `isEqualIdentityTo`.
+- **Identity** follows C++ `TypeId` equality: kind, URI and children. 
 - **`any`.** The standard `AnyStruct` (`facebook.com/thrift/type/Any`) is kind `ANY`, as in C++.
 - **Names.** Field names are IDL names. Types are named by URI; Hack class names are never used as names.
 - **Types without a URI have no `ThriftTypeRef`,** as in C++ and Python: entries are keyed by URI. `forStruct` throws the C++ message for them.
@@ -91,8 +103,8 @@ ThriftFieldDefinition
 
 Not planned; each is added when a consumer needs it, without changing the API above.
 
-- **Definition nodes:** `StructuredNode`, `EnumNode`, and accessors for enum values, custom defaults and annotations. The entries already carry them.
-- **`id()` and `resolveTypeId`,** returning the generated `facebook\thrift\type_system\TypeId`.
+- **More facts on the kind classes:** enum values, custom defaults, annotations, sealed structs. The entries already carry them.
+- **`id()`,** returning the generated `facebook\thrift\type_system\TypeId` of a type.
 - **A SyntaxGraph source,** if Hack needs a runtime SyntaxGraph beyond types.
 
 ## Changing this code
