@@ -69,10 +69,10 @@ struct ServerResponseEnqueuedInterface : public TestHandler {
 };
 
 struct InterceptedCpp2Worker : public Cpp2Worker {
-  InterceptedCpp2Worker(MessageQueue* q, ThriftServer* s)
+  InterceptedCpp2Worker(CheckQueue* q, ThriftServer* s)
       : Cpp2Worker(s, {}), checkQueue_(q) {}
   static std::shared_ptr<InterceptedCpp2Worker> create(
-      MessageQueue* checkQueue, ThriftServer* server, folly::EventBase* evb) {
+      CheckQueue* checkQueue, ThriftServer* server, folly::EventBase* evb) {
     auto worker = std::make_shared<InterceptedCpp2Worker>(checkQueue, server);
     worker->construct(server, evb, nullptr);
     return worker;
@@ -85,17 +85,17 @@ struct InterceptedCpp2Worker : public Cpp2Worker {
     return folly::AsyncSocket::UniquePtr(new InterceptedAsyncFdSocket(
         checkQueue_, base, folly::NetworkSocket::fromFd(fd), peerAddress));
   }
-  MessageQueue* checkQueue_;
+  CheckQueue* checkQueue_;
 };
 
 struct InterceptedAcceptorFactory : wangle::AcceptorFactory {
-  InterceptedAcceptorFactory(MessageQueue* q, ThriftServer* s)
+  InterceptedAcceptorFactory(CheckQueue* q, ThriftServer* s)
       : checkQueue_(q), server_(s) {}
   std::shared_ptr<wangle::Acceptor> newAcceptor(
       folly::EventBase* evb) override {
     return InterceptedCpp2Worker::create(checkQueue_, server_, evb);
   }
-  MessageQueue* checkQueue_;
+  CheckQueue* checkQueue_;
   ThriftServer* server_;
 };
 
@@ -110,12 +110,15 @@ class FdWriteBatchingTest : public testing::TestWithParam<bool> {
   // the server to send out as the requests come in.  We keep around these
   // FD references here, so that we can verify if they're still in any kind
   // of Thrift internals by peeking at `use_count()`.
-  std::vector<std::tuple<folly::SocketFds::ToSend, std::string, std::string>>
+  std::vector<std::tuple<
+      folly::SocketFds::ToSend,
+      std::string,
+      std::optional<DataCheck>>>
       serverSends_;
   size_t batchingSize_{std::numeric_limits<size_t>::max()};
 
   MessageQueue sendQueue_{1000}; // never fills up
-  MessageQueue checkQueue_{1000};
+  CheckQueue checkQueue_{1000};
 
   std::unique_ptr<ScopedServerInterfaceThread> runner_;
   std::unique_ptr<Client<test::TestService>> client_;
@@ -134,14 +137,14 @@ class FdWriteBatchingTest : public testing::TestWithParam<bool> {
     isIntercepted_ = GetParam();
 
     // Pre-fill the queues with responses for the expected number of requests.
-    for (const auto& [fds, data, dataRe] : serverSends_) {
+    for (const auto& [fds, data, check] : serverSends_) {
       sendQueue_.blockingWrite(
           std::make_pair(std::make_unique<std::string>(data), fds));
       // In `BatchWithoutFDs`, e.g., we have fewer "check" events than
       // requests due to batching.
-      if (!dataRe.empty()) {
+      if (check) {
         checkQueue_.blockingWrite(
-            std::make_pair(std::make_unique<std::string>(dataRe), fds));
+            std::make_pair(std::make_unique<DataCheck>(*check), fds));
       }
     }
     // Pad the queues so they don't run dry during TearDown
@@ -152,10 +155,10 @@ class FdWriteBatchingTest : public testing::TestWithParam<bool> {
               folly::SocketFds::ToSend{}));
       checkQueue_.blockingWrite(
           std::make_pair(
-              std::make_unique<std::string>(
-                  "(FdWriteBatchingTest::TearDown" // batched test cases
-                  "|TTransportException: Channel got EOF)" // unbatched
-                  ),
+              std::make_unique<DataCheck>(containsAnyOf({
+                  "FdWriteBatchingTest::TearDown", // batched test cases
+                  "TTransportException: Channel got EOF", // unbatched
+              })),
               folly::SocketFds::ToSend{}));
     }
 
@@ -224,7 +227,7 @@ class FdWriteBatchingTest : public testing::TestWithParam<bool> {
   void expectNumRequestsInBatch(int numRequests) {
     EXPECT_EQ(numRequests, sendQueue_.readCount());
     EXPECT_EQ(0, checkQueue_.readCount());
-    for (const auto& [fds, _d, _re] : serverSends_) {
+    for (const auto& [fds, _d, _check] : serverSends_) {
       expectUseCount(3, fds); // `serverSends_` + Rocket queue + `checkQueue_`
     }
   }
@@ -238,7 +241,8 @@ class FdWriteBatchingTest : public testing::TestWithParam<bool> {
           numSocketCalls ? numSocketCalls : serverSends_.size(),
           checkQueue_.readCount());
     }
-    for (const auto& [fds, _d, _re] : serverSends_) { // All FDs have been sent
+    for (const auto& [fds, _d, _check] :
+         serverSends_) { // All FDs have been sent
       // `serverSends_` + `checkQueue_` if not intercepted
       expectUseCount(*isIntercepted_ ? 1 : 2, fds);
     }
@@ -252,7 +256,9 @@ constexpr auto kShortSendTimeout = 100ms;
 // We reuse the same short request & timeout in a later, batched test.
 TEST_P(FdWriteBatchingTest, Unbatched) {
   serverSends_.emplace_back(
-      folly::SocketFds::ToSend{newFd(), newFd()}, kShort, kShort);
+      folly::SocketFds::ToSend{newFd(), newFd()},
+      kShort,
+      containsInOrder({kShort}));
   batchingSize_ = 0;
   init();
 
@@ -271,7 +277,9 @@ TEST_P(FdWriteBatchingTest, FlushBatchDueToWriteCount) {
   CHECK_GE(apache::thrift::rocket::kMaxFragmentedPayloadSize, 10000);
   // Server uses one element of `serverSends_` per `eventBaseAsync()` call
   serverSends_.emplace_back(
-      folly::SocketFds::ToSend{newFd(), newFd()}, kShort, kShort);
+      folly::SocketFds::ToSend{newFd(), newFd()},
+      kShort,
+      containsInOrder({kShort}));
   serverSends_.emplace_back(
       folly::SocketFds::ToSend{newFd()},
       // Make this server response large enough that it HAS to be split into
@@ -279,18 +287,7 @@ TEST_P(FdWriteBatchingTest, FlushBatchDueToWriteCount) {
       "StartLong" +
           std::string(apache::thrift::rocket::kMaxFragmentedPayloadSize, '%') +
           "EndLong",
-      // The regex needs to match some protocol bytes between fragments.
-      folly::to<std::string>(
-          "StartLong"
-          // Almost all of the payload (% chars) should be in the first frame.
-          // Add `+` to make the quantifier greedy for faster matching.
-          "%{",
-          apache::thrift::rocket::kMaxFragmentedPayloadSize - 1000,
-          ",}+"
-          // Match some non-% protocol bytes between fragments
-          ".{1,100}[^%].{1,100}"
-          // Second frame with the tail end of the message
-          "%{1,1000}+EndLong"));
+      splitLongMessage(apache::thrift::rocket::kMaxFragmentedPayloadSize));
   batchingSize_ = serverSends_.size() + 1; // +1 for SetupFrame
   init();
 
@@ -302,8 +299,8 @@ TEST_P(FdWriteBatchingTest, FlushBatchDueToWriteCount) {
   // Send second request. This will cause batching size limit to be reached and
   // buffered writes will be flushed. Ensure we get a response.
   //
-  // Use a long timeout since the intercepted socket runs an 400ms regex
-  // match.  In practice, we'll never wait this long.
+  // Use a long timeout since the intercepted socket checks the whole
+  // response.  In practice, we'll never wait this long.
   EXPECT_TRUE(issueRequestAndAwaitFulfillment(10s));
   expectAllRequestsCompleted();
 }
@@ -314,15 +311,18 @@ TEST_P(FdWriteBatchingTest, FlushBatchDueToWriteCount) {
 //  - The unbatching code has a separate branch for when the last
 //    request in a batch does not carry FDs. Exercise it.
 TEST_P(FdWriteBatchingTest, BatchWithoutFDs) {
-  serverSends_.emplace_back(folly::SocketFds::ToSend{}, "ReqOne", "");
-  serverSends_.emplace_back(folly::SocketFds::ToSend{}, "ReqTwo", "");
+  serverSends_.emplace_back(folly::SocketFds::ToSend{}, "ReqOne", std::nullopt);
+  serverSends_.emplace_back(folly::SocketFds::ToSend{}, "ReqTwo", std::nullopt);
   serverSends_.emplace_back(
       folly::SocketFds::ToSend{newFd()},
       "ReqThree",
-      "ReqOne.+ReqTwo.+ReqThree");
-  serverSends_.emplace_back(folly::SocketFds::ToSend{}, "ReqFour", "");
+      containsInOrder({"ReqOne", "ReqTwo", "ReqThree"}));
   serverSends_.emplace_back(
-      folly::SocketFds::ToSend{}, "ReqFive", "ReqFour.+ReqFive");
+      folly::SocketFds::ToSend{}, "ReqFour", std::nullopt);
+  serverSends_.emplace_back(
+      folly::SocketFds::ToSend{},
+      "ReqFive",
+      containsInOrder({"ReqFour", "ReqFive"}));
   batchingSize_ = serverSends_.size() + 1; // +1 for SetupFrame
   init();
 

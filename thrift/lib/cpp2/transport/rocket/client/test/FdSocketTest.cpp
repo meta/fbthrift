@@ -44,7 +44,7 @@ struct EchoInterface : public TestHandler {
 struct FdClientBatchingTest : public testing::Test {
   folly::test::TemporaryDirectory tempDir_;
 
-  MessageQueue checkQueue_{1000}; // never fills up
+  CheckQueue checkQueue_{1000}; // never fills up
 
   folly::EventBase evb_;
 
@@ -69,12 +69,14 @@ struct FdClientBatchingTest : public testing::Test {
   }
 
   folly::SemiFuture<int> testEchoRequest(
-      std::string msg, folly::SocketFds::ToSend fds, std::string msgRe) {
+      std::string msg,
+      folly::SocketFds::ToSend fds,
+      const std::optional<DataCheck>& check) {
     // In `BatchWithoutFDs`, e.g., we have fewer "check" events than
     // requests due to batching.
-    if (!msgRe.empty()) {
+    if (check) {
       checkQueue_.blockingWrite(
-          std::make_pair(std::make_unique<std::string>(msgRe), fds));
+          std::make_pair(std::make_unique<DataCheck>(*check), fds));
     }
 
     apache::thrift::RpcOptions rpcOptions;
@@ -87,19 +89,21 @@ struct FdClientBatchingTest : public testing::Test {
         });
   }
 
-  using Requests = std::vector<
-      std::tuple<std::string, folly::SocketFds::ToSend, std::string>>;
+  using Requests = std::vector<std::tuple<
+      std::string,
+      folly::SocketFds::ToSend,
+      std::optional<DataCheck>>>;
 
   void sendAndVerifyRequestBatch(
       const Requests& requests, size_t numSocketCalls = 0) {
     std::vector<folly::SemiFuture<int>> futures;
-    for (const auto& [data, fds, dataRe] : requests) {
-      futures.emplace_back(testEchoRequest(data, fds, dataRe));
+    for (const auto& [data, fds, check] : requests) {
+      futures.emplace_back(testEchoRequest(data, fds, check));
     }
 
     // Requests are enqueued on EventBase, to be processed as a batch.
     EXPECT_EQ(0, checkQueue_.readCount());
-    for (const auto& [_data, fds, _dataRe] : requests) {
+    for (const auto& [_data, fds, _check] : requests) {
       expectUseCount(3, fds); // `RpcOptions` + `requests` + `checkQueue_`
     }
 
@@ -117,7 +121,7 @@ struct FdClientBatchingTest : public testing::Test {
     EXPECT_EQ(
         numSocketCalls ? numSocketCalls : requests.size(),
         checkQueue_.readCount());
-    for (const auto& [_data, fds, _dataRe] : requests) {
+    for (const auto& [_data, fds, _check] : requests) {
       expectUseCount(1, fds);
     }
   }
@@ -127,7 +131,9 @@ struct FdClientBatchingTest : public testing::Test {
 TEST_F(FdClientBatchingTest, SingleRequest) {
   init();
   Requests requests{
-      {"ShortMessage", folly::SocketFds::ToSend{newFd()}, "ShortMessage"}};
+      {"ShortMessage",
+       folly::SocketFds::ToSend{newFd()},
+       containsInOrder({"ShortMessage"})}};
   sendAndVerifyRequestBatch(requests);
 }
 
@@ -141,25 +147,16 @@ TEST_F(FdClientBatchingTest, SimpleBatch) {
   CHECK_GE(apache::thrift::rocket::kMaxFragmentedPayloadSize, 10000);
   init();
   Requests requests{
-      {"ShortMsg", folly::SocketFds::ToSend{newFd(), newFd()}, "ShortMsg"},
+      {"ShortMsg",
+       folly::SocketFds::ToSend{newFd(), newFd()},
+       containsInOrder({"ShortMsg"})},
       {// Make this request large enough that it HAS to be split into two
        // fragments.
        "StartLong" +
            std::string(apache::thrift::rocket::kMaxFragmentedPayloadSize, '%') +
            "EndLong",
        {newFd(), newFd(), newFd()},
-       // The regex needs to match some protocol bytes between fragments.
-       folly::to<std::string>(
-           "StartLong"
-           // Almost all of the payload (% chars) should be in the first frame.
-           // Add `+` to make the quantifier greedy for faster matching.
-           "%{",
-           apache::thrift::rocket::kMaxFragmentedPayloadSize - 1000,
-           ",}+"
-           // Match some non-% protocol bytes between fragments
-           ".{1,100}[^%].{1,100}"
-           // Second frame with the tail end of the message
-           "%{1,1000}+EndLong")}};
+       splitLongMessage(apache::thrift::rocket::kMaxFragmentedPayloadSize)}};
   sendAndVerifyRequestBatch(requests);
 }
 
@@ -171,17 +168,23 @@ TEST_F(FdClientBatchingTest, SimpleBatch) {
 TEST_F(FdClientBatchingTest, BatchWithoutFds) {
   init();
   Requests requests{
-      {"Batch1M1", folly::SocketFds::ToSend{}, ""},
-      {"Batch1M2", folly::SocketFds::ToSend{}, ""},
+      {"Batch1M1", folly::SocketFds::ToSend{}, std::nullopt},
+      {"Batch1M2", folly::SocketFds::ToSend{}, std::nullopt},
       {"Batch1M3",
        folly::SocketFds::ToSend{newFd()},
-       "Batch1M1.+Batch1M2.+Batch1M3"},
-      {"Batch2", folly::SocketFds::ToSend{newFd()}, "Batch2"},
-      {"Batch3M1", folly::SocketFds::ToSend{}, ""},
-      {"Batch3M2", folly::SocketFds::ToSend{newFd()}, "Batch3M1.+Batch3M2"},
+       containsInOrder({"Batch1M1", "Batch1M2", "Batch1M3"})},
+      {"Batch2",
+       folly::SocketFds::ToSend{newFd()},
+       containsInOrder({"Batch2"})},
+      {"Batch3M1", folly::SocketFds::ToSend{}, std::nullopt},
+      {"Batch3M2",
+       folly::SocketFds::ToSend{newFd()},
+       containsInOrder({"Batch3M1", "Batch3M2"})},
       // Cover "final batch has no FDs" case, SimpleBatch covers the other.
-      {"Batch4M1", folly::SocketFds::ToSend{}, ""},
-      {"Batch4M2", folly::SocketFds::ToSend{}, "Batch4M1.+Batch4M2"},
+      {"Batch4M1", folly::SocketFds::ToSend{}, std::nullopt},
+      {"Batch4M2",
+       folly::SocketFds::ToSend{},
+       containsInOrder({"Batch4M1", "Batch4M2"})},
   };
   sendAndVerifyRequestBatch(requests, 4);
 }
