@@ -25,7 +25,12 @@
 namespace apache::thrift::rocket {
 
 /**
- * Holds custom compressor implementation, as well as per-connection state.
+ * Holds a custom compressor implementation for a single connection.
+ *
+ * Implementations must be thread-safe: compressBuffer() and uncompressBuffer()
+ * may be called concurrently from multiple threads, including concurrently
+ * with each other, for requests and responses in flight on the same
+ * connection.
  */
 struct CustomCompressor {
   virtual ~CustomCompressor() = default;
