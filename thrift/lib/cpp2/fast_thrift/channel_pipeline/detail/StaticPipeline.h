@@ -379,7 +379,8 @@ class StaticPipelineImpl final {
     if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->onPipelineActive();
     }
-    activateHandlers(std::make_index_sequence<kHandlerCount>{});
+    handlers_.template activate<kHasStaticHandlers, kStaticHandlerIndex>(
+        [this] { erasedRun().activateStaticHandlers(); });
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->onPipelineActive();
     }
@@ -535,26 +536,12 @@ class StaticPipelineImpl final {
 
   template <std::size_t Count>
   void deactivateFrom() noexcept {
-    if constexpr (kHasStaticHandlers && Count == kStaticHandlerIndex) {
-      erasedRun().deactivateStaticHandlersFrom(
-          erasedRun().staticHandlerCount());
-      deactivateTypedHandlers<Count>();
-    } else if constexpr (Count > 0) {
-      auto& slot = handlerAt<Count - 1>();
-      using H = typename std::remove_reference_t<decltype(slot)>::Handler;
-      using Context = typename std::remove_reference_t<decltype(slot)>::Context;
-      if constexpr (
-          (kUniformHandlers && requires(H& handler, Context& context) {
-            handler.onPipelineInactive(context);
-          }) || requires(H& handler, Context& context) {
-            {
-              handler.onPipelineInactive(context)
-            } noexcept -> std::same_as<void>;
-          }) {
-        slot.handler().onPipelineInactive(slot.context());
-      }
-      deactivateFrom<Count - 1>();
-    }
+    handlers_
+        .template deactivate<Count, kHasStaticHandlers, kStaticHandlerIndex>(
+            [this] {
+              erasedRun().deactivateStaticHandlersFrom(
+                  erasedRun().staticHandlerCount());
+            });
   }
 
   Result sendRead(HandlerId id, TypeErasedBox&& msg) noexcept {
@@ -1206,50 +1193,12 @@ class StaticPipelineImpl final {
     }
   }
 
-  template <std::size_t... Index>
-  void activateHandlers(std::index_sequence<Index...>) noexcept {
-    (activateHandler<Index>(), ...);
-    if constexpr (kHasStaticHandlers && kStaticHandlerIndex == kHandlerCount) {
-      erasedRun().activateStaticHandlers();
-    }
-  }
-  template <std::size_t Index>
-  void activateHandler() noexcept {
-    if constexpr (kHasStaticHandlers && Index == kStaticHandlerIndex) {
-      erasedRun().activateStaticHandlers();
-    }
-    auto& slot = handlerAt<Index>();
-    using H = typename std::remove_reference_t<decltype(slot)>::Handler;
-    using Context = typename std::remove_reference_t<decltype(slot)>::Context;
-    if constexpr ((kUniformHandlers && requires(H& handler, Context& context) {
-                    handler.onPipelineActive(context);
-                  }) || requires(H& handler, Context& context) {
-                    {
-                      handler.onPipelineActive(context)
-                    } noexcept -> std::same_as<void>;
-                  }) {
-      slot.handler().onPipelineActive(slot.context());
-    }
-  }
-
+  // Calls onPipelineInactive() of the typed handlers from the one at Count - 1
+  // to the head. Unlike deactivateFrom<Count>(), it never deactivates the
+  // erased run, also when Count is the run's position.
   template <std::size_t Count>
   void deactivateTypedHandlers() noexcept {
-    if constexpr (Count > 0) {
-      auto& slot = handlerAt<Count - 1>();
-      using H = typename std::remove_reference_t<decltype(slot)>::Handler;
-      using Context = typename std::remove_reference_t<decltype(slot)>::Context;
-      if constexpr (
-          (kUniformHandlers && requires(H& handler, Context& context) {
-            handler.onPipelineInactive(context);
-          }) || requires(H& handler, Context& context) {
-            {
-              handler.onPipelineInactive(context)
-            } noexcept -> std::same_as<void>;
-          }) {
-        slot.handler().onPipelineInactive(slot.context());
-      }
-      deactivateTypedHandlers<Count - 1>();
-    }
+    handlers_.template deactivate<Count, false, 0>([] {});
   }
 
   void callHandlerAdded() noexcept {
@@ -1257,56 +1206,25 @@ class StaticPipelineImpl final {
     if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->handlerAdded();
     }
-    callHandlerAddedImpl(std::make_index_sequence<kHandlerCount>{});
+    handlers_
+        .template callHandlerAdded<kHasStaticHandlers, kStaticHandlerIndex>(
+            [this] { erasedRun().callStaticHandlersAdded(); });
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->handlerAdded();
     }
-  }
-  template <std::size_t... Index>
-  void callHandlerAddedImpl(std::index_sequence<Index...>) noexcept {
-    (callHandlerAddedAt<Index>(), ...);
-    if constexpr (kHasStaticHandlers && kStaticHandlerIndex == kHandlerCount) {
-      erasedRun().callStaticHandlersAdded();
-    }
-  }
-
-  template <std::size_t Index>
-  void callHandlerAddedAt() noexcept {
-    if constexpr (kHasStaticHandlers && Index == kStaticHandlerIndex) {
-      erasedRun().callStaticHandlersAdded();
-    }
-    handlerAt<Index>().handler().handlerAdded(handlerAt<Index>().context());
   }
   void callHandlerRemovedImpl() noexcept {
     notifyReadAdapter<&AdapterStorage::handlerRemoved>();
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->handlerRemoved();
     }
-    removeHandlers<kHandlerCount>();
+    handlers_
+        .template callHandlerRemoved<kHasStaticHandlers, kStaticHandlerIndex>(
+            [this] { erasedRun().callStaticHandlersRemoved(); });
     if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->handlerRemoved();
     }
     notifyWriteAdapter<&AdapterStorage::handlerRemoved>();
-  }
-  template <std::size_t Count>
-  void removeHandlers() noexcept {
-    if constexpr (kHasStaticHandlers && Count == kStaticHandlerIndex) {
-      erasedRun().callStaticHandlersRemoved();
-      removeTypedHandlers<Count>();
-    } else if constexpr (Count > 0) {
-      auto& slot = handlerAt<Count - 1>();
-      slot.handler().handlerRemoved(slot.context());
-      removeHandlers<Count - 1>();
-    }
-  }
-
-  template <std::size_t Count>
-  void removeTypedHandlers() noexcept {
-    if constexpr (Count > 0) {
-      auto& slot = handlerAt<Count - 1>();
-      slot.handler().handlerRemoved(slot.context());
-      removeTypedHandlers<Count - 1>();
-    }
   }
 
   // Whether the typed handler at Index has onWriteReady() or onReadReady(),
@@ -1537,7 +1455,7 @@ class StaticPipelineImpl final {
   }
 
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Resources resources_;
-  StaticHandlerStorage<Self, D, 0, StateTuple, Specs...> handlers_;
+  StaticHandlerStorage<Self, D, StateTuple, Specs...> handlers_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] ErasedStaticHandlerStorage<
       kHasErasedHandlers> staticHandlers_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] ErasedStaticSegmentStorage<

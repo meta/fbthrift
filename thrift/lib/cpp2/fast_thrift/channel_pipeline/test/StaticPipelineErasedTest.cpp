@@ -551,6 +551,205 @@ TEST(StaticPipelineTest, TypedDeactivateDoesNotCrossSplice) {
   EXPECT_EQ(trace, (std::vector<std::string>{"typed.read", "typed.inactive"}));
 }
 
+std::vector<detail::ErasedStaticHandler> makeTwoErasedTraceHandlers(
+    std::vector<std::string>* trace) {
+  std::vector<detail::ErasedStaticHandler> erasedHandlers;
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<TraceHandler>(
+          first_erased_static_tag.id, trace, "erased-first"));
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<TraceHandler>(
+          second_erased_static_tag.id, trace, "erased-second"));
+  return erasedHandlers;
+}
+
+TEST(StaticPipelineTest, SplicesErasedRunBeforeEveryTypedHandler) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+
+  auto pipeline =
+      StaticPipelineBuilder<
+          StaticHeadHandler,
+          StaticTailHandler,
+          TestAllocator>(EvbExecutionDomain(eventBase))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addStaticHandlers(makeTwoErasedTraceHandlers(&trace))
+          .addNextDuplex<TraceHandler>(first_static_tag, &trace, "typed")
+          .build();
+  pipeline->activate();
+  pipeline->close();
+
+  EXPECT_THAT(
+      trace,
+      Eq(std::vector<std::string>{
+          "erased-first.added",
+          "erased-second.added",
+          "typed.added",
+          "erased-first.active",
+          "erased-second.active",
+          "typed.active",
+          "typed.inactive",
+          "erased-second.inactive",
+          "erased-first.inactive",
+          "typed.removed",
+          "erased-second.removed",
+          "erased-first.removed"}));
+}
+
+TEST(StaticPipelineTest, SplicesErasedRunAfterEveryTypedHandler) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+
+  auto pipeline =
+      StaticPipelineBuilder<
+          StaticHeadHandler,
+          StaticTailHandler,
+          TestAllocator>(EvbExecutionDomain(eventBase))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextDuplex<TraceHandler>(first_static_tag, &trace, "typed")
+          .addStaticHandlers(makeTwoErasedTraceHandlers(&trace))
+          .build();
+  pipeline->activate();
+  pipeline->close();
+
+  EXPECT_THAT(
+      trace,
+      Eq(std::vector<std::string>{
+          "typed.added",
+          "erased-first.added",
+          "erased-second.added",
+          "typed.active",
+          "erased-first.active",
+          "erased-second.active",
+          "erased-second.inactive",
+          "erased-first.inactive",
+          "typed.inactive",
+          "erased-second.removed",
+          "erased-first.removed",
+          "typed.removed"}));
+}
+
+TEST(StaticPipelineTest, RunsLifecycleOfPipelineWithOnlyErasedHandlers) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+
+  auto pipeline = StaticPipelineBuilder<
+                      StaticHeadHandler,
+                      StaticTailHandler,
+                      TestAllocator>(EvbExecutionDomain(eventBase))
+                      .setHead(&head)
+                      .setTail(&tail)
+                      .setAllocator(&allocator)
+                      .addStaticHandlers(makeTwoErasedTraceHandlers(&trace))
+                      .build();
+  pipeline->activate();
+  pipeline->close();
+
+  EXPECT_THAT(
+      trace,
+      Eq(std::vector<std::string>{
+          "erased-first.added",
+          "erased-second.added",
+          "erased-first.active",
+          "erased-second.active",
+          "erased-second.inactive",
+          "erased-first.inactive",
+          "erased-second.removed",
+          "erased-first.removed"}));
+}
+
+TEST(StaticPipelineTest, TypedDeactivateAfterSpliceCrossesIt) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+  std::vector<detail::ErasedStaticHandler> erasedHandlers;
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<TraceHandler>(
+          first_erased_static_tag.id, &trace, "erased"));
+
+  auto pipeline =
+      StaticPipelineBuilder<
+          StaticHeadHandler,
+          StaticTailHandler,
+          TestAllocator>(EvbExecutionDomain(eventBase))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextDuplex<TraceHandler>(first_static_tag, &trace, "typed-first")
+          .addStaticHandlers(std::move(erasedHandlers))
+          .addNextInbound<DeactivateOnReadHandler>(second_static_tag, &trace)
+          .build();
+  pipeline->activate();
+  trace.clear();
+
+  EXPECT_THAT(pipeline->fireRead(TypeErasedBox{1}), Eq(Result::Success));
+  EXPECT_THAT(
+      trace,
+      Eq(std::vector<std::string>{
+          "typed-first.read",
+          "erased.read",
+          "typed.read",
+          "typed.inactive",
+          "erased.inactive",
+          "typed-first.inactive"}));
+}
+
+HANDLER_TAG(third_static);
+
+TEST(StaticPipelineTest, TypedDeactivateSkipsLaterTypedHandlers) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+  std::vector<detail::ErasedStaticHandler> erasedHandlers;
+  erasedHandlers.push_back(
+      detail::makeErasedStaticHandler<TraceHandler>(
+          first_erased_static_tag.id, &trace, "erased"));
+
+  auto pipeline =
+      StaticPipelineBuilder<
+          StaticHeadHandler,
+          StaticTailHandler,
+          TestAllocator>(EvbExecutionDomain(eventBase))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .addNextDuplex<TraceHandler>(first_static_tag, &trace, "typed-first")
+          .addStaticHandlers(std::move(erasedHandlers))
+          .addNextInbound<DeactivateOnReadHandler>(second_static_tag, &trace)
+          .addNextDuplex<TraceHandler>(third_static_tag, &trace, "typed-last")
+          .build();
+  pipeline->activate();
+  trace.clear();
+
+  EXPECT_THAT(pipeline->fireRead(TypeErasedBox{1}), Eq(Result::Success));
+  EXPECT_THAT(
+      trace,
+      Eq(std::vector<std::string>{
+          "typed-first.read",
+          "erased.read",
+          "typed.read",
+          "typed.inactive",
+          "erased.inactive",
+          "typed-first.inactive"}));
+}
+
 TEST(StaticPipelineTest, EventsHonorOrderAcrossErasedHandlers) {
   folly::EventBase eventBase;
   StaticHeadHandler head;
