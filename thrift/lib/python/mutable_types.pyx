@@ -238,6 +238,21 @@ cdef void set_mutable_struct_field(list struct_list, int16_t index, value) excep
     struct_list[index] = value
 
 
+cdef object _adapt_mutable_field(
+    owner, FieldInfo field, TypeInfoBase type_info, value
+):
+    if field.adapter_info is not None:
+        adapter, annotation = field.adapter_info
+        value = adapter.to_thrift_field(
+            value, field.id, owner, transitive_annotation=annotation()
+        )
+        if type_info.is_container():
+            # The container type checker expects a Thrift container wrapper.
+            value = _ThriftContainerWrapper(value)
+
+    return value
+
+
 cdef class MutableStructOrUnion:
     def fbthrift_reset(self):
         """
@@ -423,20 +438,7 @@ cdef class MutableStruct(MutableStructOrUnion):
         cdef TypeInfoBase field_type_info = mutable_struct_info.type_infos[index]
 
         try:
-            if field_info.adapter_info is not None:
-                adapter_class, transitive_annotation = field_info.adapter_info
-                value = adapter_class.to_thrift_field(
-                    value,
-                    field_info.id,
-                    self,
-                    transitive_annotation=transitive_annotation(),
-                )
-                if field_type_info.is_container():
-                    # If an adapter is applied to a container field, wrap the
-                    # value with `_ThriftContainerWrapper`, otherwise the
-                    # container's type-checker will reject the value.
-                    value = _ThriftContainerWrapper(value)
-
+            value = _adapt_mutable_field(self, field_info, field_type_info, value)
             set_mutable_struct_field(
                 self._fbthrift_data,
                 index,
