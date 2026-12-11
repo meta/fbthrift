@@ -506,17 +506,19 @@ class RocketClient : public virtual folly::DelayedDestruction,
   [[nodiscard]] bool sendVersionDependentFrame(
       InitFunc&& initFunc, StreamId streamId, OnError&& onError);
 
+  [[nodiscard]] folly::exception_wrapper writeError() const;
   [[nodiscard]] folly::Try<void> scheduleWrite(RequestContext& ctx);
 
   StreamId makeStreamId();
 
-  template <typename ServerCallback>
+  template <typename ClientCallback, typename MakeServerCallback>
   void sendRequestStreamChannel(
       const StreamId& streamId,
       Payload&& request,
       std::chrono::milliseconds firstResponseTimeout,
       int32_t initialRequestN,
-      std::unique_ptr<ServerCallback> serverCallback);
+      ClientCallback& clientCallback,
+      MakeServerCallback&& makeServerCallback);
 
   void freeStream(StreamId streamId);
   void contractViolation(std::string_view msg);

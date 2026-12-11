@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
@@ -122,6 +123,10 @@ class RocketClientTest : public testing::Test {
 
 class FirstResponseErrorCallback : public StreamClientCallback {
  public:
+  FirstResponseErrorCallback() = default;
+  explicit FirstResponseErrorCallback(bool throwOnError)
+      : throwOnError_(throwOnError) {}
+
   bool onFirstResponse(
       FirstResponsePayload&&,
       folly::EventBase*,
@@ -130,7 +135,13 @@ class FirstResponseErrorCallback : public StreamClientCallback {
     return false;
   }
 
-  void onFirstResponseError(folly::exception_wrapper) override { ++errors_; }
+  void onFirstResponseError(folly::exception_wrapper ew) override {
+    ++errors_;
+    error_ = std::move(ew);
+    if (throwOnError_) {
+      throw std::runtime_error("onFirstResponseError");
+    }
+  }
 
   bool onStreamNext(StreamPayload&&) override {
     ADD_FAILURE() << "unexpected stream payload";
@@ -150,9 +161,12 @@ class FirstResponseErrorCallback : public StreamClientCallback {
   }
 
   int errors() const { return errors_; }
+  const folly::exception_wrapper& error() const { return error_; }
 
  private:
+  bool throwOnError_{false};
   int errors_{0};
+  folly::exception_wrapper error_;
 };
 
 class TestRocketClient : public apache::thrift::rocket::RocketClient {
@@ -555,4 +569,81 @@ TEST_F(RocketClientTest, KeepAliveEvbDetachAttachTest) {
 
   // The big payload should not hit server.
   EXPECT_EQ(testInterface->getHit(), 1);
+}
+
+TEST_F(RocketClientTest, StreamWithNegativeChunkBufferSizeDoesNotThrow) {
+  ScopedServerInterfaceThread runner(std::make_shared<TestInterface>());
+  FirstResponseErrorCallback callback;
+  folly::EventBase evb;
+  auto channel = RocketClientChannel::newChannelWithMetadata(
+      folly::AsyncSocket::newSocket(&evb, runner.getAddress()),
+      RequestSetupMetadata{});
+  RpcOptions rpcOptions;
+  rpcOptions.setChunkBufferSize(-1);
+
+  EXPECT_NO_THROW(channel->sendRequestStream(
+      rpcOptions,
+      "dummy",
+      SerializedRequest(folly::IOBuf::copyBuffer("")),
+      std::make_shared<transport::THeader>(),
+      &callback,
+      nullptr));
+}
+
+TEST_F(RocketClientTest, DetachedStreamWithTimeoutGetsDetachedError) {
+  ScopedServerInterfaceThread runner(std::make_shared<TestInterface>());
+  FirstResponseErrorCallback callback;
+  folly::EventBase evb;
+  auto channel = RocketClientChannel::newChannelWithMetadata(
+      folly::AsyncSocket::newSocket(&evb, runner.getAddress()),
+      RequestSetupMetadata{});
+  auto& channelRef = *channel;
+  apache::thrift::Client<TestService> client(std::move(channel));
+  while (!channelRef.isDetachable()) {
+    evb.loopOnce();
+  }
+  RpcOptions rpcOptions;
+  rpcOptions.setTimeout(60s);
+
+  channelRef.detachEventBase();
+  channelRef.sendRequestStream(
+      rpcOptions,
+      "dummy",
+      SerializedRequest(folly::IOBuf::copyBuffer("")),
+      std::make_shared<transport::THeader>(),
+      &callback,
+      nullptr);
+  channelRef.attachEventBase(&evb);
+
+  EXPECT_EQ(callback.errors(), 1);
+  auto* ex = callback.error().get_exception<TTransportException>();
+  ASSERT_NE(ex, nullptr);
+  EXPECT_EQ(ex->getType(), TTransportException::INVALID_STATE);
+  EXPECT_EQ(client.semifuture_echoRequest("").via(&evb).getVia(&evb), "__");
+}
+
+TEST_F(RocketClientTest, ThrowingFirstResponseErrorIsDeliveredOnce) {
+  ScopedServerInterfaceThread runner(std::make_shared<TestInterface>());
+  FirstResponseErrorCallback callback(/* throwOnError */ true);
+  folly::EventBase evb;
+  auto channel = RocketClientChannel::newChannelWithMetadata(
+      folly::AsyncSocket::newSocket(&evb, runner.getAddress()),
+      RequestSetupMetadata{});
+  auto& channelRef = *channel;
+  apache::thrift::Client<TestService> client(std::move(channel));
+  RpcOptions rpcOptions;
+  rpcOptions.setChunkBufferSize(-1);
+
+  EXPECT_THROW(
+      channelRef.sendRequestStream(
+          rpcOptions,
+          "dummy",
+          SerializedRequest(folly::IOBuf::copyBuffer("")),
+          std::make_shared<transport::THeader>(),
+          &callback,
+          nullptr),
+      std::runtime_error);
+  EXPECT_EQ(callback.errors(), 1);
+  evb.loopOnce();
+  EXPECT_EQ(client.semifuture_echoRequest("").via(&evb).getVia(&evb), "__");
 }

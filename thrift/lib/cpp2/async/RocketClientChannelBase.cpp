@@ -1320,23 +1320,39 @@ void RocketClientChannelBase::sendThriftRequest(
         clientCallback);
   } else if constexpr (std::is_same_v<Callback, SinkClientCallback*>) {
     DCHECK(kind == RpcKind::SINK);
+    folly::Optional<CompressionConfig> compressionConfig;
+    try {
+      compressionConfig = header->getDesiredCompressionConfig();
+    } catch (...) {
+      clientCallback->onFirstResponseError(
+          folly::exception_wrapper(std::current_exception()));
+      return;
+    }
     sendSinkRequest(
         rpcOptions,
         std::move(metadata),
         timeout.value_or(std::chrono::milliseconds(0)),
         std::move(requestPayload),
         header->getProtocolId(),
-        header->getDesiredCompressionConfig(),
+        std::move(compressionConfig),
         clientCallback);
   } else if constexpr (std::is_same_v<Callback, BiDiClientCallback*>) {
     DCHECK(kind == RpcKind::BIDIRECTIONAL_STREAM);
+    folly::Optional<CompressionConfig> compressionConfig;
+    try {
+      compressionConfig = header->getDesiredCompressionConfig();
+    } catch (...) {
+      clientCallback->onFirstResponseError(
+          folly::exception_wrapper(std::current_exception()));
+      return;
+    }
     sendBiDiRequest(
         rpcOptions,
         std::move(metadata),
         timeout.value_or(std::chrono::milliseconds(0)),
         std::move(requestPayload),
         header->getProtocolId(),
-        header->getDesiredCompressionConfig(),
+        std::move(compressionConfig),
         clientCallback);
   } else {
     static_assert(folly::always_false<Callback>, "Unsupported callback type");
@@ -1410,19 +1426,26 @@ void RocketClientChannelBase::sendStreamRequest(
     uint16_t protocolId,
     StreamClientCallback* clientCallback) {
   assert(metadata.name());
+  FirstRequestProcessorStream* processor = nullptr;
+  try {
+    processor = new FirstRequestProcessorStream(
+        protocolId,
+        std::move(*metadata.name()),
+        clientCallback,
+        evb_,
+        rocket::RocketClient::DestructionGuardedClient(&getRocketClientImpl()));
+  } catch (...) {
+    clientCallback->onFirstResponseError(
+        folly::exception_wrapper(std::current_exception()));
+    return;
+  }
   getRocketClientImpl().sendRequestStream(
       std::move(requestPayload),
       firstResponseTimeout,
       rpcOptions.getChunkTimeout(),
       rpcOptions.getFirstChunkTimeout(),
       rpcOptions.getChunkBufferSize(),
-      new FirstRequestProcessorStream(
-          protocolId,
-          std::move(*metadata.name()),
-          clientCallback,
-          evb_,
-          rocket::RocketClient::DestructionGuardedClient(
-              &getRocketClientImpl())));
+      processor);
 }
 
 void RocketClientChannelBase::sendSinkRequest(
@@ -1434,16 +1457,23 @@ void RocketClientChannelBase::sendSinkRequest(
     folly::Optional<CompressionConfig> compressionConfig,
     SinkClientCallback* clientCallback) {
   assert(metadata.name());
+  FirstRequestProcessorSink* processor = nullptr;
+  try {
+    processor = new FirstRequestProcessorSink(
+        protocolId,
+        std::move(*metadata.name()),
+        clientCallback,
+        evb_,
+        rocket::RocketClient::DestructionGuardedClient(&getRocketClientImpl()));
+  } catch (...) {
+    clientCallback->onFirstResponseError(
+        folly::exception_wrapper(std::current_exception()));
+    return;
+  }
   getRocketClientImpl().sendRequestSink(
       std::move(requestPayload),
       firstResponseTimeout,
-      new FirstRequestProcessorSink(
-          protocolId,
-          std::move(*metadata.name()),
-          clientCallback,
-          evb_,
-          rocket::RocketClient::DestructionGuardedClient(
-              &getRocketClientImpl())),
+      processor,
       std::move(compressionConfig));
 }
 
@@ -1456,17 +1486,24 @@ void RocketClientChannelBase::sendBiDiRequest(
     folly::Optional<CompressionConfig> compressionConfig,
     BiDiClientCallback* clientCallback) {
   assert(metadata.name());
+  FirstRequestProcessorBiDi* processor = nullptr;
+  try {
+    processor = new FirstRequestProcessorBiDi(
+        protocolId,
+        std::move(*metadata.name()),
+        clientCallback,
+        evb_,
+        rocket::RocketClient::DestructionGuardedClient(&getRocketClientImpl()));
+  } catch (...) {
+    clientCallback->onFirstResponseError(
+        folly::exception_wrapper(std::current_exception()));
+    return;
+  }
   getRocketClientImpl().sendRequestBiDi(
       std::move(requestPayload),
       firstResponseTimeout,
       rpcOptions.getChunkBufferSize(),
-      new FirstRequestProcessorBiDi(
-          protocolId,
-          std::move(*metadata.name()),
-          clientCallback,
-          evb_,
-          rocket::RocketClient::DestructionGuardedClient(
-              &getRocketClientImpl())),
+      processor,
       std::move(compressionConfig));
 }
 

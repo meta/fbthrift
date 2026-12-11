@@ -1130,29 +1130,32 @@ void RocketClient::sendRequestStream(
   const auto streamId = makeStreamId();
   if (chunkTimeout != std::chrono::milliseconds::zero() ||
       firstChunkTimeout != std::chrono::milliseconds::zero()) {
-    auto serverCallback =
-        std::make_unique<RocketStreamServerCallbackWithChunkTimeout>(
-            streamId,
-            *this,
-            *clientCallback,
-            chunkTimeout,
-            firstChunkTimeout,
-            initialRequestN);
     sendRequestStreamChannel(
         streamId,
         std::move(request),
         firstResponseTimeout,
         initialRequestN,
-        std::move(serverCallback));
+        *clientCallback,
+        [&] {
+          return std::make_unique<RocketStreamServerCallbackWithChunkTimeout>(
+              streamId,
+              *this,
+              *clientCallback,
+              chunkTimeout,
+              firstChunkTimeout,
+              initialRequestN);
+        });
   } else {
-    auto serverCallback = std::make_unique<RocketStreamServerCallback>(
-        streamId, *this, *clientCallback);
     sendRequestStreamChannel(
         streamId,
         std::move(request),
         firstResponseTimeout,
         initialRequestN,
-        std::move(serverCallback));
+        *clientCallback,
+        [&] {
+          return std::make_unique<RocketStreamServerCallback>(
+              streamId, *this, *clientCallback);
+        });
   }
 }
 
@@ -1162,20 +1165,21 @@ void RocketClient::sendRequestSink(
     SinkClientCallback* clientCallback,
     folly::Optional<CompressionConfig> compressionConfig) {
   const auto streamId = makeStreamId();
-
-  std::unique_ptr<CompressionConfig> compressionConfigP;
-  if (compressionConfig.has_value()) {
-    compressionConfigP =
-        std::make_unique<CompressionConfig>(*compressionConfig);
-  }
-  auto serverCallback = std::make_unique<RocketSinkServerCallback>(
-      streamId, *this, *clientCallback, std::move(compressionConfigP));
   sendRequestStreamChannel(
       streamId,
       std::move(request),
       firstResponseTimeout,
       1,
-      std::move(serverCallback));
+      *clientCallback,
+      [&] {
+        std::unique_ptr<CompressionConfig> compressionConfigP;
+        if (compressionConfig.has_value()) {
+          compressionConfigP =
+              std::make_unique<CompressionConfig>(*compressionConfig);
+        }
+        return std::make_unique<RocketSinkServerCallback>(
+            streamId, *this, *clientCallback, std::move(compressionConfigP));
+      });
 }
 
 void RocketClient::sendRequestBiDi(
@@ -1185,29 +1189,33 @@ void RocketClient::sendRequestBiDi(
     BiDiClientCallback* clientCallback,
     folly::Optional<CompressionConfig> compressionConfig) {
   const auto streamId = makeStreamId();
-
-  std::unique_ptr<CompressionConfig> compressionConfigP;
-  if (compressionConfig.has_value()) {
-    compressionConfigP =
-        std::make_unique<CompressionConfig>(*compressionConfig);
-  }
-  auto serverCallback = std::make_unique<RocketBiDiServerCallback>(
-      streamId, *this, *clientCallback, std::move(compressionConfigP));
   sendRequestStreamChannel(
       streamId,
       std::move(request),
       firstResponseTimeout,
       initialRequestN,
-      std::move(serverCallback));
+      *clientCallback,
+      [&] {
+        std::unique_ptr<CompressionConfig> compressionConfigP;
+        if (compressionConfig.has_value()) {
+          compressionConfigP =
+              std::make_unique<CompressionConfig>(*compressionConfig);
+        }
+        return std::make_unique<RocketBiDiServerCallback>(
+            streamId, *this, *clientCallback, std::move(compressionConfigP));
+      });
 }
 
-template <typename ServerCallback>
+template <typename ClientCallback, typename MakeServerCallback>
 void RocketClient::sendRequestStreamChannel(
     const StreamId& streamId,
     Payload&& request,
     std::chrono::milliseconds firstResponseTimeout,
     int32_t initialRequestN,
-    std::unique_ptr<ServerCallback> serverCallback) {
+    ClientCallback& clientCallback,
+    MakeServerCallback&& makeServerCallback) {
+  using ServerCallback =
+      typename std::invoke_result_t<MakeServerCallback&>::element_type;
   using Frame = std::conditional_t<
       std::is_same_v<RocketStreamServerCallback, ServerCallback> ||
           std::is_same_v<
@@ -1226,18 +1234,14 @@ void RocketClient::sendRequestStreamChannel(
     Context(
         RocketClient& client,
         StreamId streamId,
-        std::unique_ptr<SetupFrame> setupFrame,
+        SetupFrame* setupFrame,
         Frame&& frame,
         RequestContextQueue& queue,
         ServerCallback& serverCallback)
         : client_(client),
           streamId_(streamId),
-          setupFrame_(std::move(setupFrame)),
           ctx_(
-              std::move(frame),
-              queue,
-              setupFrame_.get(),
-              nullptr /* writeCallback */),
+              std::move(frame), queue, setupFrame, nullptr /* writeCallback */),
           serverCallback_(serverCallback) {}
 
     ~Context() override {
@@ -1246,15 +1250,8 @@ void RocketClient::sendRequestStreamChannel(
       }
     }
 
-    static void run(
-        std::unique_ptr<Context> self,
-        std::chrono::milliseconds firstResponseTimeout) {
-      if (auto ew = err(self->client_.scheduleWrite(self->ctx_))) {
-        return self->serverCallback_.onInitialError(std::move(ew));
-      }
-
-      self->client_.maybeScheduleFirstResponseTimeout(
-          self->streamId_, firstResponseTimeout);
+    static void queue(std::unique_ptr<Context> self) {
+      self->client_.queue_.enqueueScheduledWrite(self->ctx_);
       auto& ctx = self->ctx_;
       ctx.waitForWriteToCompleteSchedule(self.release());
     }
@@ -1278,24 +1275,47 @@ void RocketClient::sendRequestStreamChannel(
 
     RocketClient& client_;
     StreamId streamId_;
-    std::unique_ptr<SetupFrame> setupFrame_;
     RequestContext ctx_;
     ServerCallback& serverCallback_;
     bool complete_{false};
   };
 
-  auto serverCallbackPtr = serverCallback.get();
-  streams_.emplace(ServerCallbackUniquePtr(std::move(serverCallback)));
-
-  Context::run(
-      std::make_unique<Context>(
+  DestructorGuard dg(this);
+  folly::exception_wrapper error;
+  bool registered = false;
+  std::unique_ptr<Context> context;
+  try {
+    error = writeError();
+    if (!error) {
+      auto serverCallback = makeServerCallback();
+      auto& serverCallbackRef = *serverCallback;
+      streams_.emplace(ServerCallbackUniquePtr(std::move(serverCallback)));
+      registered = true;
+      maybeScheduleFirstResponseTimeout(streamId, firstResponseTimeout);
+      scheduleWriteLoopCallback();
+      // Last, because it serializes the pending SETUP frame: a send that
+      // fails before it leaves SETUP for the next request.
+      context = std::make_unique<Context>(
           *this,
           streamId,
-          moveOutSetupFrame(),
+          clientState_.hasPendingSetupFrame ? setupFrame_.get() : nullptr,
           Frame(streamId, std::move(request), initialRequestN),
           queue_,
-          *serverCallbackPtr),
-      firstResponseTimeout);
+          serverCallbackRef);
+    }
+  } catch (...) {
+    error = folly::exception_wrapper(std::current_exception());
+  }
+  if (error) {
+    // Unregistered before the delivery, which may throw.
+    if (registered) {
+      freeStream(streamId);
+    }
+    clientCallback.onFirstResponseError(std::move(error));
+    return;
+  }
+  std::ignore = moveOutSetupFrame();
+  Context::queue(std::move(context));
 }
 
 template <class OnError>
@@ -1485,19 +1505,24 @@ bool RocketClient::sendSinkError(
       streamId, std::move(payload), Flags().next(true).complete(true));
 }
 
-folly::Try<void> RocketClient::scheduleWrite(RequestContext& ctx) {
+folly::exception_wrapper RocketClient::writeError() const {
   if (!evb_) {
-    return folly::Try<
-        void>(folly::make_exception_wrapper<transport::TTransportException>(
+    return folly::make_exception_wrapper<transport::TTransportException>(
         transport::TTransportException::TTransportExceptionType::INVALID_STATE,
-        "Cannot send requests on a detached client"));
+        "Cannot send requests on a detached client");
   }
 
   if (clientState_.connState != ConnectionState::CONNECTED) {
-    return folly::Try<void>(
-        folly::make_exception_wrapper<transport::TTransportException>(
-            transport::TTransportException::TTransportExceptionType::NOT_OPEN,
-            "Write not scheduled on disconnected client"));
+    return folly::make_exception_wrapper<transport::TTransportException>(
+        transport::TTransportException::TTransportExceptionType::NOT_OPEN,
+        "Write not scheduled on disconnected client");
+  }
+  return {};
+}
+
+folly::Try<void> RocketClient::scheduleWrite(RequestContext& ctx) {
+  if (auto ew = writeError()) {
+    return folly::Try<void>(std::move(ew));
   }
 
   queue_.enqueueScheduledWrite(ctx);
