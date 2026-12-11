@@ -226,6 +226,9 @@ struct ScalarOp {
   ReadFn readFn{};
   WriteFn writeFn{};
   CoerceOp coerce = CoerceOp::None;
+  // Set by plan fusion: the source's value kind, which a read must fit before
+  // `CoerceOp::WidenSignedInt` widens it to `valueKind`.
+  ValueKind sourceValueKind = ValueKind{};
 
   // Only used when readFn/writeFn == Custom
   std::string customReadFn;

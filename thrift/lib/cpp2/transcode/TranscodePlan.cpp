@@ -112,6 +112,7 @@ folly::Expected<ScalarOp, CompileError> fuseScalarOps(
   fused.readFn = source.readFn;
   fused.writeFn = target.writeFn;
   fused.coerce = *coercion;
+  fused.sourceValueKind = source.valueKind;
   fused.customReadFn = source.customReadFn;
   fused.customWriteFn = target.customWriteFn;
   fused.memberOffset = target.memberOffset;

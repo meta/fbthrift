@@ -792,13 +792,14 @@ void execScalar(TranscodeCursor* c, const ScalarOp& op, uint8_t fieldTypeInfo) {
   if (!readScalarInt(c, op, fieldTypeInfo, &v)) [[unlikely]] {
     return;
   }
-  if (!intFits(op.valueKind, v)) [[unlikely]] {
+  const ValueKind readKind =
+      op.coerce == CoerceOp::WidenSignedInt ? op.sourceValueKind : op.valueKind;
+  if (!intFits(readKind, v)) [[unlikely]] {
     detail::setError(c, 1);
     return;
   }
-  // CoerceOp is a no-op for our int64 register model (WidenI32ToI64 etc. are
-  // already represented as int64); float widening is handled in the F32/F64
-  // path above.
+  // Once the value fits the source kind, widening is a no-op for our int64
+  // register model; float widening is handled in the F32/F64 path above.
   if (!writeScalarInt(c, op, v)) [[unlikely]] {
     return;
   }

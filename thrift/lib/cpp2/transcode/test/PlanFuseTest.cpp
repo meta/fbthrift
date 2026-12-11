@@ -77,6 +77,7 @@ TEST(PlanFuseTest, FuseScalarOps_TakesReadFromSourceWriteFromTarget) {
   EXPECT_EQ(fused->readFn, ReadFn::ZigzagVarint);
   EXPECT_EQ(fused->writeFn, WriteFn::Fixed64BE);
   EXPECT_EQ(fused->valueKind, ValueKind::I64);
+  EXPECT_EQ(fused->sourceValueKind, ValueKind::I32);
   EXPECT_EQ(fused->coerce, CoerceOp::WidenSignedInt);
 }
 

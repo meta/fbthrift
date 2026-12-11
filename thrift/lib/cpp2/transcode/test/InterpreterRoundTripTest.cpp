@@ -46,6 +46,7 @@ constexpr uint8_t kTBool = 2;
 constexpr uint8_t kTByte = 3;
 constexpr uint8_t kTI16 = 6;
 constexpr uint8_t kTI32 = 8;
+constexpr uint8_t kTI64 = 10;
 constexpr uint8_t kTString = 11;
 constexpr uint8_t kTStruct = 12;
 constexpr uint8_t kTList = 15;
@@ -183,6 +184,18 @@ struct InterpreterRoundTripTest : ::testing::Test {
                 def::AlwaysPresent,
                 TypeIds::map(TypeIds::Bool, TypeIds::I32)),
         }));
+    builder.addType(
+        "test.NarrowInts",
+        def::Struct({
+            def::Field(def::Identity(1, "a"), def::AlwaysPresent, TypeIds::I16),
+            def::Field(def::Identity(2, "b"), def::AlwaysPresent, TypeIds::I32),
+        }));
+    builder.addType(
+        "test.WideInts",
+        def::Struct({
+            def::Field(def::Identity(1, "a"), def::AlwaysPresent, TypeIds::I32),
+            def::Field(def::Identity(2, "b"), def::AlwaysPresent, TypeIds::I64),
+        }));
     typeSystem = std::move(builder).build();
   }
 
@@ -222,6 +235,14 @@ struct InterpreterRoundTripTest : ::testing::Test {
   const type_system::StructNode& boolContainersNode() {
     return typeSystem->getUserDefinedTypeOrThrow("test.BoolContainers")
         .asStruct();
+  }
+
+  const type_system::StructNode& narrowIntsNode() {
+    return typeSystem->getUserDefinedTypeOrThrow("test.NarrowInts").asStruct();
+  }
+
+  const type_system::StructNode& wideIntsNode() {
+    return typeSystem->getUserDefinedTypeOrThrow("test.WideInts").asStruct();
   }
 
   folly::Expected<std::unique_ptr<folly::IOBuf>, TranscodeError> transcode(
@@ -925,6 +946,54 @@ TEST_F(InterpreterRoundTripTest, BinaryBoolByteAboveOneYieldsError) {
   auto badElement = transcode(binaryBoolMessage(1, 0xFF));
   ASSERT_TRUE(badElement.hasError());
   EXPECT_EQ(badElement.error().code, TranscodeErrc::Malformed);
+}
+
+// A Compact test.NarrowInts whose i16 `a` and i32 `b` carry the zigzag varints
+// `a` and `b`, which may be out of range for those widths.
+std::vector<uint8_t> compactNarrowIntsMessage(uint64_t a, uint64_t b) {
+  std::vector<uint8_t> out;
+  out.push_back(static_cast<uint8_t>((1 << 4) | wire::kCompactI16));
+  putUVarint(out, a);
+  out.push_back(static_cast<uint8_t>((1 << 4) | wire::kCompactI32));
+  putUVarint(out, b);
+  out.push_back(wire::kCompactStop);
+  return out;
+}
+
+TEST_F(InterpreterRoundTripTest, WideningRejectsValuesOutOfSourceRange) {
+  auto compact = makeCodec(WireProtocol::ThriftCompact, narrowIntsNode());
+  auto binary = makeCodec(WireProtocol::ThriftBinary, wideIntsNode());
+  TranscodeInterpreter compactToBinary{fuse(compact, binary)};
+
+  auto transcode = [&](const std::vector<uint8_t>& input) {
+    return compactToBinary.transcode(
+        folly::IOBuf::wrapBufferAsValue(input.data(), input.size()));
+  };
+
+  // zigzag(-2) == 3, zigzag(7) == 14
+  auto inRange = transcode(compactNarrowIntsMessage(3, 14));
+  ASSERT_FALSE(inRange.hasError()) << inRange.error().message;
+  std::vector<uint8_t> expected;
+  expected.push_back(kTI32);
+  putI16BE(expected, 1);
+  putI32BE(expected, -2);
+  expected.push_back(kTI64);
+  putI16BE(expected, 2);
+  putI32BE(expected, 0);
+  putI32BE(expected, 7);
+  expected.push_back(kTStop);
+  EXPECT_EQ(toBytes(**inRange), expected);
+
+  // zigzag(40000) == 80000, above the i16 maximum.
+  auto i16TooBig = transcode(compactNarrowIntsMessage(80000, 14));
+  ASSERT_TRUE(i16TooBig.hasError());
+  EXPECT_EQ(i16TooBig.error().code, TranscodeErrc::Malformed);
+
+  // zigzag(2^34 - 1), above the i32 maximum.
+  auto i32TooBig =
+      transcode(compactNarrowIntsMessage(3, (uint64_t{1} << 35) - 2));
+  ASSERT_TRUE(i32TooBig.hasError());
+  EXPECT_EQ(i32TooBig.error().code, TranscodeErrc::Malformed);
 }
 
 constexpr uint8_t kProtobufVarint = 0;
