@@ -875,6 +875,42 @@ TEST(StaticPipelineTest, RejectsDuplicateHandlerIds) {
       std::invalid_argument);
 }
 
+TEST(StaticPipelineTest, RejectsRepeatedIdAmong63ErasedHandlers) {
+  folly::EventBase eventBase;
+  StaticHeadHandler head;
+  StaticTailHandler tail;
+  TestAllocator allocator;
+  std::vector<std::string> trace;
+
+  // Fills the pipeline with 63 erased handlers, and the last one repeats the
+  // first one's ID.
+  auto buildWithRepeatedId = [&] {
+    std::vector<detail::ErasedStaticSegment> segments;
+    segments.reserve(32);
+    for (std::size_t i = 0; i < 31; ++i) {
+      segments.push_back(
+          StaticSegmentBuilder<>()
+              .addHandler<SegmentTraceHandler>(
+                  static_cast<HandlerId>(2 * i + 1), &trace, "segment")
+              .addHandler<SegmentTraceHandler>(
+                  static_cast<HandlerId>(2 * i + 2), &trace, "segment")
+              .build());
+    }
+    segments.push_back(
+        StaticSegmentBuilder<>()
+            .addHandler<SegmentTraceHandler>(HandlerId{1}, &trace, "repeated")
+            .build());
+    auto builder = StaticPipelineBuilder<
+        StaticHeadHandler,
+        StaticTailHandler,
+        TestAllocator>(EvbExecutionDomain(eventBase));
+    builder.setHead(&head).setTail(&tail).setAllocator(&allocator);
+    return std::move(builder).addStaticSegments(std::move(segments)).build();
+  };
+
+  EXPECT_THAT([&] { buildWithRepeatedId(); }, Throws<std::invalid_argument>());
+}
+
 TEST(StaticPipelineTest, RejectsMoreThan63Handlers) {
   folly::EventBase eventBase;
   StaticHeadHandler head;

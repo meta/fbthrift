@@ -25,6 +25,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ReadyWaiters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticPipeline.h>
 
+#include <array>
 #include <cstddef>
 #include <stdexcept>
 #include <tuple>
@@ -537,16 +538,17 @@ class StaticPipelineBuilder {
   }
 
   void validateHandlerIds() const {
-    std::vector<HandlerId> erasedIds;
+    std::array<HandlerId, detail::kMaxPipelineHandlers> erasedIds;
+    std::size_t erasedCount = 0;
     for (const auto& segment : staticSegments_) {
       for (std::size_t i = 0; i < segment.handlerCount(); ++i) {
-        erasedIds.push_back(segment.handlerId(i));
+        erasedIds[erasedCount++] = segment.handlerId(i);
       }
     }
     for (std::size_t i = 0; i < staticHandlers_.size(); ++i) {
-      erasedIds.push_back(staticHandlers_[i].handlerId());
+      erasedIds[erasedCount++] = staticHandlers_[i].handlerId();
     }
-    for (std::size_t i = 0; i < erasedIds.size(); ++i) {
+    for (std::size_t i = 0; i < erasedCount; ++i) {
       const auto id = erasedIds[i];
       if (((Entry::Spec::id == id) || ...)) {
         throw std::invalid_argument(
