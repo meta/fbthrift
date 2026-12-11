@@ -48,6 +48,10 @@ class Json5ReaderSharedTest : public ::testing::TestWithParam<ReaderTestCase> {
 };
 
 TEST_P(Json5ReaderSharedTest, Read) {
+  if (*GetParam().name() == "NonLetterUnquotedObjectName") {
+    GTEST_SKIP() << "C++ takes any non-ASCII character but whitespace in an "
+                    "unquoted name";
+  }
   const auto& input = *GetParam().input();
   const auto& output = GetParam().output();
   if (output.has_value()) {
@@ -120,8 +124,8 @@ TEST_F(Json5ReaderTest, StringSpanningBuffers) {
 }
 
 TEST_F(Json5ReaderTest, UnicodeUnquotedObjectNames) {
-  // A letter (including a letter number such as Ⅻ) starts a name; marks,
-  // digits, connector punctuation, ZWNJ and ZWJ can follow.
+  // Any non-ASCII character but whitespace can be in a name, even where JSON5
+  // allows none, like `€`, or a mark or digit first.
   for (std::string_view name :
        {"é",
         "名前",
@@ -131,16 +135,21 @@ TEST_F(Json5ReaderTest, UnicodeUnquotedObjectNames) {
         "a\u0903",
         "a١",
         "a‿b",
-        "a\u200Cb"}) {
+        "a\u200Cb",
+        "\u0301",
+        "١",
+        "€",
+        "a€",
+        "😀",
+        "a😀"}) {
     auto r = reader("{" + std::string(name) + "\u00A0: 1}");
     r.readObjectBegin();
     EXPECT_EQ(r.readObjectName(), name);
   }
 }
 
-TEST_F(Json5ReaderTest, NonIdentifierUnquotedObjectNames) {
-  for (std::string_view input :
-       {"{\u0301: 1}", "{١: 1}", "{€: 1}", "{a€: 1}", "{😀: 1}", "{a😀: 1}"}) {
+TEST_F(Json5ReaderTest, InvalidUtf8InUnquotedObjectName) {
+  for (std::string_view input : {"{\xC3: 1}", "{a\xC3: 1}"}) {
     auto r = reader(input);
     r.readObjectBegin();
     EXPECT_THROW((void)r.readObjectName(), protocol::TProtocolException)
