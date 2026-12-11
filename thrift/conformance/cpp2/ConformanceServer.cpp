@@ -19,18 +19,12 @@
 
 #include <glog/logging.h>
 #include <folly/init/Init.h>
-#include <thrift/conformance/cpp2/AnyRegistry.h>
 #include <thrift/conformance/cpp2/ConformanceHandler.h>
-#include <thrift/conformance/cpp2/internal/AnyRegistry.h>
-#include <thrift/conformance/data/Json5Registration.h>
+#include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/lib/cpp2/server/ThriftServer.h>
 
 int main(int argc, char** argv) {
   const folly::Init init(&argc, &argv);
-
-  // The generated registry has no Json5 serializer; register it by hand.
-  apache::thrift::conformance::data::registerRoundTripJson5Serializers(
-      apache::thrift::conformance::detail::getGeneratedAnyRegistry());
 
   auto server = std::make_shared<apache::thrift::ThriftServer>();
   auto handler =
@@ -38,8 +32,8 @@ int main(int argc, char** argv) {
   server->setInterface(handler);
   server->setPort(0); // Any free port.
   server->setup();
-  LOG(INFO)
-      << apache::thrift::conformance::AnyRegistry::generated().debugString();
+  LOG(INFO) << apache::thrift::conformance::data::conformanceAnyRegistry()
+                   .debugString();
   std::cout << server->getAddress().getPort() << std::endl;
   server->waitForStop();
   return 0;

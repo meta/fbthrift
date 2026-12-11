@@ -27,6 +27,7 @@
 #include <folly/coro/Sleep.h>
 #include <thrift/conformance/RpcStructComparator.h>
 #include <thrift/conformance/Utils.h>
+#include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/conformance/if/gen-cpp2/rpc_types.h>
 #include <thrift/lib/cpp2/async/BiDiStream.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
@@ -78,7 +79,7 @@ testing::AssertionResult runRoundTripTest(
         // SimpleJson cannot be parsed without a schema, so transcode it to
         // Compact through the registered type.
         return protocol::parseObject<apache::thrift::CompactProtocolReader>(
-            *AnyRegistry::generated()
+            *data::conformanceAnyRegistry()
                  .store(a, getStandardProtocol<StandardProtocol::Compact>())
                  .data());
       default:
@@ -115,8 +116,10 @@ testing::AssertionResult runPatchTest(
 
   const Any& expectedAny = *patchTestCase.result();
 
-  auto actual = AnyRegistry::generated().load<protocol::Value>(*res.result());
-  auto expected = AnyRegistry::generated().load<protocol::Value>(expectedAny);
+  auto actual =
+      data::conformanceAnyRegistry().load<protocol::Value>(*res.result());
+  auto expected =
+      data::conformanceAnyRegistry().load<protocol::Value>(expectedAny);
 
   // This is needed right now to handle string/binary ambiguation and to treat
   // all string/binary as binary.
