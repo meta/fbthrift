@@ -20,13 +20,11 @@
 #include <string>
 #include <string_view>
 #include <fmt/core.h>
-#include <openssl/evp.h> // @manual
-#include <openssl/md5.h> // @manual
-#include <openssl/sha.h> // @manual
 
 #include <thrift/compiler/ast/t_global_scope.h>
 #include <thrift/compiler/ast/t_program.h>
 #include <thrift/compiler/ast/t_type.h>
+#include <thrift/compiler/detail/hash.h>
 #include <thrift/compiler/source_location.h>
 
 namespace apache::thrift::compiler::detail {
@@ -36,13 +34,10 @@ std::string_view schematizer::program_checksum(const t_program& program) {
       it != program_checksums_.end()) {
     return it->second;
   }
-  // @lint-ignore CLANGTIDY facebook-hte-CArray
-  unsigned char hash[MD5_DIGEST_LENGTH];
-  auto val = sm_.get_file(program.path())->text;
-  EVP_Digest(val.data(), val.size(), hash, nullptr, EVP_md5(), nullptr);
+  const auto hash = md5(sm_.get_file(program.path())->text);
   return (
       program_checksums_[&program] =
-          std::string(reinterpret_cast<const char*>(hash), sizeof(hash)));
+          std::string(reinterpret_cast<const char*>(hash.data()), hash.size()));
 }
 
 size_t schematizer::definition_identifier_length() {
@@ -50,28 +45,24 @@ size_t schematizer::definition_identifier_length() {
 }
 
 std::string schematizer::identify_definition(const t_named& node) {
-  // @lint-ignore CLANGTIDY facebook-hte-CArray
-  unsigned char hash[SHA256_DIGEST_LENGTH];
-  auto val = fmt::format(
-      "{}{}{}",
-      program_checksum(*node.program()),
-      node.program()->path(),
-      node.name());
-  SHA256(reinterpret_cast<const unsigned char*>(val.c_str()), val.size(), hash);
+  const auto hash = sha256(
+      fmt::format(
+          "{}{}{}",
+          program_checksum(*node.program()),
+          node.program()->path(),
+          node.name()));
   return std::string(
-      reinterpret_cast<const char*>(hash), definition_identifier_length());
+      reinterpret_cast<const char*>(hash.data()),
+      definition_identifier_length());
 }
 
 int64_t schematizer::identify_program(const t_program& node) {
   auto checksum = program_checksum(node);
   auto path =
       std::filesystem::path(node.path()).lexically_normal().generic_string();
-  // @lint-ignore CLANGTIDY facebook-hte-CArray
-  unsigned char hash[SHA256_DIGEST_LENGTH];
-  auto val = fmt::format("{}{}", checksum, path);
-  SHA256(reinterpret_cast<const unsigned char*>(val.c_str()), val.size(), hash);
+  const auto hash = sha256(fmt::format("{}{}", checksum, path));
   int64_t ret;
-  memcpy(&ret, hash, sizeof(ret));
+  memcpy(&ret, hash.data(), sizeof(ret));
   return ret;
 }
 

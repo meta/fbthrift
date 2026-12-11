@@ -43,8 +43,9 @@ target_link_libraries(thrift_ast fmt::fmt Folly::folly)
 
 # The base compiler infrastructure library
 add_library(
-  thrift_compiler_base STATIC detail/system.cc detail/pluggable_functions.cc
-                              diagnostic.cc source_location.cc)
+  thrift_compiler_base STATIC
+  detail/hash.cc detail/system.cc detail/pluggable_functions.cc diagnostic.cc
+  source_location.cc)
 target_link_libraries(thrift_compiler_base fmt::fmt Folly::folly thrift_common)
 
 # The base Thrift compiler library.
@@ -70,7 +71,7 @@ add_library(
   sema/resolution_mismatch.cc)
 target_compile_definitions(thrift_frontend PRIVATE THRIFT_OSS)
 target_link_libraries(thrift_frontend thrift_compiler_base thrift_ast fmt::fmt
-                      Folly::folly OpenSSL::Crypto)
+                      Folly::folly)
 
 # The Thrift compiler library.
 add_library(
@@ -86,7 +87,7 @@ add_library(
   generate/rust/util.cc
   generate/swift/util.cc)
 target_link_libraries(thrift_generator_util thrift_ast thrift_compiler_base
-                      fmt::fmt Folly::folly OpenSSL::Crypto)
+                      fmt::fmt Folly::folly)
 
 add_library(
   thrift_whisker STATIC

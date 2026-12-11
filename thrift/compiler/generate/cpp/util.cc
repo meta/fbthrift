@@ -23,9 +23,6 @@
 #include <queue>
 #include <stdexcept>
 
-#include <openssl/evp.h> // @manual
-#include <openssl/sha.h> // @manual
-
 #include <fmt/core.h>
 
 #include <thrift/compiler/ast/t_field.h>
@@ -37,6 +34,7 @@
 #include <thrift/compiler/ast/t_struct.h>
 #include <thrift/compiler/ast/t_typedef.h>
 #include <thrift/compiler/ast/uri.h>
+#include <thrift/compiler/detail/hash.h>
 #include <thrift/compiler/generate/cpp/allocator.h>
 #include <thrift/compiler/generate/cpp/name_resolver.h>
 
@@ -610,13 +608,12 @@ std::string get_gen_type_class(t_type const& type) {
 }
 
 std::string sha256_hex(std::string const& in) {
-  std::uint8_t mid[SHA256_DIGEST_LENGTH];
-  EVP_Digest(in.data(), in.size(), mid, nullptr, EVP_sha256(), nullptr);
+  const auto mid = compiler::detail::sha256(in);
 
   constexpr auto alpha = "0123456789abcdef";
 
   std::string out;
-  for (size_t i = 0; i < SHA256_DIGEST_LENGTH; ++i) {
+  for (size_t i = 0; i < mid.size(); ++i) {
     constexpr auto mask = std::uint8_t(std::uint8_t(~std::uint8_t(0)) >> 4);
     auto hi = (mid[i] >> 4) & mask;
     auto lo = (mid[i] >> 0) & mask;

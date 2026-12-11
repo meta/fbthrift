@@ -22,11 +22,11 @@
 
 #include <fmt/core.h>
 
-#include <openssl/evp.h> // @manual
 #include <thrift/common/detail/string.h>
 #include <thrift/compiler/ast/t_typedef.h>
 #include <thrift/compiler/ast/t_union.h>
 #include <thrift/compiler/ast/uri.h>
+#include <thrift/compiler/detail/hash.h>
 #include <thrift/compiler/generate/cpp/name_resolver.h>
 #include <thrift/compiler/generate/java/util.h>
 #include <thrift/compiler/generate/t_whisker_generator.h>
@@ -81,38 +81,9 @@ std::string get_java_swift_name(const Node* node) {
       "java.swift.name", java::mangle_java_name(node->name(), false));
 }
 
-struct MdCtxDeleter {
-  void operator()(EVP_MD_CTX* ctx) const { EVP_MD_CTX_free(ctx); }
-};
-using ctx_ptr = std::unique_ptr<EVP_MD_CTX, MdCtxDeleter>;
-
-ctx_ptr newMdContext() {
-  auto* ctx = EVP_MD_CTX_new();
-  return ctx_ptr(ctx);
-}
-
-std::string hash(std::string st) {
-  // Save an initialized context.
-  static EVP_MD_CTX* kBase = []() {
-    auto ctx = newMdContext();
-    EVP_DigestInit_ex(ctx.get(), EVP_sha256(), nullptr);
-    return ctx.release(); // Leaky singleton.
-  }();
-
-  // Copy the base context.
-  auto ctx = newMdContext();
-  EVP_MD_CTX_copy_ex(ctx.get(), kBase);
-  // Digest the st.
-  EVP_DigestUpdate(ctx.get(), st.data(), st.size());
-
-  // Get the result.
-  std::string result(EVP_MD_CTX_size(ctx.get()), 0);
-  uint32_t size;
-  EVP_DigestFinal_ex(
-      ctx.get(), reinterpret_cast<uint8_t*>(result.data()), &size);
-  assert(size == result.size()); // Should already be the correct size.
-  result.resize(size);
-  return result;
+std::string hash(std::string_view st) {
+  const auto digest = detail::sha256(st);
+  return std::string(digest.begin(), digest.end());
 }
 
 string toHex(const string& s) {

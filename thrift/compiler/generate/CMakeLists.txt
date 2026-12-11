@@ -50,5 +50,4 @@ target_link_libraries(
   thrift_compiler_base
   thrift_frontend
   thrift_generator_util
-  thrift_whisker
-  OpenSSL::Crypto)
+  thrift_whisker)
