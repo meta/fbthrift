@@ -30,8 +30,10 @@ pub(crate) use ::::services;
 
 #[::async_trait::async_trait]
 pub trait MyInteraction: ::std::marker::Send + ::std::marker::Sync + 'static {
+    type RequestContext: ::std::marker::Sync;
     async fn ping(
         &self,
+        _request_context: &Self::RequestContext,
     ) -> ::std::result::Result<(), crate::services::my_interaction::PingExn> {
         ::std::result::Result::Err(crate::services::my_interaction::PingExn::ApplicationException(
             ::fbthrift::ApplicationException::unimplemented_method(
@@ -48,10 +50,13 @@ impl<T> MyInteraction for ::std::boxed::Box<T>
 where
     T: MyInteraction + Send + Sync + ?Sized,
 {
+    type RequestContext = T::RequestContext;
     async fn ping(
         &self,
+        request_context: &Self::RequestContext,
     ) -> ::std::result::Result<(), crate::services::my_interaction::PingExn> {
         (**self).ping(
+            request_context,
         ).await
     }
     async fn on_termination(&self) {
@@ -64,10 +69,13 @@ impl<T> MyInteraction for ::std::sync::Arc<T>
 where
     T: MyInteraction + Send + Sync + ?Sized,
 {
+    type RequestContext = T::RequestContext;
     async fn ping(
         &self,
+        request_context: &Self::RequestContext,
     ) -> ::std::result::Result<(), crate::services::my_interaction::PingExn> {
         (**self).ping(
+            request_context,
         ).await
     }
     async fn on_termination(&self) {
@@ -116,7 +124,7 @@ pub mod my_service {
         P: ::fbthrift::Protocol + ::std::marker::Send + ::std::marker::Sync + 'static,
         P::Frame: ::std::marker::Send + 'static,
         P::Deserializer: ::std::marker::Send,
-        H: MyInteraction,
+        H: MyInteraction<RequestContext = R>,
         R: ::fbthrift::RequestContext<Name = ::std::ffi::CStr> + ::std::marker::Send + ::std::marker::Sync + 'static,
         RS: ::fbthrift::ReplyState<P::Frame, RequestContext = R> + ::std::marker::Send + ::std::marker::Sync + 'static,
         <R as ::fbthrift::RequestContext>::ContextStack: ::fbthrift::ContextStack<Name = R::Name, Frame = <P as ::fbthrift::Protocol>::Frame>
@@ -174,6 +182,7 @@ pub mod my_service {
 
             let res = ::std::panic::AssertUnwindSafe(
                 self.service.ping(
+                    req_ctxt,
                 )
             )
             .catch_unwind()
@@ -214,7 +223,7 @@ pub mod my_service {
     where
         P: ::fbthrift::Protocol + ::std::marker::Send + ::std::marker::Sync + 'static,
         P::Deserializer: ::std::marker::Send,
-        H: MyInteraction,
+        H: MyInteraction<RequestContext = R>,
         P::Frame: ::std::marker::Send + 'static,
         R: ::fbthrift::RequestContext<Name = ::std::ffi::CStr> + ::std::marker::Send + ::std::marker::Sync + 'static,
         <R as ::fbthrift::RequestContext>::ContextStack: ::fbthrift::ContextStack<Name = R::Name, Frame = <P as ::fbthrift::Protocol>::Frame>
@@ -291,7 +300,7 @@ pub mod my_service {
         P: ::fbthrift::Protocol + ::std::marker::Send + ::std::marker::Sync + 'static,
         P::Deserializer: ::std::marker::Send,
         P::Frame: ::std::marker::Send + 'static,
-        H: MyInteraction,
+        H: MyInteraction<RequestContext = R>,
         R: ::fbthrift::RequestContext<Name = ::std::ffi::CStr> + ::std::marker::Send + ::std::marker::Sync + 'static,
         <R as ::fbthrift::RequestContext>::ContextStack: ::fbthrift::ContextStack<Name = R::Name, Frame = <P as ::fbthrift::Protocol>::Frame>
             + ::std::marker::Send + ::std::marker::Sync + 'static,
@@ -488,13 +497,13 @@ pub trait MyService: ::std::marker::Send + ::std::marker::Sync + 'static {
     }
     fn createMyInteraction(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction<RequestContext = Self::RequestContext>>> {
         ::anyhow::bail!("MyService.createMyInteraction not implemented");
     }
     async fn startPingInteraction(
         &self,
         _request_context: &Self::RequestContext,
-    ) -> ::std::result::Result<::std::boxed::Box<dyn MyInteraction>, crate::services::my_service::StartPingInteractionExn> {
+    ) -> ::std::result::Result<::std::boxed::Box<dyn MyInteraction<RequestContext = Self::RequestContext>>, crate::services::my_service::StartPingInteractionExn> {
         ::std::result::Result::Err(crate::services::my_service::StartPingInteractionExn::ApplicationException(
             ::fbthrift::ApplicationException::unimplemented_method(
                 "MyService",
@@ -611,13 +620,13 @@ where
     }
     fn createMyInteraction(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction<RequestContext = Self::RequestContext>>> {
         (**self).createMyInteraction()
     }
     async fn startPingInteraction(
         &self,
         request_context: &Self::RequestContext,
-    ) -> ::std::result::Result<::std::boxed::Box<dyn MyInteraction>, crate::services::my_service::StartPingInteractionExn> {
+    ) -> ::std::result::Result<::std::boxed::Box<dyn MyInteraction<RequestContext = Self::RequestContext>>, crate::services::my_service::StartPingInteractionExn> {
         (**self).startPingInteraction(
             request_context,
         ).await
@@ -731,13 +740,13 @@ where
     }
     fn createMyInteraction(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction<RequestContext = Self::RequestContext>>> {
         (**self).createMyInteraction()
     }
     async fn startPingInteraction(
         &self,
         request_context: &Self::RequestContext,
-    ) -> ::std::result::Result<::std::boxed::Box<dyn MyInteraction>, crate::services::my_service::StartPingInteractionExn> {
+    ) -> ::std::result::Result<::std::boxed::Box<dyn MyInteraction<RequestContext = Self::RequestContext>>, crate::services::my_service::StartPingInteractionExn> {
         (**self).startPingInteraction(
             request_context,
         ).await
@@ -1864,7 +1873,7 @@ where
 
     fn handle_createMyInteraction(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn MyInteraction<RequestContext = R>>> {
         self.service.createMyInteraction()
     }
 
@@ -1917,7 +1926,7 @@ where
             ::std::result::Result::Ok(::std::result::Result::Ok(res)) => {
                 ::tracing::trace!(method = "MyService.startPingInteraction", "success");
                 let (interaction_handler, res) = (res, ());
-                let interaction_processor = ::std::sync::Arc::new(crate::server::my_service::MyInteractionProcessor::<P, ::std::boxed::Box<dyn MyInteraction>, R, RS>::new(interaction_handler));
+                let interaction_processor = ::std::sync::Arc::new(crate::server::my_service::MyInteractionProcessor::<P, ::std::boxed::Box<dyn MyInteraction<RequestContext = R>>, R, RS>::new(interaction_handler));
                 reply_state.set_interaction_processor(interaction_processor)?;
                 ::std::result::Result::Ok(res)
             }
@@ -2047,7 +2056,7 @@ where
         match idx {
             9usize => {
                 let handler = self.handle_createMyInteraction()?;
-                let server = ::std::sync::Arc::new(crate::server::my_service::MyInteractionProcessor::<P, ::std::boxed::Box<dyn MyInteraction>, R, RS>::new(handler));
+                let server = ::std::sync::Arc::new(crate::server::my_service::MyInteractionProcessor::<P, ::std::boxed::Box<dyn MyInteraction<RequestContext = R>>, R, RS>::new(handler));
                 ::std::result::Result::Ok(server)
             }
             bad => panic!(

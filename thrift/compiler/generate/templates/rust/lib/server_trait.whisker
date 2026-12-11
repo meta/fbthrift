@@ -20,7 +20,7 @@
 {{#import "lib/types" as types}}
 
 {{#let export partial server_trait |interface| captures |docs rpc types|}}
-  {{#let has_request_context = (and (not interface.interaction?) interface.requestContext?)}}
+  {{#let has_request_context = interface.requestContext?}}
 {{#partial docs.docblock node=interface}}
 #[::async_trait::async_trait]
 pub trait {{interface.rust_name}}: ::std::marker::Send + ::std::marker::Sync + 'static {
@@ -32,7 +32,7 @@ pub trait {{interface.rust_name}}: ::std::marker::Send + ::std::marker::Sync + '
     {{#if function.starts_interaction?}}
     fn {{function.rust_name}}(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = Self::RequestContext>{{/if}}>> {
         ::anyhow::bail!("{{interface.name}}.{{function.name}} not implemented");
     }
     {{#else}}
@@ -71,7 +71,7 @@ where
     {{#if function.starts_interaction?}}
     fn {{function.rust_name}}(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = Self::RequestContext>{{/if}}>> {
         (**self).{{function.rust_name}}()
     }
     {{#else}}
@@ -114,7 +114,7 @@ where
     {{#if function.starts_interaction?}}
     fn {{function.rust_name}}(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = Self::RequestContext>{{/if}}>> {
         (**self).{{function.rust_name}}()
     }
     {{#else}}

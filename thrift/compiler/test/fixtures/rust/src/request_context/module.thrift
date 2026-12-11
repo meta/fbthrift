@@ -47,6 +47,7 @@ union MyUnion {
 
 exception MyException {}
 
+@rust.RequestContext
 interaction MyInteraction {
   void ping();
 }

@@ -1552,6 +1552,9 @@ class t_mstch_rust_generator : public t_whisker_generator {
     def.property("client_package", [this](const t_interface& self) {
       return get_client_import_name(self.program(), options_);
     });
+    def.property("requestContext?", [](const t_interface& self) {
+      return self.has_structured_annotation(kRustRequestContextUri);
+    });
     def.property("snake", [](const t_interface& self) {
       if (const t_const* annot_mod =
               self.find_structured_annotation_or_null(kRustModUri)) {
@@ -1635,9 +1638,6 @@ class t_mstch_rust_generator : public t_whisker_generator {
     });
     def.property("mock_crate", [this](const t_service& self) {
       return get_mock_crate(self.program(), options_);
-    });
-    def.property("requestContext?", [](const t_service& self) {
-      return self.has_structured_annotation(kRustRequestContextUri);
     });
     def.property("extends_fb303?", [](const t_service& self) {
       const t_service* parent = self.extends();
@@ -2267,6 +2267,29 @@ void validate_struct_annotations(
   }
 }
 
+// A factory of an interaction with a request context returns a trait object
+// that names `Self::RequestContext`, so the service needs one too.
+void validate_interaction_request_context(
+    sema_context& ctx, const t_function& function) {
+  if (function.interaction().empty()) {
+    return;
+  }
+  const t_type& interaction = function.interaction().deref();
+  const auto& service = dynamic_cast<const t_interface&>(*ctx.parent());
+  if (!interaction.has_structured_annotation(kRustRequestContextUri) ||
+      service.has_structured_annotation(kRustRequestContextUri)) {
+    return;
+  }
+  ctx.report(
+      function,
+      "rust-interaction-request-context-rule",
+      diagnostic_level::error,
+      "Service `{}` creates interaction `{}`, which has @rust.RequestContext, "
+      "so the service needs @rust.RequestContext too",
+      service.name(),
+      interaction.name());
+}
+
 bool validate_program_annotations(sema_context& ctx, const t_program& program) {
   for (auto t : program.typedefs()) {
     if (node_has_adapter(*t)) {
@@ -2322,6 +2345,7 @@ void t_mstch_rust_generator::fill_validator_visitors(
           std::placeholders::_1,
           std::placeholders::_2,
           options_));
+  validator.add_function_visitor(validate_interaction_request_context);
   validator.add_program_visitor(validate_program_annotations);
 }
 

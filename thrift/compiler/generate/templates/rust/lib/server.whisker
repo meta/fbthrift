@@ -84,7 +84,7 @@ where
     P: ::fbthrift::Protocol + ::std::marker::Send + ::std::marker::Sync + 'static,
     P::Frame: ::std::marker::Send + 'static,
     P::Deserializer: ::std::marker::Send,
-    H: {{interface.rust_name}}{{#if (and (not interface.interaction?) interface.requestContext?)}}<RequestContext = R>{{/if}},
+    H: {{interface.rust_name}}{{#if interface.requestContext?}}<RequestContext = R>{{/if}},
     R: ::fbthrift::RequestContext<Name = ::std::ffi::CStr> + ::std::marker::Send + ::std::marker::Sync + 'static,
     RS: ::fbthrift::ReplyState<P::Frame, RequestContext = R> + ::std::marker::Send + ::std::marker::Sync + 'static,
     <R as ::fbthrift::RequestContext>::ContextStack: ::fbthrift::ContextStack<Name = R::Name, Frame = <P as ::fbthrift::Protocol>::Frame>
@@ -151,9 +151,9 @@ where
 
         let res = ::std::panic::AssertUnwindSafe(
             self.service.{{function.rust_name}}(
-                {{#if (and (not interface.interaction?) interface.requestContext?)}}
+                {{#if interface.requestContext?}}
                 req_ctxt,
-                {{/if (and (not interface.interaction?) interface.requestContext?)}}
+                {{/if interface.requestContext?}}
                 {{#each function.params.fields as |param|}}
                 _args.{{param.rust_name}},
                 {{/each}}
@@ -174,7 +174,7 @@ where
                 {{#else}}
                 let (interaction_handler, res) = res;
                 {{/if function.stream?}}
-                let interaction_processor = ::std::sync::Arc::new({{program.crate}}::server::{{interface.snake}}::{{function.interaction_name}}Processor::<P, ::std::boxed::Box<dyn {{function.interaction_name}}>, R, RS>::new(interaction_handler));
+                let interaction_processor = ::std::sync::Arc::new({{program.crate}}::server::{{interface.snake}}::{{function.interaction_name}}Processor::<P, ::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = R>{{/if}}>, R, RS>::new(interaction_handler));
                 reply_state.set_interaction_processor(interaction_processor)?;
                 {{/if function.creates_interaction?}}
                 ::std::result::Result::Ok(res)
@@ -507,7 +507,7 @@ where
 
     fn handle_{{function.name}}(
         &self,
-    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}>> {
+    ) -> ::anyhow::Result<::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = R>{{/if}}>> {
         self.service.{{function.rust_name}}()
     }
     {{/if function.starts_interaction?}}
@@ -519,7 +519,7 @@ impl<P, H, R, RS{{#if (object.notnull? service_extends)}}, SS{{/if}}{{#if extend
 where
     P: ::fbthrift::Protocol + ::std::marker::Send + ::std::marker::Sync + 'static,
     P::Deserializer: ::std::marker::Send,
-    H: {{interface.rust_name}}{{#if (and (not interface.interaction?) interface.requestContext?)}}<RequestContext = R>{{/if}},
+    H: {{interface.rust_name}}{{#if interface.requestContext?}}<RequestContext = R>{{/if}},
     {{#if (object.notnull? service_extends)}}
     SS: ::fbthrift::ThriftService<P::Frame>,
       {{#if (not extends_fb303)}}
@@ -600,7 +600,7 @@ where
               {{#if function.starts_interaction?}}
             {{index}}usize => {
                 let handler = self.handle_{{function.name}}()?;
-                let server = ::std::sync::Arc::new({{program.crate}}::server::{{interface.snake}}::{{function.interaction_name}}Processor::<P, ::std::boxed::Box<dyn {{function.interaction_name}}>, R, RS>::new(handler));
+                let server = ::std::sync::Arc::new({{program.crate}}::server::{{interface.snake}}::{{function.interaction_name}}Processor::<P, ::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = R>{{/if}}>, R, RS>::new(handler));
                 ::std::result::Result::Ok(server)
             }
               {{/if function.starts_interaction?}}
@@ -626,7 +626,7 @@ where
     P: ::fbthrift::Protocol + ::std::marker::Send + ::std::marker::Sync + 'static,
     P::Deserializer: ::std::marker::Send,
     P::Frame: ::std::marker::Send + 'static,
-    H: {{interface.rust_name}}{{#if (and (not interface.interaction?) interface.requestContext?)}}<RequestContext = R>{{/if}},
+    H: {{interface.rust_name}}{{#if interface.requestContext?}}<RequestContext = R>{{/if}},
     {{#if (object.notnull? service_extends)}}
     SS: ::fbthrift::ThriftService<P::Frame, RequestContext = R, ReplyState = RS>,
       {{#if (not extends_fb303)}}
@@ -737,7 +737,7 @@ pub fn make_{{interface.rust_name}}_server<F, H, R, RS{{#if (object.notnull? ser
 ) -> ::std::result::Result<::std::boxed::Box<dyn ::fbthrift::ThriftService<F, Handler = H, RequestContext = R, ReplyState = RS> + ::std::marker::Send + 'static>, ::fbthrift::ApplicationException>
 where
     F: ::fbthrift::Framing + ::std::marker::Send + ::std::marker::Sync + 'static,
-    H: {{interface.rust_name}}{{#if (and (not interface.interaction?) interface.requestContext?)}}<RequestContext = R>{{/if}},
+    H: {{interface.rust_name}}{{#if interface.requestContext?}}<RequestContext = R>{{/if}},
     {{#if (object.notnull? server_extends)}}
     SMAKE: ::std::ops::FnOnce(::fbthrift::ProtocolID) -> ::std::result::Result<SS, ::fbthrift::ApplicationException>,
     SS: ::fbthrift::ThriftService<F, RequestContext = R, ReplyState = RS>,

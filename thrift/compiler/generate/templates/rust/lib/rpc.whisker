@@ -142,9 +142,9 @@
   {{#if (not function.creates_interaction?)}}
 {{#partial server_ok_type function=function service=service}}
   {{#else if (and (not function.sink_or_stream?) function.return_type.void?)}}
-::std::boxed::Box<dyn {{function.interaction_name}}>
+::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = Self::RequestContext>{{/if}}>
   {{#else}}
-(::std::boxed::Box<dyn {{function.interaction_name}}>, {{#partial server_ok_type function=function service=service}})
+(::std::boxed::Box<dyn {{function.interaction_name}}{{#if function.created_interaction.requestContext?}}<RequestContext = Self::RequestContext>{{/if}}>, {{#partial server_ok_type function=function service=service}})
   {{/if (not function.creates_interaction?)}}
 , {{root_program.crate}}::services::{{service.snake}}::{{function.upcamel}}Exn
 >
