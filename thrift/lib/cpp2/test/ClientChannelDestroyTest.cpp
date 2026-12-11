@@ -314,6 +314,9 @@ using DetachableClientChannelDestroyTest = ClientChannelDestroyTest;
 // plain Header's Cpp2Channel::detachEventBase() reads its own EventBase.
 using DetachableClosedClientChannelDestroyTest = ClientChannelDestroyTest;
 
+// Header channel types, which a closed Cpp2Channel must keep movable.
+using MovableClosedClientChannelDestroyTest = ClientChannelDestroyTest;
+
 // Channel types whose EventBase pointer a ClientChannel watch clears: Header
 // and HTTP/2 always, Rocket once closed.
 using WatchedClientChannelDestroyTest = ClientChannelDestroyTest;
@@ -795,6 +798,29 @@ TEST_P(
   client.reset();
 }
 
+TEST_P(
+    MovableClosedClientChannelDestroyTest,
+    MoveClosedChannelToAnotherEventBase) {
+  folly::ScopedEventBaseThread evbThread;
+  folly::ScopedEventBaseThread newEvbThread;
+  auto& eb = *evbThread.getEventBase();
+  auto& newEvb = *newEvbThread.getEventBase();
+  auto client = createConnectedClientOn(eb);
+  auto* channel = dynamic_cast<ClientChannel*>(client->getChannel());
+  eb.runInEventBaseThreadAndWait([&] {
+    channel->closeNow();
+    ASSERT_TRUE(channel->isDetachable());
+    channel->detachEventBase();
+  });
+  EXPECT_EQ(channel->getTransport()->getEventBase(), nullptr);
+
+  newEvb.runInEventBaseThreadAndWait([&] {
+    channel->attachEventBase(&newEvb);
+    EXPECT_EQ(channel->getTransport()->getEventBase(), &newEvb);
+    client.reset();
+  });
+}
+
 INSTANTIATE_TEST_SUITE_P(
     Channels,
     ClientChannelDestroyTest,
@@ -824,6 +850,12 @@ INSTANTIATE_TEST_SUITE_P(
     Channels,
     DetachableClosedClientChannelDestroyTest,
     testing::Values(kRocket, kSecureRocket, kHeaderWithRocketUpgrade, kHttp2),
+    channelTypeName);
+
+INSTANTIATE_TEST_SUITE_P(
+    Channels,
+    MovableClosedClientChannelDestroyTest,
+    testing::Values(kHeaderUpgradeNotStarted, kHeader),
     channelTypeName);
 
 INSTANTIATE_TEST_SUITE_P(

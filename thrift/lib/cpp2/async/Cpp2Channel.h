@@ -66,7 +66,9 @@ class Cpp2Channel
 
   void setTransport(const std::shared_ptr<folly::AsyncTransport>& transport) {
     transport_ = transport;
-    transportHandler_->setTransport(transport);
+    if (transportHandler_) {
+      transportHandler_->setTransport(transport);
+    }
     // swapped transports must be attached to same EventBase
     DCHECK(!transport_ || evb_ == transport->getEventBase());
   }
@@ -147,6 +149,7 @@ class Cpp2Channel
       FramingHandler,
       Cpp2Channel>;
   std::shared_ptr<Pipeline> pipeline_;
+  // Owned by pipeline_; null once closed.
   TAsyncTransportHandler* transportHandler_;
 };
 

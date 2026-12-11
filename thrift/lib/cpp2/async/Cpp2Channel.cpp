@@ -74,6 +74,8 @@ void Cpp2Channel::closeNow() {
   if (pipeline_) {
     pipeline_.reset();
   }
+  // Freed with the pipeline.
+  transportHandler_ = nullptr;
 }
 
 void Cpp2Channel::destroy() {
@@ -83,14 +85,25 @@ void Cpp2Channel::destroy() {
 
 void Cpp2Channel::attachEventBase(EventBase* eventBase) {
   evb_ = eventBase;
-  CHECK_NOTNULL(transportHandler_)->attachEventBase(eventBase);
+  if (transportHandler_) {
+    transportHandler_->attachEventBase(eventBase);
+  } else if (eventBase && transport_ && !transport_->getEventBase()) {
+    // Closed: move the transport as TAsyncTransportHandler::attachEventBase
+    // would, since destroying the channel closes it on this EventBase.
+    transport_->attachEventBase(eventBase);
+  }
 }
 
 void Cpp2Channel::detachEventBase() {
   CHECK_NOTNULL(getEventBase())->dcheckIsInEventBaseThread();
   evb_ = nullptr;
   outputBufferingHandler_->cleanUp();
-  CHECK_NOTNULL(transportHandler_)->detachEventBase();
+  if (transportHandler_) {
+    transportHandler_->detachEventBase();
+  } else if (transport_ && transport_->getEventBase()) {
+    // Closed: a transport left on this EventBase would be closed against it.
+    transport_->detachEventBase();
+  }
 }
 
 EventBase* Cpp2Channel::getEventBase() {
