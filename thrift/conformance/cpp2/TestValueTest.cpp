@@ -19,7 +19,7 @@
 #include <random>
 
 #include <gtest/gtest.h>
-#include <thrift/conformance/cpp2/AnyRegistry.h>
+#include <thrift/conformance/cpp2/Any.h>
 #include <thrift/conformance/cpp2/Protocol.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
 #include <thrift/test/testset/Populator.h>
@@ -42,8 +42,9 @@ TYPED_TEST_P(TestValueTest, RoundTrip) {
   // Encode to an Any.
   Any any = encodeValue<BinaryProtocolWriter>(
       getStandardProtocol<StandardProtocol::Binary>(), value);
-  // Load any back to a struct_all.
-  auto actual = AnyRegistry::generated().load<TypeParam>(any);
+  // Decode the Any back to the original type.
+  ASSERT_TRUE(hasType<TypeParam>(any));
+  auto actual = fromStaticAny<TypeParam>(any);
 
   EXPECT_EQ(actual, expected);
 }
