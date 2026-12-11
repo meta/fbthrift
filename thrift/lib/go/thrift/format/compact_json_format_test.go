@@ -712,3 +712,35 @@ func TestCompactJSONProtocolBadContainerSize(t *testing.T) {
 		}
 	}
 }
+
+func TestCompactJSONProtocolIntegerOutOfRange(t *testing.T) {
+	for _, input := range []string{"2147483648", "-2147483649", "4294967296"} {
+		p := NewCompactJSONFormat(bytes.NewBufferString(input))
+		if _, err := p.ReadI32(); err == nil {
+			t.Fatalf("expected error reading i32 from %s", input)
+		}
+	}
+	for _, input := range []string{"32768", "-32769", "65536"} {
+		p := NewCompactJSONFormat(bytes.NewBufferString(input))
+		if _, err := p.ReadI16(); err == nil {
+			t.Fatalf("expected error reading i16 from %s", input)
+		}
+	}
+	for _, input := range []string{"256", "-129"} {
+		p := NewCompactJSONFormat(bytes.NewBufferString(input))
+		if _, err := p.ReadByte(); err == nil {
+			t.Fatalf("expected error reading byte from %s", input)
+		}
+	}
+	for _, input := range []string{"9223372036854775808", "1.5", "NaN"} {
+		p := NewCompactJSONFormat(bytes.NewBufferString(input))
+		if _, err := p.ReadI64(); err == nil {
+			t.Fatalf("expected error reading i64 from %s", input)
+		}
+	}
+	p := NewCompactJSONFormat(bytes.NewBufferString("2147483647"))
+	v, err := p.ReadI32()
+	if err != nil || v != math.MaxInt32 {
+		t.Fatalf("expected %d, got %d (err %v)", int32(math.MaxInt32), v, err)
+	}
+}
