@@ -16,21 +16,20 @@
 
 #pragma once
 
+#include <compare>
 #include <cstdint>
 
 #include <thrift/lib/cpp2/Thrift.h>
 
-#include <boost/operators.hpp>
-
 namespace apache::thrift::test {
 
-struct CppHasANumber : private boost::totally_ordered<CppHasANumber> {
+struct CppHasANumber {
   FBTHRIFT_CPP_DEFINE_MEMBER_INDIRECTION_FN(number);
 
   std::int32_t number{};
   CppHasANumber() {}
   /* implicit */ CppHasANumber(std::int32_t number_) : number(number_) {}
-  bool operator==(CppHasANumber that) const { return number == that.number; }
-  bool operator<(CppHasANumber that) const { return number < that.number; }
+  bool operator==(const CppHasANumber&) const = default;
+  auto operator<=>(const CppHasANumber&) const = default;
 };
 } // namespace apache::thrift::test

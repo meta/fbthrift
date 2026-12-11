@@ -20,15 +20,13 @@
 #include <string>
 #include <utility>
 
-#include <boost/operators.hpp>
-
 #include <folly/io/IOBuf.h>
 
 #include <thrift/lib/cpp2/protocol/Cpp2Ops.h>
 
 namespace test {
 
-class Buffer : boost::totally_ordered<Buffer> {
+class Buffer {
  public:
   Buffer() { buf_.unshare(); }
   explicit Buffer(std::string&& str) : Buffer() {
