@@ -2813,6 +2813,32 @@ const list<TestCase> testCases = [
 }",
     additionalInputs = ["{\"boolAsKey\": {\"true\": 1, \"false\": 0}}"],
   },
+  // ── Empty Map Compatibility ─────────────────────────────────────────────────
+  // SimpleJSON writes every empty map as `{}`, whatever its key type.
+  TestCase{
+    name = "EmptyMapWithNonPrimitiveKey",
+    example = Example{
+      structAsKey = {},
+      listAsKey = {},
+      setAsKey = {},
+      mapAsKey = {},
+    },
+    json = "{
+  \"structAsKey\": [],
+  \"listAsKey\": [],
+  \"setAsKey\": [],
+  \"mapAsKey\": []
+}",
+    json5 = "{
+  structAsKey: [],
+  listAsKey: [],
+  setAsKey: [],
+  mapAsKey: [],
+}",
+    additionalInputs = [
+      "{\"structAsKey\": {}, \"listAsKey\": {}, \"setAsKey\": {}, \"mapAsKey\": {}}",
+    ],
+  },
   // ── Field Identifier Format Compatibility ────────────────────────────────────
   // Accepts: "name", "name (id)", "(id)", "id".
   TestCase{
