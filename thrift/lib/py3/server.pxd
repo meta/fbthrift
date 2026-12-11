@@ -73,8 +73,6 @@ cdef extern from "thrift/lib/cpp2/server/ThriftServer.h" \
         void setNumCPUWorkerThreads(uint32_t numCPUWorkerThreads)
         uint32_t getNumCPUWorkerThreads()
         void setWorkersJoinTimeout(seconds timeout)
-        void setAllowPlaintextOnLoopback(cbool allow)
-        cbool isPlaintextAllowedOnLoopback()
         void setIdleTimeout(milliseconds idleTimeout)
         milliseconds getIdleTimeout()
         void setQueueTimeout(milliseconds timeout)

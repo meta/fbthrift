@@ -390,13 +390,6 @@ cdef class ThriftServer:
             raise RuntimeError("Unknown SSLPolicy defined.")
         self.server.get().setSSLPolicy(cPolicy)
 
-    def set_allow_plaintext_on_loopback(self, enabled):
-        """Deprecated: use set_ssl_policy(SSLPolicy.REQUIRED_EXCEPT_LOOPBACK)."""
-        self.server.get().setAllowPlaintextOnLoopback(enabled);
-
-    def is_plaintext_allowed_on_loopback(self):
-        return self.server.get().isPlaintextAllowedOnLoopback();
-
     def set_idle_timeout(self, seconds):
         self.server.get().setIdleTimeout(milliseconds(<int64_t>(seconds * 1000)))
 
