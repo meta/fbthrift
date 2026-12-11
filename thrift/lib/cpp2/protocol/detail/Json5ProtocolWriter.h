@@ -120,6 +120,9 @@ class Json5ProtocolWriter final
     bool enumAsInteger = false;
     bool binaryAsBase64String = false;
     bool mapPrimitiveKeysAsMemberNames = false;
+    // SimpleJSON readers accept only `{}` for an empty map, whatever its key
+    // type.
+    bool emptyMapAsObject = false;
     KeyOrder keyOrder = KeyOrder::StableAscending;
   };
   explicit Json5ProtocolWriter(
@@ -158,8 +161,11 @@ class Json5ProtocolWriter final
   std::uint32_t writeMapBegin(
       protocol::TType keyType,
       protocol::TType /* value */,
-      uint32_t /* size */,
+      uint32_t size,
       bool alternativeKeyForm) {
+    if (options_.emptyMapAsObject && size == 0) {
+      return writeMapBegin(/*objectForm=*/true);
+    }
     bool objectForm = options_.mapPrimitiveKeysAsMemberNames
         ? isPrimitiveKeyType(keyType)
         : alternativeKeyForm;

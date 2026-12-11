@@ -25,6 +25,7 @@
 #include <gtest/gtest.h>
 #include <folly/json/dynamic.h>
 #include <folly/json/json.h>
+#include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/cpp2/type/Tag.h>
 #include <thrift/test/gen-cpp2/References_types.h>
 #include <thrift/test/json5/gen-cpp2/json5_test_constants.h>
@@ -253,6 +254,29 @@ TEST_F(Json5MapPrimitiveKeysTest, MapAsKey) {
       writeJson(example), R"RAW({"mapAsKey":[{"key":{"1":2},"value":3}]})RAW");
   EXPECT_EQ(
       writeJson5(example), R"RAW({mapAsKey:[{key:{"1":2,},value:3,},],})RAW");
+}
+
+TEST(Json5EmptyMapAsObjectTest, EmptyMapIsObjectForAnyKeyType) {
+  Example example;
+  example.structAsKey().emplace();
+  example.i32AsKey().emplace();
+  example.listAsKey().emplace();
+  example.setAsKey().emplace();
+  example.mapAsKey().emplace();
+  auto json = writeExample(example, {.writer = {}, .emptyMapAsObject = true});
+  EXPECT_EQ(
+      json,
+      R"RAW({"structAsKey":{},"i32AsKey":{},"listAsKey":{},"setAsKey":{},"mapAsKey":{}})RAW");
+  EXPECT_EQ(Json5ProtocolUtils::fromJson5<Example>(json), example);
+  EXPECT_EQ(SimpleJSONSerializer::deserialize<Example>(json), example);
+}
+
+TEST(Json5EmptyMapAsObjectTest, NonEmptyMapUnchanged) {
+  Example example;
+  example.listAsKey() = {{{1, 2}, 3}};
+  EXPECT_EQ(
+      writeExample(example, {.writer = {}, .emptyMapAsObject = true}),
+      writeExample(example, {}));
 }
 
 TEST(Json5CustomProtocolExtraTest, CustomBinaryAppendsOnlyNonEmptyValues) {
