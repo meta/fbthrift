@@ -123,7 +123,7 @@ class ContextHandle final {
   }
 
   detail::ContextImpl* context_;
-  folly::DelayedDestruction::DestructorGuard pipelineGuard_;
+  PipelineImpl::Guard pipelineGuard_;
 
   friend class coro::ContextHandle;
   template <coro::FireOp>

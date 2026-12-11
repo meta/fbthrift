@@ -31,6 +31,7 @@ namespace {
 
 using apache::thrift::fast_thrift::channel_pipeline::BytesPtr;
 using apache::thrift::fast_thrift::channel_pipeline::EvbExecutionDomain;
+using apache::thrift::fast_thrift::channel_pipeline::PipelineImpl;
 using apache::thrift::fast_thrift::channel_pipeline::Result;
 using apache::thrift::fast_thrift::channel_pipeline::detail::ContextImpl;
 
@@ -56,7 +57,7 @@ struct RustContextHandleToken final {
   }
 
   ContextImpl* context;
-  folly::DelayedDestruction::DestructorGuard pipelineGuard;
+  PipelineImpl::Guard pipelineGuard;
 };
 
 struct RustDeferredReadToken final {
@@ -83,7 +84,7 @@ struct RustDeferredReadToken final {
   ContextImpl& context;
   EvbExecutionDomain executionDomain;
   apache::thrift::fast_thrift::channel_pipeline::PipelineImpl& pipeline;
-  folly::DelayedDestruction::DestructorGuard pipelineGuard;
+  PipelineImpl::Guard pipelineGuard;
   apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox message;
 };
 
