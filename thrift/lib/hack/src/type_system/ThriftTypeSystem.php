@@ -32,9 +32,41 @@ abstract class ThriftTypeSystem {
    * The user-defined type with this URI, or null if this type system doesn't
    * define it.
    */
-  abstract public function getUserDefinedType(string $uri)[]: ?ThriftTypeRef;
+  abstract public function getUserDefinedType(
+    string $uri,
+  )[]: ?ThriftUserDefinedTypeRef;
 
-  final public function userDefined(string $uri)[]: ThriftTypeRef {
+  /**
+   * The type for a definition this type system holds. Types it refers to are
+   * resolved in this type system. Only type systems create types.
+   */
+  final protected function createUserDefinedType(
+    string $uri,
+    facebook\thrift\type_system\SerializableTypeDefinition $definition,
+  )[]: ThriftUserDefinedTypeRef {
+    switch ($definition->getType()) {
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::structDef:
+        return
+          new ThriftStructTypeRef($this, $uri, $definition->getx_structDef());
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::unionDef:
+        return
+          new ThriftUnionTypeRef($this, $uri, $definition->getx_unionDef());
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::enumDef:
+        return new ThriftEnumTypeRef($this, $uri);
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::opaqueAliasDef:
+        return new ThriftOpaqueAliasTypeRef(
+          $this,
+          $uri,
+          $definition->getx_opaqueAliasDef(),
+        );
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::_EMPTY_:
+        throw new ThriftInvalidTypeException(
+          "Type with URI '".$uri."' has an empty definition.",
+        );
+    }
+  }
+
+  final public function userDefined(string $uri)[]: ThriftUserDefinedTypeRef {
     $type = $this->getUserDefinedType($uri);
     if ($type is null) {
       throw new ThriftInvalidTypeException(
@@ -42,6 +74,62 @@ abstract class ThriftTypeSystem {
       );
     }
     return $type;
+  }
+
+  /**
+   * The type a `TypeId` names. User-defined types are looked up in this type
+   * system.
+   */
+  final public function resolveTypeId(
+    facebook\thrift\type_system\TypeId $id,
+  )[write_props]: ThriftTypeRef {
+    switch ($id->getType()) {
+      case facebook\thrift\type_system\TypeIdEnum::boolType:
+        return self::bool();
+      case facebook\thrift\type_system\TypeIdEnum::byteType:
+        return self::byte();
+      case facebook\thrift\type_system\TypeIdEnum::i16Type:
+        return self::i16();
+      case facebook\thrift\type_system\TypeIdEnum::i32Type:
+        return self::i32();
+      case facebook\thrift\type_system\TypeIdEnum::i64Type:
+        return self::i64();
+      case facebook\thrift\type_system\TypeIdEnum::floatType:
+        return self::float();
+      case facebook\thrift\type_system\TypeIdEnum::doubleType:
+        return self::double();
+      case facebook\thrift\type_system\TypeIdEnum::stringType:
+        return self::string();
+      case facebook\thrift\type_system\TypeIdEnum::binaryType:
+        return self::binary();
+      case facebook\thrift\type_system\TypeIdEnum::anyType:
+        return self::any();
+      case facebook\thrift\type_system\TypeIdEnum::userDefinedType:
+        return $this->userDefined($id->getx_userDefinedType());
+      case facebook\thrift\type_system\TypeIdEnum::listType:
+        return
+          self::listOf($this->resolveChild($id->getx_listType()->elementType));
+      case facebook\thrift\type_system\TypeIdEnum::setType:
+        return
+          self::setOf($this->resolveChild($id->getx_setType()->elementType));
+      case facebook\thrift\type_system\TypeIdEnum::mapType:
+        $map = $id->getx_mapType();
+        return self::mapOf(
+          $this->resolveChild($map->keyType),
+          $this->resolveChild($map->valueType),
+        );
+      case facebook\thrift\type_system\TypeIdEnum::_EMPTY_:
+        throw new ThriftInvalidTypeException('TypeId is empty.');
+    }
+  }
+
+  private function resolveChild(
+    ?facebook\thrift\type_system\TypeId $id,
+  )[write_props]: ThriftTypeRef {
+    if ($id is null) {
+      throw new ThriftInvalidTypeException('Container TypeId has no child.');
+    }
+    return $this->resolveTypeId($id);
   }
 
   final public static function bool()[write_props]: ThriftPrimitiveTypeRef {

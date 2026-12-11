@@ -31,6 +31,7 @@ module thrift.type_system;
     ThriftListTypeRef::class,
     ThriftSetTypeRef::class,
     ThriftMapTypeRef::class,
+    ThriftUserDefinedTypeRef::class,
   ),
   Oncalls('thrift'),
 // @oss-disable: >>
