@@ -23,6 +23,8 @@
 #include <thrift/lib/cpp2/fast_thrift/frame/read/ParsedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/ComposedFrame.h>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 
@@ -82,11 +84,8 @@ class FrameCodecHandler {
     auto frame =
         apache::thrift::fast_thrift::frame::read::tryParseFrame(std::move(buf));
 
-    if (!frame.isValid()) {
-      ctx.fireException(
-          folly::make_exception_wrapper<std::runtime_error>(
-              "Invalid frame received: failed frame validation"));
-      return apache::thrift::fast_thrift::channel_pipeline::Result::Error;
+    if (!frame.isValid()) [[unlikely]] {
+      return fireInvalidFrame(ctx);
     }
 
     return ctx.fireRead(
@@ -118,6 +117,17 @@ class FrameCodecHandler {
 
   template <typename Context>
   void onWriteReady(Context& /*ctx*/) noexcept {}
+
+ private:
+  template <typename Context>
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE static apache::thrift::fast_thrift::
+      channel_pipeline::Result
+      fireInvalidFrame(Context& ctx) noexcept {
+    ctx.fireException(
+        folly::make_exception_wrapper<std::runtime_error>(
+            "Invalid frame received: failed frame validation"));
+    return apache::thrift::fast_thrift::channel_pipeline::Result::Error;
+  }
 };
 
 } // namespace apache::thrift::fast_thrift::frame::handler
