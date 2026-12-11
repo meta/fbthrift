@@ -16,10 +16,14 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/GLog.h>
 
@@ -31,25 +35,30 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftRequestContext.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponsePayloads.h>
 #include <thrift/lib/cpp2/transport/rocket/ChecksumGenerator.h>
+#include <thrift/lib/cpp2/util/Checksum.h>
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
 
 namespace apache::thrift::fast_thrift::thrift {
 
 /**
  * ThriftServerChecksumHandler — duplex handler, mirror of the client-side
- * ThriftClientChecksumHandler. Only XXH3_64 is supported.
+ * ThriftClientChecksumHandler. Supports XXH3_64 (`metadata->checksum()`) and
+ * SERVER_ONLY_CRC32 (`metadata->crc32c()`).
  *
  * Inbound (request): validates the checksum on the request against the request
  * data IOBuf.
  *
+ *   - `metadata->crc32c()` set (SERVER_ONLY_CRC32) → recompute CRC32C and
+ *     compare. Does not stamp a response checksum.
  *   - `metadata->checksum()` set with XXH3_64 → recompute and compare. On
  *     success, record the algorithm on the per-request ThriftRequestContext so
- *     the response echoes it (see the outbound stamp in FastHandlerCallback).
+ *     the response echoes it.
  *   - Mismatch → emit a CHECKSUM_MISMATCH error response for this stream and
  *     drop the request. The request never reaches the tail, so it is not
  *     dispatched. The connection stays open.
- *   - Unsupported algorithm (CRC32 or unknown) → same error path.
- *   - No checksum → pass-through (the common case).
+ *   - Unsupported algorithm (`ChecksumAlgorithm::CRC32` or unknown) → same
+ *     error path.
+ *   - No checksum → pass-through.
  *
  * Outbound (response): reads the algorithm the request recorded on the
  * response's `requestContext` (forwarded onto the message by
@@ -59,7 +68,9 @@ namespace apache::thrift::fast_thrift::thrift {
  * non-initial payload pass through.
  *
  * Pipeline order: MUST sit downstream of ThriftServerRequestContextHandler
- * (which allocates the per-request ThriftRequestContext).
+ * (which allocates the per-request ThriftRequestContext) and
+ * ThriftServerCompressionHandler (which decompresses inbound payloads before
+ * checksum validation).
  */
 template <typename Context>
 class ThriftServerChecksumHandler {
@@ -80,32 +91,25 @@ class ThriftServerChecksumHandler {
 
     auto& rr =
         request.payload.template get<ThriftServerRequestResponsePayload>();
-    if (rr.metadata == nullptr || !rr.metadata->checksum().has_value()) {
+    if (rr.metadata == nullptr) {
       return ctx.fireRead(std::move(msg));
     }
 
-    const auto& checksum = *rr.metadata->checksum();
-    if (auto error = validateChecksum(checksum, rr.data.get())) {
-      // Mismatch/unsupported: fail just this request. fireWrite propagates the
-      // error response toward head from here; it never re-enters our own
-      // onWrite and never reaches the tail, so the request is dropped with
-      // nothing dispatched.
-      auto response = makeFrameworkErrorMessage(
-          request.streamId,
-          apache::thrift::ResponseRpcErrorCode::CHECKSUM_MISMATCH,
-          std::move(*error));
-      response.requestContext = std::move(request.requestContext);
-      // On Backpressure the pipeline accepted the CHECKSUM_MISMATCH response.
-      // As a read result, Backpressure would pause reads on the whole
-      // connection.
-      if (ctx.fireWrite(channel_pipeline::erase_and_box(std::move(response))) ==
-          channel_pipeline::Result::Error) {
-        return channel_pipeline::Result::Error;
+    if (auto crc32c = rr.metadata->crc32c(); crc32c.has_value()) {
+      if (auto error = validateCrc32c(*crc32c, rr.data.get())) [[unlikely]] {
+        return writeChecksumMismatch(ctx, request, *error);
       }
-      return channel_pipeline::Result::Success;
     }
 
-    request.requestContext->setChecksumAlgorithm(checksum.algorithm().value());
+    if (auto checksum = rr.metadata->checksum(); checksum.has_value()) {
+      if (auto error = validateChecksum(*checksum, rr.data.get()))
+          [[unlikely]] {
+        return writeChecksumMismatch(ctx, request, *error);
+      }
+      request.requestContext->setChecksumAlgorithm(
+          checksum->algorithm().value());
+    }
+
     return ctx.fireRead(std::move(msg));
   }
 
@@ -135,10 +139,42 @@ class ThriftServerChecksumHandler {
   void onPipelineInactive(Context& /*ctx*/) noexcept {}
 
  private:
+  // Mismatch/unsupported: fail just this request. fireWrite propagates the
+  // error response toward head from here; it never re-enters our own onWrite
+  // and never reaches the tail, so the request is dropped with nothing
+  // dispatched.
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE static channel_pipeline::Result
+  writeChecksumMismatch(
+      Context& ctx,
+      ThriftServerRequestMessage& request,
+      std::string_view error) noexcept {
+    auto response = makeFrameworkErrorMessage(
+        request.streamId,
+        apache::thrift::ResponseRpcErrorCode::CHECKSUM_MISMATCH,
+        std::string(error));
+    response.requestContext = std::move(request.requestContext);
+    // On Backpressure the pipeline accepted the CHECKSUM_MISMATCH response.
+    // As a read result, Backpressure would pause reads on the whole connection.
+    if (ctx.fireWrite(channel_pipeline::erase_and_box(std::move(response))) ==
+        channel_pipeline::Result::Error) {
+      return channel_pipeline::Result::Error;
+    }
+    return channel_pipeline::Result::Success;
+  }
+
+  static std::optional<std::string_view> validateCrc32c(
+      std::uint32_t expected, const folly::IOBuf* data) noexcept {
+    if (data == nullptr ||
+        apache::thrift::checksum::crc32c(*data) != expected) {
+      return "Checksum mismatch";
+    }
+    return std::nullopt;
+  }
+
   // Returns std::nullopt when validation passes (or is skipped). Returns an
   // error message for the CHECKSUM_MISMATCH response on mismatch or unsupported
   // algorithm.
-  static std::optional<std::string> validateChecksum(
+  static std::optional<std::string_view> validateChecksum(
       const apache::thrift::Checksum& checksum, folly::IOBuf* data) noexcept {
     switch (checksum.algorithm().value()) {
       case apache::thrift::ChecksumAlgorithm::NONE:

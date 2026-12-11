@@ -27,6 +27,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/handler/ThriftServerChecksumHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RequestMetadata.h>
 #include <thrift/lib/cpp2/transport/rocket/ChecksumGenerator.h>
+#include <thrift/lib/cpp2/util/Checksum.h>
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
 
 namespace apache::thrift::fast_thrift::thrift {
@@ -248,6 +249,88 @@ TEST_F(ThriftServerChecksumHandlerTest, InboundCRC32IsUnsupportedEmitsError) {
       folly::IOBuf::copyBuffer("request payload"));
 
   auto result = callOnRead(erase_and_box(std::move(request)));
+
+  EXPECT_EQ(result, Result::Success);
+  EXPECT_TRUE(ctx_.readMessages().empty());
+  ASSERT_EQ(ctx_.writeMessages().size(), 1);
+  EXPECT_TRUE(ctx_.writeMessages()[0]
+                  .get<ThriftServerResponseMessage>()
+                  .payload.is<ThriftErrorPayload>());
+}
+
+TEST_F(
+    ThriftServerChecksumHandlerTest,
+    InboundValidCrc32cPassesWithoutRecordingResponseAlgorithm) {
+  auto data = folly::IOBuf::copyBuffer("request ");
+  data->appendToChain(folly::IOBuf::copyBuffer("payload chain"));
+  auto md = std::make_unique<apache::thrift::RequestRpcMetadata>();
+  md->crc32c() = apache::thrift::checksum::crc32c(*data);
+
+  auto request = makeRequest(std::move(md), data->clone());
+
+  const Result result = callOnRead(erase_and_box(std::move(request)));
+
+  EXPECT_EQ(result, Result::Success);
+  ASSERT_EQ(ctx_.readMessages().size(), 1);
+  EXPECT_TRUE(ctx_.writeMessages().empty());
+  EXPECT_EQ(
+      peekRequest(ctx_.readMessages()[0])
+          .requestContext->getChecksumAlgorithm(),
+      apache::thrift::ChecksumAlgorithm::NONE);
+}
+
+TEST_F(
+    ThriftServerChecksumHandlerTest, InboundCrc32cMismatchDropsAndEmitsError) {
+  auto data = folly::IOBuf::copyBuffer("request payload");
+  auto md = std::make_unique<apache::thrift::RequestRpcMetadata>();
+  md->crc32c() = apache::thrift::checksum::crc32c(*data) ^ 0x1u;
+
+  auto request = makeRequest(std::move(md), std::move(data));
+  auto* const requestContext = request.requestContext.get();
+
+  const Result result = callOnRead(erase_and_box(std::move(request)));
+
+  EXPECT_EQ(result, Result::Success);
+  EXPECT_TRUE(ctx_.readMessages().empty());
+  ASSERT_EQ(ctx_.writeMessages().size(), 1);
+  const auto& response =
+      ctx_.writeMessages()[0].get<ThriftServerResponseMessage>();
+  EXPECT_TRUE(response.payload.is<ThriftErrorPayload>());
+  EXPECT_EQ(response.requestContext.get(), requestContext);
+}
+
+TEST_F(
+    ThriftServerChecksumHandlerTest, InboundCrc32cNullDataDropsAndEmitsError) {
+  auto md = std::make_unique<apache::thrift::RequestRpcMetadata>();
+  md->crc32c() = 0x12345678u;
+
+  auto request = makeRequest(std::move(md), nullptr);
+
+  const Result result = callOnRead(erase_and_box(std::move(request)));
+
+  EXPECT_EQ(result, Result::Success);
+  EXPECT_TRUE(ctx_.readMessages().empty());
+  ASSERT_EQ(ctx_.writeMessages().size(), 1);
+  EXPECT_TRUE(ctx_.writeMessages()[0]
+                  .get<ThriftServerResponseMessage>()
+                  .payload.is<ThriftErrorPayload>());
+}
+
+TEST_F(
+    ThriftServerChecksumHandlerTest,
+    InboundCrc32cMismatchWithValidXXH3DropsRequest) {
+  auto data = folly::IOBuf::copyBuffer("request payload");
+  constexpr int64_t kSalt = 0x55aa;
+  const auto expected = apache::thrift::rocket::ChecksumGenerator<
+                            apache::thrift::rocket::XXH3_64>{}
+                            .calculateChecksumFromIOBuf(*data, kSalt);
+  auto md = requestMetadata(
+      apache::thrift::ChecksumAlgorithm::XXH3_64, expected.checksum, kSalt);
+  md->crc32c() = apache::thrift::checksum::crc32c(*data) ^ 0xffu;
+
+  auto request = makeRequest(std::move(md), std::move(data));
+
+  const Result result = callOnRead(erase_and_box(std::move(request)));
 
   EXPECT_EQ(result, Result::Success);
   EXPECT_TRUE(ctx_.readMessages().empty());

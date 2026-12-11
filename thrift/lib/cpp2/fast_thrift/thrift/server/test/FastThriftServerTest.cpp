@@ -792,6 +792,29 @@ TEST_F(FastThriftServerChecksumTest, CompressionAndXXH3ChecksumRoundTrip) {
   destroyClientOnEvb(client);
 }
 
+TEST_F(FastThriftServerChecksumTest, ServerOnlyCrc32ChecksumRequestRoundTrips) {
+  auto client = createClient();
+  apache::thrift::RpcOptions options;
+  options.setChecksum(apache::thrift::RpcOptions::Checksum::SERVER_ONLY_CRC32);
+  auto resp = syncCall(
+      [&] { return client->semifuture_echo(options, "crc32-checksummed"); });
+  EXPECT_EQ(*resp.message(), "echoed:crc32-checksummed");
+  destroyClientOnEvb(client);
+}
+
+TEST_F(
+    FastThriftServerChecksumTest,
+    CompressionAndServerOnlyCrc32ChecksumRoundTrip) {
+  auto client = createClient(/*enableCompression=*/true);
+  apache::thrift::RpcOptions options;
+  options.setChecksum(apache::thrift::RpcOptions::Checksum::SERVER_ONLY_CRC32);
+  auto resp = syncCall([&] {
+    return client->semifuture_echo(options, "compressed-crc32-checksum");
+  });
+  EXPECT_EQ(*resp.message(), "echoed:compressed-crc32-checksum");
+  destroyClientOnEvb(client);
+}
+
 // Regression for the lifetime bug fixed by graceful drain. Before the fix,
 // stop() synchronously dropped per-connection FastConnection state
 // (including the ThriftServerAppAdapter) while a handler still held a
