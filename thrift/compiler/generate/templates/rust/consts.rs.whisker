@@ -41,6 +41,8 @@ pub static {{constant.rust_name}}: ::std::sync::LazyLock<
 
     {{#else if constant.type.string?}}
 pub const {{constant.rust_name}}: &::std::primitive::str = {{(rust_quote constant.value.string_value)}};
+    {{#else if constant.type.binary?}}
+pub const {{constant.rust_name}}: &[::std::primitive::u8] = {{(rust_quote constant.value.string_value bytes=true)}};
     {{#else}}
 pub const {{constant.rust_name}}: {{#partial types.type_name type=constant.type}} = {{#partial constants.const_value value=constant.value}};
     {{/if constant.lazy?}}
