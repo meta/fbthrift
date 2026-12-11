@@ -140,10 +140,11 @@ pub trait DynClient {
     {{/if (not program.multifile?)}}
 
     {{#each program.services as |service|}}
+      {{#let service_extends = (if service.extends_fb303? null service.extends)}}
 pub struct {{service.rust_name}}<'mock> {
-      {{#if (object.notnull? service.extends)}}
-    pub parent: {{service.extends.mock_package}}::{{service.extends.rust_name}}<'mock>,
-      {{/if (object.notnull? service.extends)}}
+      {{#if (object.notnull? service_extends)}}
+    pub parent: {{service_extends.mock_package}}::{{service_extends.rust_name}}<'mock>,
+      {{/if (object.notnull? service_extends)}}
       {{#each service.functions as |function|}}
         {{#if (not function.starts_interaction?)}}
     pub {{function.rust_name}}: r#impl::{{service.snake}}::{{function.rust_name}}<'mock>,
@@ -156,9 +157,9 @@ impl crate::DynClient for dyn {{program.clients}}::{{service.rust_name}} {
     type Mock<'mock> = {{service.rust_name}}<'mock>;
     fn mock<'mock>() -> Self::Mock<'mock> {
         {{service.rust_name}} {
-      {{#if (object.notnull? service.extends)}}
-            parent: {{service.extends.mock_crate}}::new::<dyn {{service.extends.client_package}}::{{service.extends.rust_name}}>(),
-      {{/if (object.notnull? service.extends)}}
+      {{#if (object.notnull? service_extends)}}
+            parent: {{service_extends.mock_crate}}::new::<dyn {{service_extends.client_package}}::{{service_extends.rust_name}}>(),
+      {{/if (object.notnull? service_extends)}}
       {{#each service.functions as |function|}}
         {{#if (not function.starts_interaction?)}}
             {{function.rust_name}}: r#impl::{{service.snake}}::{{function.rust_name}}::unimplemented(),

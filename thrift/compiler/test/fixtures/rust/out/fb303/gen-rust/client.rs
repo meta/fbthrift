@@ -16,13 +16,13 @@ pub(crate) use crate as client;
 pub(crate) use ::::services;
 
 
-pub trait ExtendsFacebookService: fb303__clients::FacebookService + ::std::marker::Send {
+pub trait ExtendsFacebookService: ::std::marker::Send {
     fn do_facebook(
         &self,
     ) -> ::futures::future::BoxFuture<'static, ::std::result::Result<(), crate::errors::extends_facebook_service::DoFacebookError>>;
 }
 
-pub trait ExtendsFacebookServiceExt<T>: ExtendsFacebookService + fb303__clients::FacebookServiceExt<T>
+pub trait ExtendsFacebookServiceExt<T>: ExtendsFacebookService
 where
     T: ::fbthrift::Transport,
 {
@@ -30,14 +30,14 @@ where
         &self,
         rpc_options: T::RpcOptions,
     ) -> ::futures::future::BoxFuture<'static, ::std::result::Result<(), crate::errors::extends_facebook_service::DoFacebookError>>;
+
+    fn transport(&self) -> &T;
 }
 
 #[allow(deprecated)]
 impl<'a, S> ExtendsFacebookService for S
 where
     S: ::std::convert::AsRef<dyn ExtendsFacebookService + 'a>,
-    S: fb303__clients::FacebookService,
-    S: fb303_core__clients::BaseService,
     S: ::std::marker::Send,
 {
     fn do_facebook(
@@ -52,8 +52,6 @@ where
 impl<'a, S, T> ExtendsFacebookServiceExt<T> for S
 where
     S: ::std::convert::AsRef<dyn ExtendsFacebookService + 'a> + ::std::convert::AsRef<dyn ExtendsFacebookServiceExt<T> + 'a>,
-    S: fb303__clients::FacebookService + fb303__clients::FacebookServiceExt<T>,
-    S: fb303_core__clients::BaseService + fb303_core__clients::BaseServiceExt<T>,
     S: ::std::marker::Send + ::fbthrift::help::GetTransport<T>,
     T: ::fbthrift::Transport,
 {
@@ -65,10 +63,15 @@ where
             rpc_options,
         )
     }
+
+    fn transport(&self) -> &T {
+        ::fbthrift::help::GetTransport::transport(self)
+    }
 }
 /// Client definitions for `ExtendsFacebookService`.
 pub struct ExtendsFacebookServiceImpl<P, T, S = ::fbthrift::NoopSpawner> {
-    parent: fb303__clients::FacebookServiceImpl<P, T, S>,
+    transport: T,
+    _phantom: ::std::marker::PhantomData<fn() -> (P, S)>,
 }
 
 
@@ -85,7 +88,8 @@ where
         transport: T,
     ) -> Self {
         Self {
-            parent: fb303__clients::FacebookServiceImpl::<P, T, S>::new(transport),
+            transport,
+            _phantom: ::std::marker::PhantomData,
         }
     }
 
@@ -145,71 +149,7 @@ where
     T: ::fbthrift::Transport,
 {
     fn transport(&self) -> &T {
-        self.parent.transport()
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303__clients::FacebookService + 'a> for ExtendsFacebookServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303__clients::FacebookService + 'a)
-    {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303__clients::FacebookServiceExt<T> + 'a> for ExtendsFacebookServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303__clients::FacebookServiceExt<T> + 'a)
-    {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303_core__clients::BaseService + 'a> for ExtendsFacebookServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseService + 'a)
-    {
-        self.parent.as_ref()
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303_core__clients::BaseServiceExt<T> + 'a> for ExtendsFacebookServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseServiceExt<T> + 'a)
-    {
-        self.parent.as_ref()
+        &self.transport
     }
 }
 
@@ -264,6 +204,10 @@ where
         self._do_facebook_impl(
             rpc_options,
         )
+    }
+
+    fn transport(&self) -> &T {
+        self.transport()
     }
 }
 
@@ -365,13 +309,13 @@ impl ::fbthrift::ClientFactory for make_ExtendsFacebookService {
     }
 }
 
-pub trait ExtendsBaseService: fb303_core__clients::BaseService + ::std::marker::Send {
+pub trait ExtendsBaseService: ::std::marker::Send {
     fn do_base(
         &self,
     ) -> ::futures::future::BoxFuture<'static, ::std::result::Result<(), crate::errors::extends_base_service::DoBaseError>>;
 }
 
-pub trait ExtendsBaseServiceExt<T>: ExtendsBaseService + fb303_core__clients::BaseServiceExt<T>
+pub trait ExtendsBaseServiceExt<T>: ExtendsBaseService
 where
     T: ::fbthrift::Transport,
 {
@@ -379,13 +323,14 @@ where
         &self,
         rpc_options: T::RpcOptions,
     ) -> ::futures::future::BoxFuture<'static, ::std::result::Result<(), crate::errors::extends_base_service::DoBaseError>>;
+
+    fn transport(&self) -> &T;
 }
 
 #[allow(deprecated)]
 impl<'a, S> ExtendsBaseService for S
 where
     S: ::std::convert::AsRef<dyn ExtendsBaseService + 'a>,
-    S: fb303_core__clients::BaseService,
     S: ::std::marker::Send,
 {
     fn do_base(
@@ -400,7 +345,6 @@ where
 impl<'a, S, T> ExtendsBaseServiceExt<T> for S
 where
     S: ::std::convert::AsRef<dyn ExtendsBaseService + 'a> + ::std::convert::AsRef<dyn ExtendsBaseServiceExt<T> + 'a>,
-    S: fb303_core__clients::BaseService + fb303_core__clients::BaseServiceExt<T>,
     S: ::std::marker::Send + ::fbthrift::help::GetTransport<T>,
     T: ::fbthrift::Transport,
 {
@@ -412,10 +356,15 @@ where
             rpc_options,
         )
     }
+
+    fn transport(&self) -> &T {
+        ::fbthrift::help::GetTransport::transport(self)
+    }
 }
 /// Client definitions for `ExtendsBaseService`.
 pub struct ExtendsBaseServiceImpl<P, T, S = ::fbthrift::NoopSpawner> {
-    parent: fb303_core__clients::BaseServiceImpl<P, T, S>,
+    transport: T,
+    _phantom: ::std::marker::PhantomData<fn() -> (P, S)>,
 }
 
 
@@ -432,7 +381,8 @@ where
         transport: T,
     ) -> Self {
         Self {
-            parent: fb303_core__clients::BaseServiceImpl::<P, T, S>::new(transport),
+            transport,
+            _phantom: ::std::marker::PhantomData,
         }
     }
 
@@ -492,39 +442,7 @@ where
     T: ::fbthrift::Transport,
 {
     fn transport(&self) -> &T {
-        self.parent.transport()
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303_core__clients::BaseService + 'a> for ExtendsBaseServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseService + 'a)
-    {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303_core__clients::BaseServiceExt<T> + 'a> for ExtendsBaseServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseServiceExt<T> + 'a)
-    {
-        &self.parent
+        &self.transport
     }
 }
 
@@ -579,6 +497,10 @@ where
         self._do_base_impl(
             rpc_options,
         )
+    }
+
+    fn transport(&self) -> &T {
+        self.transport()
     }
 }
 
@@ -1309,7 +1231,6 @@ impl<'a, S> ExtendsExtendsBaseService for S
 where
     S: ::std::convert::AsRef<dyn ExtendsExtendsBaseService + 'a>,
     S: crate::client::ExtendsBaseService,
-    S: fb303_core__clients::BaseService,
     S: ::std::marker::Send,
 {
     fn do_grandchild(
@@ -1325,7 +1246,6 @@ impl<'a, S, T> ExtendsExtendsBaseServiceExt<T> for S
 where
     S: ::std::convert::AsRef<dyn ExtendsExtendsBaseService + 'a> + ::std::convert::AsRef<dyn ExtendsExtendsBaseServiceExt<T> + 'a>,
     S: crate::client::ExtendsBaseService + crate::client::ExtendsBaseServiceExt<T>,
-    S: fb303_core__clients::BaseService + fb303_core__clients::BaseServiceExt<T>,
     S: ::std::marker::Send + ::fbthrift::help::GetTransport<T>,
     T: ::fbthrift::Transport,
 {
@@ -1450,38 +1370,6 @@ where
     fn as_ref(&self) -> &(dyn crate::client::ExtendsBaseServiceExt<T> + 'a)
     {
         &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303_core__clients::BaseService + 'a> for ExtendsExtendsBaseServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseService + 'a)
-    {
-        self.parent.as_ref()
-    }
-}
-
-#[allow(deprecated)]
-impl<'a, P, T, S> ::std::convert::AsRef<dyn fb303_core__clients::BaseServiceExt<T> + 'a> for ExtendsExtendsBaseServiceImpl<P, T, S>
-where
-    P: ::fbthrift::Protocol,
-    T: ::fbthrift::Transport,
-    P::Frame: ::fbthrift::Framing<DecBuf = ::fbthrift::FramingDecoded<T>>,
-    ::fbthrift::ProtocolEncoded<P>: ::fbthrift::BufMutExt<Final = ::fbthrift::FramingEncodedFinal<T>>,
-    P::Deserializer: ::std::marker::Send,
-    S: ::fbthrift::help::Spawner,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseServiceExt<T> + 'a)
-    {
-        self.parent.as_ref()
     }
 }
 

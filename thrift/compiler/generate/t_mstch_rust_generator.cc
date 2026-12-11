@@ -114,6 +114,21 @@ const std::string_view kRustCrateTypesPrefix = "crate::types::";
 const std::string_view kFb303FacebookService = "fb303.FacebookService";
 const std::string_view kFb303CoreBaseService = "fb303_core.BaseService";
 
+bool extends_fb303(const t_service& service) {
+  const t_service* parent = service.extends();
+  if (parent == nullptr) {
+    return false;
+  }
+  const std::string self_name = service.get_scoped_name();
+  if (self_name == kFb303FacebookService ||
+      self_name == kFb303CoreBaseService) {
+    return false;
+  }
+  const std::string scoped_name = parent->get_scoped_name();
+  return scoped_name == kFb303FacebookService ||
+      scoped_name == kFb303CoreBaseService;
+}
+
 std::string quoted_rust_doc(const t_named* named_node) {
   const std::string& doc = named_node->doc();
 
@@ -1639,24 +1654,14 @@ class t_mstch_rust_generator : public t_whisker_generator {
     def.property("mock_crate", [this](const t_service& self) {
       return get_mock_crate(self.program(), options_);
     });
-    def.property("extends_fb303?", [](const t_service& self) {
-      const t_service* parent = self.extends();
-      if (parent == nullptr) {
-        return false;
-      }
-      const std::string self_name = self.get_scoped_name();
-      if (self_name == kFb303FacebookService ||
-          self_name == kFb303CoreBaseService) {
-        return false;
-      }
-      const std::string scoped_name = parent->get_scoped_name();
-      return scoped_name == kFb303FacebookService ||
-          scoped_name == kFb303CoreBaseService;
-    });
+    def.property("extends_fb303?", extends_fb303);
     def.property("all_parent_services", [&proto](const t_service& self) {
       whisker::array::raw parents;
       const t_service* current = &self;
       while (const t_service* parent = current->extends()) {
+        if (extends_fb303(*current)) {
+          break;
+        }
         parents.emplace_back(proto.create<t_service>(*parent));
         current = parent;
       }

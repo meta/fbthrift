@@ -111,7 +111,6 @@ pub trait DynClient {
 }
 
 pub struct ExtendsFacebookService<'mock> {
-    pub parent: fb303__mocks::FacebookService<'mock>,
     pub do_facebook: r#impl::extends_facebook_service::do_facebook<'mock>,
     _marker: ::std::marker::PhantomData<&'mock ()>,
 }
@@ -120,7 +119,6 @@ impl crate::DynClient for dyn ::::ExtendsFacebookService {
     type Mock<'mock> = ExtendsFacebookService<'mock>;
     fn mock<'mock>() -> Self::Mock<'mock> {
         ExtendsFacebookService {
-            parent: fb303__mocks::new::<dyn fb303__clients::FacebookService>(),
             do_facebook: r#impl::extends_facebook_service::do_facebook::unimplemented(),
             _marker: ::std::marker::PhantomData,
         }
@@ -149,6 +147,10 @@ where
             self,
         )
     }
+
+    fn transport(&self) -> &T {
+        ::fbthrift::help::GetTransport::transport(self)
+    }
 }
 
 impl<'mock, T> ::fbthrift::help::GetTransport<T> for ExtendsFacebookService<'mock>
@@ -160,44 +162,7 @@ where
     }
 }
 
-#[allow(deprecated)]
-impl<'mock> ::std::convert::AsRef<dyn fb303__clients::FacebookService + 'mock> for ExtendsFacebookService<'mock>
-{
-    fn as_ref(&self) -> &(dyn fb303__clients::FacebookService + 'mock) {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'mock, T> ::std::convert::AsRef<dyn fb303__clients::FacebookServiceExt<T> + 'mock> for ExtendsFacebookService<'mock>
-where
-    T: ::fbthrift::Transport,
-{
-    fn as_ref(&self) -> &(dyn fb303__clients::FacebookServiceExt<T> + 'mock) {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'mock> ::std::convert::AsRef<dyn fb303_core__clients::BaseService + 'mock> for ExtendsFacebookService<'mock>
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseService + 'mock) {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'mock, T> ::std::convert::AsRef<dyn fb303_core__clients::BaseServiceExt<T> + 'mock> for ExtendsFacebookService<'mock>
-where
-    T: ::fbthrift::Transport,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseServiceExt<T> + 'mock) {
-        &self.parent
-    }
-}
-
 pub struct ExtendsBaseService<'mock> {
-    pub parent: fb303_core__mocks::BaseService<'mock>,
     pub do_base: r#impl::extends_base_service::do_base<'mock>,
     _marker: ::std::marker::PhantomData<&'mock ()>,
 }
@@ -206,7 +171,6 @@ impl crate::DynClient for dyn ::::ExtendsBaseService {
     type Mock<'mock> = ExtendsBaseService<'mock>;
     fn mock<'mock>() -> Self::Mock<'mock> {
         ExtendsBaseService {
-            parent: fb303_core__mocks::new::<dyn fb303_core__clients::BaseService>(),
             do_base: r#impl::extends_base_service::do_base::unimplemented(),
             _marker: ::std::marker::PhantomData,
         }
@@ -235,6 +199,10 @@ where
             self,
         )
     }
+
+    fn transport(&self) -> &T {
+        ::fbthrift::help::GetTransport::transport(self)
+    }
 }
 
 impl<'mock, T> ::fbthrift::help::GetTransport<T> for ExtendsBaseService<'mock>
@@ -243,24 +211,6 @@ where
 {
     fn transport(&self) -> &T {
         unimplemented!("ExtendsBaseServiceExt::transport is not implemented for mock client")
-    }
-}
-
-#[allow(deprecated)]
-impl<'mock> ::std::convert::AsRef<dyn fb303_core__clients::BaseService + 'mock> for ExtendsBaseService<'mock>
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseService + 'mock) {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'mock, T> ::std::convert::AsRef<dyn fb303_core__clients::BaseServiceExt<T> + 'mock> for ExtendsBaseService<'mock>
-where
-    T: ::fbthrift::Transport,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseServiceExt<T> + 'mock) {
-        &self.parent
     }
 }
 
@@ -448,24 +398,6 @@ where
     T: ::fbthrift::Transport,
 {
     fn as_ref(&self) -> &(dyn crate::client::ExtendsBaseServiceExt<T> + 'mock) {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'mock> ::std::convert::AsRef<dyn fb303_core__clients::BaseService + 'mock> for ExtendsExtendsBaseService<'mock>
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseService + 'mock) {
-        &self.parent
-    }
-}
-
-#[allow(deprecated)]
-impl<'mock, T> ::std::convert::AsRef<dyn fb303_core__clients::BaseServiceExt<T> + 'mock> for ExtendsExtendsBaseService<'mock>
-where
-    T: ::fbthrift::Transport,
-{
-    fn as_ref(&self) -> &(dyn fb303_core__clients::BaseServiceExt<T> + 'mock) {
         &self.parent
     }
 }

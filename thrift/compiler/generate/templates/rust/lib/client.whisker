@@ -26,7 +26,7 @@
 {{#partial types.write type=param.type}}(&self.{{param.rust_name}}, p)
   {{/if param.type.type:has_adapter?}}
   {{/let partial}}
-  {{#let service_extends = (if interface.interaction? null interface.extends)}}
+  {{#let service_extends = (if (or interface.interaction? interface.extends_fb303?) null interface.extends)}}
 {{> lib/client_trait}}
 
 /// Client definitions for `{{interface.rust_name}}`.
