@@ -20,8 +20,8 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/EndpointSource.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticPipelineBinding.h>
 
 #include <folly/CppAttributes.h>
 #include <folly/Utility.h>
@@ -104,15 +104,6 @@ struct OptionalOwnedEndpointSlot {};
 template <typename T, StaticEndpointRole Role>
 struct OptionalOwnedEndpointSlot<T, true, Role> : OwnedEndpointSlot<T> {};
 
-template <bool Enabled>
-struct StaticPipelineBindingStorage {};
-
-template <>
-struct StaticPipelineBindingStorage<true> {
-  AdapterStorage readAdapter_;
-  AdapterStorage writeAdapter_;
-};
-
 template <
     typename HeadHandler,
     typename TailHandler,
@@ -135,9 +126,10 @@ struct StaticPipelineEndpointResources {
         allocator_(static_cast<Allocator*>(allocatorSource.external)),
         stateStorage_(std::move(state)) {}
 
-  // Optionally pipeline-owned endpoints/allocator, co-located in this
-  // allocation. Declared before handlers_ so they are destroyed after all
-  // handlers; the allocator slot is declared first so it is destroyed last.
+  // Optionally pipeline-owned endpoints/allocator, co-located in the pipeline
+  // allocation. StaticPipelineImpl declares resources_ before handlers_, so
+  // these slots are destroyed after all handlers. The allocator slot is
+  // declared first, so it is destroyed last.
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] OptionalOwnedEndpointSlot<
       Allocator,
       Policy::ownAllocator,
@@ -150,7 +142,7 @@ struct StaticPipelineEndpointResources {
   // Endpoints outlive handler slots; adapters and their dependencies outlive
   // both. The allocator is destroyed last.
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]]
-  StaticPipelineBindingStorage<Policy::enableBinding> bindings_;
+  StaticPipelineBinding<Policy::enableBinding> bindings_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] OptionalOwnedEndpointSlot<
       TailHandler,
       Policy::ownTail,
@@ -180,7 +172,7 @@ struct SpecPipelineResources {
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Allocator allocator_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Domain executionDomain_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] TaskState taskState_;
-  StaticPipelineBindingStorage<true> bindings_;
+  StaticPipelineBinding<true> bindings_;
 };
 
 template <

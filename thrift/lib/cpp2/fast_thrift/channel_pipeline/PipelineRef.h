@@ -125,9 +125,13 @@ class PipelineRef {
   }
 
   // Registration requires an inactive, unguarded pipeline with adapter
-  // support. Rejection leaves the binding intact. The adapter must outlive
-  // every invocation, including dispatch while a guard retains the pipeline
-  // after owner release. Guards do not retain external adapters.
+  // support. A rejected registration keeps the binding, unless the old
+  // adapter's handlerRemoved() makes the pipeline leave the inactive state;
+  // then the side is left empty.
+  //
+  // The adapter must outlive every invocation, including dispatch while a
+  // guard retains the pipeline after owner release. Guards do not retain
+  // external adapters.
   template <ReadAdapter A>
     requires(!requires { typename A::ExecutionDomainType; })
   bool adaptRead(A& adapter) const noexcept {
@@ -135,8 +139,9 @@ class PipelineRef {
   }
 
   // Owning overloads keep adapters alive through guarded destruction and
-  // handler teardown. Rejection (including a null pointer) preserves the
-  // binding and destroys the candidate.
+  // handler teardown. A rejected candidate, also a null pointer, is destroyed.
+  // An owned old adapter that a bind takes off its side is destroyed, whether
+  // the side then holds the new adapter or is left empty.
   template <ReadAdapter A>
     requires(!requires { typename A::ExecutionDomainType; })
   bool adaptRead(std::unique_ptr<A> adapter) const noexcept {

@@ -78,6 +78,12 @@ class StaticPipelineImpl final {
           Allocator,
           StateTuple,
           Policy>>;
+  static_assert(
+      std::is_same_v<
+          decltype(Resources::bindings_),
+          StaticPipelineBinding<Policy::enableBinding>>,
+      "the resources must bind adapters exactly when Policy::enableBinding is "
+      "true");
   using Readiness =
       std::conditional_t<kUniformHandlers, IntrusiveReadyWaiters, ReadyWaiters>;
   using ExecutionDomainType = typename Resources::ExecutionDomainType;
@@ -335,8 +341,8 @@ class StaticPipelineImpl final {
     if constexpr (Index == kHandlerCount) {
       if constexpr (kHasTailEndpoint) {
         resources_.tailHandler_->onException(std::move(e));
-      } else if constexpr (Policy::enableBinding) {
-        resources_.bindings_.readAdapter_.onException(std::move(e));
+      } else {
+        resources_.bindings_.onExceptionPastTail(std::move(e));
       }
     } else {
       auto& slot = handlerAt<Index>();
@@ -744,9 +750,7 @@ class StaticPipelineImpl final {
             [this](std::size_t index) { dispatchReadReadyTarget(index); },
             [this] { return isClosed(); });
         if (!isClosed()) {
-          if constexpr (Policy::enableBinding) {
-            resources_.bindings_.writeAdapter_.onReadReady();
-          }
+          resources_.bindings_.onReadReady();
         }
       } else {
         // A callback may arm or cancel any handler, so the walk looks up the
@@ -769,9 +773,7 @@ class StaticPipelineImpl final {
           if constexpr (kHasHeadEndpoint) {
             resources_.headHandler_->onReadReady();
           }
-          if constexpr (Policy::enableBinding) {
-            resources_.bindings_.writeAdapter_.onReadReady();
-          }
+          resources_.bindings_.onReadReady();
         }
       }
     } while (readReadyDispatchPending_ && !isClosed());
@@ -791,8 +793,14 @@ class StaticPipelineImpl final {
     return bindReadAdapter(detail::AdapterStorage::forRead(adapter));
   }
 
-  // Owning overloads retain adapters until destruction, after handler teardown.
-  // Rejection destroys the candidate and preserves the existing binding.
+  // Owning overloads keep the adapter until the pipeline is destroyed, after
+  // handler teardown. A rejected candidate is destroyed. An owned old adapter
+  // that a bind takes off its side is destroyed, whether the side then holds
+  // the new adapter or is left empty.
+  //
+  // A pipeline that is not inactive or is guarded keeps its binding. If the old
+  // adapter's handlerRemoved() makes the pipeline leave the inactive state, the
+  // bind is rejected and the side is left empty.
   template <ReadAdapter A>
     requires(
         Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
@@ -820,82 +828,43 @@ class StaticPipelineImpl final {
   friend class ErasedRun<StaticHandlerConfig>;
 
   bool bindReadAdapter(detail::AdapterStorage adapter) noexcept {
-    if constexpr (Policy::enableBinding) {
-      return bindAdapter(
-          resources_.bindings_.readAdapter_,
-          resources_.bindings_.writeAdapter_,
-          std::move(adapter));
-    } else {
-      return false;
-    }
+    return bindAdapter<true>(std::move(adapter));
   }
 
   bool bindWriteAdapter(detail::AdapterStorage adapter) noexcept {
-    if constexpr (Policy::enableBinding) {
-      return bindAdapter(
-          resources_.bindings_.writeAdapter_,
-          resources_.bindings_.readAdapter_,
-          std::move(adapter));
-    } else {
-      return false;
-    }
+    return bindAdapter<false>(std::move(adapter));
   }
 
-  bool bindAdapter(
-      AdapterStorage& binding,
-      const AdapterStorage& other,
-      AdapterStorage adapter) noexcept {
-    if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
+  template <bool Read>
+  bool bindAdapter(AdapterStorage adapter) noexcept {
+    if constexpr (!Policy::enableBinding) {
       return false;
+    } else {
+      if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
+        return false;
+      }
+      Guard guard(this);
+      return resources_.bindings_.template bind<Read>(
+          std::move(adapter), [this] { return state_ == State::Inactive; });
     }
-    if (binding.sameObject(adapter)) {
-      return true;
-    }
-    Guard guard(this);
-    auto previous = std::move(binding);
-    if (!previous.sameObject(other)) {
-      previous.handlerRemoved();
-    }
-    if (state_ != State::Inactive) {
-      return false;
-    }
-    binding = std::move(adapter);
-    if (!binding.sameObject(other)) {
-      binding.handlerAdded();
-    }
-    return true;
   }
 
   template <auto Hook>
   void notifyReadAdapter() noexcept {
-    if constexpr (Policy::enableBinding) {
-      (resources_.bindings_.readAdapter_.*Hook)();
-    }
+    resources_.bindings_.template notifyRead<Hook>();
   }
 
   template <auto Hook>
   void notifyWriteAdapter() noexcept {
-    if constexpr (Policy::enableBinding) {
-      if (!resources_.bindings_.writeAdapter_.sameObject(
-              resources_.bindings_.readAdapter_)) {
-        (resources_.bindings_.writeAdapter_.*Hook)();
-      }
-    }
+    resources_.bindings_.template notifyWrite<Hook>();
   }
 
   void fireReadAdapterEvent(EventKey key, const void* payload) noexcept {
-    if constexpr (Policy::enableBinding) {
-      resources_.bindings_.readAdapter_.fireEvent(key, payload);
-    }
+    resources_.bindings_.fireReadEvent(key, payload);
   }
 
   void fireWriteAdapterEvent(EventKey key, const void* payload) noexcept {
-    if constexpr (Policy::enableBinding) {
-      if (!resources_.bindings_.writeAdapter_.sameObject(
-              resources_.bindings_.readAdapter_)) {
-        resources_.bindings_.writeAdapter_.fireEvent(key, payload);
-      }
-    }
+    resources_.bindings_.fireWriteEvent(key, payload);
   }
 
  public:
@@ -903,26 +872,10 @@ class StaticPipelineImpl final {
   // endpoint context's fireRead/fireWrite land. Unadapted directions return
   // Error.
   Result forwardReadPastTail(TypeErasedBox&& msg) noexcept {
-    if constexpr (Policy::enableBinding) {
-      if (isClosed()) {
-        return Result::Error;
-      }
-      Guard guard(this);
-      return resources_.bindings_.readAdapter_.invoke(std::move(msg));
-    } else {
-      return Result::Error;
-    }
+    return invokeAdapter<true>(std::move(msg));
   }
   Result forwardWritePastHead(TypeErasedBox&& msg) noexcept {
-    if constexpr (Policy::enableBinding) {
-      if (isClosed()) {
-        return Result::Error;
-      }
-      Guard guard(this);
-      return resources_.bindings_.writeAdapter_.invoke(std::move(msg));
-    } else {
-      return Result::Error;
-    }
+    return invokeAdapter<false>(std::move(msg));
   }
 
  private:
@@ -956,16 +909,14 @@ class StaticPipelineImpl final {
 
   template <bool Read>
   Result invokeAdapter(TypeErasedBox&& msg) noexcept {
-    if (isClosed()) {
-      return Result::Error;
-    }
-    Guard guard(this);
     if constexpr (!Policy::enableBinding) {
       return Result::Error;
-    } else if constexpr (Read) {
-      return resources_.bindings_.readAdapter_.invoke(std::move(msg));
     } else {
-      return resources_.bindings_.writeAdapter_.invoke(std::move(msg));
+      if (isClosed()) {
+        return Result::Error;
+      }
+      Guard guard(this);
+      return resources_.bindings_.template invoke<Read>(std::move(msg));
     }
   }
 
