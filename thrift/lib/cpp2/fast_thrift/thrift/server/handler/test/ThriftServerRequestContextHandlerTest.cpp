@@ -308,10 +308,7 @@ TEST(
           .qualifiedMethodName = "Service.stream",
       });
   ThriftServerRequestContextHandler<FakeContext> handler{
-      nullptr,
-      &methods,
-      boost::intrusive_ptr<ThriftConnContext>{new ThriftConnContext()},
-      true};
+      nullptr, &methods, ThriftConnContextPtr{new ThriftConnContext()}, true};
   FakeContext ctx;
   auto metadata =
       makeMetadata(apache::thrift::RpcKind::SINGLE_REQUEST_STREAMING_RESPONSE);
@@ -354,7 +351,7 @@ TEST(
     CountingAppAdapter::Ptr adapter{new CountingAppAdapter()};
     ExtensionStateStore store;
     int extensionCalls = 0;
-    boost::intrusive_ptr<ThriftConnContext> connection{new ThriftConnContext()};
+    ThriftConnContextPtr connection{new ThriftConnContext()};
     auto pipeline =
         channel_pipeline::StaticPipelineBuilder<
             channel_pipeline::test::StaticMockHeadHandler,
@@ -439,7 +436,7 @@ TEST(
 TEST(
     ThriftServerRequestContextHandlerTest,
     SetupForwardsConnectionWithoutRequestContext) {
-  boost::intrusive_ptr<ThriftConnContext> connection{new ThriftConnContext()};
+  ThriftConnContextPtr connection{new ThriftConnContext()};
   ThriftServerRequestContextHandler<FakeContext> handler{
       nullptr, nullptr, connection, true};
   FakeContext ctx;
@@ -513,7 +510,7 @@ TEST(
           .definingServiceName = "Service",
           .methodName = "method",
           .qualifiedMethodName = "Service.method"});
-  boost::intrusive_ptr<ThriftConnContext> connection{new ThriftConnContext()};
+  ThriftConnContextPtr connection{new ThriftConnContext()};
 
   for (const auto kind : kInitialRpcKinds) {
     SCOPED_TRACE(static_cast<int>(kind));
@@ -607,7 +604,7 @@ TEST(
 }
 
 TEST(ThriftServerRequestContextHandlerTest, PopulatesConnectionAndHeaders) {
-  boost::intrusive_ptr<ThriftConnContext> connContext{new ThriftConnContext()};
+  ThriftConnContextPtr connContext{new ThriftConnContext()};
   connContext->setSecurityProtocol("TLS1.3");
   ThriftServerRequestContextHandler<FakeContext> handler{
       nullptr, nullptr, connContext, true};
@@ -640,10 +637,7 @@ TEST(ThriftServerRequestContextHandlerTest, PopulatesConnectionAndHeaders) {
 
 TEST(ThriftServerRequestContextHandlerTest, DisabledHeadersStayInMetadata) {
   ThriftServerRequestContextHandler<FakeContext> handler{
-      nullptr,
-      nullptr,
-      boost::intrusive_ptr<ThriftConnContext>{new ThriftConnContext()},
-      false};
+      nullptr, nullptr, ThriftConnContextPtr{new ThriftConnContext()}, false};
   FakeContext ctx;
 
   auto metadata =

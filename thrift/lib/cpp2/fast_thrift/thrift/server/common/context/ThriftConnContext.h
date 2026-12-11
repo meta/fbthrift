@@ -56,7 +56,7 @@ namespace apache::thrift::fast_thrift::thrift {
 // EventBase before destruction. Moving a context never touches the refcount,
 // so building a response off-EventBase stays safe.
 //
-// Handler code must therefore not copy a boost::intrusive_ptr to this object
+// Handler code must therefore not copy a ThriftConnContextPtr to this object
 // off the EventBase. getConnectionContext() hands back a raw pointer
 // precisely so the safe usage is the obvious one.
 class ThriftConnContext : public boost::intrusive_ref_counter<
@@ -260,5 +260,9 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   ExtensionSlots extensionSlots_;
   ReadBackpressureArbiter readBackpressureArbiter_;
 };
+
+// Owning handle to a ThriftConnContext. Name the context's owners through this
+// alias rather than through the smart pointer type it stands for.
+using ThriftConnContextPtr = boost::intrusive_ptr<ThriftConnContext>;
 
 } // namespace apache::thrift::fast_thrift::thrift

@@ -46,7 +46,7 @@ const Cpp2Worker* dummyWorker() {
 } // namespace
 
 Cpp2ConnContextAdapter::Cpp2ConnContextAdapter(
-    boost::intrusive_ptr<ThriftConnContext> connContext,
+    ThriftConnContextPtr connContext,
     const apache::thrift::ClientIdentityHook& clientIdentityHook)
     : ftConnContext_(std::move(connContext)),
       ownsClassicPeerIdentities_(!ftConnContext_->hasResolvedPeerIdentities()) {

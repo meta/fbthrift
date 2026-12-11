@@ -219,8 +219,7 @@ TEST(ThriftContextViewTest, SharesStateLogicAcrossClassicAndNativeContexts) {
   const auto layout = std::move(builder).build();
   ConnectionFields nativeConnectionFields;
   RequestFields nativeRequestFields;
-  boost::intrusive_ptr<ThriftConnContext> nativeConnection(
-      new ThriftConnContext);
+  ThriftConnContextPtr nativeConnection(new ThriftConnContext);
   nativeConnection->installExtensions(layout);
   ThriftRequestContext native;
   native.installExtensions(layout);
@@ -303,8 +302,7 @@ TEST(ThriftContextViewTest, ConnectionAccessUsesTheRequestsOwnConnection) {
   const folly::SocketAddress peer("127.0.0.1", 1234);
   apache::thrift::Cpp2ConnContext classicConnection(&peer);
   apache::thrift::Cpp2RequestContext classic(&classicConnection);
-  boost::intrusive_ptr<ThriftConnContext> nativeConnection(
-      new ThriftConnContext);
+  ThriftConnContextPtr nativeConnection(new ThriftConnContext);
   nativeConnection->setPeerAddress(peer);
   ThriftRequestContext native;
   native.setConnectionContext(nativeConnection);

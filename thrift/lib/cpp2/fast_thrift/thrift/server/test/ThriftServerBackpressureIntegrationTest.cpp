@@ -64,8 +64,7 @@ auto buildPipeline(
           req_ctx_tag,
           /*requestExtensionLayout=*/nullptr,
           /*methodMetadata=*/nullptr,
-          boost::intrusive_ptr<ft::ThriftConnContext>(
-              new ft::ThriftConnContext{}),
+          ft::ThriftConnContextPtr(new ft::ThriftConnContext{}),
           /*enableRequestHeaders=*/false)
       .addNextDuplexTemplate<ft::ThriftServerConnectionCloseHandler>(close_tag)
       .addNextDuplexTemplate<ft::ThriftServerBackpressureHandler>(

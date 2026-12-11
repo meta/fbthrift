@@ -36,7 +36,7 @@
 namespace apache::thrift::fast_thrift::thrift {
 
 TEST(ThriftConnContextTest, DefaultsAreEmpty) {
-  boost::intrusive_ptr<ThriftConnContext> ctx{new ThriftConnContext()};
+  ThriftConnContextPtr ctx{new ThriftConnContext()};
   EXPECT_TRUE(ctx->getPeerAddress().empty());
   EXPECT_TRUE(ctx->getSecurityProtocol().empty());
   EXPECT_EQ(ctx->getPeerCertificate(), nullptr);
@@ -137,7 +137,7 @@ TEST(
 }
 
 TEST(ThriftConnContextTest, SettersAreReflectedInGetters) {
-  boost::intrusive_ptr<ThriftConnContext> ctx{new ThriftConnContext()};
+  ThriftConnContextPtr ctx{new ThriftConnContext()};
   folly::SocketAddress addr("127.0.0.1", 1234);
 
   folly::EventBase evb;
@@ -157,7 +157,7 @@ TEST(ThriftConnContextTest, SettersAreReflectedInGetters) {
 
 // What the client sent about itself is kept whole, for triage to read back.
 TEST(ThriftConnContextTest, ClientMetadataIsLatchedWhole) {
-  boost::intrusive_ptr<ThriftConnContext> ctx{new ThriftConnContext()};
+  ThriftConnContextPtr ctx{new ThriftConnContext()};
 
   apache::thrift::ClientMetadata metadata;
   metadata.hostname() = "client.host";
@@ -171,7 +171,7 @@ TEST(ThriftConnContextTest, ClientMetadataIsLatchedWhole) {
 }
 
 TEST(ThriftConnContextTest, IntrusivePtrSharesOwnership) {
-  boost::intrusive_ptr<ThriftConnContext> a{new ThriftConnContext()};
+  ThriftConnContextPtr a{new ThriftConnContext()};
   EXPECT_EQ(a->use_count(), 1);
 
   auto b = a;
@@ -187,7 +187,7 @@ TEST(ThriftConnContextTest, IntrusivePtrDeletesOnLastReference) {
   // ~ThriftConnContext, which fires when the refcount drops to zero.
   bool destroyed = false;
   {
-    boost::intrusive_ptr<ThriftConnContext> ctx{new ThriftConnContext()};
+    ThriftConnContextPtr ctx{new ThriftConnContext()};
     ctx->setUserData(
         rocket::with_custom_deleter(
             &destroyed,

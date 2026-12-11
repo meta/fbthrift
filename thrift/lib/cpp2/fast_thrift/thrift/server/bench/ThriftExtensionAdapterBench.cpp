@@ -480,7 +480,7 @@ class Fixture {
   folly::EventBase eventBase;
   ExtensionStateStore store;
   CallbackState state;
-  boost::intrusive_ptr<ThriftConnContext> connection;
+  ThriftConnContextPtr connection;
   std::array<cp::TypeErasedBox, 4> requests;
   std::array<cp::TypeErasedBox, 2> responses;
 

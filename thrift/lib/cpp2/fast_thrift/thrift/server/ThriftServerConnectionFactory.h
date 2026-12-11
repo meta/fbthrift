@@ -217,12 +217,12 @@ class ThriftServerConnectionFactoryT {
   ThriftServerConnection buildSimpleConnection(
       folly::AsyncTransport::UniquePtr socket,
       const folly::SocketAddress& clientAddr,
-      boost::intrusive_ptr<ThriftConnContext> connContext);
+      ThriftConnContextPtr connContext);
 
   ThriftServerConnection buildCompositeConnection(
       folly::AsyncTransport::UniquePtr socket,
       const folly::SocketAddress& clientAddr,
-      boost::intrusive_ptr<ThriftConnContext> connContext);
+      ThriftConnContextPtr connContext);
 
   // Shared body for the two builders above. Templated on the thrift-pipeline
   // tail type because PipelineBuilder<Head, Tail, Allocator> needs the
@@ -238,7 +238,7 @@ class ThriftServerConnectionFactoryT {
           ThriftServerConnection::SimpleTail,
           ThriftServerConnection::CompositeTail> tail,
       TailAdapter* tailAdapter,
-      boost::intrusive_ptr<ThriftConnContext> connContext);
+      ThriftConnContextPtr connContext);
 
   ThriftServerConnectionFactoryConfig config_;
   // Computed once from config_ in the ctor: true iff any aux interface or

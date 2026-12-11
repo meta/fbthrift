@@ -439,7 +439,7 @@ struct AppAdapterBenchFixture {
   BenchServerAppAdapter::Ptr adapter;
   SimpleBufferAllocator thriftAllocator;
   PipelineOwner thriftPipeline;
-  boost::intrusive_ptr<thrift::ThriftConnContext> connContext;
+  thrift::ThriftConnContextPtr connContext;
 
   void setup(bool echo, bool withContextHandlers = false) {
     auto rocketConn = buildRocketConnection(&evb, &testTransport);

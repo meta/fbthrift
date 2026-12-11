@@ -282,8 +282,7 @@ class TProcessorEventHandlerBridge {
           ftConnContext->setClientMetadata(*metadata);
         }
         requestStateOwner_->context = std::make_unique<Cpp2ConnContextAdapter>(
-            boost::intrusive_ptr<ThriftConnContext>(ftConnContext),
-            handlers_->clientIdentityHook);
+            ThriftConnContextPtr(ftConnContext), handlers_->clientIdentityHook);
         connectionContext_ = requestStateOwner_->context.get();
         for (const auto& handler : handlers_->server) {
           handler->newConnection(&connectionContext_->get());

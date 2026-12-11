@@ -604,10 +604,8 @@ TEST(
   folly::EventBase eventBase;
   const folly::SocketAddress peer("127.0.0.1", 1234);
   const folly::SocketAddress otherPeer("127.0.0.1", 4321);
-  auto connection =
-      boost::intrusive_ptr<ThriftConnContext>(new ThriftConnContext);
-  auto otherConnection =
-      boost::intrusive_ptr<ThriftConnContext>(new ThriftConnContext);
+  auto connection = ThriftConnContextPtr(new ThriftConnContext);
+  auto otherConnection = ThriftConnContextPtr(new ThriftConnContext);
   connection->setPeerAddress(peer);
   otherConnection->setPeerAddress(otherPeer);
   auto request = makeThriftRequestContext(eventBase);
@@ -844,7 +842,7 @@ TEST(
     return std::move(builder).build();
   }();
   int destructions = 0;
-  boost::intrusive_ptr<ThriftConnContext> connection{new ThriftConnContext()};
+  ThriftConnContextPtr connection{new ThriftConnContext()};
   connection->installExtensions(layout);
   connection->adoptState<StateExtension>(new LookupState(1, &destructions));
   const ThriftConnectionContextView view(connection.get());
@@ -910,7 +908,7 @@ TEST(
     return std::move(builder).build();
   }();
   int destructions = 0;
-  boost::intrusive_ptr<ThriftConnContext> connection{new ThriftConnContext()};
+  ThriftConnContextPtr connection{new ThriftConnContext()};
   connection->installExtensions(layout);
   connection->adoptState<StateExtension>(new LookupState(1, &destructions));
   const ThriftConnectionContextView view(connection.get());

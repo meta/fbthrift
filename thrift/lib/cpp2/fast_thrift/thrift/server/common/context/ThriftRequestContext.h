@@ -96,8 +96,7 @@ class ThriftRequestContext {
   ThriftRequestContext(ThriftRequestContext&&) = delete;
   ThriftRequestContext& operator=(ThriftRequestContext&&) = delete;
 
-  void setConnectionContext(
-      boost::intrusive_ptr<ThriftConnContext> ctx) noexcept {
+  void setConnectionContext(ThriftConnContextPtr ctx) noexcept {
     connContext_ = std::move(ctx);
   }
 
@@ -320,7 +319,7 @@ class ThriftRequestContext {
   folly::RequestContextHandle follyRequestContext_;
   folly::EventBase* eventBase_;
   const std::thread::id thread_ = std::this_thread::get_id();
-  boost::intrusive_ptr<ThriftConnContext> connContext_;
+  ThriftConnContextPtr connContext_;
   folly::CancellationSource cancellationSource_{
       folly::CancellationSource::invalid()};
   std::string methodName_;

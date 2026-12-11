@@ -1323,7 +1323,7 @@ class ThriftRequestContextIntegrationTest
     transportHandler_->onConnect();
   }
 
-  boost::intrusive_ptr<ThriftConnContext> connContext_;
+  ThriftConnContextPtr connContext_;
 };
 
 TEST_F(

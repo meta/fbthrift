@@ -68,7 +68,7 @@ class Cpp2ConnContextAdapter {
  public:
   // An empty hook leaves the peer identities unset.
   Cpp2ConnContextAdapter(
-      boost::intrusive_ptr<ThriftConnContext> connContext,
+      ThriftConnContextPtr connContext,
       const apache::thrift::ClientIdentityHook& clientIdentityHook);
 
   ~Cpp2ConnContextAdapter();
@@ -90,7 +90,7 @@ class Cpp2ConnContextAdapter {
  private:
   // Kept alive rather than borrowed: the loan below is revoked in the
   // destructor, which a context freed first would make a write to dead memory.
-  const boost::intrusive_ptr<ThriftConnContext> ftConnContext_;
+  const ThriftConnContextPtr ftConnContext_;
   bool ownsClassicPeerIdentities_;
   std::unique_ptr<apache::thrift::Cpp2ConnContext> cpp2ConnContext_;
 };

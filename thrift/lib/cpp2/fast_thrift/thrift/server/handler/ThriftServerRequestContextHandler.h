@@ -78,7 +78,7 @@ class ThriftServerRequestContextHandler {
   ThriftServerRequestContextHandler(
       const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout,
       const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE methodMetadata,
-      boost::intrusive_ptr<ThriftConnContext> connContext,
+      ThriftConnContextPtr connContext,
       bool enableRequestHeaders) noexcept
       : requestExtensionLayout_(requestExtensionLayout),
         methodMetadata_(methodMetadata),
@@ -205,7 +205,7 @@ class ThriftServerRequestContextHandler {
   const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout_{nullptr};
   const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE methodMetadata_{
       nullptr};
-  boost::intrusive_ptr<ThriftConnContext> connContext_;
+  ThriftConnContextPtr connContext_;
   bool enableRequestHeaders_{false};
 };
 

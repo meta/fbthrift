@@ -297,7 +297,7 @@ PipelineOwner buildStaticThriftPipeline(
     ThriftServerTransportAdapter* transportAdapter,
     TailAdapter* tailAdapter,
     SimpleBufferAllocator* allocator,
-    boost::intrusive_ptr<ThriftConnContext> connContext,
+    ThriftConnContextPtr connContext,
     ExtensionStateStore& extensionStates,
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     const ThriftServerConnectionFactoryConfig& config,
@@ -350,7 +350,7 @@ PipelineOwner selectStaticExtensions(
     ThriftServerTransportAdapter* transportAdapter,
     TailAdapter* tailAdapter,
     SimpleBufferAllocator* allocator,
-    boost::intrusive_ptr<ThriftConnContext> connContext,
+    ThriftConnContextPtr connContext,
     ExtensionStateStore& extensionStates,
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     ServerStatsShard* statsShard) {
@@ -385,7 +385,7 @@ PipelineOwner selectStaticChecksum(
     ThriftServerTransportAdapter* transportAdapter,
     TailAdapter* tailAdapter,
     SimpleBufferAllocator* allocator,
-    boost::intrusive_ptr<ThriftConnContext> connContext,
+    ThriftConnContextPtr connContext,
     ExtensionStateStore& extensionStates,
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     ServerStatsShard* statsShard) {
@@ -420,7 +420,7 @@ PipelineOwner selectStaticThriftStats(
     ThriftServerTransportAdapter* transportAdapter,
     TailAdapter* tailAdapter,
     SimpleBufferAllocator* allocator,
-    boost::intrusive_ptr<ThriftConnContext> connContext,
+    ThriftConnContextPtr connContext,
     ExtensionStateStore& extensionStates,
     std::optional<channel_pipeline::detail::ErasedStaticHandler>& negotiation,
     ServerStatsShard* statsShard) {
@@ -584,7 +584,7 @@ detail::ThriftServerConnectionFactoryT<Mode>::getConnectionImpl(
     const folly::SocketAddress& clientAddr,
     std::unique_ptr<connection::PeerSecurityInfo> peerSecurity,
     EkmAllocationFailure onEkmAllocationFailure) {
-  boost::intrusive_ptr<ThriftConnContext> connContext{new ThriftConnContext()};
+  ThriftConnContextPtr connContext{new ThriftConnContext()};
   if (config_.connExtensionLayout != nullptr) {
     connContext->installExtensions(*config_.connExtensionLayout);
   }
@@ -654,7 +654,7 @@ ThriftServerConnection
 detail::ThriftServerConnectionFactoryT<Mode>::buildSimpleConnection(
     folly::AsyncTransport::UniquePtr socket,
     const folly::SocketAddress& clientAddr,
-    boost::intrusive_ptr<ThriftConnContext> connContext) {
+    ThriftConnContextPtr connContext) {
   ThriftServerConnection::SimpleTail tail{
       .adapter = config_.handler->getAppAdapter(config_.handler)};
   auto* tailAdapter = tail.adapter.get();
@@ -674,7 +674,7 @@ ThriftServerConnection
 detail::ThriftServerConnectionFactoryT<Mode>::buildCompositeConnection(
     folly::AsyncTransport::UniquePtr socket,
     const folly::SocketAddress& clientAddr,
-    boost::intrusive_ptr<ThriftConnContext> connContext) {
+    ThriftConnContextPtr connContext) {
   // Build the composite tail: user adapter + each wired aux + metadata.
   // children must outlive the composite (composite borrows raw T* into
   // them); ThriftServerConnection::CompositeTail field declaration order
@@ -751,7 +751,7 @@ detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
         ThriftServerConnection::SimpleTail,
         ThriftServerConnection::CompositeTail> tail,
     TailAdapter* tailAdapter,
-    boost::intrusive_ptr<ThriftConnContext> connContext) {
+    ThriftConnContextPtr connContext) {
   folly::EventBase* const evb = socket->getEventBase();
 
   // Accept runs on the IO thread that will own this connection, which is the

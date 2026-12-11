@@ -52,8 +52,7 @@ class Fixture {
  public:
   Fixture() {
     metadata.qualifiedMethodName = "Service.method";
-    auto connection =
-        boost::intrusive_ptr<ThriftConnContext>(new ThriftConnContext());
+    auto connection = ThriftConnContextPtr(new ThriftConnContext());
     requests[0].requestContext = makeContext(connection);
     responses[0].requestContext = makeContext(connection);
     requests[0].streamId = 1;
@@ -68,8 +67,7 @@ class Fixture {
   std::array<std::string, 2> values{"a", "b"};
 
  private:
-  ThriftRequestContextPtr makeContext(
-      const boost::intrusive_ptr<ThriftConnContext>& connection) {
+  ThriftRequestContextPtr makeContext(const ThriftConnContextPtr& connection) {
     auto context = makeThriftRequestContext(eventBase);
     context->setConnectionContext(connection);
     context->setMethodName("method");

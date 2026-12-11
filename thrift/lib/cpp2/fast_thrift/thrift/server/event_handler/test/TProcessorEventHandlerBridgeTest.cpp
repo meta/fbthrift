@@ -396,7 +396,7 @@ const ExtensionLayout& bridgeConnectionLayout() {
 
 ThriftServerRequestMessage makeRequest(
     folly::EventBase& eventBase,
-    const boost::intrusive_ptr<ThriftConnContext>& conn,
+    const ThriftConnContextPtr& conn,
     uint32_t streamId,
     std::string_view method,
     ThriftRequestContext::HeaderMap headers = {}) {
@@ -418,7 +418,7 @@ ThriftServerRequestMessage makeRequest(
 
 ThriftServerRequestMessage makeStreamRequest(
     folly::EventBase& eventBase,
-    const boost::intrusive_ptr<ThriftConnContext>& conn,
+    const ThriftConnContextPtr& conn,
     uint32_t streamId,
     std::string_view method) {
   ThriftServerRequestMessage req;
@@ -503,9 +503,7 @@ void recordExceptionFor(FakeContext& ctx, uint32_t streamId, bool declared) {
 // latches the context off the setup message, builds the Cpp2 context, and
 // announces the connection before forwarding setup downstream.
 void establish(
-    Bridge& bridge,
-    FakeContext& ctx,
-    const boost::intrusive_ptr<ThriftConnContext>& conn) {
+    Bridge& bridge, FakeContext& ctx, const ThriftConnContextPtr& conn) {
   auto setup = std::make_unique<ConnectionSetupData>();
   setup->connContext = conn.get();
   ThriftServerRequestMessage setupMsg;
@@ -513,8 +511,8 @@ void establish(
   (void)bridge.onRead(ctx, erase_and_box(std::move(setupMsg)));
 }
 
-boost::intrusive_ptr<ThriftConnContext> makeConn() {
-  boost::intrusive_ptr<ThriftConnContext> conn{new ThriftConnContext()};
+ThriftConnContextPtr makeConn() {
+  ThriftConnContextPtr conn{new ThriftConnContext()};
   conn->installExtensions(bridgeConnectionLayout());
   conn->setPeerAddress(folly::SocketAddress("127.0.0.1", 4321));
   return conn;

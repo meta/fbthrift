@@ -2327,8 +2327,7 @@ class FastThriftServerForwardingTest : public testing::Test {
 
   folly::EventBase eventBase_;
   ftt::ExtensionStateStore store_;
-  boost::intrusive_ptr<ftt::ThriftConnContext> connection_{
-      new ftt::ThriftConnContext()};
+  ftt::ThriftConnContextPtr connection_{new ftt::ThriftConnContext()};
   BackpressureRecorder recorder_;
   bool shouldReject_{false};
   ExtensionForwardingContext context_{eventBase_};

@@ -87,7 +87,7 @@ TEST(ThriftRequestContextTest, DefaultConstructedHasNoConnContext) {
 }
 
 TEST(ThriftRequestContextTest, SetConnectionContextStoresIt) {
-  boost::intrusive_ptr<ThriftConnContext> conn{new ThriftConnContext()};
+  ThriftConnContextPtr conn{new ThriftConnContext()};
   conn->setSecurityProtocol("TLS1.3");
 
   ThriftRequestContext rc;
@@ -105,7 +105,7 @@ TEST(ThriftRequestContextTest, MethodNameIsEmptyUntilSet) {
 }
 
 TEST(ThriftRequestContextTest, KeepsConnContextAliveAfterLocalReset) {
-  boost::intrusive_ptr<ThriftConnContext> conn{new ThriftConnContext()};
+  ThriftConnContextPtr conn{new ThriftConnContext()};
   auto* raw = conn.get();
 
   ThriftRequestContext rc;

@@ -93,7 +93,7 @@ struct ThriftServerConnection {
 
   // The factory and ThriftServerRequestContextHandler share this context.
   // Custom pipelines can run without a Thrift connection context.
-  boost::intrusive_ptr<ThriftConnContext> connContext;
+  ThriftConnContextPtr connContext;
 
   // Begin reading. May synchronously drain pre-received bytes (e.g. the
   // post-StopTLS handoff buffer) and dispatch the first request inline, so

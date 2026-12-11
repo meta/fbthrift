@@ -67,9 +67,9 @@ std::unique_ptr<void, void (*)(void*)> resolveIdentities(
 
 const ExtensionLayout& bridgeLayout();
 
-boost::intrusive_ptr<ThriftConnContext> makeConnContext(
+ThriftConnContextPtr makeConnContext(
     std::shared_ptr<const folly::AsyncTransportCertificate> cert) {
-  boost::intrusive_ptr<ThriftConnContext> conn{new ThriftConnContext()};
+  ThriftConnContextPtr conn{new ThriftConnContext()};
   conn->installExtensions(bridgeLayout());
   conn->setPeerAddress(folly::SocketAddress("127.0.0.1", 4321));
   conn->setSecurityProtocol("TLS1.3");
