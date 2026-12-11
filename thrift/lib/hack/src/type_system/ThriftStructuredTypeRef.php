@@ -38,4 +38,74 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
   )[] {
     parent::__construct($kind, $uri, $type_system);
   }
+
+  /**
+   * The fields, in definition order.
+   */
+  <<__Memoize>>
+  final public function fields()[write_props]: vec<ThriftFieldDefinition> {
+    $type_system = $this->typeSystem();
+    return Vec\map(
+      $this->fieldDefinitions,
+      $field ==> {
+        $identity = $field->identity;
+        $presence = $field->presence;
+        $type = $field->type;
+        if ($identity is null || $presence is null || $type is null) {
+          throw new ThriftInvalidTypeException(
+            "A field of type '".$this->uri()."' has an incomplete definition.",
+          );
+        }
+        return new ThriftFieldDefinition(
+          $identity->id,
+          $identity->name,
+          $presence,
+          $type_system->resolveTypeId($type),
+        );
+      },
+    );
+  }
+
+  final public function tryAtId(int $id)[write_props]: ?ThriftFieldDefinition {
+    return $this->fieldsById()[$id] ?? null;
+  }
+
+  final public function tryAtName(
+    string $name,
+  )[write_props]: ?ThriftFieldDefinition {
+    return $this->fieldsByName()[$name] ?? null;
+  }
+
+  final public function atId(int $id)[write_props]: ThriftFieldDefinition {
+    $field = $this->tryAtId($id);
+    if ($field is null) {
+      throw new ThriftInvalidTypeException(
+        'Field id '.$id." does not exist on '".$this->uri()."'",
+      );
+    }
+    return $field;
+  }
+
+  final public function atName(
+    string $name,
+  )[write_props]: ThriftFieldDefinition {
+    $field = $this->tryAtName($name);
+    if ($field is null) {
+      throw new ThriftInvalidTypeException(
+        "Field name '".$name."' does not exist on '".$this->uri()."'",
+      );
+    }
+    return $field;
+  }
+
+  <<__Memoize>>
+  private function fieldsById()[write_props]: dict<int, ThriftFieldDefinition> {
+    return Dict\from_values($this->fields(), $field ==> $field->id());
+  }
+
+  <<__Memoize>>
+  private function fieldsByName(
+  )[write_props]: dict<string, ThriftFieldDefinition> {
+    return Dict\from_values($this->fields(), $field ==> $field->name());
+  }
 }
