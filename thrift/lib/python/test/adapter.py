@@ -15,14 +15,22 @@
 
 from __future__ import annotations
 
+import copy
+import pickle
 import time
 import unittest
 from datetime import datetime
-from typing import Type
+from typing import cast, Type, TypeVar
 from unittest.mock import call, MagicMock
 
+import thrift.python.mutable_serializer as mutable_serializer
 from parameterized import parameterized_class
-from thrift.python.mutable_types import to_thrift_list, to_thrift_map, to_thrift_set
+from thrift.python.mutable_types import (
+    MutableStructOrUnion,
+    to_thrift_list,
+    to_thrift_map,
+    to_thrift_set,
+)
 from thrift.python.test.adapters.datetime import DatetimeAdapter
 
 DatetimeAdapter_from_thrift = MagicMock(wraps=DatetimeAdapter.from_thrift)
@@ -37,7 +45,9 @@ DatetimeAdapter.to_thrift_field = DatetimeAdapter_to_thrift_field
 import python_test.adapter.thrift_mutable_types as mutable_types
 import python_test.adapter.thrift_types as immutable_types
 from python_test.adapter.thrift_mutable_types import (
+    AdaptedFieldEdits,
     AdaptedInt as AdaptedIntMutable,
+    AdaptedUnionEdits,
     Bar as BarMutable,
     Baz as BazMutable,
     Datetime as DatetimeMutable,
@@ -52,6 +62,7 @@ from python_test.adapter.thrift_types import (
     NINETEEN_EIGHTY_FOUR,
 )
 from thrift.python.test.adapters.noop import Wrapped
+from thrift.python.test.adapters.packed import Packed
 
 # @manual=//thrift/lib/python/test:adapter_thrift-python-types
 from python_test.adapter.thrift_types import (
@@ -303,3 +314,145 @@ class AdapterTestNotParameterized(unittest.TestCase):
         from thrift.python.test.adapters.included import IncludedAdapterConfig
 
         self.assertIsInstance(CONST_WITH_INCLUDED_ADAPTER, IncludedAdapterConfig)
+
+
+_T = TypeVar("_T", bound=MutableStructOrUnion)
+
+
+def _round_trip(obj: _T) -> _T:
+    return mutable_serializer.deserialize(type(obj), mutable_serializer.serialize(obj))
+
+
+class MutableAdapterSerializationTest(unittest.TestCase):
+    def test_mutating_wrapped_thrift_struct_is_serialized(self) -> None:
+        foo = FooMutable(baz=Wrapped(_fbthrift_unadapted_Baz_Mutable(name="before")))
+
+        foo.baz.value.name = "after"
+
+        decoded = mutable_serializer.deserialize(
+            FooMutable, mutable_serializer.serialize(foo)
+        )
+        self.assertEqual(decoded.baz.value.name, "after")
+
+    def test_mutating_wrapped_bool_requires_reassignment(self) -> None:
+        foo = FooMutable(wrapped_bool=Wrapped(True))
+        wrapped_bool = foo.wrapped_bool
+        wrapped_bool.value = False
+
+        self.assertFalse(foo.wrapped_bool.value)
+        decoded = mutable_serializer.deserialize(
+            FooMutable, mutable_serializer.serialize(foo)
+        )
+        self.assertTrue(decoded.wrapped_bool.value)
+
+        foo.wrapped_bool = wrapped_bool
+
+        decoded = mutable_serializer.deserialize(
+            FooMutable, mutable_serializer.serialize(foo)
+        )
+        self.assertFalse(decoded.wrapped_bool.value)
+
+    def test_mutating_adapted_list_field_requires_reassignment(self) -> None:
+        foo = FooMutable(adapted_list=["1", "2"])
+        cast(list[str], foo.adapted_list).append("3")
+
+        self.assertEqual(foo.adapted_list, ["1", "2", "3"])
+        self.assertEqual(_round_trip(foo).adapted_list, ["1", "2"])
+
+    def test_mutating_field_wrapper_value_requires_reassignment(self) -> None:
+        edits = AdaptedFieldEdits(field_wrapped_bool=Wrapped(True))
+        edits.field_wrapped_bool.value = False
+
+        self.assertFalse(edits.field_wrapped_bool.value)
+        self.assertTrue(_round_trip(edits).field_wrapped_bool.value)
+
+    def test_mutating_typedef_adapted_union_field_requires_reassignment(
+        self,
+    ) -> None:
+        union = AdaptedUnionEdits(wrapped_bool=Wrapped(True))
+        union.wrapped_bool.value = False
+
+        self.assertFalse(union.wrapped_bool.value)
+        self.assertTrue(_round_trip(union).wrapped_bool.value)
+
+    def test_mutating_field_adapted_union_field_is_lost_on_read(self) -> None:
+        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+        union.field_wrapped_bool.value = False
+
+        self.assertTrue(union.field_wrapped_bool.value)
+        self.assertTrue(_round_trip(union).field_wrapped_bool.value)
+
+    def test_mutating_struct_decoded_by_adapter_requires_reassignment(self) -> None:
+        edits = AdaptedFieldEdits(
+            packed_baz=Packed(value=_fbthrift_unadapted_Baz_Mutable(name="before"))
+        )
+        edits.packed_baz.get(_fbthrift_unadapted_Baz_Mutable).name = "after"
+
+        decoded = _round_trip(edits)
+        self.assertEqual(
+            decoded.packed_baz.get(_fbthrift_unadapted_Baz_Mutable).name, "before"
+        )
+
+    def test_invalid_in_place_edit_is_ignored_on_serialize(self) -> None:
+        foo = FooMutable(wrapped_bool=Wrapped(True))
+        cast(Wrapped[object], foo.wrapped_bool).value = "not a bool"
+
+        self.assertTrue(_round_trip(foo).wrapped_bool.value)
+
+    def test_adapter_error_is_ignored_on_serialize(self) -> None:
+        foo = FooMutable(wrapped_bool=Wrapped(True))
+        del foo.wrapped_bool.value
+
+        self.assertTrue(_round_trip(foo).wrapped_bool.value)
+
+    def test_serialize_keeps_cached_field_values(self) -> None:
+        foo = FooMutable(baz=Wrapped(_fbthrift_unadapted_Baz_Mutable(name="before")))
+        wrapped_bool = foo.wrapped_bool
+        wrapped_bool.value = False
+        baz = foo.baz
+        baz_value = baz.value
+
+        mutable_serializer.serialize(foo)
+
+        self.assertIs(foo.wrapped_bool, wrapped_bool)
+        self.assertFalse(foo.wrapped_bool.value)
+        self.assertIs(foo.baz, baz)
+        self.assertIs(foo.baz.value, baz_value)
+
+    def test_replaced_adapted_value_is_detached(self) -> None:
+        foo = FooMutable(wrapped_bool=Wrapped(True))
+        old = foo.wrapped_bool
+        foo.wrapped_bool = Wrapped(True)
+        old.value = False
+
+        self.assertTrue(foo.wrapped_bool.value)
+        self.assertTrue(_round_trip(foo).wrapped_bool.value)
+
+    def test_cleared_optional_adapted_value_is_detached(self) -> None:
+        edits = AdaptedFieldEdits(optional_wrapped_bool=Wrapped(True))
+        old = edits.optional_wrapped_bool
+        assert old is not None
+        edits.optional_wrapped_bool = None
+        old.value = False
+
+        self.assertIsNone(edits.optional_wrapped_bool)
+        self.assertIsNone(_round_trip(edits).optional_wrapped_bool)
+
+    def test_mutating_adapted_list_element_is_lost_on_read(self) -> None:
+        edits = AdaptedFieldEdits(wrapped_bools=to_thrift_list([Wrapped(True)]))
+        edits.wrapped_bools[0].value = False
+
+        self.assertTrue(edits.wrapped_bools[0].value)
+        self.assertTrue(_round_trip(edits).wrapped_bools[0].value)
+
+    def test_deepcopy_drops_in_place_edit(self) -> None:
+        foo = FooMutable(wrapped_bool=Wrapped(True))
+        foo.wrapped_bool.value = False
+
+        self.assertTrue(copy.deepcopy(foo).wrapped_bool.value)
+
+    def test_pickle_drops_in_place_edit(self) -> None:
+        foo = FooMutable(wrapped_bool=Wrapped(True))
+        foo.wrapped_bool.value = False
+
+        self.assertTrue(pickle.loads(pickle.dumps(foo)).wrapped_bool.value)

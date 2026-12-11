@@ -137,3 +137,27 @@ struct FieldCacheRace {
   }
   1: string value;
 }
+
+struct AdaptedFieldEdits {
+  1: optional WrappedBool optional_wrapped_bool;
+  2: list<WrappedBool> wrapped_bools;
+  @python.Adapter{
+    name = "thrift.python.test.adapters.noop.FieldWrapper",
+    typeHint = "thrift.python.test.adapters.noop.Wrapped[]",
+  }
+  3: bool field_wrapped_bool;
+  @python.Adapter{
+    name = "thrift.python.test.adapters.packed.PackedAdapter",
+    typeHint = "thrift.python.test.adapters.packed.Packed",
+  }
+  4: binary packed_baz;
+}
+
+union AdaptedUnionEdits {
+  1: WrappedBool wrapped_bool;
+  @python.Adapter{
+    name = "thrift.python.test.adapters.noop.Wrapper",
+    typeHint = "thrift.python.test.adapters.noop.Wrapped[]",
+  }
+  2: bool field_wrapped_bool;
+}
