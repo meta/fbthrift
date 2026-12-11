@@ -20,10 +20,10 @@
 #include <string>
 #include <utility>
 
-#include <boost/algorithm/string.hpp>
 #include <fmt/core.h>
 #include <fmt/format.h>
 #include <re2/re2.h>
+#include <folly/String.h>
 #include <thrift/compiler/ast/t_program.h>
 
 namespace apache::thrift::compiler::codemod {
@@ -38,7 +38,7 @@ class package_name_generator {
       const std::string& language, const std::string& ns)
       : language_(language) {
     std::vector<std::string> identifiers;
-    split(identifiers, ns, boost::algorithm::is_any_of("."));
+    folly::split('.', ns, identifiers);
     create_path_and_domain(std::move(identifiers));
   }
 
@@ -48,7 +48,7 @@ class package_name_generator {
 
   explicit package_name_generator(std::string file_path) {
     std::vector<std::string> identifiers;
-    split(identifiers, file_path, boost::algorithm::is_any_of("/"));
+    folly::split('/', file_path, identifiers);
     create_path_and_domain(std::move(identifiers));
   }
 
@@ -67,9 +67,7 @@ class package_name_generator {
     return get_path(use_modified_path ? get_modified_path() : path_);
   }
 
-  std::string get_domain() const {
-    return boost::algorithm::join(domain_, ".");
-  }
+  std::string get_domain() const { return folly::join(".", domain_); }
 
   static std::string from_file_path(std::string path) {
     if (path.empty()) {
@@ -167,7 +165,7 @@ class package_name_generator {
   }
 
   std::string get_path(const std::vector<std::string>& path) const {
-    return boost::algorithm::join(path, "/");
+    return folly::join("/", path);
   }
 
   std::string to_snake_case(std::string input) {

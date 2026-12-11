@@ -17,20 +17,18 @@
 #include <fstream>
 #include <string_view>
 
-#include <boost/filesystem/operations.hpp>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <folly/ScopeGuard.h>
+#include <folly/testing/TestUtil.h>
 #include <thrift/compiler/source_location.h>
 
 using namespace apache::thrift::compiler;
-namespace fs = boost::filesystem;
 
 TEST(SourceLocationTest, get_file) {
   auto sm = source_manager();
   auto text = std::string("test");
-  auto file = fs::temp_directory_path() / fs::unique_path();
-  const auto& file_name = file.string();
+  folly::test::TemporaryDirectory dir;
+  const auto file_name = (dir.path() / "test.thrift").string();
   std::ofstream(file_name) << text;
   auto source = sm.get_file(file_name);
   auto loc = sm.resolve_location(source->start);
@@ -147,10 +145,9 @@ TEST(SourceLocationTest, get_cached_virtual_file) {
 
 TEST(SourceLocationTest, ignore_file_system) {
   auto text = std::string("test");
-  auto file = fs::temp_directory_path() / fs::unique_path();
-  const auto& file_name = file.string();
+  folly::test::TemporaryDirectory dir;
+  const auto file_name = (dir.path() / "test.thrift").string();
   std::ofstream(file_name) << text;
-  auto guard = folly::makeGuard([&] { fs::remove(file); });
 
   auto sm = source_manager(nullptr /* backend */);
   EXPECT_FALSE(sm.get_file(file_name));
