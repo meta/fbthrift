@@ -798,20 +798,20 @@ RequestResponseFrame::RequestResponseFrame(
     Flags flags,
     folly::io::Cursor& cursor,
     std::unique_ptr<folly::IOBuf> underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 RequestResponseFrame::RequestResponseFrame(
     StreamId streamId,
     Flags flags,
     io::IOBufChainCursor& cursor,
     IOBufChain&& underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 template <typename Cursor>
 void RequestFnfFrame::readFrameFields(Cursor& cursor) {
@@ -841,20 +841,20 @@ RequestFnfFrame::RequestFnfFrame(
     Flags flags,
     folly::io::Cursor& cursor,
     std::unique_ptr<folly::IOBuf> underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 RequestFnfFrame::RequestFnfFrame(
     StreamId streamId,
     Flags flags,
     io::IOBufChainCursor& cursor,
     IOBufChain&& underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 template <typename Cursor>
 void RequestStreamFrame::readFrameFields(Cursor& cursor) {
@@ -886,22 +886,22 @@ RequestStreamFrame::RequestStreamFrame(
     Flags flags,
     folly::io::Cursor& cursor,
     std::unique_ptr<folly::IOBuf> underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  initialRequestN_ = cursor.readBE<int32_t>();
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      initialRequestN_(cursor.readBE<int32_t>()),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 RequestStreamFrame::RequestStreamFrame(
     StreamId streamId,
     Flags flags,
     io::IOBufChainCursor& cursor,
     IOBufChain&& underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  initialRequestN_ = cursor.readBE<int32_t>();
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      initialRequestN_(cursor.readBE<int32_t>()),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 template <typename Cursor>
 void RequestChannelFrame::readFrameFields(Cursor& cursor) {
@@ -933,22 +933,22 @@ RequestChannelFrame::RequestChannelFrame(
     Flags flags,
     folly::io::Cursor& cursor,
     std::unique_ptr<folly::IOBuf> underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  initialRequestN_ = cursor.readBE<int32_t>();
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      initialRequestN_(cursor.readBE<int32_t>()),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 RequestChannelFrame::RequestChannelFrame(
     StreamId streamId,
     Flags flags,
     io::IOBufChainCursor& cursor,
     IOBufChain&& underlyingBuffer)
-    : streamId_(streamId), flags_(flags) {
-  initialRequestN_ = cursor.readBE<int32_t>();
-  payload_ =
-      readPayload(flags_.metadata(), cursor, std::move(underlyingBuffer));
-}
+    : streamId_(streamId),
+      initialRequestN_(cursor.readBE<int32_t>()),
+      flags_(flags),
+      payload_(readPayload(
+          flags_.metadata(), cursor, std::move(underlyingBuffer))) {}
 
 template <typename Cursor>
 void RequestNFrame::readFrameFields(Cursor& cursor) {
