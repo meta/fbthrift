@@ -26,6 +26,8 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 | `ThriftTypeSystem` | `TypeSystem` | Abstract: primitives, containers, lookup by URI. |
 | `ThriftSerializedTypeSystem` | `SerializableTypeSystem` read through `TypeSystemBuilder` | Types from a `SerializableTypeSystem`: another schema version, an artifact, a conformance request. |
 | `ThriftTypeSystemBuilder` | `TypeSystemBuilder` | Types defined in code, for tests. Produces entries. |
+| `ThriftTypeDefinitionHelper` | `TypeSystemBuilder::DefinitionHelper` | Builds definitions for `addType`: fields, structs, unions, enums, opaque aliases, source info. |
+| `ThriftTypeIds` | `TypeIds` | Builds the generated `TypeId`s that name field and alias types in definitions. |
 | `ThriftLinkedTypeSystem` | `SchemaRegistry` | Types of the generated classes in this build. Adds entry points from a class. |
 | `ThriftTypeRef` | `TypeRef` | Sealed base of one class per kind: kind, name, identity. |
 | `ThriftPrimitiveTypeRef` | `TypeRef` of a primitive kind | `bool` to `binary`, and `any`. |
@@ -52,7 +54,17 @@ ThriftSerializedTypeSystem extends ThriftTypeSystem
   static fromStruct(SerializableTypeSystem), fromBytes(string $compact)
 
 ThriftTypeSystemBuilder
-  struct, union, enum and opaque alias definitions by URI; build(): ThriftTypeSystem
+  addType(uri, SerializableTypeDefinition, ?SerializableThriftSourceInfo)   throws on a duplicate URI
+  addTypes(SerializableTypeSystem)
+  toSerializable(): SerializableTypeSystem, build(): ThriftSerializedTypeSystem
+
+ThriftTypeDefinitionHelper
+  static field(named id, name, presence, type_id, custom_default, annotations)
+  static struct(fields, named is_sealed, annotations), union(...), enum(vec<enumValue(name, value)>), opaqueAlias(TypeId)
+  static sourceInfo(location, name)
+
+ThriftTypeIds
+  static bool() … any(), uri(string), list(TypeId), set(TypeId), map(TypeId, TypeId)
 
 ThriftLinkedTypeSystem extends ThriftTypeSystem
   static get()
@@ -111,6 +123,7 @@ Not planned; each is added when a consumer needs it, without changing the API ab
 
 - **Match C++.** Names, kinds and semantics follow `TypeSystem.h`. New concepts land in C++ first.
 - **One form.** A new source produces `SerializableTypeSystem` entries; nothing reads source-specific data.
+- **No source-level structure.** Files, includes, typedefs, constants, services and source locations belong to SyntaxGraph (`www/flib/thrift/syntax_graph`), which reaches the type system only through the exporter to entries. Don't add them here.
 - **Don't slow down existing surfaces.** Never add facts to `SPEC` or `ThriftTypeInfo`, which serializers and existing caches read.
 - **Keep the public API source-agnostic.** Only `ThriftLinkedTypeSystem` mentions generated classes.
 - **Tests** cover every kind, nested containers, unions, enums, opaque aliases, recursive types and identity across type systems, over built and serialized types; linked-in tests use generated fixtures.

@@ -75,22 +75,12 @@ final class ThriftSerializedTypeSystemTest extends WWWTest {
 
   public function testResolveContainersOfUserTypes(): void {
     $map = ThriftTypeSystemTestFixture::typeSystem()->resolveTypeId(
-      facebook\thrift\type_system\TypeId::fromShape(shape(
-        'mapType' => facebook\thrift\type_system\MapTypeId::fromShape(shape(
-          'keyType' => ThriftTypeSystemTestFixture::userId(
-            ThriftTypeSystemTestFixture::COLOR,
-          ),
-          'valueType' => facebook\thrift\type_system\TypeId::fromShape(shape(
-            'listType' => facebook\thrift\type_system\ListTypeId::fromShape(
-              shape(
-                'elementType' => ThriftTypeSystemTestFixture::userId(
-                  ThriftTypeSystemTestFixture::POINT,
-                ),
-              ),
-            ),
-          )),
-        )),
-      )),
+      ThriftTypeIds::map(
+        ThriftTypeIds::uri(ThriftTypeSystemTestFixture::COLOR),
+        ThriftTypeIds::list(
+          ThriftTypeIds::uri(ThriftTypeSystemTestFixture::POINT),
+        ),
+      ),
     ) as ThriftMapTypeRef;
 
     expect($map->keyType()->isEnum())->toBeTrue();
@@ -107,9 +97,8 @@ final class ThriftSerializedTypeSystemTest extends WWWTest {
     )
       ->toThrow(nameof ThriftInvalidTypeException, 'TypeId is empty.');
     expect(
-      () ==> $ts->resolveTypeId(
-        ThriftTypeSystemTestFixture::userId('meta.com/thrift/test/Missing'),
-      ),
+      () ==>
+        $ts->resolveTypeId(ThriftTypeIds::uri('meta.com/thrift/test/Missing')),
     )->toThrow(nameof ThriftInvalidTypeException, 'is not defined');
   }
 

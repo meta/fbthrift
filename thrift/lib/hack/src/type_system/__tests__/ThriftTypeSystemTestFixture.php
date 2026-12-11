@@ -19,12 +19,12 @@
 module thrift.type_system;
 
 /**
- * A small `SerializableTypeSystem` shared by the type system tests:
+ * A small type system shared by the type system tests:
  *
  *   struct Point { 1: i32 x; 2: optional string label; 3: terse list<string>
  *                  tags; 4: optional Point next; 5: Color color; }
- *   union Shape { 1: Point point; 2: double radius; }
- *   enum Color {}
+ *   union Shape { 1: optional Point point; 2: optional double radius; }
+ *   enum Color { RED = 1, GREEN = 2 }
  *   UserId: opaque alias of i32
  */
 <<Oncalls('thrift')>>
@@ -35,155 +35,74 @@ final class ThriftTypeSystemTestFixture {
   const string USER_ID = 'meta.com/thrift/test/UserId';
 
   public static function typeSystem(): ThriftSerializedTypeSystem {
-    return ThriftSerializedTypeSystem::fromStruct(self::serialized());
+    return self::builder()->build();
   }
 
   public static function serialized(
   ): facebook\thrift\type_system\SerializableTypeSystem {
-    return facebook\thrift\type_system\SerializableTypeSystem::fromShape(shape(
-      'types' => dict[
-        self::POINT => self::entry(
-          facebook\thrift\type_system\SerializableTypeDefinition::fromShape(
-            shape(
-              'structDef' =>
-                facebook\thrift\type_system\SerializableStructDefinition::fromShape(
-                  shape(
-                    'fields' => vec[
-                      self::field(
-                        1,
-                        'x',
-                        facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
-                        self::i32Id(),
-                      ),
-                      self::field(
-                        2,
-                        'label',
-                        facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-                        self::stringId(),
-                      ),
-                      self::field(
-                        3,
-                        'tags',
-                        facebook\thrift\type_system\PresenceQualifier::TERSE,
-                        facebook\thrift\type_system\TypeId::fromShape(shape(
-                          'listType' =>
-                            facebook\thrift\type_system\ListTypeId::fromShape(
-                              shape('elementType' => self::stringId()),
-                            ),
-                        )),
-                      ),
-                      self::field(
-                        4,
-                        'next',
-                        facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-                        self::userId(self::POINT),
-                      ),
-                      self::field(
-                        5,
-                        'color',
-                        facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
-                        self::userId(self::COLOR),
-                      ),
-                    ],
-                  ),
-                ),
-            ),
-          ),
-        ),
-        self::SHAPE => self::entry(
-          facebook\thrift\type_system\SerializableTypeDefinition::fromShape(
-            shape(
-              'unionDef' =>
-                facebook\thrift\type_system\SerializableUnionDefinition::fromShape(
-                  shape(
-                    'fields' => vec[
-                      self::field(
-                        1,
-                        'point',
-                        facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
-                        self::userId(self::POINT),
-                      ),
-                      self::field(
-                        2,
-                        'radius',
-                        facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
-                        facebook\thrift\type_system\TypeId::fromShape(shape(
-                          'doubleType' =>
-                            facebook\thrift\type_system\DoubleTypeId::withDefaultValues(),
-                        )),
-                      ),
-                    ],
-                  ),
-                ),
-            ),
-          ),
-        ),
-        self::COLOR => self::entry(
-          facebook\thrift\type_system\SerializableTypeDefinition::fromShape(
-            shape(
-              'enumDef' =>
-                facebook\thrift\type_system\SerializableEnumDefinition::withDefaultValues(),
-            ),
-          ),
-        ),
-        self::USER_ID => self::entry(
-          facebook\thrift\type_system\SerializableTypeDefinition::fromShape(
-            shape(
-              'opaqueAliasDef' =>
-                facebook\thrift\type_system\SerializableOpaqueAliasDefinition::fromShape(
-                  shape('targetType' => self::i32Id()),
-                ),
-            ),
-          ),
-        ),
-      ],
-    ));
+    return self::builder()->toSerializable();
   }
 
-  public static function i32Id(): facebook\thrift\type_system\TypeId {
-    return facebook\thrift\type_system\TypeId::fromShape(shape(
-      'i32Type' => facebook\thrift\type_system\I32TypeId::withDefaultValues(),
-    ));
-  }
-
-  public static function stringId(): facebook\thrift\type_system\TypeId {
-    return facebook\thrift\type_system\TypeId::fromShape(shape(
-      'stringType' =>
-        facebook\thrift\type_system\StringTypeId::withDefaultValues(),
-    ));
-  }
-
-  public static function userId(
-    string $uri,
-  ): facebook\thrift\type_system\TypeId {
-    return facebook\thrift\type_system\TypeId::fromShape(
-      shape('userDefinedType' => $uri),
-    );
-  }
-
-  private static function field(
-    int $id,
-    string $name,
-    facebook\thrift\type_system\PresenceQualifier $presence,
-    facebook\thrift\type_system\TypeId $type,
-  ): facebook\thrift\type_system\SerializableFieldDefinition {
-    return facebook\thrift\type_system\SerializableFieldDefinition::fromShape(
-      shape(
-        'identity' => facebook\thrift\type_system\FieldIdentity::fromShape(
-          shape('id' => $id, 'name' => $name),
+  private static function builder(): ThriftTypeSystemBuilder {
+    $unqualified = facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED;
+    $optional = facebook\thrift\type_system\PresenceQualifier::OPTIONAL;
+    return (new ThriftTypeSystemBuilder())
+      ->addType(self::POINT, ThriftTypeDefinitionHelper::struct(vec[
+        ThriftTypeDefinitionHelper::field(
+          id=1,
+          name='x',
+          presence=$unqualified,
+          type_id=ThriftTypeIds::i32(),
         ),
-        'presence' => $presence,
-        'type' => $type,
-      ),
-    );
-  }
-
-  private static function entry(
-    facebook\thrift\type_system\SerializableTypeDefinition $definition,
-  ): facebook\thrift\type_system\SerializableTypeDefinitionEntry {
-    return
-      facebook\thrift\type_system\SerializableTypeDefinitionEntry::fromShape(
-        shape('definition' => $definition),
+        ThriftTypeDefinitionHelper::field(
+          id=2,
+          name='label',
+          presence=$optional,
+          type_id=ThriftTypeIds::string(),
+        ),
+        ThriftTypeDefinitionHelper::field(
+          id=3,
+          name='tags',
+          presence=facebook\thrift\type_system\PresenceQualifier::TERSE,
+          type_id=ThriftTypeIds::list(ThriftTypeIds::string()),
+        ),
+        ThriftTypeDefinitionHelper::field(
+          id=4,
+          name='next',
+          presence=$optional,
+          type_id=ThriftTypeIds::uri(self::POINT),
+        ),
+        ThriftTypeDefinitionHelper::field(
+          id=5,
+          name='color',
+          presence=$unqualified,
+          type_id=ThriftTypeIds::uri(self::COLOR),
+        ),
+      ]))
+      ->addType(self::SHAPE, ThriftTypeDefinitionHelper::union(vec[
+        ThriftTypeDefinitionHelper::field(
+          id=1,
+          name='point',
+          presence=$optional,
+          type_id=ThriftTypeIds::uri(self::POINT),
+        ),
+        ThriftTypeDefinitionHelper::field(
+          id=2,
+          name='radius',
+          presence=$optional,
+          type_id=ThriftTypeIds::double(),
+        ),
+      ]))
+      ->addType(
+        self::COLOR,
+        ThriftTypeDefinitionHelper::enum(vec[
+          ThriftTypeDefinitionHelper::enumValue('RED', 1),
+          ThriftTypeDefinitionHelper::enumValue('GREEN', 2),
+        ]),
+      )
+      ->addType(
+        self::USER_ID,
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::i32()),
       );
   }
 }

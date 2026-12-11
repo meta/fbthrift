@@ -24,7 +24,7 @@ Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 
 | 2 | Serialized type systems | The user-defined classes (struct, union, enum, opaque alias and its target) with their URI; `ThriftSerializedTypeSystem` from a `SerializableTypeSystem` struct or compact bytes, one object per URI; `resolveTypeId`. | Test fixture of entries; a class per kind; unknown URI; empty definitions and `TypeId`s. |
 | 3 | Fields | `ThriftFieldDefinition`; fields of structs and unions by id and name. | Every presence; recursive and union fields; absent fields. |
 | 4 | Names and identity | `typeName`, `isEqualIdentityTo` on every kind. | Type names match C++ for every kind; identity across two type systems. |
-| 5 | Builder | `ThriftTypeSystemBuilder`, producing entries; opaque aliases. | Built and serialized types compare identity-equal. |
+| 5 | Builder | `ThriftTypeSystemBuilder` (`addType`, `addTypes`, `build`), producing entries; `ThriftTypeDefinitionHelper` with every C++ helper argument; `ThriftTypeIds`; test fixture on the builder. | Built and serialized types compare identity-equal; every `TypeId` kind; helpers keep every fact; duplicate URIs. |
 
 ## Phase 2 commits
 
