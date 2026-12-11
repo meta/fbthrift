@@ -15,7 +15,6 @@
  */
 
 #include <bitset>
-#include <boost/mp11.hpp>
 #include <gtest/gtest.h>
 #include <thrift/lib/cpp2/detail/Isset.h>
 
@@ -33,22 +32,20 @@ TEST(IssetBitsetTest, basic) {
       bits = 0;
     }
     for (bool b : {true, false, true}) {
-      boost::mp11::mp_with_index<N>(i, [&](auto index) {
-        atomic_packed.set(index, b);
-        packed.set(index, b);
-        unpacked.set(index, b);
-        EXPECT_EQ(atomic_packed.get(index), b);
-        EXPECT_EQ(packed.get(index), b);
-        EXPECT_EQ(unpacked.get(index), b);
+      atomic_packed.set(i, b);
+      packed.set(i, b);
+      unpacked.set(i, b);
+      EXPECT_EQ(atomic_packed.get(i), b);
+      EXPECT_EQ(packed.get(i), b);
+      EXPECT_EQ(unpacked.get(i), b);
 
-        bits.set(index % 8, b);
-        EXPECT_EQ(atomic_packed.at(index), bits.to_ulong());
-        EXPECT_EQ(packed.at(index), bits.to_ulong());
-        EXPECT_EQ(unpacked.at(index), b ? 1 : 0);
-        EXPECT_EQ(atomic_packed.bit(index), index % 8);
-        EXPECT_EQ(packed.bit(index), index % 8);
-        EXPECT_EQ(unpacked.bit(index), 0);
-      });
+      bits.set(i % 8, b);
+      EXPECT_EQ(atomic_packed.at(i), bits.to_ulong());
+      EXPECT_EQ(packed.at(i), bits.to_ulong());
+      EXPECT_EQ(unpacked.at(i), b ? 1 : 0);
+      EXPECT_EQ(atomic_packed.bit(i), i % 8);
+      EXPECT_EQ(packed.bit(i), i % 8);
+      EXPECT_EQ(unpacked.bit(i), 0);
     }
   }
 }

@@ -16,8 +16,7 @@
 
 #include <atomic>
 #include <memory>
-
-#include <boost/lexical_cast.hpp>
+#include <string>
 
 #include <gtest/gtest.h>
 #include <folly/Executor.h>
@@ -51,7 +50,7 @@ class TestInterface : public apache::thrift::ServiceHandler<FutureService> {
 
     auto func = [p = std::move(p), size]() mutable {
       std::unique_ptr<std::string> _return(
-          new std::string("test" + boost::lexical_cast<std::string>(size)));
+          new std::string("test" + std::to_string(size)));
       p.setValue(std::move(_return));
     };
 

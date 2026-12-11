@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-#include <boost/cast.hpp>
-
 #include <gtest/gtest.h>
 #include <folly/CancellationToken.h>
 #include <folly/Optional.h>

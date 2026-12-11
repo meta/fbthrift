@@ -21,7 +21,6 @@
 #include <thread>
 #include <utility>
 
-#include <boost/cast.hpp>
 #include <fmt/core.h>
 
 #include <barrier>
@@ -49,6 +48,7 @@
 #include <folly/io/async/AsyncTransport.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/io/async/testing/TestSSLServer.h>
+#include <folly/lang/Cast.h>
 #include <folly/observer/SimpleObservable.h>
 #include <folly/system/ThreadName.h>
 #include <folly/test/TestUtils.h>
@@ -146,8 +146,7 @@ TEST(ThriftServer, H2ClientAddressTest) {
       new folly::AsyncSocket(&base, runner.getAddress()));
   TestServiceAsyncClient client(
       HTTPClientChannel::newHTTP2Channel(std::move(socket)));
-  auto channel =
-      boost::polymorphic_downcast<HTTPClientChannel*>(client.getChannel());
+  auto channel = folly::down_cast<HTTPClientChannel>(client.getChannel());
 
   std::string response;
   client.sync_sendResponse(response, 64);
@@ -267,8 +266,7 @@ TEST(ThriftServer, DefaultCompressionTest) {
   base.loop();
 
   // Ensure that client transforms take precedence
-  auto channel =
-      boost::polymorphic_downcast<ClientChannel*>(client.getChannel());
+  auto channel = folly::down_cast<ClientChannel>(client.getChannel());
   apache::thrift::CompressionConfig compressionConfig;
   compressionConfig.codecConfig().ensure().set_zstdConfig();
   channel->setDesiredCompressionConfig(compressionConfig);
@@ -2548,8 +2546,7 @@ TEST(ThriftServer, ModifyingIOThreadCountLive) {
 
   std::string response;
 
-  boost::polymorphic_downcast<ClientChannel*>(client.getChannel())
-      ->setTimeout(100);
+  folly::down_cast<ClientChannel>(client.getChannel())->setTimeout(100);
 
   // This should fail as soon as it connects:
   // since AsyncServerSocket has no accept callbacks installed,
