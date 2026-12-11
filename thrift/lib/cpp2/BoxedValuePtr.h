@@ -16,10 +16,11 @@
 
 #pragma once
 
+#include <cassert>
+#include <cstdint>
 #include <memory>
+#include <stdexcept>
 #include <type_traits>
-
-#include <boost/operators.hpp>
 
 #include <folly/CPortability.h>
 #include <folly/ConstexprMath.h>
@@ -302,8 +303,7 @@ class boxed_ptr {
 
 // 'boxed_value' provides value semantics to the 'boxed_ptr'.
 template <typename T>
-class boxed_value : public boost::totally_ordered<boxed_value<T>>,
-                    public boost::totally_ordered2<boxed_value<T>, T> {
+class boxed_value {
  public:
   using element_type = T;
 
@@ -397,6 +397,43 @@ class boxed_value : public boost::totally_ordered<boxed_value<T>>,
       return true;
     }
     return rhs ? lhs == *rhs : false;
+  }
+
+  // `!=`, and `==` with the raw `T` on the left, come from C++20 rewriting of
+  // the `==` operators above. The operators below swap or negate `<` and `>`.
+  // `<=` and `>=` negate `>` and `<`, so they are true for unordered values
+  // such as NaN.
+  friend constexpr bool operator>(
+      const boxed_value& lhs, const boxed_value& rhs) {
+    return rhs < lhs;
+  }
+  friend constexpr bool operator<=(
+      const boxed_value& lhs, const boxed_value& rhs) {
+    return !static_cast<bool>(rhs < lhs);
+  }
+  friend constexpr bool operator>=(
+      const boxed_value& lhs, const boxed_value& rhs) {
+    return !static_cast<bool>(lhs < rhs);
+  }
+
+  friend constexpr bool operator<=(const boxed_value& lhs, const T& rhs) {
+    return !static_cast<bool>(lhs > rhs);
+  }
+  friend constexpr bool operator>=(const boxed_value& lhs, const T& rhs) {
+    return !static_cast<bool>(lhs < rhs);
+  }
+
+  friend constexpr bool operator<(const T& lhs, const boxed_value& rhs) {
+    return rhs > lhs;
+  }
+  friend constexpr bool operator>(const T& lhs, const boxed_value& rhs) {
+    return rhs < lhs;
+  }
+  friend constexpr bool operator<=(const T& lhs, const boxed_value& rhs) {
+    return !static_cast<bool>(rhs < lhs);
+  }
+  friend constexpr bool operator>=(const T& lhs, const boxed_value& rhs) {
+    return !static_cast<bool>(rhs > lhs);
   }
 
   boxed_ptr<T> ptr_;

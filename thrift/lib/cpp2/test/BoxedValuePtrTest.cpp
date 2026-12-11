@@ -14,8 +14,13 @@
  * limitations under the License.
  */
 
+#include <concepts>
+#include <limits>
+#include <memory>
 #include <stdexcept>
+#include <string>
 #include <type_traits>
+#include <utility>
 
 #include <gtest/gtest.h>
 #include <folly/Portability.h>
@@ -544,6 +549,106 @@ TEST(BoxedValueTest, Ensure) {
   c.ensure();
   c.mut().set_a(1);
   EXPECT_EQ(a, c);
+}
+
+namespace {
+
+template <typename T>
+boxed_value<T> makeBoxed(T value) {
+  return boxed_value<T>(std::make_unique<T>(std::move(value)));
+}
+
+template <typename A, typename B>
+concept ComparableBothWays = requires(const A& a, const B& b) {
+  { a == b } -> std::same_as<bool>;
+  { a != b } -> std::same_as<bool>;
+  { a < b } -> std::same_as<bool>;
+  { a > b } -> std::same_as<bool>;
+  { a <= b } -> std::same_as<bool>;
+  { a >= b } -> std::same_as<bool>;
+  { b == a } -> std::same_as<bool>;
+  { b != a } -> std::same_as<bool>;
+  { b < a } -> std::same_as<bool>;
+  { b > a } -> std::same_as<bool>;
+  { b <= a } -> std::same_as<bool>;
+  { b >= a } -> std::same_as<bool>;
+};
+
+static_assert(ComparableBothWays<boxed_value<int>, boxed_value<int>>);
+static_assert(ComparableBothWays<boxed_value<int>, int>);
+static_assert(ComparableBothWays<boxed_value<TestStruct>, TestStruct>);
+// The raw operand converts implicitly to the element type.
+static_assert(ComparableBothWays<boxed_value<double>, int>);
+static_assert(ComparableBothWays<boxed_value<std::string>, const char*>);
+
+} // namespace
+
+TEST(BoxedValueTest, AllOperatorsWithEmptyValues) {
+  const boxed_value<int> empty;
+  const boxed_value<int> otherEmpty;
+  const auto one = makeBoxed(1);
+
+  EXPECT_TRUE(empty == otherEmpty);
+  EXPECT_FALSE(empty != otherEmpty);
+  EXPECT_FALSE(empty < otherEmpty);
+  EXPECT_FALSE(empty > otherEmpty);
+  EXPECT_TRUE(empty <= otherEmpty);
+  EXPECT_TRUE(empty >= otherEmpty);
+
+  EXPECT_FALSE(empty == one);
+  EXPECT_TRUE(empty != one);
+  EXPECT_TRUE(empty < one);
+  EXPECT_FALSE(empty > one);
+  EXPECT_TRUE(empty <= one);
+  EXPECT_FALSE(empty >= one);
+
+  EXPECT_FALSE(one == empty);
+  EXPECT_TRUE(one != empty);
+  EXPECT_FALSE(one < empty);
+  EXPECT_TRUE(one > empty);
+  EXPECT_FALSE(one <= empty);
+  EXPECT_TRUE(one >= empty);
+
+  EXPECT_FALSE(empty == 1);
+  EXPECT_TRUE(empty != 1);
+  EXPECT_TRUE(empty < 1);
+  EXPECT_FALSE(empty > 1);
+  EXPECT_TRUE(empty <= 1);
+  EXPECT_FALSE(empty >= 1);
+
+  EXPECT_FALSE(1 == empty);
+  EXPECT_TRUE(1 != empty);
+  EXPECT_FALSE(1 < empty);
+  EXPECT_TRUE(1 > empty);
+  EXPECT_FALSE(1 <= empty);
+  EXPECT_TRUE(1 >= empty);
+}
+
+TEST(BoxedValueTest, AllOperatorsWithNaN) {
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const auto boxedNaN = makeBoxed(nan);
+  const auto one = makeBoxed(1.0);
+
+  EXPECT_FALSE(boxedNaN == one);
+  EXPECT_TRUE(boxedNaN != one);
+  EXPECT_FALSE(boxedNaN < one);
+  EXPECT_FALSE(boxedNaN > one);
+  EXPECT_TRUE(boxedNaN <= one);
+  EXPECT_TRUE(boxedNaN >= one);
+
+  EXPECT_FALSE(boxedNaN == 1.0);
+  EXPECT_TRUE(boxedNaN != 1.0);
+  EXPECT_FALSE(boxedNaN < 1.0);
+  EXPECT_FALSE(boxedNaN > 1.0);
+  EXPECT_TRUE(boxedNaN <= 1.0);
+  EXPECT_TRUE(boxedNaN >= 1.0);
+
+  EXPECT_FALSE(1.0 == boxedNaN);
+  EXPECT_TRUE(1.0 != boxedNaN);
+  EXPECT_FALSE(1.0 < boxedNaN);
+  EXPECT_FALSE(1.0 > boxedNaN);
+  EXPECT_TRUE(1.0 <= boxedNaN);
+  EXPECT_TRUE(1.0 >= boxedNaN);
 }
 
 // Why alignas(2)? Without it, the (natural) alignment of LifecycleTester is 1.
