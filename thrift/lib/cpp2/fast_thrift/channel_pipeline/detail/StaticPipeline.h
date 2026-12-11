@@ -36,10 +36,12 @@
 #include <glog/logging.h>
 #include <folly/CppAttributes.h>
 #include <folly/Function.h>
+#include <folly/Utility.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <optional>
 #include <tuple>
 #include <type_traits>
@@ -78,43 +80,37 @@ using StaticPipelinePolicyForDomain = std::conditional_t<
 enum class StaticEndpointRole { Head, Tail, Allocator };
 
 /**
- * RAII storage for a pipeline-owned endpoint/allocator, co-located in the
- * StaticPipelineImpl allocation. Constructed in place from an EndpointSource at
- * build() and destroyed in place when the slot member is destroyed. Slots are
- * declared before the handler storage so they are destroyed after all handlers;
- * the allocator slot is declared first so it is destroyed last, preserving the
- * allocator-outlives-everything invariant.
+ * RAII storage for a pipeline-owned endpoint or allocator, inside the pipeline
+ * allocation. construct() builds the object in place from an EndpointSource
+ * when the pipeline is built.
+ *
+ * The slot destroys the object in place only if construct() returned, so a
+ * role that is set externally, or whose constructor threw, destroys nothing.
  */
 template <typename T>
-class OwnedEndpointSlot {
+class OwnedEndpointSlot : folly::NonCopyableNonMovable {
  public:
   OwnedEndpointSlot() noexcept = default;
-  OwnedEndpointSlot(const OwnedEndpointSlot&) = delete;
-  OwnedEndpointSlot& operator=(const OwnedEndpointSlot&) = delete;
-  OwnedEndpointSlot(OwnedEndpointSlot&&) = delete;
-  OwnedEndpointSlot& operator=(OwnedEndpointSlot&&) = delete;
   ~OwnedEndpointSlot() {
-    if (destroy_ != nullptr) {
-      destroy_(&storage_);
+    if (engaged_) {
+      // construct() built a T in storage_, and nothing else destroys it.
+      std::destroy_at(std::launder(reinterpret_cast<T*>(storage_)));
     }
   }
 
   // Construct the owned object in place from an owning source (src.ops != null)
-  // and return its pointer. The destructor is taken from the type-erased
-  // EndpointConstructionOps rather than calling std::destroy_at<T> here, so
-  // this slot never odr-uses ~T for an endpoint that is only ever set
-  // externally — some external endpoints (e.g. SRAppAdapter) have a private
-  // destructor.
+  // and return its pointer. The slot destroys it with ~T, so the builder lets a
+  // pipeline own only a destructible, non-abstract type.
   T* construct(const EndpointSource& src) {
     T* obj =
         static_cast<T*>(src.ops->constructInline(&storage_, src.args.get()));
-    destroy_ = src.ops->destroyInline;
+    engaged_ = true;
     return obj;
   }
 
  private:
   alignas(T) std::byte storage_[sizeof(T)]{};
-  void (*destroy_)(void*) noexcept {nullptr};
+  bool engaged_{false};
 };
 
 template <typename T, bool Enabled, StaticEndpointRole Role>

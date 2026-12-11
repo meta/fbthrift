@@ -150,7 +150,10 @@ class StaticPipelineBuilder {
         DomainPolicy>(std::move(domain));
   }
 
-  auto withHeadOwnership() && {
+  auto withHeadOwnership() &&
+    requires(
+        std::is_destructible_v<HeadHandler> && !std::is_abstract_v<HeadHandler>)
+  {
     return std::move(*this)
         .template rebindPolicy<detail::StaticPipelinePolicy<
             true,
@@ -159,7 +162,10 @@ class StaticPipelineBuilder {
             Policy::enableBinding>>();
   }
 
-  auto withTailOwnership() && {
+  auto withTailOwnership() &&
+    requires(
+        std::is_destructible_v<TailHandler> && !std::is_abstract_v<TailHandler>)
+  {
     return std::move(*this)
         .template rebindPolicy<detail::StaticPipelinePolicy<
             Policy::ownHead,
@@ -168,7 +174,10 @@ class StaticPipelineBuilder {
             Policy::enableBinding>>();
   }
 
-  auto withAllocatorOwnership() && {
+  auto withAllocatorOwnership() &&
+    requires(
+        std::is_destructible_v<Allocator> && !std::is_abstract_v<Allocator>)
+  {
     return std::move(*this)
         .template rebindPolicy<detail::StaticPipelinePolicy<
             Policy::ownHead,

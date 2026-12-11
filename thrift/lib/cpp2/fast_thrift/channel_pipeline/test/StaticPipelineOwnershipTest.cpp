@@ -35,8 +35,9 @@ namespace {
 using namespace testing;
 
 // A tail handler with a private destructor, owned by the caller through a
-// custom deleter. Proves the pipeline never requires `~T` for an endpoint that
-// is only set externally (regression test for OwnedEndpointSlot odr-using ~T).
+// custom deleter. The pipeline can only borrow such a type: it never needs
+// `~T` for an endpoint that is set externally, and withTailOwnership() is not
+// available for it.
 class PrivateDestructorStaticTail : public StaticTailHandler {
  public:
   static auto create() {
@@ -50,6 +51,55 @@ class PrivateDestructorStaticTail : public StaticTailHandler {
  private:
   ~PrivateDestructorStaticTail() = default;
 };
+
+// Further types that the pipeline can only borrow.
+class PrivateDestructorStaticHead : public StaticHeadHandler {
+ private:
+  ~PrivateDestructorStaticHead() = default;
+};
+
+class PrivateDestructorAllocator : public TestAllocator {
+ private:
+  ~PrivateDestructorAllocator() = default;
+};
+
+class AbstractStaticTail : public StaticTailHandler {
+ public:
+  virtual ~AbstractStaticTail() = default;
+  virtual void onAbstractHook() noexcept = 0;
+};
+
+template <typename Builder>
+constexpr bool kCanOwnHead =
+    requires(Builder builder) { std::move(builder).withHeadOwnership(); };
+template <typename Builder>
+constexpr bool kCanOwnTail =
+    requires(Builder builder) { std::move(builder).withTailOwnership(); };
+template <typename Builder>
+constexpr bool kCanOwnAllocator =
+    requires(Builder builder) { std::move(builder).withAllocatorOwnership(); };
+
+using OwnableBuilder =
+    StaticPipelineBuilder<StaticHeadHandler, StaticTailHandler, TestAllocator>;
+static_assert(kCanOwnHead<OwnableBuilder>);
+static_assert(kCanOwnTail<OwnableBuilder>);
+static_assert(kCanOwnAllocator<OwnableBuilder>);
+static_assert(!kCanOwnHead<StaticPipelineBuilder<
+                  PrivateDestructorStaticHead,
+                  StaticTailHandler,
+                  TestAllocator>>);
+static_assert(!kCanOwnTail<StaticPipelineBuilder<
+                  StaticHeadHandler,
+                  PrivateDestructorStaticTail,
+                  TestAllocator>>);
+static_assert(!kCanOwnTail<StaticPipelineBuilder<
+                  StaticHeadHandler,
+                  AbstractStaticTail,
+                  TestAllocator>>);
+static_assert(!kCanOwnAllocator<StaticPipelineBuilder<
+                  StaticHeadHandler,
+                  StaticTailHandler,
+                  PrivateDestructorAllocator>>);
 
 // Inbound handler that records its destruction, to prove an owned allocator is
 // destroyed after all handlers.
@@ -121,6 +171,14 @@ struct alignas(64) PipelineLayoutState {
   std::byte value{};
 };
 
+// An allocator with no data, so its owned slot holds one byte and a flag.
+struct EmptyAllocator {
+  BytesPtr allocate(std::size_t size) { return folly::IOBuf::create(size); }
+  BytesPtr copyBuffer(const void* data, std::size_t size) {
+    return folly::IOBuf::copyBuffer(data, size);
+  }
+};
+
 template <
     typename StateTuple,
     typename Policy,
@@ -182,6 +240,12 @@ static_assert(hasPipelineLayout<
               StaticHeadHandler,
               StaticTailHandler,
               PaddedEndpoint<TestAllocator, 1, 64>>(128, 192, 64));
+static_assert(hasPipelineLayout<
+              std::tuple<std::byte>,
+              detail::StaticPipelinePolicy<false, false, true>,
+              StaticHeadHandler,
+              StaticTailHandler,
+              EmptyAllocator>(48, 96, 8));
 static_assert(
     hasPipelineLayout<
         std::tuple<>,
