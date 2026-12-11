@@ -552,6 +552,48 @@ TYPED_TEST(LazyDeserialization, IndexFieldWithOutOfRangeSize) {
   }
 }
 
+// A field whose id is the random number's or checksum's reserved id is an
+// unknown field like any other, and their index entries are not sizes.
+TYPED_TEST(LazyDeserialization, UnknownFieldWithIndexMetadataId) {
+  using Serializer = typename TypeParam::Serializer;
+  using LazyStruct = typename TypeParam::LazyStruct;
+  using IndexedStruct = typename TypeParam::IndexedStruct;
+
+  auto& flag = apache::thrift::detail::
+      gLazyDeserializationIsDisabledDueToChecksumMismatch;
+  auto gResetFlag =
+      folly::makeGuard([&, value = flag.load()] { flag = value; });
+
+  for (int16_t id :
+       {detail::kActualRandomNumberFieldId, detail::kXxh3ChecksumFieldId}) {
+    SCOPED_TRACE(id);
+    auto indexedFoo = genIndexedStruct<IndexedStruct>(Serializer{});
+    indexedFoo.random_number_ref() = -1;
+    indexedFoo.field_id_to_size_ref()[detail::kActualRandomNumberFieldId] = -1;
+    auto tokens = tokenizeAsIndex(indexedFoo, Serializer{});
+    const FieldToken unknown{
+        genFieldHeader(TType::T_I64, id, Serializer{}),
+        writeI64(0, Serializer{})};
+    tokens.insert(tokens.begin() + 2, unknown);
+    tokens[1].value = serializeWith(
+        [&](auto& writer) {
+          writer.writeDouble(
+              *indexedFoo.serialized_data_size_ref() + unknown.size());
+        },
+        Serializer{});
+
+    auto lazyFoo = this->template deserialize<LazyStruct>(merge(tokens));
+
+    EXPECT_FALSE(lazyDeserializationIsDisabledDueToChecksumMismatch());
+    EXPECT_TRUE(get_field3(lazyFoo).empty());
+    EXPECT_TRUE(get_field4(lazyFoo).empty());
+    EXPECT_EQ(lazyFoo.field1_ref(), indexedFoo.field1_ref());
+    EXPECT_EQ(lazyFoo.field2_ref(), indexedFoo.field2_ref());
+    EXPECT_EQ(lazyFoo.field3_ref(), indexedFoo.field3_ref());
+    EXPECT_EQ(lazyFoo.field4_ref(), indexedFoo.field4_ref());
+  }
+}
+
 TYPED_TEST(LazyDeserialization, IndexOffsetOutOfRange) {
   using Serializer = typename TypeParam::Serializer;
   using LazyStruct = typename TypeParam::LazyStruct;

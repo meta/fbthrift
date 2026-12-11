@@ -305,8 +305,8 @@ class ProtocolReaderStructReadStateWithIndexImpl
     }
 
     auto actual = static_cast<int64_t>(hasher_);
-    if (checksum_ != actual) {
-      throwChecksumMismatch(checksum_, actual);
+    if (*checksum_ != actual) {
+      throwChecksumMismatch(*checksum_, actual);
     }
   }
 
@@ -337,9 +337,8 @@ class ProtocolReaderStructReadStateWithIndexImpl
     }
     indexReader.skipBytes(*indexOffset_);
     readIndexField(indexReader);
-    if (auto p = folly::get_ptr(fieldIdToSize_, kXxh3ChecksumFieldId)) {
+    if (checksum_) {
       hasher_.init();
-      checksum_ = *p;
     }
   }
 
@@ -392,27 +391,33 @@ class ProtocolReaderStructReadStateWithIndexImpl
 
     op::decode<type::map<type::i16_t, type::i64_t>>(p, fieldIdToSize_);
 
-    if (randomNumber_) {
-      auto i = fieldIdToSize_.find(kActualRandomNumberFieldId);
-      if (i == fieldIdToSize_.end() || i->second != randomNumber_) {
-        fieldIdToSize_.clear();
-      }
-    }
+    // The random number and checksum entries are not sizes. Take them out, so a
+    // field read with one of their reserved ids finds no size to hash or skip.
+    auto actualRandomNumber = takeIndexEntry(kActualRandomNumberFieldId);
+    checksum_ = takeIndexEntry(kXxh3ChecksumFieldId);
 
-    if (!fieldSizesFitBeforeIndex()) {
+    if ((randomNumber_ && actualRandomNumber != randomNumber_) ||
+        !fieldSizesFitBeforeIndex()) {
       fieldIdToSize_.clear();
+      checksum_.reset();
     }
   }
 
+  folly::Optional<int64_t> takeIndexEntry(int16_t id) {
+    auto i = fieldIdToSize_.find(id);
+    if (i == fieldIdToSize_.end()) {
+      return folly::none;
+    }
+    auto value = i->second;
+    fieldIdToSize_.erase(i);
+    return value;
+  }
+
   // Every field the writer indexes lies between the offset field and the
-  // index, so its size is in [0, indexOffset]. The random number and checksum
-  // entries are not sizes.
+  // index, so its size is in [0, indexOffset].
   bool fieldSizesFitBeforeIndex() const {
-    for (const auto& [id, size] : fieldIdToSize_) {
-      if (id == kActualRandomNumberFieldId || id == kXxh3ChecksumFieldId) {
-        continue;
-      }
-      if (size < 0 || size > *indexOffset_) {
+    for (const auto& entry : fieldIdToSize_) {
+      if (entry.second < 0 || entry.second > *indexOffset_) {
         return false;
       }
     }
@@ -432,7 +437,7 @@ class ProtocolReaderStructReadStateWithIndexImpl
   FieldIdToSize fieldIdToSize_;
   folly::Optional<int64_t> indexOffset_;
   folly::Optional<int64_t> randomNumber_;
-  int64_t checksum_;
+  folly::Optional<int64_t> checksum_;
   Xxh3Hasher hasher_;
 };
 
