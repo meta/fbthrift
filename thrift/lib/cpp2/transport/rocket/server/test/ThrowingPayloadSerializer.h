@@ -35,14 +35,13 @@ namespace apache::thrift::rocket::test {
  */
 class ThrowingCompressor : public CustomCompressor {
  public:
-  std::unique_ptr<folly::IOBuf> compressBuffer(
-      std::unique_ptr<folly::IOBuf>&&) override {
+  std::unique_ptr<folly::IOBuf> compressBuffer(const folly::IOBuf*) override {
     throw std::runtime_error("error during compress");
   }
 
   std::unique_ptr<folly::IOBuf> uncompressBuffer(
-      std::unique_ptr<folly::IOBuf>&& buffer) override {
-    return std::move(buffer);
+      const folly::IOBuf* buffer) override {
+    return buffer->clone();
   }
 };
 

@@ -61,10 +61,10 @@ class TestCustomCompressor : public rocket::CustomCompressor {
         uncompressBehavior_(std::get<1>(behaviors)) {}
 
   std::unique_ptr<folly::IOBuf> compressBuffer(
-      std::unique_ptr<folly::IOBuf>&& buffer) override {
+      const folly::IOBuf* buffer) override {
     switch (compressBehavior_) {
       case CompressBehavior::Success: {
-        std::string bufferStr = std::move(buffer)->toString();
+        std::string bufferStr = buffer->toString();
         compressHistory_.emplace_back(bufferStr);
         std::string newBuffer = prefix_ + bufferStr;
         return folly::IOBuf::fromString(std::move(newBuffer));
@@ -79,10 +79,10 @@ class TestCustomCompressor : public rocket::CustomCompressor {
   }
 
   std::unique_ptr<folly::IOBuf> uncompressBuffer(
-      std::unique_ptr<folly::IOBuf>&& buffer) override {
+      const folly::IOBuf* buffer) override {
     switch (uncompressBehavior_) {
       case UncompressBehavior::Success: {
-        std::string bufferStr = std::move(buffer)->toString();
+        std::string bufferStr = buffer->toString();
         EXPECT_EQ(bufferStr.substr(0, prefix_.size()), prefix_);
         uncompressHistory_.emplace_back(bufferStr);
         return folly::IOBuf::fromString(bufferStr.substr(prefix_.size()));

@@ -187,26 +187,30 @@ class CustomCompressionPayloadSerializerStrategy final
   FOLLY_ERASE
   std::unique_ptr<folly::IOBuf> customCompressBuffer(
       std::unique_ptr<folly::IOBuf>&& buffer) {
-    return compressor_->compressBuffer(std::move(buffer));
+    return compressor_->compressBuffer(buffer.get());
   }
 
-  template <typename Buffer>
-  FOLLY_ERASE Buffer customUncompressBuffer(Buffer&& buffer) {
-    return compressor_->uncompressBuffer(std::forward<Buffer>(buffer));
+  FOLLY_ERASE
+  std::unique_ptr<folly::IOBuf> customUncompressBuffer(
+      const std::unique_ptr<folly::IOBuf>& buffer) {
+    return compressor_->uncompressBuffer(buffer.get());
+  }
+
+  FOLLY_ERASE IOBufChain customUncompressBuffer(const IOBufChain& buffer) {
+    return compressor_->uncompressBuffer(buffer);
   }
 
   template <typename T>
   void customUncompressPayload(T& payload) {
     if (payloadUsesIOBufChain(payload)) {
-      payload.payloadChain =
-          customUncompressBuffer(std::move(*payload.payloadChain));
+      payload.payloadChain = customUncompressBuffer(*payload.payloadChain);
     } else {
-      payload.payload = customUncompressBuffer(std::move(payload.payload));
+      payload.payload = customUncompressBuffer(payload.payload);
     }
   }
 
   void customUncompressPayload(StreamPayload& payload) {
-    payload.payload = customUncompressBuffer(std::move(payload.payload));
+    payload.payload = customUncompressBuffer(payload.payload);
   }
 
  private:
@@ -217,7 +221,7 @@ class CustomCompressionPayloadSerializerStrategy final
       return delegate_.uncompressBuffer(
           std::forward<Buffer>(buffer), compressionAlgorithm);
     }
-    return customUncompressBuffer(std::forward<Buffer>(buffer));
+    return customUncompressBuffer(buffer);
   }
 
   DelegateStrategy delegate_;

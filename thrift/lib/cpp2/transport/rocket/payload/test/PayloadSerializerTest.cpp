@@ -214,20 +214,20 @@ TEST(PayloadSerializerTest, TestMakeAndNonOwningPtr) {
 
 struct MyCustomCompressor : public CustomCompressor {
   std::unique_ptr<folly::IOBuf> compressBuffer(
-      std::unique_ptr<folly::IOBuf>&& buffer) override {
+      const folly::IOBuf* buffer) override {
     return folly::compression::getCodec(folly::compression::CodecType::ZSTD)
-        ->compress(buffer.get());
+        ->compress(buffer);
   }
 
   std::unique_ptr<folly::IOBuf> uncompressBuffer(
-      std::unique_ptr<folly::IOBuf>&& buffer) override {
+      const folly::IOBuf* buffer) override {
     return folly::compression::getCodec(folly::compression::CodecType::ZSTD)
-        ->uncompress(buffer.get());
+        ->uncompress(buffer);
   }
 
-  IOBufChain uncompressBuffer(IOBufChain&& buffer) override {
+  IOBufChain uncompressBuffer(const IOBufChain& buffer) override {
     return CompressionManager().uncompressBuffer(
-        std::move(buffer), CompressionAlgorithm::ZSTD);
+        buffer.clone(), CompressionAlgorithm::ZSTD);
   }
 };
 

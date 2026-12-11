@@ -35,13 +35,21 @@ namespace apache::thrift::rocket {
 struct CustomCompressor {
   virtual ~CustomCompressor() = default;
 
+  /**
+   * Like `folly::compression::Codec::compress()`: `buffer` is only read and
+   * stays owned by the caller, so it is intact afterwards, even if this
+   * throws. The compressor must not retain `buffer` or a raw pointer into its
+   * memory once this returns; the result may share its data only through a
+   * refcounted clone.
+   */
   virtual std::unique_ptr<folly::IOBuf> compressBuffer(
-      std::unique_ptr<folly::IOBuf>&& buffer) = 0;
+      const folly::IOBuf* buffer) = 0;
 
+  // Like `compressBuffer()`: `buffer` is only read and stays with the caller.
   virtual std::unique_ptr<folly::IOBuf> uncompressBuffer(
-      std::unique_ptr<folly::IOBuf>&& buffer) = 0;
+      const folly::IOBuf* buffer) = 0;
 
-  virtual IOBufChain uncompressBuffer(IOBufChain&&) {
+  virtual IOBufChain uncompressBuffer(const IOBufChain&) {
     folly::throw_exception<std::runtime_error>(
         "Custom compressor does not support IOBufChain input");
   }

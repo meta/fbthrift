@@ -37,13 +37,13 @@ class MockCompressor : public CustomCompressor {
   MOCK_METHOD(
       std::unique_ptr<folly::IOBuf>,
       compressBuffer,
-      (std::unique_ptr<folly::IOBuf>&&),
+      (const folly::IOBuf*),
       (override));
 
   MOCK_METHOD(
       std::unique_ptr<folly::IOBuf>,
       uncompressBuffer,
-      (std::unique_ptr<folly::IOBuf>&&),
+      (const folly::IOBuf*),
       (override));
 };
 
