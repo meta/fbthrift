@@ -288,7 +288,7 @@ Rejects:
 | "hello, \\nworld" | hello, <br/>world |
 | "\\u0041" | A |
 
-Rejects any invalid JSON5 strings, as well as strings whose contents are not well-formed UTF-8 (the serializer could not write them back).
+Rejects any invalid JSON5 strings, as well as strings whose contents are not well-formed UTF-8, such as an unpaired surrogate escape (`"\uD800"`) (the serializer could not write them back).
 
 #### BINARY
 
@@ -462,7 +462,6 @@ Serialization output uses 2-space indentation with the following rules:
 By default output is standard JSON ([RFC 8259](https://datatracker.ietf.org/doc/html/rfc8259)); the serializer should provide an option to output [JSON5](https://spec.json5.org/) with the following changes:
 
 * Trailing comma after last entry.
-* Unquoted object keys when valid JSON5 IdentifierNames.
 * Special floating values should be unquoted (see FLOAT/DOUBLE section above).
 
 ### Handling Unknown Fields
