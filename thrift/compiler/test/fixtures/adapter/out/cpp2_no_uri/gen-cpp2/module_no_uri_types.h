@@ -55,10 +55,10 @@ class RefUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "RefUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "RefUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1"
+    {"", 0}, {"field1", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

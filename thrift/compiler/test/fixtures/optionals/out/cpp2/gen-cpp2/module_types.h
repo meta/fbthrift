@@ -201,10 +201,10 @@ class Color final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Color";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Color";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "red", "green", "blue", "alpha"
+    {"", 0}, {"red", 3}, {"green", 5}, {"blue", 4}, {"alpha", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -485,10 +485,10 @@ class Vehicle final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 5;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Vehicle";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Vehicle";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "color", "licensePlate", "description", "name", "hasAC"
+    {"", 0}, {"color", 5}, {"licensePlate", 12}, {"description", 11}, {"name", 4}, {"hasAC", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5};
@@ -860,10 +860,10 @@ class Person final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 10;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Person";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Person";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "id", "name", "age", "address", "favoriteColor", "friends", "bestFriend", "petNames", "afraidOfAnimal", "vehicles"
+    {"", 0}, {"id", 2}, {"name", 4}, {"age", 3}, {"address", 7}, {"favoriteColor", 13}, {"friends", 7}, {"bestFriend", 10}, {"petNames", 8}, {"afraidOfAnimal", 14}, {"vehicles", 8}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10};

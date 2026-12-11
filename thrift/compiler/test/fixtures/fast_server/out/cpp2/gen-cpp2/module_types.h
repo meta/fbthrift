@@ -173,10 +173,10 @@ class DataItem final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DataItem";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DataItem";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "id", "name", "value"
+    {"", 0}, {"id", 2}, {"name", 4}, {"value", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};
@@ -421,10 +421,10 @@ class FOLLY_EXPORT NotFoundException : public virtual apache::thrift::TException
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "NotFoundException";
+  static constexpr char __fbthrift_constexpr_class_name[] = "NotFoundException";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "id", "message"
+    {"", 0}, {"id", 2}, {"message", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -631,10 +631,10 @@ class FOLLY_EXPORT PermissionDeniedException : public virtual apache::thrift::TE
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "PermissionDeniedException";
+  static constexpr char __fbthrift_constexpr_class_name[] = "PermissionDeniedException";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "user", "reason"
+    {"", 0}, {"user", 4}, {"reason", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -853,10 +853,10 @@ class LargePayload final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 16;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "LargePayload";
+  static constexpr char __fbthrift_constexpr_class_name[] = "LargePayload";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field0", "field1", "field2", "field3", "field4", "field5", "field6", "field7", "field8", "field9", "field10", "field11", "field12", "field13", "field14", "field15"
+    {"", 0}, {"field0", 6}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}, {"field5", 6}, {"field6", 6}, {"field7", 6}, {"field8", 6}, {"field9", 6}, {"field10", 7}, {"field11", 7}, {"field12", 7}, {"field13", 7}, {"field14", 7}, {"field15", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};

@@ -120,10 +120,10 @@ class containerStruct2 final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 13;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "containerStruct2";
+  static constexpr char __fbthrift_constexpr_class_name[] = "containerStruct2";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "req_fieldA", "opt_fieldA", "fieldB", "req_fieldB", "opt_fieldB", "fieldC", "req_fieldC", "opt_fieldC", "fieldD", "fieldE", "req_fieldE", "opt_fieldE"
+    {"", 0}, {"fieldA", 6}, {"req_fieldA", 10}, {"opt_fieldA", 10}, {"fieldB", 6}, {"req_fieldB", 10}, {"opt_fieldB", 10}, {"fieldC", 6}, {"req_fieldC", 10}, {"opt_fieldC", 10}, {"fieldD", 6}, {"fieldE", 6}, {"req_fieldE", 10}, {"opt_fieldE", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,101,201,2,102,202,3,103,203,4,5,105,205};

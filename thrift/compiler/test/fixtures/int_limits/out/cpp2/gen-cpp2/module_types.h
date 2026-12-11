@@ -94,10 +94,10 @@ class Limits final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 8;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Limits";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Limits";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "max_i64_field", "min_i64_field", "max_i32_field", "min_i32_field", "max_i16_field", "min_i16_field", "max_byte_field", "min_byte_field"
+    {"", 0}, {"max_i64_field", 13}, {"min_i64_field", 13}, {"max_i32_field", 13}, {"min_i32_field", 13}, {"max_i16_field", 13}, {"min_i16_field", 13}, {"max_byte_field", 14}, {"min_byte_field", 14}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8};

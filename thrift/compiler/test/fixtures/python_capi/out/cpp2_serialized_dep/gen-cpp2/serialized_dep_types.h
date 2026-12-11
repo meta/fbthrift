@@ -150,10 +150,10 @@ class SerializedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SerializedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SerializedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "s", "i", "os", "rs"
+    {"", 0}, {"s", 1}, {"i", 1}, {"os", 2}, {"rs", 2}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -463,10 +463,10 @@ class SerializedUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SerializedUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SerializedUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "s", "i"
+    {"", 0}, {"s", 1}, {"i", 1}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -721,10 +721,10 @@ class FOLLY_EXPORT SerializedError : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SerializedError";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SerializedError";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "msg", "os", "rs"
+    {"", 0}, {"msg", 3}, {"os", 2}, {"rs", 2}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};
@@ -1001,10 +1001,10 @@ class MarshalStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MarshalStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MarshalStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "s", "i", "os", "rs"
+    {"", 0}, {"s", 1}, {"i", 1}, {"os", 2}, {"rs", 2}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -1314,10 +1314,10 @@ class MarshalUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MarshalUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MarshalUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "s", "i"
+    {"", 0}, {"s", 1}, {"i", 1}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -1572,10 +1572,10 @@ class FOLLY_EXPORT MarshalError : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MarshalError";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MarshalError";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "msg", "os", "rs"
+    {"", 0}, {"msg", 3}, {"os", 2}, {"rs", 2}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};

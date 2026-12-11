@@ -95,10 +95,10 @@ class InitialResponse final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "InitialResponse";
+  static constexpr char __fbthrift_constexpr_class_name[] = "InitialResponse";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "content"
+    {"", 0}, {"content", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -246,10 +246,10 @@ class FinalResponse final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FinalResponse";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FinalResponse";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "content"
+    {"", 0}, {"content", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -397,10 +397,10 @@ class SinkPayload final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SinkPayload";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SinkPayload";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "content"
+    {"", 0}, {"content", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -548,10 +548,10 @@ class CompatibleWithKeywordSink final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "CompatibleWithKeywordSink";
+  static constexpr char __fbthrift_constexpr_class_name[] = "CompatibleWithKeywordSink";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "sink"
+    {"", 0}, {"sink", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -699,10 +699,10 @@ class FOLLY_EXPORT InitialException : public virtual apache::thrift::TException 
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "InitialException";
+  static constexpr char __fbthrift_constexpr_class_name[] = "InitialException";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "reason"
+    {"", 0}, {"reason", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -860,10 +860,10 @@ class FOLLY_EXPORT SinkException1 : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SinkException1";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SinkException1";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "reason"
+    {"", 0}, {"reason", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -1021,10 +1021,10 @@ class FOLLY_EXPORT SinkException2 : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SinkException2";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SinkException2";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "reason"
+    {"", 0}, {"reason", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

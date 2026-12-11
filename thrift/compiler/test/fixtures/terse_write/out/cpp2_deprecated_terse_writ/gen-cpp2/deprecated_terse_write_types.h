@@ -501,10 +501,10 @@ class MyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -583,10 +583,10 @@ class MyUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -683,10 +683,10 @@ class StructLevelTerseStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 15;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructLevelTerseStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "StructLevelTerseStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field", "union_field"
+    {"", 0}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}, {"struct_field", 12}, {"union_field", 11}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15};
@@ -1373,10 +1373,10 @@ class FieldLevelTerseStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 30;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldLevelTerseStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FieldLevelTerseStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "terse_bool_field", "terse_byte_field", "terse_short_field", "terse_int_field", "terse_long_field", "terse_float_field", "terse_double_field", "terse_string_field", "terse_binary_field", "terse_enum_field", "terse_list_field", "terse_set_field", "terse_map_field", "terse_struct_field", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field", "union_field", "iobuf_ptr_field"
+    {"", 0}, {"terse_bool_field", 16}, {"terse_byte_field", 16}, {"terse_short_field", 17}, {"terse_int_field", 15}, {"terse_long_field", 16}, {"terse_float_field", 17}, {"terse_double_field", 18}, {"terse_string_field", 18}, {"terse_binary_field", 18}, {"terse_enum_field", 16}, {"terse_list_field", 16}, {"terse_set_field", 15}, {"terse_map_field", 15}, {"terse_struct_field", 18}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}, {"struct_field", 12}, {"union_field", 11}, {"iobuf_ptr_field", 15}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30};
@@ -2925,10 +2925,10 @@ class CppRefStructFields final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "CppRefStructFields";
+  static constexpr char __fbthrift_constexpr_class_name[] = "CppRefStructFields";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "primitive_ref_field", "struct_ref_field"
+    {"", 0}, {"primitive_ref_field", 19}, {"struct_ref_field", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -3109,10 +3109,10 @@ class DeprecatedTerseWriteWithCustomDefault final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 13;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DeprecatedTerseWriteWithCustomDefault";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DeprecatedTerseWriteWithCustomDefault";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field"
+    {"", 0}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13};
@@ -3925,10 +3925,10 @@ class DeprecatedTerseWriteWithRedundantCustomDefault final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 13;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DeprecatedTerseWriteWithRedundantCustomDefault";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DeprecatedTerseWriteWithRedundantCustomDefault";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field"
+    {"", 0}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13};

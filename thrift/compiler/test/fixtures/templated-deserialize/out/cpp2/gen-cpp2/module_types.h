@@ -208,10 +208,10 @@ class SmallStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SmallStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SmallStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "small_A", "small_B"
+    {"", 0}, {"small_A", 7}, {"small_B", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -394,10 +394,10 @@ class containerStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 19;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "containerStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "containerStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "fieldB", "fieldC", "fieldD", "fieldE", "fieldF", "fieldG", "fieldH", "fieldI", "fieldJ", "fieldK", "fieldL", "fieldM", "fieldQ", "fieldR", "fieldS", "fieldT", "fieldU", "fieldX"
+    {"", 0}, {"fieldA", 6}, {"fieldB", 6}, {"fieldC", 6}, {"fieldD", 6}, {"fieldE", 6}, {"fieldF", 6}, {"fieldG", 6}, {"fieldH", 6}, {"fieldI", 6}, {"fieldJ", 6}, {"fieldK", 6}, {"fieldL", 6}, {"fieldM", 6}, {"fieldQ", 6}, {"fieldR", 6}, {"fieldS", 6}, {"fieldT", 6}, {"fieldU", 6}, {"fieldX", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,17,18,19,20,21,23};

@@ -97,10 +97,10 @@ class NonOrderableStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "NonOrderableStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "NonOrderableStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2"
+    {"", 0}, {"field1", 6}, {"field2", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -291,10 +291,10 @@ class NonOrderableUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "NonOrderableUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "NonOrderableUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "int_value", "string_value"
+    {"", 0}, {"int_value", 9}, {"string_value", 12}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -548,10 +548,10 @@ class OrderableStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "OrderableStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "OrderableStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2"
+    {"", 0}, {"field1", 6}, {"field2", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -742,10 +742,10 @@ class OrderableUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "OrderableUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "OrderableUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "int_value", "string_value"
+    {"", 0}, {"int_value", 9}, {"string_value", 12}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};

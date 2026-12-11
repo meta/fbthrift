@@ -174,10 +174,10 @@ class TrivialStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TrivialStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TrivialStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "int_value"
+    {"", 0}, {"int_value", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -312,10 +312,10 @@ class TrivialStructWithDefault final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TrivialStructWithDefault";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TrivialStructWithDefault";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "int_value_1", "int_value_2"
+    {"", 0}, {"int_value_1", 11}, {"int_value_2", 11}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -499,10 +499,10 @@ class StructWithNoCustomDefaultValues final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructWithNoCustomDefaultValues";
+  static constexpr char __fbthrift_constexpr_class_name[] = "StructWithNoCustomDefaultValues";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "unqualified_integer", "optional_integer", "required_integer", "unqualified_struct", "optional_struct", "required_struct"
+    {"", 0}, {"unqualified_integer", 19}, {"optional_integer", 16}, {"required_integer", 16}, {"unqualified_struct", 18}, {"optional_struct", 15}, {"required_struct", 15}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6};
@@ -911,10 +911,10 @@ class StructWithCustomDefaultValues final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 8;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructWithCustomDefaultValues";
+  static constexpr char __fbthrift_constexpr_class_name[] = "StructWithCustomDefaultValues";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "unqualified_integer", "optional_integer", "required_integer", "unqualified_struct", "optional_struct", "required_struct", "struct_with_default_unspecified", "struct_with_default_specified"
+    {"", 0}, {"unqualified_integer", 19}, {"optional_integer", 16}, {"required_integer", 16}, {"unqualified_struct", 18}, {"optional_struct", 15}, {"required_struct", 15}, {"struct_with_default_unspecified", 31}, {"struct_with_default_specified", 29}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8};
@@ -1439,10 +1439,10 @@ class StructWithCollectionDefaultValues final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructWithCollectionDefaultValues";
+  static constexpr char __fbthrift_constexpr_class_name[] = "StructWithCollectionDefaultValues";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "list_with_list_value", "set_with_list_value", "map_with_map_value", "list_with_map_value", "set_with_map_value", "map_with_list_value"
+    {"", 0}, {"list_with_list_value", 20}, {"set_with_list_value", 19}, {"map_with_map_value", 18}, {"list_with_map_value", 19}, {"set_with_map_value", 18}, {"map_with_list_value", 19}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6};

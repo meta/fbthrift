@@ -314,10 +314,10 @@ class MyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -400,10 +400,10 @@ class EmptiableStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 14;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "EmptiableStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "EmptiableStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field"
+    {"", 0}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}, {"struct_field", 12}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
@@ -1271,10 +1271,10 @@ class EmptiableTerseStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 14;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "EmptiableTerseStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "EmptiableTerseStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field"
+    {"", 0}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}, {"struct_field", 12}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};
@@ -1920,10 +1920,10 @@ class NotEmptiableStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 14;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "NotEmptiableStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "NotEmptiableStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field", "struct_field"
+    {"", 0}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}, {"struct_field", 12}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14};

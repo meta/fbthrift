@@ -55,10 +55,10 @@ class Empty final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Empty";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Empty";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -136,10 +136,10 @@ class Nada final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Nada";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Nada";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};

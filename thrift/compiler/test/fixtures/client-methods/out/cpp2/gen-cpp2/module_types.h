@@ -65,10 +65,10 @@ class EchoRequest final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "EchoRequest";
+  static constexpr char __fbthrift_constexpr_class_name[] = "EchoRequest";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "text"
+    {"", 0}, {"text", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -216,10 +216,10 @@ class EchoResponse final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "EchoResponse";
+  static constexpr char __fbthrift_constexpr_class_name[] = "EchoResponse";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "text"
+    {"", 0}, {"text", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

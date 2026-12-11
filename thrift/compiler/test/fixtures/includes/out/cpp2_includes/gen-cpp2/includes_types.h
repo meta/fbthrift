@@ -70,10 +70,10 @@ class Included final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Included";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Included";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "MyIntField", "MyTransitiveField"
+    {"", 0}, {"MyIntField", 10}, {"MyTransitiveField", 17}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};

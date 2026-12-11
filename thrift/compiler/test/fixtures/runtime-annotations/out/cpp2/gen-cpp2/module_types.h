@@ -133,10 +133,10 @@ class MyAnnotation final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyAnnotation";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyAnnotation";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -231,10 +231,10 @@ class MyStruct final  {
   >;
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -380,10 +380,10 @@ class MyUnion final  {
   >;
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -529,10 +529,10 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
   >;
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyException";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyException";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

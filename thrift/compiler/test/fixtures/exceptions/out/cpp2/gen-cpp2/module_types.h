@@ -110,10 +110,10 @@ class FOLLY_EXPORT Fiery : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Fiery";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Fiery";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "message"
+    {"", 0}, {"message", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -270,10 +270,10 @@ class FOLLY_EXPORT Serious : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Serious";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Serious";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "sonnet"
+    {"", 0}, {"sonnet", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -430,10 +430,10 @@ class FOLLY_EXPORT ComplexFieldNames : public virtual apache::thrift::TException
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexFieldNames";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ComplexFieldNames";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "error_message", "internal_error_message"
+    {"", 0}, {"error_message", 13}, {"internal_error_message", 22}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -652,10 +652,10 @@ class FOLLY_EXPORT CustomFieldNames : public virtual apache::thrift::TException 
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "CustomFieldNames";
+  static constexpr char __fbthrift_constexpr_class_name[] = "CustomFieldNames";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "error_message", "internal_error_message"
+    {"", 0}, {"error_message", 13}, {"internal_error_message", 22}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -874,10 +874,10 @@ class FOLLY_EXPORT ExceptionWithPrimitiveField : public virtual apache::thrift::
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ExceptionWithPrimitiveField";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ExceptionWithPrimitiveField";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "message", "error_code"
+    {"", 0}, {"message", 7}, {"error_code", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -1084,10 +1084,10 @@ class FOLLY_EXPORT ExceptionWithStructuredAnnotation : public virtual apache::th
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ExceptionWithStructuredAnnotation";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ExceptionWithStructuredAnnotation";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "message_field", "error_code"
+    {"", 0}, {"message_field", 13}, {"error_code", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -1294,10 +1294,10 @@ class FOLLY_EXPORT Banal : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Banal";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Banal";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};

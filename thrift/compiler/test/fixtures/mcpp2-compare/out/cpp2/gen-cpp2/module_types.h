@@ -1167,10 +1167,10 @@ class Empty final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Empty";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Empty";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -1253,10 +1253,10 @@ class ASimpleStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ASimpleStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ASimpleStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "boolField"
+    {"", 0}, {"boolField", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -1399,10 +1399,10 @@ class ASimpleStructNoexcept final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ASimpleStructNoexcept";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ASimpleStructNoexcept";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "boolField"
+    {"", 0}, {"boolField", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -1536,10 +1536,10 @@ class MyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 11;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "MyBoolField", "MyIntField", "MyStringField", "MyStringField2", "MyBinaryField", "MyBinaryField2", "MyBinaryField3", "MyBinaryListField4", "MyMapEnumAndInt", "MyCustomField", "MyOptCustomField"
+    {"", 0}, {"MyBoolField", 11}, {"MyIntField", 10}, {"MyStringField", 13}, {"MyStringField2", 14}, {"MyBinaryField", 13}, {"MyBinaryField2", 14}, {"MyBinaryField3", 14}, {"MyBinaryListField4", 18}, {"MyMapEnumAndInt", 15}, {"MyCustomField", 13}, {"MyOptCustomField", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11};
@@ -2232,10 +2232,10 @@ class SimpleUnion  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SimpleUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SimpleUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intValue", "stringValue"
+    {"", 0}, {"intValue", 8}, {"stringValue", 11}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,7,2};
@@ -2489,10 +2489,10 @@ class FOLLY_EXPORT AnException : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 17;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnException";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AnException";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "code", "req_code", "message2", "req_message", "exception_list", "exception_set", "exception_map", "req_exception_map", "enum_field", "enum_container", "a_struct", "a_set_struct", "a_union_list", "union_typedef", "a_union_typedef_list", "MyCustomField", "MyOptCustomField"
+    {"", 0}, {"code", 4}, {"req_code", 8}, {"message2", 8}, {"req_message", 11}, {"exception_list", 14}, {"exception_set", 13}, {"exception_map", 13}, {"req_exception_map", 17}, {"enum_field", 10}, {"enum_container", 14}, {"a_struct", 8}, {"a_set_struct", 12}, {"a_union_list", 12}, {"union_typedef", 13}, {"a_union_typedef_list", 20}, {"MyCustomField", 13}, {"MyOptCustomField", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,101,2,102,3,4,5,105,6,7,8,9,10,11,19,20,21};
@@ -3514,10 +3514,10 @@ class ComplexUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 28;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ComplexUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intValue", "opt_intValue", "stringValue", "opt_stringValue", "intValue2", "intValue3", "doubelValue", "boolValue", "union_list", "union_set", "union_map", "opt_union_map", "enum_field", "enum_container", "a_struct", "a_set_struct", "a_union", "opt_a_union", "a_union_list", "a_union_typedef", "a_union_typedef_list", "MyBinaryField", "MyBinaryField2", "MyBinaryListField4", "ref_field", "ref_field2", "excp_field", "MyCustomField"
+    {"", 0}, {"intValue", 8}, {"opt_intValue", 12}, {"stringValue", 11}, {"opt_stringValue", 15}, {"intValue2", 9}, {"intValue3", 9}, {"doubelValue", 11}, {"boolValue", 9}, {"union_list", 10}, {"union_set", 9}, {"union_map", 9}, {"opt_union_map", 13}, {"enum_field", 10}, {"enum_container", 14}, {"a_struct", 8}, {"a_set_struct", 12}, {"a_union", 7}, {"opt_a_union", 11}, {"a_union_list", 12}, {"a_union_typedef", 15}, {"a_union_typedef_list", 20}, {"MyBinaryField", 13}, {"MyBinaryField2", 14}, {"MyBinaryListField4", 18}, {"ref_field", 9}, {"ref_field2", 10}, {"excp_field", 10}, {"MyCustomField", 13}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,201,3,203,4,6,7,8,9,10,11,211,12,13,14,15,16,216,17,18,19,20,21,23,24,25,26,27};
@@ -5887,10 +5887,10 @@ class FOLLY_EXPORT AnotherException : public virtual apache::thrift::TException 
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnotherException";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AnotherException";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "code", "req_code", "message"
+    {"", 0}, {"code", 4}, {"req_code", 8}, {"message", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,101,2};
@@ -6144,10 +6144,10 @@ class ContainerStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 44;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ContainerStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ContainerStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "req_fieldA", "opt_fieldA", "fieldB", "req_fieldB", "opt_fieldB", "fieldC", "req_fieldC", "opt_fieldC", "fieldD", "fieldE", "req_fieldE", "opt_fieldE", "fieldF", "fieldG", "fieldH", "fieldI", "fieldJ", "fieldK", "fieldL", "fieldM", "fieldN", "fieldO", "fieldP", "fieldQ", "fieldR", "req_fieldR", "opt_fieldR", "fieldS", "fieldT", "fieldU", "fieldV", "req_fieldV", "opt_fieldV", "fieldW", "fieldX", "req_fieldX", "opt_fieldX", "fieldY", "fieldZ", "fieldAA", "fieldAC", "fieldAD", "fieldAE"
+    {"", 0}, {"fieldA", 6}, {"req_fieldA", 10}, {"opt_fieldA", 10}, {"fieldB", 6}, {"req_fieldB", 10}, {"opt_fieldB", 10}, {"fieldC", 6}, {"req_fieldC", 10}, {"opt_fieldC", 10}, {"fieldD", 6}, {"fieldE", 6}, {"req_fieldE", 10}, {"opt_fieldE", 10}, {"fieldF", 6}, {"fieldG", 6}, {"fieldH", 6}, {"fieldI", 6}, {"fieldJ", 6}, {"fieldK", 6}, {"fieldL", 6}, {"fieldM", 6}, {"fieldN", 6}, {"fieldO", 6}, {"fieldP", 6}, {"fieldQ", 6}, {"fieldR", 6}, {"req_fieldR", 10}, {"opt_fieldR", 10}, {"fieldS", 6}, {"fieldT", 6}, {"fieldU", 6}, {"fieldV", 6}, {"req_fieldV", 10}, {"opt_fieldV", 10}, {"fieldW", 6}, {"fieldX", 6}, {"req_fieldX", 10}, {"opt_fieldX", 10}, {"fieldY", 6}, {"fieldZ", 6}, {"fieldAA", 7}, {"fieldAC", 7}, {"fieldAD", 7}, {"fieldAE", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,101,201,2,102,202,3,103,203,4,5,105,205,6,7,8,9,10,11,12,13,14,15,16,17,18,118,218,19,21,22,23,123,223,24,25,125,225,26,27,28,30,31,32};
@@ -8635,10 +8635,10 @@ class MyIncludedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyIncludedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyIncludedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "MyIncludedInt", "MyIncludedStruct", "ARefField", "ARequiredField"
+    {"", 0}, {"MyIncludedInt", 13}, {"MyIncludedStruct", 16}, {"ARefField", 9}, {"ARequiredField", 14}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -8929,10 +8929,10 @@ class AnnotatedStruct  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 37;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AnnotatedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AnnotatedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "no_annotation", "cpp_unique_ref", "cpp2_unique_ref", "container_with_ref", "req_cpp_unique_ref", "req_cpp2_unique_ref", "req_container_with_ref", "opt_cpp_unique_ref", "opt_cpp2_unique_ref", "opt_container_with_ref", "ref_type_unique", "ref_type_shared", "ref_type_const", "req_ref_type_shared", "req_ref_type_const", "req_ref_type_unique", "opt_ref_type_const", "opt_ref_type_unique", "opt_ref_type_shared", "base_type", "list_type", "set_type", "map_type", "map_struct_type", "iobuf_type", "iobuf_ptr", "list_i32_template", "list_string_template", "set_template", "map_template", "typedef_list_template", "typedef_deque_template", "typedef_set_template", "typedef_map_template", "iobuf_type_val", "iobuf_ptr_val", "struct_struct"
+    {"", 0}, {"no_annotation", 13}, {"cpp_unique_ref", 14}, {"cpp2_unique_ref", 15}, {"container_with_ref", 18}, {"req_cpp_unique_ref", 18}, {"req_cpp2_unique_ref", 19}, {"req_container_with_ref", 22}, {"opt_cpp_unique_ref", 18}, {"opt_cpp2_unique_ref", 19}, {"opt_container_with_ref", 22}, {"ref_type_unique", 15}, {"ref_type_shared", 15}, {"ref_type_const", 14}, {"req_ref_type_shared", 19}, {"req_ref_type_const", 18}, {"req_ref_type_unique", 19}, {"opt_ref_type_const", 18}, {"opt_ref_type_unique", 19}, {"opt_ref_type_shared", 19}, {"base_type", 9}, {"list_type", 9}, {"set_type", 8}, {"map_type", 8}, {"map_struct_type", 15}, {"iobuf_type", 10}, {"iobuf_ptr", 9}, {"list_i32_template", 17}, {"list_string_template", 20}, {"set_template", 12}, {"map_template", 12}, {"typedef_list_template", 21}, {"typedef_deque_template", 22}, {"typedef_set_template", 20}, {"typedef_map_template", 20}, {"iobuf_type_val", 14}, {"iobuf_ptr_val", 13}, {"struct_struct", 13}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,38,39,40};
@@ -11068,10 +11068,10 @@ class ComplexContainerStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexContainerStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ComplexContainerStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "map_of_iobufs", "map_of_iobuf_ptrs"
+    {"", 0}, {"map_of_iobufs", 13}, {"map_of_iobuf_ptrs", 17}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -11271,10 +11271,10 @@ class FloatStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FloatStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FloatStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "floatField", "doubleField"
+    {"", 0}, {"floatField", 10}, {"doubleField", 11}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -11452,10 +11452,10 @@ class FloatUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FloatUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FloatUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "floatSide", "doubleSide"
+    {"", 0}, {"floatSide", 9}, {"doubleSide", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -11687,10 +11687,10 @@ class AllRequiredNoExceptMoveCtrStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AllRequiredNoExceptMoveCtrStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AllRequiredNoExceptMoveCtrStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intField"
+    {"", 0}, {"intField", 8}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

@@ -134,10 +134,10 @@ class A final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "A";
+  static constexpr char __fbthrift_constexpr_class_name[] = "A";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "useless_field"
+    {"", 0}, {"useless_field", 13}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -280,10 +280,10 @@ class U final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "U";
+  static constexpr char __fbthrift_constexpr_class_name[] = "U";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "i", "s"
+    {"", 0}, {"i", 1}, {"s", 1}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -575,10 +575,10 @@ class FOLLY_EXPORT Bang : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Bang";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Bang";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "message"
+    {"", 0}, {"message", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

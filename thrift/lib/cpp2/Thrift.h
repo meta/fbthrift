@@ -132,8 +132,9 @@ struct struct_private_access {
       : std::true_type {};
 
   template <typename T>
-  static constexpr std::string_view class_name_v =
-      T::__fbthrift_constexpr_class_name;
+  static constexpr std::string_view class_name_v{
+      T::__fbthrift_constexpr_class_name,
+      sizeof(T::__fbthrift_constexpr_class_name) - 1};
   template <typename T, FieldOrdinal Ord>
   static constexpr std::string_view field_name_v =
       T::__fbthrift_constexpr_field_names[folly::to_underlying(Ord)];

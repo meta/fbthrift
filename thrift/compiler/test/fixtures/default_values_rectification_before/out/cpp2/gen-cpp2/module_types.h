@@ -96,10 +96,10 @@ class EmptyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "EmptyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "EmptyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -183,10 +183,10 @@ class TestStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 8;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TestStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TestStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "unqualified_int_field", "unqualified_bool_field", "unqualified_list_field", "unqualified_struct_field", "optional_int_field", "optional_bool_field", "optional_list_field", "optional_struct_field"
+    {"", 0}, {"unqualified_int_field", 21}, {"unqualified_bool_field", 22}, {"unqualified_list_field", 22}, {"unqualified_struct_field", 24}, {"optional_int_field", 18}, {"optional_bool_field", 19}, {"optional_list_field", 19}, {"optional_struct_field", 21}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8};

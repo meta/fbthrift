@@ -98,10 +98,10 @@ class User final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 5;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "User";
+  static constexpr char __fbthrift_constexpr_class_name[] = "User";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "id", "name", "full_name", "email", "email_address"
+    {"", 0}, {"id", 2}, {"name", 4}, {"full_name", 9}, {"email", 5}, {"email_address", 13}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5};
@@ -507,10 +507,10 @@ class ExampleUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ExampleUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ExampleUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "stringValue", "intValue", "doubleValue"
+    {"", 0}, {"stringValue", 11}, {"intValue", 8}, {"doubleValue", 11}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};

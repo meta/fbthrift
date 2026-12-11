@@ -706,10 +706,10 @@ class Foo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 15;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Foo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Foo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intField", "optionalIntField", "intFieldWithDefault", "setField", "optionalSetField", "mapField", "optionalMapField", "binaryField", "longField", "adaptedLongField", "doubleAdaptedField", "adapted_list", "adapted_set", "adapted_map", "adapted_list_nested"
+    {"", 0}, {"intField", 8}, {"optionalIntField", 16}, {"intFieldWithDefault", 19}, {"setField", 8}, {"optionalSetField", 16}, {"mapField", 8}, {"optionalMapField", 16}, {"binaryField", 11}, {"longField", 9}, {"adaptedLongField", 16}, {"doubleAdaptedField", 18}, {"adapted_list", 12}, {"adapted_set", 11}, {"adapted_map", 11}, {"adapted_list_nested", 19}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15};
@@ -1595,10 +1595,10 @@ class Baz final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 5;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Baz";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Baz";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intField", "setField", "mapField", "binaryField", "longField"
+    {"", 0}, {"intField", 8}, {"setField", 8}, {"mapField", 8}, {"binaryField", 11}, {"longField", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,4,6,8,9};
@@ -2188,10 +2188,10 @@ class DirectlyAdapted final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DirectlyAdapted";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DirectlyAdapted";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -2339,10 +2339,10 @@ class Bar final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 8;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Bar";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Bar";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "structField", "optionalStructField", "structListField", "optionalStructListField", "unionField", "optionalUnionField", "adaptedStructField", "structListFieldWithTypedef"
+    {"", 0}, {"structField", 11}, {"optionalStructField", 19}, {"structListField", 15}, {"optionalStructListField", 23}, {"unionField", 10}, {"optionalUnionField", 18}, {"adaptedStructField", 18}, {"structListFieldWithTypedef", 26}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8};
@@ -2869,10 +2869,10 @@ class A final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "A";
+  static constexpr char __fbthrift_constexpr_class_name[] = "A";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -3018,10 +3018,10 @@ class ThriftAdaptedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AdaptedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AdaptedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "data"
+    {"", 0}, {"data", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -3163,10 +3163,10 @@ class DirectlyAdaptedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DirectlyAdaptedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DirectlyAdaptedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "data"
+    {"", 0}, {"data", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -3324,10 +3324,10 @@ class MyAnnotation final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyAnnotation";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyAnnotation";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "signature", "color"
+    {"", 0}, {"signature", 9}, {"color", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -3527,10 +3527,10 @@ class IndependentDirectlyAdapted final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "IndependentDirectlyAdapted";
+  static constexpr char __fbthrift_constexpr_class_name[] = "IndependentDirectlyAdapted";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -3666,10 +3666,10 @@ class StructWithFieldAdapter final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructWithFieldAdapter";
+  static constexpr char __fbthrift_constexpr_class_name[] = "StructWithFieldAdapter";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field", "shared_field", "opt_shared_field", "opt_boxed_field"
+    {"", 0}, {"field", 5}, {"shared_field", 12}, {"opt_shared_field", 16}, {"opt_boxed_field", 15}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -3980,10 +3980,10 @@ class TerseAdaptedFields final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TerseAdaptedFields";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TerseAdaptedFields";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "int_field", "string_field", "set_field"
+    {"", 0}, {"int_field", 9}, {"string_field", 12}, {"set_field", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};
@@ -4226,10 +4226,10 @@ class B final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "B";
+  static constexpr char __fbthrift_constexpr_class_name[] = "B";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "a"
+    {"", 0}, {"a", 1}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -4370,10 +4370,10 @@ class Config final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Config";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Config";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "path"
+    {"", 0}, {"path", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -4522,10 +4522,10 @@ class MyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field", "set_string"
+    {"", 0}, {"field", 5}, {"set_string", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -4714,10 +4714,10 @@ class AdaptTestStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 10;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AdaptTestStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AdaptTestStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "delay", "custom", "timeout", "data", "meta", "indirectionString", "string_data", "double_wrapped_bool", "double_wrapped_integer", "binary_data"
+    {"", 0}, {"delay", 5}, {"custom", 6}, {"timeout", 7}, {"data", 4}, {"meta", 4}, {"indirectionString", 17}, {"string_data", 11}, {"double_wrapped_bool", 19}, {"double_wrapped_integer", 22}, {"binary_data", 11}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10};
@@ -5334,10 +5334,10 @@ class AdaptTemplatedTestStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 22;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AdaptTemplatedTestStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AdaptTemplatedTestStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "adaptedBool", "adaptedByte", "adaptedShort", "adaptedInteger", "adaptedLong", "adaptedDouble", "adaptedString", "adaptedList", "adaptedSet", "adaptedMap", "adaptedBoolDefault", "adaptedByteDefault", "adaptedShortDefault", "adaptedIntegerDefault", "adaptedLongDefault", "adaptedDoubleDefault", "adaptedStringDefault", "adaptedEnum", "adaptedListDefault", "adaptedSetDefault", "adaptedMapDefault", "doubleTypedefBool"
+    {"", 0}, {"adaptedBool", 11}, {"adaptedByte", 11}, {"adaptedShort", 12}, {"adaptedInteger", 14}, {"adaptedLong", 11}, {"adaptedDouble", 13}, {"adaptedString", 13}, {"adaptedList", 11}, {"adaptedSet", 10}, {"adaptedMap", 10}, {"adaptedBoolDefault", 18}, {"adaptedByteDefault", 18}, {"adaptedShortDefault", 19}, {"adaptedIntegerDefault", 21}, {"adaptedLongDefault", 18}, {"adaptedDoubleDefault", 20}, {"adaptedStringDefault", 20}, {"adaptedEnum", 11}, {"adaptedListDefault", 18}, {"adaptedSetDefault", 17}, {"adaptedMapDefault", 17}, {"doubleTypedefBool", 17}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22};
@@ -6570,10 +6570,10 @@ class AdaptTemplatedNestedTestStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AdaptTemplatedNestedTestStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AdaptTemplatedNestedTestStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "adaptedStruct"
+    {"", 0}, {"adaptedStruct", 13}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -6712,10 +6712,10 @@ class ThriftAdaptTestUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AdaptTestUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AdaptTestUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "delay", "custom"
+    {"", 0}, {"delay", 5}, {"custom", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -7006,10 +7006,10 @@ class StructFieldAdaptedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructFieldAdaptedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "StructFieldAdaptedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "adaptedStruct", "adaptedTypedef", "directlyAdapted", "typedefOfAdapted"
+    {"", 0}, {"adaptedStruct", 13}, {"adaptedTypedef", 14}, {"directlyAdapted", 15}, {"typedefOfAdapted", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -7307,10 +7307,10 @@ class CircularStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "CircularStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "CircularStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -7456,10 +7456,10 @@ class CircularAdaptee final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "CircularAdaptee";
+  static constexpr char __fbthrift_constexpr_class_name[] = "CircularAdaptee";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -7604,10 +7604,10 @@ class DeclaredAfterStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DeclaredAfterStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DeclaredAfterStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -7694,10 +7694,10 @@ class ReorderedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ReorderedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ReorderedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "reordered_dependent_adapted"
+    {"", 0}, {"reordered_dependent_adapted", 27}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -7845,10 +7845,10 @@ class UnderlyingRenamedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "RenamedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "RenamedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "data"
+    {"", 0}, {"data", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -7987,10 +7987,10 @@ class UnderlyingSameNamespaceStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SameNamespaceStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SameNamespaceStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "data"
+    {"", 0}, {"data", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -8129,10 +8129,10 @@ class ApplyAdapter final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ApplyAdapter";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ApplyAdapter";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -8219,10 +8219,10 @@ class TransitiveAdapted final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TransitiveAdapted";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TransitiveAdapted";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -8309,10 +8309,10 @@ class CountingStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "CountingStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "CountingStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "regularInt", "countingInt", "regularString"
+    {"", 0}, {"regularInt", 10}, {"countingInt", 11}, {"regularString", 13}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};
@@ -8559,10 +8559,10 @@ class Person final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Person";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Person";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "name"
+    {"", 0}, {"name", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -8711,10 +8711,10 @@ class Person2 final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Person2";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Person2";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "name"
+    {"", 0}, {"name", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -8865,10 +8865,10 @@ class Renamed final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "RenamedStructWithStructAdapterAndFieldAdapter";
+  static constexpr char __fbthrift_constexpr_class_name[] = "RenamedStructWithStructAdapterAndFieldAdapter";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

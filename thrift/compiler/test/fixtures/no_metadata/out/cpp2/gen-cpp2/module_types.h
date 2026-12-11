@@ -138,10 +138,10 @@ class MyDataItem final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyDataItem";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyDataItem";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -224,10 +224,10 @@ class MyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "MyIntField", "MyStringField", "MyDataField", "myEnum"
+    {"", 0}, {"MyIntField", 10}, {"MyStringField", 13}, {"MyDataField", 11}, {"myEnum", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -522,10 +522,10 @@ class MyUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "myEnum", "myStruct", "myDataItem"
+    {"", 0}, {"myEnum", 6}, {"myStruct", 8}, {"myDataItem", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};

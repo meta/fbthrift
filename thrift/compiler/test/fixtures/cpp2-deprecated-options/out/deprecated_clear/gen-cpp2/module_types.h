@@ -166,10 +166,10 @@ class StructWithDefaultStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 13;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "StructWithDefaultStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "StructWithDefaultStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "bool_field", "byte_field", "short_field", "int_field", "long_field", "float_field", "double_field", "string_field", "binary_field", "enum_field", "list_field", "set_field", "map_field"
+    {"", 0}, {"bool_field", 10}, {"byte_field", 10}, {"short_field", 11}, {"int_field", 9}, {"long_field", 10}, {"float_field", 11}, {"double_field", 12}, {"string_field", 12}, {"binary_field", 12}, {"enum_field", 10}, {"list_field", 10}, {"set_field", 9}, {"map_field", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13};

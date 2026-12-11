@@ -67,10 +67,10 @@ class Foo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Foo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Foo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "other_foo", "yet_another_foo"
+    {"", 0}, {"other_foo", 9}, {"yet_another_foo", 15}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};

@@ -91,10 +91,10 @@ class InterceptedFields final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "InterceptedFields";
+  static constexpr char __fbthrift_constexpr_class_name[] = "InterceptedFields";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "access_field", "access_shared_field", "access_optional_shared_field", "access_shared_const_field", "access_optional_shared_const_field", "access_optional_boxed_field"
+    {"", 0}, {"access_field", 12}, {"access_shared_field", 19}, {"access_optional_shared_field", 28}, {"access_shared_const_field", 25}, {"access_optional_shared_const_field", 34}, {"access_optional_boxed_field", 27}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6};

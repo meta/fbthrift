@@ -85,10 +85,10 @@ class AllocUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AllocUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AllocUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "aa_string", "aa_list", "plain_int", "aa_shared_string"
+    {"", 0}, {"aa_string", 9}, {"aa_list", 7}, {"plain_int", 9}, {"aa_shared_string", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};

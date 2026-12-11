@@ -71,10 +71,10 @@ class MyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "MyIncludedField", "MyOtherIncludedField", "MyIncludedInt"
+    {"", 0}, {"MyIncludedField", 15}, {"MyOtherIncludedField", 20}, {"MyIncludedInt", 13}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};

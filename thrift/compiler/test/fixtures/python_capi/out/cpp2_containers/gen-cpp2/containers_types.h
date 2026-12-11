@@ -222,10 +222,10 @@ class TemplateLists final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 5;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TemplateLists";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TemplateLists";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "std_string", "deque_string", "small_vector_iobuf", "nested_small_vector", "small_vector_tensor"
+    {"", 0}, {"std_string", 10}, {"deque_string", 12}, {"small_vector_iobuf", 18}, {"nested_small_vector", 19}, {"small_vector_tensor", 19}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5};
@@ -653,10 +653,10 @@ class TemplateSets final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 7;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TemplateSets";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TemplateSets";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "std_set", "std_unordered", "folly_fast", "folly_node", "folly_value", "folly_vector", "folly_sorted_vector"
+    {"", 0}, {"std_set", 7}, {"std_unordered", 13}, {"folly_fast", 10}, {"folly_node", 10}, {"folly_value", 11}, {"folly_vector", 12}, {"folly_sorted_vector", 19}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7};
@@ -1221,10 +1221,10 @@ class TemplateMaps final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 7;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TemplateMaps";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TemplateMaps";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "std_map", "std_unordered", "folly_fast", "folly_node", "folly_value", "folly_vector", "folly_sorted_vector"
+    {"", 0}, {"std_map", 7}, {"std_unordered", 13}, {"folly_fast", 10}, {"folly_node", 10}, {"folly_value", 11}, {"folly_vector", 12}, {"folly_sorted_vector", 19}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7};
@@ -1789,10 +1789,10 @@ class TWrapped final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TWrapped";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TWrapped";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "fieldB"
+    {"", 0}, {"fieldA", 6}, {"fieldB", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -2001,10 +2001,10 @@ class IndirectionA final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "IndirectionA";
+  static constexpr char __fbthrift_constexpr_class_name[] = "IndirectionA";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "lst"
+    {"", 0}, {"lst", 3}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -2149,10 +2149,10 @@ class IndirectionB final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "IndirectionB";
+  static constexpr char __fbthrift_constexpr_class_name[] = "IndirectionB";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "lst"
+    {"", 0}, {"lst", 3}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -2309,10 +2309,10 @@ class IndirectionC final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "IndirectionC";
+  static constexpr char __fbthrift_constexpr_class_name[] = "IndirectionC";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "lst"
+    {"", 0}, {"lst", 3}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

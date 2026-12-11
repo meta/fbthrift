@@ -86,10 +86,10 @@ class Escapes final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Escapes";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Escapes";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "quotes", "backslash"
+    {"", 0}, {"quotes", 6}, {"backslash", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -340,10 +340,10 @@ class CppRenamed final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Renamed";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Renamed";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -490,10 +490,10 @@ class Retyped final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Retyped";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Retyped";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "retyped"
+    {"", 0}, {"retyped", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -678,10 +678,10 @@ class Undocumented final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Undocumented";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Undocumented";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "plain"
+    {"", 0}, {"plain", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

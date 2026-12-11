@@ -69,10 +69,10 @@ class Child final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Child";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Child";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "value"
+    {"", 0}, {"value", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -213,10 +213,10 @@ class FieldUseAllocatorRef final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldUseAllocatorRef";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FieldUseAllocatorRef";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "child"
+    {"", 0}, {"child", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

@@ -56,10 +56,10 @@ class FOLLY_EXPORT FooStreamEx : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FooStreamEx";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FooStreamEx";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -155,10 +155,10 @@ class FOLLY_EXPORT FooEx : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FooEx";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FooEx";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -254,10 +254,10 @@ class FOLLY_EXPORT FooEx2 : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FooEx2";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FooEx2";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};

@@ -113,10 +113,10 @@ class Fields final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Fields";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Fields";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "injected_field"
+    {"", 0}, {"injected_field", 14}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,100};
@@ -264,10 +264,10 @@ class FieldsInjectedToEmptyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldsInjectedToEmptyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FieldsInjectedToEmptyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "injected_field"
+    {"", 0}, {"injected_field", 14}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,-1100};
@@ -415,10 +415,10 @@ class FieldsInjectedToStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldsInjectedToStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FieldsInjectedToStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "string_field", "injected_field"
+    {"", 0}, {"string_field", 12}, {"injected_field", 14}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,-1100};
@@ -626,10 +626,10 @@ class FieldsInjectedWithIncludedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldsInjectedWithIncludedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FieldsInjectedWithIncludedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "string_field", "injected_field", "injected_structured_annotation_field", "injected_unstructured_annotation_field"
+    {"", 0}, {"string_field", 12}, {"injected_field", 14}, {"injected_structured_annotation_field", 36}, {"injected_unstructured_annotation_field", 38}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,-1100,-1101,-1102};
@@ -917,10 +917,10 @@ class FieldsInjectedWithFieldsWithIncludedStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "FieldsInjectedWithFieldsWithIncludedStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "FieldsInjectedWithFieldsWithIncludedStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "string_field", "injected_field"
+    {"", 0}, {"string_field", 12}, {"injected_field", 14}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,-1001};

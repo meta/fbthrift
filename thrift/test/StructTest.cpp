@@ -953,9 +953,15 @@ TEST(StructTest, PrivateFieldAccess) {
   EXPECT_FALSE(struct_private_access::field_isset<3>(obj));
 
   static_assert(struct_private_access::class_name_v<Basic> == "Basic");
+  static_assert(struct_private_access::class_name_v<Basic>.data()[5] == '\0');
+  static_assert(
+      struct_private_access::field_name_v<Basic, FieldOrdinal{0}>.empty());
   static_assert(
       struct_private_access::field_name_v<Basic, FieldOrdinal{2}> ==
       "req_field");
+  static_assert(
+      struct_private_access::field_name_v<Basic, FieldOrdinal{2}>.data()[9] ==
+      '\0');
 
   FieldsNamedLikeGeneratedMembers named;
   named.names() = 1;

@@ -189,10 +189,10 @@ class Foo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Foo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Foo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -331,10 +331,10 @@ class Bar final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Bar";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Bar";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "list_field"
+    {"", 0}, {"list_field", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -479,10 +479,10 @@ class Baz final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Baz";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Baz";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "list_field", "nested_list_field"
+    {"", 0}, {"list_field", 10}, {"nested_list_field", 17}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -683,10 +683,10 @@ class OpEncodeStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 12;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "OpEncodeStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "OpEncodeStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "int_field", "enum_field", "foo_field", "adapted_field", "list_field", "list_shared_ptr_field", "list_cpp_type_field", "set_field", "map_field", "nested_field", "bar_field", "adapted_list_field"
+    {"", 0}, {"int_field", 9}, {"enum_field", 10}, {"foo_field", 9}, {"adapted_field", 13}, {"list_field", 10}, {"list_shared_ptr_field", 21}, {"list_cpp_type_field", 19}, {"set_field", 9}, {"map_field", 9}, {"nested_field", 12}, {"bar_field", 9}, {"adapted_list_field", 18}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6,7,8,9,10,11,12};

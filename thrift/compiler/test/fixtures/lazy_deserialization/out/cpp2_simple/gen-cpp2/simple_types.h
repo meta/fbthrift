@@ -272,10 +272,10 @@ class Foo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Foo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Foo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -587,10 +587,10 @@ class LazyFoo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "LazyFoo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "LazyFoo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -948,10 +948,10 @@ class OptionalFoo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "OptionalFoo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "OptionalFoo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -1271,10 +1271,10 @@ class OptionalLazyFoo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "OptionalLazyFoo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "OptionalLazyFoo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -1636,10 +1636,10 @@ class TerseLazyFooNoChecksum final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TerseLazyFooNoChecksum";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TerseLazyFooNoChecksum";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};
@@ -1923,10 +1923,10 @@ class OptionalBoxedLazyFoo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "OptionalBoxedLazyFoo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "OptionalBoxedLazyFoo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -2250,10 +2250,10 @@ class LazyCppRef final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "LazyCppRef";
+  static constexpr char __fbthrift_constexpr_class_name[] = "LazyCppRef";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -2657,10 +2657,10 @@ class IndexedFoo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "IndexedFoo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "IndexedFoo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "serialized_data_size", "field1", "field2", "field3", "field4", "field_id_to_size"
+    {"", 0}, {"serialized_data_size", 20}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}, {"field_id_to_size", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,100,1,2,3,4,101};
@@ -3076,10 +3076,10 @@ class OptionalIndexedFoo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "OptionalIndexedFoo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "OptionalIndexedFoo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "serialized_data_size", "field1", "field2", "field3", "field4", "field_id_to_size"
+    {"", 0}, {"serialized_data_size", 20}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}, {"field_id_to_size", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,100,1,2,3,4,101};
@@ -3503,10 +3503,10 @@ class Empty final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Empty";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Empty";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};

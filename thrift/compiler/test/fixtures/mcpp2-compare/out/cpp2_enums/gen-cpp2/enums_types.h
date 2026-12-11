@@ -258,10 +258,10 @@ class SomeStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SomeStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SomeStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA"
+    {"", 0}, {"fieldA", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

@@ -153,10 +153,10 @@ class ComplexUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ComplexUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ComplexUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intValue", "stringValue", "intListValue", "stringListValue", "typedefValue", "stringRef"
+    {"", 0}, {"intValue", 8}, {"stringValue", 11}, {"intListValue", 12}, {"stringListValue", 15}, {"typedefValue", 12}, {"stringRef", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,5,2,3,9,14};
@@ -757,10 +757,10 @@ class ListUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ListUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ListUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "intListValue", "stringListValue"
+    {"", 0}, {"intListValue", 12}, {"stringListValue", 15}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,2,3};
@@ -1026,10 +1026,10 @@ class DataUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DataUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DataUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "binaryData", "stringData"
+    {"", 0}, {"binaryData", 10}, {"stringData", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -1302,10 +1302,10 @@ class Val final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Val";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Val";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "strVal", "intVal", "typedefValue"
+    {"", 0}, {"strVal", 6}, {"intVal", 6}, {"typedefValue", 12}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,9};
@@ -1552,10 +1552,10 @@ class ValUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ValUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ValUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "v1", "v2"
+    {"", 0}, {"v1", 2}, {"v2", 2}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -1821,10 +1821,10 @@ class VirtualComplexUnion  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "VirtualComplexUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "VirtualComplexUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "thingOne", "thingTwo"
+    {"", 0}, {"thingOne", 8}, {"thingTwo", 8}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -2097,10 +2097,10 @@ class NonCopyableStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "NonCopyableStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "NonCopyableStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "num"
+    {"", 0}, {"num", 3}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -2227,10 +2227,10 @@ class NonCopyableUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "NonCopyableUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "NonCopyableUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "s"
+    {"", 0}, {"s", 1}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};

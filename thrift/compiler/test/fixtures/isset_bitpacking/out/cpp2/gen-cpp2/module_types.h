@@ -137,10 +137,10 @@ class Default final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Default";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Default";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -448,10 +448,10 @@ class NonAtomic final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "NonAtomic";
+  static constexpr char __fbthrift_constexpr_class_name[] = "NonAtomic";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -759,10 +759,10 @@ class Atomic final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "Atomic";
+  static constexpr char __fbthrift_constexpr_class_name[] = "Atomic";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -1070,10 +1070,10 @@ class AtomicFoo final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "AtomicFoo";
+  static constexpr char __fbthrift_constexpr_class_name[] = "AtomicFoo";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field1", "field2", "field3", "field4"
+    {"", 0}, {"field1", 6}, {"field2", 6}, {"field3", 6}, {"field4", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};

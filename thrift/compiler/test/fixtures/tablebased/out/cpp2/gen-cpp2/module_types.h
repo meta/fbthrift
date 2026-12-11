@@ -182,10 +182,10 @@ class TrivialTypesStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 5;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "TrivialTypesStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "TrivialTypesStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "fieldB", "fieldC", "fieldD", "fieldE"
+    {"", 0}, {"fieldA", 6}, {"fieldB", 6}, {"fieldC", 6}, {"fieldD", 6}, {"fieldE", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5};
@@ -564,10 +564,10 @@ class ContainerStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 8;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ContainerStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ContainerStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "fieldB", "fieldC", "fieldD", "fieldE", "fieldF", "fieldG", "fieldH"
+    {"", 0}, {"fieldA", 6}, {"fieldB", 6}, {"fieldC", 6}, {"fieldD", 6}, {"fieldE", 6}, {"fieldF", 6}, {"fieldG", 6}, {"fieldH", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,12,2,3,4,5,6,7,8};
@@ -1173,10 +1173,10 @@ class ExampleUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ExampleUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ExampleUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "fieldA", "fieldB"
+    {"", 0}, {"fieldA", 6}, {"fieldB", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};

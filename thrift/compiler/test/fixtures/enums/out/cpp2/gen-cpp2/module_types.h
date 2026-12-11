@@ -471,10 +471,10 @@ class SomeStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "SomeStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "SomeStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "reasonable", "fine", "questionable", "tags"
+    {"", 0}, {"reasonable", 10}, {"fine", 4}, {"questionable", 12}, {"tags", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -763,10 +763,10 @@ class MyStruct final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "me2_3", "me3_n3", "me1_t1", "me1_t2"
+    {"", 0}, {"me2_3", 5}, {"me3_n3", 6}, {"me1_t1", 6}, {"me1_t2", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,4,6};

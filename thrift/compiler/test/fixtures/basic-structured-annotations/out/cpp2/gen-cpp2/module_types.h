@@ -206,10 +206,10 @@ class runtime_annotation final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 0;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "runtime_annotation";
+  static constexpr char __fbthrift_constexpr_class_name[] = "runtime_annotation";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    ""
+    {"", 0}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0};
@@ -293,10 +293,10 @@ class structured_annotation_inline final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "structured_annotation_inline";
+  static constexpr char __fbthrift_constexpr_class_name[] = "structured_annotation_inline";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "count", "name"
+    {"", 0}, {"count", 5}, {"name", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -493,10 +493,10 @@ class structured_annotation_with_default final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "structured_annotation_with_default";
+  static constexpr char __fbthrift_constexpr_class_name[] = "structured_annotation_with_default";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "name"
+    {"", 0}, {"name", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -645,10 +645,10 @@ class structured_annotation_forward final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "structured_annotation_forward";
+  static constexpr char __fbthrift_constexpr_class_name[] = "structured_annotation_forward";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "count"
+    {"", 0}, {"count", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -783,10 +783,10 @@ class structured_annotation_recursive final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 3;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "structured_annotation_recursive";
+  static constexpr char __fbthrift_constexpr_class_name[] = "structured_annotation_recursive";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "name", "recurse", "forward"
+    {"", 0}, {"name", 4}, {"recurse", 7}, {"forward", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3};
@@ -1034,10 +1034,10 @@ class structured_annotation_nested final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "structured_annotation_nested";
+  static constexpr char __fbthrift_constexpr_class_name[] = "structured_annotation_nested";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "name", "nest"
+    {"", 0}, {"name", 4}, {"nest", 4}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -1253,10 +1253,10 @@ class MyStruct final  {
   >;
   static constexpr std::size_t __fbthrift_num_fields = 4;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyStruct";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyStruct";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "annotated_field", "annotated_type", "annotated_recursive", "annotated_nested"
+    {"", 0}, {"annotated_field", 15}, {"annotated_type", 14}, {"annotated_recursive", 19}, {"annotated_nested", 16}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4};
@@ -1561,10 +1561,10 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyException";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyException";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "context"
+    {"", 0}, {"context", 7}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -1718,10 +1718,10 @@ class MyUnion final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "MyUnion";
+  static constexpr char __fbthrift_constexpr_class_name[] = "MyUnion";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "first", "second"
+    {"", 0}, {"first", 5}, {"second", 6}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};

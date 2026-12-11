@@ -64,10 +64,10 @@ class DoSomethingResult final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DoSomethingResult";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DoSomethingResult";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "s_res", "i_res"
+    {"", 0}, {"s_res", 5}, {"i_res", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};

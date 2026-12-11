@@ -183,10 +183,10 @@ class ModuleA final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 6;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ModuleA";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ModuleA";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "i32Field", "strField", "listField", "mapField", "inclAField", "inclBField"
+    {"", 0}, {"i32Field", 8}, {"strField", 8}, {"listField", 9}, {"mapField", 8}, {"inclAField", 10}, {"inclBField", 10}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6};
@@ -606,10 +606,10 @@ class ModuleB final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 2;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "ModuleB";
+  static constexpr char __fbthrift_constexpr_class_name[] = "ModuleB";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "i32Field", "inclEnumB"
+    {"", 0}, {"i32Field", 8}, {"inclEnumB", 9}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2};
@@ -795,10 +795,10 @@ class DirectlyAdapted final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 1;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "DirectlyAdapted";
+  static constexpr char __fbthrift_constexpr_class_name[] = "DirectlyAdapted";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "field"
+    {"", 0}, {"field", 5}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1};
@@ -935,10 +935,10 @@ class CppRef final  {
   }
   static constexpr std::size_t __fbthrift_num_fields = 5;
 
-  static constexpr std::string_view __fbthrift_constexpr_class_name = "CppRef";
+  static constexpr char __fbthrift_constexpr_class_name[] = "CppRef";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    "", "shared_field", "shared_const_field", "opt_shared_field", "opt_shared_const_field", "boxed_field"
+    {"", 0}, {"shared_field", 12}, {"shared_const_field", 18}, {"opt_shared_field", 16}, {"opt_shared_const_field", 22}, {"boxed_field", 11}
   };
 
   static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5};
