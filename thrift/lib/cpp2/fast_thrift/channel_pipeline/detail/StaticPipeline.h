@@ -27,6 +27,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedRun.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticSegment.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ReadyPass.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ReadyWaiters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticEvents.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticHandler.h>
@@ -43,7 +44,6 @@
 #include <cstdint>
 #include <memory>
 #include <new>
-#include <optional>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -672,112 +672,75 @@ class StaticPipelineImpl final {
   // after it, unless the pass ended early.
   void onWriteReady() noexcept {
     Guard guard(this);
-    if (isClosed()) {
-      return;
+    if (!isClosed()) {
+      writeReadyPass_.run(
+          [this]() -> bool {
+            if constexpr (kUniformHandlers) {
+              writeReadyWaiters_.notify(
+                  [this](std::size_t index) {
+                    dispatchWriteReadyTarget(index);
+                  },
+                  [this] { return isClosed(); });
+              if (!isClosed()) {
+                notifyReadAdapter<&AdapterStorage::onWriteReady>();
+              }
+              return true;
+            } else {
+              // Write capacity originates at the head endpoint. Let it consume
+              // the edge before upstream handlers retry so they observe the
+              // updated transport state.
+              const bool finished = runWritePass(
+                  writeReadyWaiters_,
+                  handlerCount(),
+                  [this] { return isClosed(); },
+                  [this] { dispatchHeadWriteReady(); },
+                  [this](std::size_t index) {
+                    dispatchWriteReadyTarget(index);
+                  });
+              if (finished) {
+                if constexpr (kHasTailEndpoint) {
+                  resources_.tailHandler_->onWriteReady();
+                }
+                notifyReadAdapter<&AdapterStorage::onWriteReady>();
+              }
+              return finished;
+            }
+          },
+          [this] { return isClosed(); });
     }
-    if (writeReadyDispatching_) {
-      writeReadyDispatchPending_ = true;
-      return;
-    }
-
-    writeReadyDispatching_ = true;
-
-    bool blocked = false;
-    do {
-      writeReadyDispatchPending_ = false;
-      if constexpr (kUniformHandlers) {
-        writeReadyWaiters_.notify(
-            [this](std::size_t index) { dispatchWriteReadyTarget(index); },
-            [this] { return isClosed(); });
-        if (!isClosed()) {
-          notifyReadAdapter<&AdapterStorage::onWriteReady>();
-        }
-      } else {
-        const std::size_t headIndex = handlerCount();
-
-        // Write capacity originates at the head endpoint. Let it consume the
-        // edge before upstream handlers retry so they observe the updated
-        // transport state.
-        if (writeReadyWaiters_.isArmed(headIndex)) {
-          dispatchHeadWriteReady();
-          blocked = isClosed() || writeReadyWaiters_.isArmed(headIndex);
-        }
-
-        // A callback may arm or cancel any handler, so the walk looks up the
-        // next waiting handler after each one. It never finds the head
-        // endpoint, because the pass stops as soon as the head endpoint waits.
-        std::size_t begin = 0;
-        while (!blocked) {
-          const std::optional<std::size_t> next =
-              writeReadyWaiters_.lowestArmedFrom(begin);
-          if (!next) {
-            break;
-          }
-          begin = *next + 1;
-          dispatchWriteReadyTarget(*next);
-          if (isClosed() || writeReadyWaiters_.isArmed(headIndex)) {
-            blocked = true;
-            break;
-          }
-        }
-
-        if (!blocked) {
-          if constexpr (kHasTailEndpoint) {
-            resources_.tailHandler_->onWriteReady();
-          }
-          notifyReadAdapter<&AdapterStorage::onWriteReady>();
-        }
-      }
-    } while (!blocked && writeReadyDispatchPending_ && !isClosed());
-    writeReadyDispatching_ = false;
   }
 
   void onReadReady() noexcept {
     Guard guard(this);
-    if (isClosed()) {
-      return;
+    if (!isClosed()) {
+      readReadyPass_.run(
+          [this]() -> bool {
+            if constexpr (kUniformHandlers) {
+              readReadyWaiters_.notify(
+                  [this](std::size_t index) { dispatchReadReadyTarget(index); },
+                  [this] { return isClosed(); });
+              if (!isClosed()) {
+                resources_.bindings_.onReadReady();
+              }
+            } else {
+              runReadPass(
+                  readReadyWaiters_,
+                  handlerCount(),
+                  [this] { return isClosed(); },
+                  [this](std::size_t index) {
+                    dispatchReadReadyTarget(index);
+                  });
+              if (!isClosed()) {
+                if constexpr (kHasHeadEndpoint) {
+                  resources_.headHandler_->onReadReady();
+                }
+                resources_.bindings_.onReadReady();
+              }
+            }
+            return true;
+          },
+          [this] { return isClosed(); });
     }
-    if (readReadyDispatching_) {
-      readReadyDispatchPending_ = true;
-      return;
-    }
-
-    readReadyDispatching_ = true;
-    do {
-      readReadyDispatchPending_ = false;
-      if constexpr (kUniformHandlers) {
-        readReadyWaiters_.notify(
-            [this](std::size_t index) { dispatchReadReadyTarget(index); },
-            [this] { return isClosed(); });
-        if (!isClosed()) {
-          resources_.bindings_.onReadReady();
-        }
-      } else {
-        // A callback may arm or cancel any handler, so the walk looks up the
-        // next waiting handler after each one.
-        std::size_t end = handlerCount();
-        while (true) {
-          const std::optional<std::size_t> next =
-              readReadyWaiters_.highestArmedBelow(end);
-          if (!next) {
-            break;
-          }
-          end = *next;
-          dispatchReadReadyTarget(*next);
-          if (isClosed()) {
-            break;
-          }
-        }
-
-        if (!isClosed()) {
-          if constexpr (kHasHeadEndpoint) {
-            resources_.headHandler_->onReadReady();
-          }
-          resources_.bindings_.onReadReady();
-        }
-      }
-    } while (readReadyDispatchPending_ && !isClosed());
-    readReadyDispatching_ = false;
   }
 
   // === Pipeline composition (binding) ===
@@ -1065,10 +1028,13 @@ class StaticPipelineImpl final {
 
   void dispatchWriteReadyTarget(std::size_t target) noexcept {
     if (erasedRun().isStaticHandlerIndex(target)) {
+      // awaitStaticWriteReady() arms only a handler with a write-ready
+      // callback, so the woken handler has one.
+      DCHECK(erasedRun().staticHandlesWriteReady(target - kStaticHandlerIndex));
       erasedRun().staticOnWriteReady(target - kStaticHandlerIndex);
-      return;
+    } else {
+      dispatchWriteReady<0>(target);
     }
-    dispatchWriteReady<0>(target);
   }
 
   template <std::size_t Index>
@@ -1092,10 +1058,13 @@ class StaticPipelineImpl final {
   }
   void dispatchReadReadyTarget(std::size_t target) noexcept {
     if (erasedRun().isStaticHandlerIndex(target)) {
+      // awaitStaticReadReady() arms only a handler with a read-ready callback,
+      // so the woken handler has one.
+      DCHECK(erasedRun().staticHandlesReadReady(target - kStaticHandlerIndex));
       erasedRun().staticOnReadReady(target - kStaticHandlerIndex);
-      return;
+    } else {
+      dispatchReadReady<0>(target);
     }
-    dispatchReadReady<0>(target);
   }
 
   template <std::size_t Index>
@@ -1246,10 +1215,8 @@ class StaticPipelineImpl final {
       NoStaticPipelineEndpointContext,
       EndpointContext> endpointContext_;
   State state_{State::Inactive};
-  bool writeReadyDispatching_{false};
-  bool writeReadyDispatchPending_{false};
-  bool readReadyDispatching_{false};
-  bool readReadyDispatchPending_{false};
+  ReadyPassState writeReadyPass_;
+  ReadyPassState readReadyPass_;
   bool destroyPending_{false};
   std::size_t guardCount_{0};
   // The write set has one more index, handlerCount(), for the head endpoint.
