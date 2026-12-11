@@ -572,84 +572,66 @@ class StaticPipelineImpl final {
 
   template <std::size_t Index>
   void awaitWriteReady() noexcept {
-    if (isClosed()) {
-      return;
-    }
-    if constexpr (kUniformHandlers) {
-      if (auto* hook = handlerAt<Index>().writeReadyHook()) {
-        writeReadyWaiters_.arm(*hook);
-      }
-    } else {
-      if (handlesWriteReady<Index>()) {
-        writeReadyWaiters_.arm(
+    if (!isClosed()) {
+      if constexpr (Index == kHandlerCount) {
+        if constexpr (kHeadHandlesWriteReady) {
+          writeReadyWaiters_.arm(handlerCount());
+        }
+      } else {
+        handlers_.template awaitReady<true, Index>(
+            writeReadyWaiters_,
             erasedRun().template logicalHandlerIndex<Index>());
       }
     }
   }
   template <std::size_t Index>
   void cancelAwaitWriteReady() noexcept {
-    if constexpr (kUniformHandlers) {
-      if (auto* hook = handlerAt<Index>().writeReadyHook()) {
-        writeReadyWaiters_.cancel(*hook);
+    if constexpr (Index == kHandlerCount) {
+      if constexpr (kHeadHandlesWriteReady) {
+        writeReadyWaiters_.cancel(handlerCount());
       }
     } else {
-      if (handlesWriteReady<Index>()) {
-        writeReadyWaiters_.cancel(
-            erasedRun().template logicalHandlerIndex<Index>());
-      }
+      handlers_.template cancelReady<true, Index>(
+          writeReadyWaiters_,
+          erasedRun().template logicalHandlerIndex<Index>());
     }
   }
   template <std::size_t Index>
   bool isAwaitingWriteReady() const noexcept {
-    if constexpr (kUniformHandlers) {
-      auto* hook =
-          const_cast<Self*>(this)->template handlerAt<Index>().writeReadyHook();
-      return hook != nullptr && writeReadyWaiters_.isArmed(*hook);
+    if constexpr (Index == kHandlerCount) {
+      return kHeadHandlesWriteReady &&
+          writeReadyWaiters_.isArmed(handlerCount());
     } else {
-      return handlesWriteReady<Index>() &&
-          writeReadyWaiters_.isArmed(
-              erasedRun().template logicalHandlerIndex<Index>());
+      return handlers_.template isAwaitingReady<true, Index>(
+          writeReadyWaiters_,
+          erasedRun().template logicalHandlerIndex<Index>());
     }
   }
+  // The head endpoint never waits for read ready.
   template <std::size_t Index>
   void awaitReadReady() noexcept {
-    if (isClosed()) {
-      return;
-    }
-    if constexpr (kUniformHandlers) {
-      if (auto* hook = handlerAt<Index>().readReadyHook()) {
-        readReadyWaiters_.arm(*hook);
-      }
-    } else {
-      if (handlesReadReady<Index>()) {
-        readReadyWaiters_.arm(
+    if constexpr (Index < kHandlerCount) {
+      if (!isClosed()) {
+        handlers_.template awaitReady<false, Index>(
+            readReadyWaiters_,
             erasedRun().template logicalHandlerIndex<Index>());
       }
     }
   }
   template <std::size_t Index>
   void cancelAwaitReadReady() noexcept {
-    if constexpr (kUniformHandlers) {
-      if (auto* hook = handlerAt<Index>().readReadyHook()) {
-        readReadyWaiters_.cancel(*hook);
-      }
-    } else {
-      if (handlesReadReady<Index>()) {
-        readReadyWaiters_.cancel(
-            erasedRun().template logicalHandlerIndex<Index>());
-      }
+    if constexpr (Index < kHandlerCount) {
+      handlers_.template cancelReady<false, Index>(
+          readReadyWaiters_, erasedRun().template logicalHandlerIndex<Index>());
     }
   }
   template <std::size_t Index>
   bool isAwaitingReadReady() const noexcept {
-    if constexpr (kUniformHandlers) {
-      auto* hook =
-          const_cast<Self*>(this)->template handlerAt<Index>().readReadyHook();
-      return hook != nullptr && readReadyWaiters_.isArmed(*hook);
+    if constexpr (Index < kHandlerCount) {
+      return handlers_.template isAwaitingReady<false, Index>(
+          readReadyWaiters_, erasedRun().template logicalHandlerIndex<Index>());
     } else {
-      return handlesReadReady<Index>() &&
-          readReadyWaiters_.isArmed(
-              erasedRun().template logicalHandlerIndex<Index>());
+      return false;
     }
   }
 
@@ -971,57 +953,12 @@ class StaticPipelineImpl final {
     notifyWriteAdapter<&AdapterStorage::handlerRemoved>();
   }
 
-  // Whether the typed handler at Index has onWriteReady() or onReadReady(),
-  // and so may wait for write ready or read ready, whatever its direction.
-  // Index kHandlerCount is the head endpoint, which may wait for write ready
-  // only if it has onWriteReady(), and never for read ready.
-  template <std::size_t Index>
-  static constexpr bool handlesWriteReady() noexcept {
-    if constexpr (kUniformHandlers) {
-      if constexpr (Index < kHandlerCount) {
-        using Slot = std::remove_reference_t<
-            decltype(std::declval<Self&>().template handlerAt<Index>())>;
-        return requires(typename Slot::Handler& h) { h.writeReadyHook_; };
-      } else {
-        return false;
-      }
-    } else {
-      if constexpr (Index == kHandlerCount) {
-        return requires(HeadHandler& h, EndpointContext& ctx) {
-          h.onWriteReady(ctx);
-        };
-      } else {
-        using Slot = std::remove_reference_t<
-            decltype(std::declval<Self&>().template handlerAt<Index>())>;
-        return WriteReadyHandler<
-            typename Slot::Handler,
-            typename Slot::Context>;
-      }
-    }
-  }
-  template <std::size_t Index>
-  static constexpr bool handlesReadReady() noexcept {
-    if constexpr (kUniformHandlers) {
-      if constexpr (Index < kHandlerCount) {
-        using Slot = std::remove_reference_t<
-            decltype(std::declval<Self&>().template handlerAt<Index>())>;
-        return requires(typename Slot::Handler& h) { h.readReadyHook_; };
-      } else {
-        return false;
-      }
-    } else {
-      if constexpr (Index == kHandlerCount) {
-        return false;
-      } else {
-        using Slot = std::remove_reference_t<
-            decltype(std::declval<Self&>().template handlerAt<Index>())>;
-        return ReadReadyHandler<typename Slot::Handler, typename Slot::Context>;
-      }
-    }
-  }
+  // The head endpoint may wait for write ready only if it has onWriteReady().
+  static constexpr bool kHeadHandlesWriteReady = !kUniformHandlers &&
+      requires(HeadHandler& h, EndpointContext& ctx) { h.onWriteReady(ctx); };
 
   void dispatchHeadWriteReady() noexcept {
-    if constexpr (handlesWriteReady<kHandlerCount>()) {
+    if constexpr (kHeadHandlesWriteReady) {
       resources_.headHandler_->onWriteReady(endpointContext_);
     }
   }
@@ -1033,27 +970,8 @@ class StaticPipelineImpl final {
       DCHECK(erasedRun().staticHandlesWriteReady(target - kStaticHandlerIndex));
       erasedRun().staticOnWriteReady(target - kStaticHandlerIndex);
     } else {
-      dispatchWriteReady<0>(target);
-    }
-  }
-
-  template <std::size_t Index>
-  void dispatchWriteReady(std::size_t target) noexcept {
-    if constexpr (Index < kHandlerCount) {
-      if (target == erasedRun().template logicalHandlerIndex<Index>()) {
-        auto& slot = handlerAt<Index>();
-        using H = typename std::remove_reference_t<decltype(slot)>::Handler;
-        using Context =
-            typename std::remove_reference_t<decltype(slot)>::Context;
-        if constexpr (
-            (kUniformHandlers && requires(H& h, Context& ctx) {
-              h.onWriteReady(ctx);
-            }) || (!kUniformHandlers && WriteReadyHandler<H, Context>)) {
-          slot.handler().onWriteReady(slot.context());
-        }
-        return;
-      }
-      dispatchWriteReady<Index + 1>(target);
+      handlers_.template wakeReady<true>(
+          target, kStaticHandlerIndex, erasedRun().staticHandlerCount());
     }
   }
   void dispatchReadReadyTarget(std::size_t target) noexcept {
@@ -1063,27 +981,8 @@ class StaticPipelineImpl final {
       DCHECK(erasedRun().staticHandlesReadReady(target - kStaticHandlerIndex));
       erasedRun().staticOnReadReady(target - kStaticHandlerIndex);
     } else {
-      dispatchReadReady<0>(target);
-    }
-  }
-
-  template <std::size_t Index>
-  void dispatchReadReady(std::size_t target) noexcept {
-    if constexpr (Index < kHandlerCount) {
-      if (target == erasedRun().template logicalHandlerIndex<Index>()) {
-        auto& slot = handlerAt<Index>();
-        using H = typename std::remove_reference_t<decltype(slot)>::Handler;
-        using Context =
-            typename std::remove_reference_t<decltype(slot)>::Context;
-        if constexpr (
-            (kUniformHandlers && requires(H& h, Context& ctx) {
-              h.onReadReady(ctx);
-            }) || (!kUniformHandlers && ReadReadyHandler<H, Context>)) {
-          slot.handler().onReadReady(slot.context());
-        }
-        return;
-      }
-      dispatchReadReady<Index + 1>(target);
+      handlers_.template wakeReady<false>(
+          target, kStaticHandlerIndex, erasedRun().staticHandlerCount());
     }
   }
 

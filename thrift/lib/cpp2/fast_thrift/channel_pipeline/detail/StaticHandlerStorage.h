@@ -165,6 +165,83 @@ class StaticHandlerStorage
     return static_cast<const SlotAt<Target>&>(*this);
   }
 
+  // Returns whether the handler at Target may wait for write ready, if Write,
+  // or for read ready: it needs onWriteReady() or onReadReady(), whatever its
+  // direction. A uniform pipeline decides by the ready hook instead.
+  template <bool Write, std::size_t Target>
+  static constexpr bool handlesReady() noexcept {
+    using H = typename SlotAt<Target>::Handler;
+    using Context = typename SlotAt<Target>::Context;
+    if constexpr (Write) {
+      return WriteReadyHandler<H, Context>;
+    } else {
+      return ReadReadyHandler<H, Context>;
+    }
+  }
+
+  // Makes the handler at Target wait for write ready, if Write, or read ready
+  // in waiters: by its ready hook in a uniform pipeline, and otherwise at
+  // logicalIndex. Does nothing if the handler cannot wait in that direction.
+  template <bool Write, std::size_t Target, typename Waiters>
+  void awaitReady(Waiters& waiters, std::size_t logicalIndex) noexcept {
+    if constexpr (Pipeline::kUniformHandlers) {
+      if (StaticReadyHook* hook = readyHook<Write, Target>()) {
+        waiters.arm(*hook);
+      }
+    } else if constexpr (handlesReady<Write, Target>()) {
+      waiters.arm(logicalIndex);
+    }
+  }
+
+  // Ends the wait that awaitReady() with the same arguments started.
+  template <bool Write, std::size_t Target, typename Waiters>
+  void cancelReady(Waiters& waiters, std::size_t logicalIndex) noexcept {
+    if constexpr (Pipeline::kUniformHandlers) {
+      if (StaticReadyHook* hook = readyHook<Write, Target>()) {
+        waiters.cancel(*hook);
+      }
+    } else if constexpr (handlesReady<Write, Target>()) {
+      waiters.cancel(logicalIndex);
+    }
+  }
+
+  // Returns whether the handler at Target waits as awaitReady() with the same
+  // arguments makes it wait.
+  template <bool Write, std::size_t Target, typename Waiters>
+  bool isAwaitingReady(
+      const Waiters& waiters, std::size_t logicalIndex) const noexcept {
+    if constexpr (Pipeline::kUniformHandlers) {
+      // Safe: the hook lookup only reads, but it returns a mutable hook.
+      StaticReadyHook* hook = const_cast<StaticHandlerStorage*>(this)
+                                  ->template readyHook<Write, Target>();
+      return hook != nullptr && waiters.isArmed(*hook);
+    } else {
+      return handlesReady<Write, Target>() && waiters.isArmed(logicalIndex);
+    }
+  }
+
+  // Calls onWriteReady(), if Write, or onReadReady() of the handler whose
+  // logical index is target, if it has that callback. A handler at or after
+  // runIndex has a logical index runSize higher than its position.
+  template <bool Write>
+  void wakeReady(
+      std::size_t target, std::size_t runIndex, std::size_t runSize) noexcept {
+    // Each step returns whether it found target, so the walk stops there.
+    [&]<std::size_t... Position>(std::index_sequence<Position...>) {
+      static_cast<void>(([&] {
+        if (target != (Position >= runIndex ? Position + runSize : Position)) {
+          return false;
+        }
+        if constexpr (Write && wakesOn<true, Position>()) {
+          get<Position>().handler().onWriteReady(get<Position>().context());
+        } else if constexpr (!Write && wakesOn<false, Position>()) {
+          get<Position>().handler().onReadReady(get<Position>().context());
+        }
+        return true;
+      }() || ...));
+    }(std::make_index_sequence<sizeof...(Specs)>{});
+  }
+
   // Calls onPipelineActive() of the handlers from head to tail, and hook() as
   // callHookAt() says.
   template <bool HasHook, std::size_t HookIndex, typename Hook>
@@ -262,6 +339,36 @@ class StaticHandlerStorage
         callHookAt<HasHook, HookIndex, Count - 1 - I>(hook)),
        ...);
     }(std::make_index_sequence<Count>{});
+  }
+
+  template <bool Write, std::size_t Target>
+  StaticReadyHook* readyHook() noexcept {
+    if constexpr (Write) {
+      return get<Target>().writeReadyHook();
+    } else {
+      return get<Target>().readReadyHook();
+    }
+  }
+
+  // Returns whether a wake calls the onWriteReady(), if Write, or the
+  // onReadReady() of the handler at Position. In a uniform pipeline that holds
+  // whenever the handler has the callback, and otherwise when the handler may
+  // wait in that direction.
+  template <bool Write, std::size_t Position>
+  static constexpr bool wakesOn() noexcept {
+    using H = typename SlotAt<Position>::Handler;
+    using Context = typename SlotAt<Position>::Context;
+    if constexpr (Pipeline::kUniformHandlers && Write) {
+      return requires(H& handler, Context& context) {
+        handler.onWriteReady(context);
+      };
+    } else if constexpr (Pipeline::kUniformHandlers) {
+      return requires(H& handler, Context& context) {
+        handler.onReadReady(context);
+      };
+    } else {
+      return handlesReady<Write, Position>();
+    }
   }
 };
 
