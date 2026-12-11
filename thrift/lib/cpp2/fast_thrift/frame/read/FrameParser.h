@@ -19,6 +19,8 @@
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameDescriptor.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/ParsedFrame.h>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/io/Cursor.h>
 #include <folly/io/IOBuf.h>
 
@@ -41,8 +43,8 @@ struct SetupPayloadMetadata {
   uint32_t size;
 };
 
-inline SetupPayloadMetadata parseSetupPayloadMetadata(
-    folly::io::Cursor& cursor, uint16_t flags) {
+[[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE inline SetupPayloadMetadata
+parseSetupPayloadMetadata(folly::io::Cursor& cursor, uint16_t flags) {
   if (flags & ::apache::thrift::fast_thrift::frame::detail::kResumeTokenBit) {
     cursor.skip(cursor.readBE<uint16_t>());
   }
@@ -133,7 +135,7 @@ inline ParsedFrame parseFrame(
 
   uint32_t metadataSize = 0;
   uint32_t payloadOffset;
-  if (frameType == FrameType::SETUP) {
+  if (frameType == FrameType::SETUP) [[unlikely]] {
     const auto metadata = detail::parseSetupPayloadMetadata(cursor, flags);
     metadataSize = metadata.size;
     payloadOffset = metadata.offset;
