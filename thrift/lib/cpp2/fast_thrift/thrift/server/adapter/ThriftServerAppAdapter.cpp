@@ -25,21 +25,10 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/event_handler/Cpp2BridgeExtension.h>
 
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
-#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerAppAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RequestMetadata.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponsePayloads.h>
 
 namespace apache::thrift::fast_thrift::thrift {
-
-static_assert(
-    ServerInboundAppAdapter<ThriftServerAppAdapter>,
-    "ThriftServerAppAdapter must satisfy ServerInboundAppAdapter");
-static_assert(
-    ServerOutboundAppAdapter<ThriftServerAppAdapter>,
-    "ThriftServerAppAdapter must satisfy ServerOutboundAppAdapter");
-static_assert(
-    ServerComposableAppAdapter<ThriftServerAppAdapter>,
-    "ThriftServerAppAdapter must satisfy ServerComposableAppAdapter");
 
 ThriftServerAppAdapter::~ThriftServerAppAdapter() {
   resetPipeline();

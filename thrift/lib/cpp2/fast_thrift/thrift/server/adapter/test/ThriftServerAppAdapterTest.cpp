@@ -34,6 +34,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerAppAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerAppAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftRequestContext.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RequestMetadata.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponseMetadata.h>
@@ -52,6 +53,16 @@ using apache::thrift::fast_thrift::channel_pipeline::Result;
 using apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox;
 using apache::thrift::fast_thrift::channel_pipeline::test::MockHandler;
 using apache::thrift::fast_thrift::channel_pipeline::test::TestAllocator;
+
+static_assert(
+    ServerInboundAppAdapter<ThriftServerAppAdapter>,
+    "ThriftServerAppAdapter must satisfy ServerInboundAppAdapter");
+static_assert(
+    ServerOutboundAppAdapter<ThriftServerAppAdapter>,
+    "ThriftServerAppAdapter must satisfy ServerOutboundAppAdapter");
+static_assert(
+    ServerComposableAppAdapter<ThriftServerAppAdapter>,
+    "ThriftServerAppAdapter must satisfy ServerComposableAppAdapter");
 
 HANDLER_TAG(test_handler);
 
