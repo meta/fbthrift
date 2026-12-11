@@ -25,6 +25,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticSegmentBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
 
+#include <folly/Benchmark.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
@@ -550,6 +551,50 @@ auto makeStaticPipelineErasedRun(
       BenchAllocator>(EvbExecutionDomain{evb});
   builder.setHead(&transport).setTail(&app).setAllocator(&allocator);
   return std::move(builder).addStaticHandlers(std::move(handlers)).build();
+}
+
+// Builds a pipeline with makePipeline, then times one read per iteration.
+// The timed span of each call also holds the destruction of the pipeline, the
+// endpoints and the EventBase when the function returns.
+template <typename MakePipeline>
+void runFireRead(std::size_t iters, MakePipeline makePipeline) {
+  folly::BenchmarkSuspender susp;
+  folly::EventBase evb;
+  BenchTransportHandler transport;
+  BenchAppHandler app;
+  BenchAllocator allocator;
+  auto pipeline = makePipeline(evb, transport, app, allocator);
+  auto& concretePipeline = *pipeline;
+
+  susp.dismiss();
+  for (std::size_t i = 0; i < iters; ++i) {
+    folly::doNotOptimizeAway(i);
+    folly::compiler_must_not_elide(concretePipeline.fireRead(
+        TypeErasedBox{static_cast<std::uint64_t>(i)}));
+  }
+  folly::doNotOptimizeAway(app.read_count);
+}
+
+// Builds a pipeline with makePipeline, then times one write per iteration.
+// The timed span of each call also holds the destruction of the pipeline, the
+// endpoints and the EventBase when the function returns.
+template <typename MakePipeline>
+void runFireWrite(std::size_t iters, MakePipeline makePipeline) {
+  folly::BenchmarkSuspender susp;
+  folly::EventBase evb;
+  BenchTransportHandler transport;
+  BenchAppHandler app;
+  BenchAllocator allocator;
+  auto pipeline = makePipeline(evb, transport, app, allocator);
+  auto& concretePipeline = *pipeline;
+
+  susp.dismiss();
+  for (std::size_t i = 0; i < iters; ++i) {
+    folly::doNotOptimizeAway(i);
+    folly::compiler_must_not_elide(concretePipeline.fireWrite(
+        TypeErasedBox{static_cast<std::uint64_t>(i)}));
+  }
+  folly::doNotOptimizeAway(transport.write_count);
 }
 
 inline auto makeStaticPipelineSegment8(
