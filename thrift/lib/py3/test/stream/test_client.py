@@ -122,10 +122,8 @@ class StreamClientTest(unittest.TestCase):
         asyncio.run(inner_test())
 
     def test_method_name_stream(self) -> None:
-        loop = asyncio.get_event_loop()
-
         async def inner_test() -> None:
-            async with TestServer(ip="::1") as sa:
+            async with TestServer(ip="::1", handler=Handler()) as sa:
                 ip, port = sa.ip, sa.port
                 assert ip and port
                 async with get_client(
@@ -138,13 +136,11 @@ class StreamClientTest(unittest.TestCase):
                     res = [n async for n in stream]
                     self.assertEqual(res, list("methodNameStream"))
 
-        loop.run_until_complete(inner_test())
+        asyncio.run(inner_test())
 
     def test_stringstream(self) -> None:
-        loop = asyncio.get_event_loop()
-
         async def inner_test() -> None:
-            async with TestServer(ip="::1") as sa:
+            async with TestServer(ip="::1", handler=Handler()) as sa:
                 ip, port = sa.ip, sa.port
                 assert ip and port
                 async with get_client(
@@ -157,13 +153,11 @@ class StreamClientTest(unittest.TestCase):
                     res = [n async for n in stream]
                     self.assertEqual(res, ["hi", "hello"])
 
-        loop.run_until_complete(inner_test())
+        asyncio.run(inner_test())
 
     def test_stream_throws(self) -> None:
-        loop = asyncio.get_event_loop()
-
         async def inner_test() -> None:
-            async with TestServer(ip="::1") as sa:
+            async with TestServer(ip="::1", handler=Handler()) as sa:
                 ip, port = sa.ip, sa.port
                 assert ip and port
                 async with get_client(
@@ -179,13 +173,11 @@ class StreamClientTest(unittest.TestCase):
                         async for _ in stream:  # noqa: F841 current flake8 version too old to support "async for _ in"
                             pass
 
-        loop.run_until_complete(inner_test())
+        asyncio.run(inner_test())
 
     def test_stream_cancel(self) -> None:
-        loop = asyncio.get_event_loop()
-
         async def inner_test() -> None:
-            async with TestServer(ip="::1") as sa:
+            async with TestServer(ip="::1", handler=Handler()) as sa:
                 ip, port = sa.ip, sa.port
                 assert ip and port
                 async with get_client(
@@ -203,13 +195,11 @@ class StreamClientTest(unittest.TestCase):
                     res = [n async for n in thirdStream]
                     self.assertEqual(res, ["hi", "hello"])
 
-        loop.run_until_complete(inner_test())
+        asyncio.run(inner_test())
 
     def test_return_response_and_stream(self) -> None:
-        loop = asyncio.get_event_loop()
-
         async def inner_test() -> None:
-            async with TestServer(ip="::1") as sa:
+            async with TestServer(ip="::1", handler=Handler()) as sa:
                 ip, port = sa.ip, sa.port
                 assert ip and port
                 async with get_client(
@@ -229,15 +219,13 @@ class StreamClientTest(unittest.TestCase):
                         expected_to += 1
                     self.assertEqual(expected_to, 42)
 
-        loop.run_until_complete(inner_test())
+        asyncio.run(inner_test())
 
     def test_return_stream_set_buffer_size(self) -> None:
-        loop = asyncio.get_event_loop()
-
         async def inner_test() -> None:
             options = RpcOptions()
             options.chunk_buffer_size = 64
-            async with TestServer(ip="::1") as sa:
+            async with TestServer(ip="::1", handler=Handler()) as sa:
                 ip, port = sa.ip, sa.port
                 assert ip and port
                 async with get_client(
@@ -250,4 +238,4 @@ class StreamClientTest(unittest.TestCase):
                     res = [n async for n in stream]
                     self.assertEqual(res, list(range(10, 1024)))
 
-        loop.run_until_complete(inner_test())
+        asyncio.run(inner_test())
