@@ -24,6 +24,7 @@ from typing import cast, Type, TypeVar
 from unittest.mock import call, MagicMock
 
 import thrift.python.mutable_serializer as mutable_serializer
+import thrift.python.serializer as immutable_serializer
 from parameterized import parameterized_class
 from thrift.python.mutable_types import (
     MutableStructOrUnion,
@@ -48,10 +49,13 @@ from python_test.adapter.thrift_mutable_types import (
     AdaptedFieldEdits,
     AdaptedInt as AdaptedIntMutable,
     AdaptedUnionEdits,
+    AdapterError,
     Bar as BarMutable,
     Baz as BazMutable,
     Datetime as DatetimeMutable,
     Foo as FooMutable,
+    NestedAdapters,
+    UnionMapWithInvariantAdaptedValueTypes,
 )
 from python_test.adapter.thrift_types import (
     AdaptedInt,
@@ -445,6 +449,22 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         self.assertTrue(edits.wrapped_bools[0].value)
         self.assertTrue(_round_trip(edits).wrapped_bools[0].value)
 
+    def test_mutating_struct_wrapped_by_adapted_map_value(self) -> None:
+        union = UnionMapWithInvariantAdaptedValueTypes(
+            field_1=to_thrift_map(
+                {1: Wrapped(_fbthrift_unadapted_Baz_Mutable(name="before"))}
+            )
+        )
+        wrapped = union.field_1[1]
+        wrapped.value.name = "after"
+
+        self.assertEqual(_round_trip(union).field_1[1].value.name, "after")
+
+        wrapped.value = _fbthrift_unadapted_Baz_Mutable(name="replacement")
+
+        self.assertEqual(union.field_1[1].value.name, "after")
+        self.assertEqual(_round_trip(union).field_1[1].value.name, "after")
+
     def test_deepcopy_drops_in_place_edit(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         foo.wrapped_bool.value = False
@@ -456,3 +476,38 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         foo.wrapped_bool.value = False
 
         self.assertTrue(pickle.loads(pickle.dumps(foo)).wrapped_bool.value)
+
+    def test_mutating_adapted_field_in_nested_struct_is_dropped(self) -> None:
+        holder = NestedAdapters(items=to_thrift_list([FooMutable()]))
+        holder.items[0].double_wrapped_bool.value.value = False
+
+        decoded = mutable_serializer.deserialize(
+            NestedAdapters, mutable_serializer.serialize(holder)
+        )
+        self.assertTrue(decoded.items[0].double_wrapped_bool.value.value)
+
+    def test_mutating_adapted_exception_field_is_dropped(self) -> None:
+        error = AdapterError(wrapped_bool=Wrapped(True))
+        error.wrapped_bool.value = False
+
+        decoded = mutable_serializer.deserialize(
+            AdapterError, mutable_serializer.serialize(error)
+        )
+        self.assertTrue(decoded.wrapped_bool.value)
+
+
+class ImmutableAdapterSerializationTest(unittest.TestCase):
+    def test_replacing_adapted_field_is_serialized(self) -> None:
+        foo = Foo(wrapped_bool=Wrapped(True))
+        foo.wrapped_bool.value = False
+
+        decoded = immutable_serializer.deserialize(
+            Foo, immutable_serializer.serialize(foo)
+        )
+        self.assertTrue(decoded.wrapped_bool.value)
+
+        updated = foo(wrapped_bool=Wrapped(False))
+        decoded = immutable_serializer.deserialize(
+            Foo, immutable_serializer.serialize(updated)
+        )
+        self.assertFalse(decoded.wrapped_bool.value)

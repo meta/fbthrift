@@ -106,6 +106,14 @@ union Bar {
   2: i32 ts;
 }
 
+struct NestedAdapters {
+  1: list<Foo> items;
+}
+
+exception AdapterError {
+  1: WrappedBool wrapped_bool;
+}
+
 @AsDatetime{signature = "DatetimeConstant"}
 const i32 NINETEEN_EIGHTY_FOUR = 441792000;
 
