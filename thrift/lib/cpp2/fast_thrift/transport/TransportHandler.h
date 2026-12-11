@@ -21,6 +21,8 @@
 #include <type_traits>
 
 #include <fmt/core.h>
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/Function.h>
 #include <folly/io/IOBuf.h>
@@ -494,10 +496,14 @@ class TransportHandlerT : public folly::DelayedDestruction,
       pauseRead();
     } else {
       DCHECK(result == Result::Error);
-      closeGracefully(
-          folly::AsyncSocketException(
-              folly::AsyncSocketException::UNKNOWN, "Pipeline read error"));
+      handleReadError();
     }
+  }
+
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void handleReadError() noexcept {
+    closeGracefully(
+        folly::AsyncSocketException(
+            folly::AsyncSocketException::UNKNOWN, "Pipeline read error"));
   }
 
   // If draining toward close and the last pending write just landed, drop
