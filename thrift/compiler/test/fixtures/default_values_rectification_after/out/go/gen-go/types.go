@@ -249,8 +249,17 @@ func (x *TestStruct) readField3(p thrift.Decoder) error {  // UnqualifiedListFie
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()
@@ -483,8 +492,17 @@ func (x *TestStruct) readField7(p thrift.Decoder) error {  // OptionalListField
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()

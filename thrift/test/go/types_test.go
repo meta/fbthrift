@@ -174,6 +174,37 @@ func TestSimpleJSONSerialization(t *testing.T) {
 	require.Equal(t, writeTarget.String(), readTarget.String())
 }
 
+// SimpleJSON as the other languages write it: sets and lists as plain arrays,
+// maps as JSON objects, and no container sizes.
+func TestSimpleJSONV2DecodesPlainContainers(t *testing.T) {
+	const input = `{
+		"set_field": [
+			{"userMap": {"5": 5}, "xtructs": [{"i32_thing": 1}, {"i32_thing": 2}], "str2str": {"a": "x", "b": "y"}},
+			{"userMap": {}, "xtructs": [], "str2str": {}}
+		]
+	}`
+
+	readTarget := thrifttest.NewCrazyNesting()
+	err := thrift.DecodeSimpleJSONV2([]byte(input), readTarget)
+	require.NoError(t, err)
+
+	expected := &thrifttest.CrazyNesting{
+		SetField: []*thrifttest.Insanity{
+			{
+				UserMap: map[thrifttest.Numberz]thrifttest.UserId{thrifttest.Numberz_FIVE: 5},
+				Xtructs: []*thrifttest.Xtruct{{I32Thing: 1}, {I32Thing: 2}},
+				Str2str: map[string]string{"a": "x", "b": "y"},
+			},
+			{
+				UserMap: map[thrifttest.Numberz]thrifttest.UserId{},
+				Xtructs: []*thrifttest.Xtruct{},
+				Str2str: map[string]string{},
+			},
+		},
+	}
+	require.Equal(t, expected, readTarget)
+}
+
 func TestMinimizePadding(t *testing.T) {
 	valOptimized := thrifttest.LayoutOptimizedStruct{}
 	require.EqualValues(t, 16, unsafe.Sizeof(valOptimized))

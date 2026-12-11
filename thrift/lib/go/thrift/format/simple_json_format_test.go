@@ -869,3 +869,84 @@ func TestSimpleJSONProtocolBadContainerSize(t *testing.T) {
 		require.Error(t, err, input)
 	}
 }
+
+// TestSimpleJSONV2PeekContainers verifies that V2 SimpleJSON, which reports
+// container sizes as -1, tells a reader where each container ends.
+func TestSimpleJSONV2PeekContainers(t *testing.T) {
+	t.Run("list", func(t *testing.T) {
+		p := newSimpleJSONFormatV2(bytes.NewBufferString(`[1, 2]`))
+		_, size, err := p.ReadListBegin()
+		require.NoError(t, err)
+		require.Equal(t, -1, size)
+		var got []int32
+		for {
+			more, err := types.HasMoreElements(p, types.LIST)
+			require.NoError(t, err)
+			if !more {
+				break
+			}
+			v, err := p.ReadI32()
+			require.NoError(t, err)
+			got = append(got, v)
+		}
+		require.Equal(t, []int32{1, 2}, got)
+		require.NoError(t, p.ReadListEnd())
+	})
+	t.Run("set", func(t *testing.T) {
+		p := newSimpleJSONFormatV2(bytes.NewBufferString(`["a"]`))
+		_, _, err := p.ReadSetBegin()
+		require.NoError(t, err)
+		more, err := types.HasMoreElements(p, types.SET)
+		require.NoError(t, err)
+		require.True(t, more)
+		v, err := p.ReadString()
+		require.NoError(t, err)
+		require.Equal(t, "a", v)
+		more, err = types.HasMoreElements(p, types.SET)
+		require.NoError(t, err)
+		require.False(t, more)
+		require.NoError(t, p.ReadSetEnd())
+	})
+	t.Run("map", func(t *testing.T) {
+		p := newSimpleJSONFormatV2(bytes.NewBufferString(`{"a": 1, "b": 2}`))
+		_, _, size, err := p.ReadMapBegin()
+		require.NoError(t, err)
+		require.Equal(t, -1, size)
+		got := map[string]int32{}
+		for {
+			more, err := types.HasMoreElements(p, types.MAP)
+			require.NoError(t, err)
+			if !more {
+				break
+			}
+			k, err := p.ReadString()
+			require.NoError(t, err)
+			v, err := p.ReadI32()
+			require.NoError(t, err)
+			got[k] = v
+		}
+		require.Equal(t, map[string]int32{"a": 1, "b": 2}, got)
+		require.NoError(t, p.ReadMapEnd())
+	})
+	t.Run("empty", func(t *testing.T) {
+		p := newSimpleJSONFormatV2(bytes.NewBufferString(`[ ]`))
+		_, _, err := p.ReadListBegin()
+		require.NoError(t, err)
+		more, err := types.HasMoreElements(p, types.LIST)
+		require.NoError(t, err)
+		require.False(t, more)
+		require.NoError(t, p.ReadListEnd())
+	})
+	t.Run("truncated", func(t *testing.T) {
+		p := newSimpleJSONFormatV2(bytes.NewBufferString(`[1,`))
+		_, _, err := p.ReadListBegin()
+		require.NoError(t, err)
+		_, err = p.ReadI32()
+		require.NoError(t, err)
+		more, err := types.HasMoreElements(p, types.LIST)
+		require.NoError(t, err)
+		require.True(t, more, "a pending comma means another element follows")
+		_, err = p.ReadI32()
+		require.Error(t, err)
+	})
+}

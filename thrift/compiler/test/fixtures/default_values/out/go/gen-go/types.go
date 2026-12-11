@@ -1333,8 +1333,17 @@ func (x *StructWithCollectionDefaultValues) readField1(p thrift.Decoder) error {
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()
@@ -1410,8 +1419,17 @@ func (x *StructWithCollectionDefaultValues) readField2(p thrift.Decoder) error {
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()
@@ -1494,8 +1512,17 @@ func (x *StructWithCollectionDefaultValues) readField3(p thrift.Decoder) error {
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int32]int32, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int32]int32, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int32
         {
             result, err := p.ReadI32()
@@ -1581,8 +1608,17 @@ func (x *StructWithCollectionDefaultValues) readField4(p thrift.Decoder) error {
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()
@@ -1658,8 +1694,17 @@ func (x *StructWithCollectionDefaultValues) readField5(p thrift.Decoder) error {
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()
@@ -1742,8 +1787,17 @@ func (x *StructWithCollectionDefaultValues) readField6(p thrift.Decoder) error {
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int32]int32, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int32]int32, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int32
         {
             result, err := p.ReadI32()

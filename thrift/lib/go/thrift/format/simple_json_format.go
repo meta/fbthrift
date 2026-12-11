@@ -609,6 +609,37 @@ func (p *simpleJSONFormat) Skip(fieldType types.Type) error {
 	return types.SkipDefaultDepth(p, fieldType)
 }
 
+var _ types.ContainerPeeker = (*simpleJSONFormat)(nil)
+
+// PeekList reports whether the list being read has another element.
+func (p *simpleJSONFormat) PeekList() (bool, error) {
+	return p.peekHasMore(JSON_RBRACKET[0])
+}
+
+// PeekSet reports whether the set being read has another element.
+func (p *simpleJSONFormat) PeekSet() (bool, error) {
+	return p.peekHasMore(JSON_RBRACKET[0])
+}
+
+// PeekMap reports whether the map being read has another entry.
+func (p *simpleJSONFormat) PeekMap() (bool, error) {
+	return p.peekHasMore(JSON_RBRACE[0])
+}
+
+// peekHasMore reports whether the next significant byte is anything other than
+// the container's closing byte. A separating comma is left for the next
+// element's read to consume.
+func (p *simpleJSONFormat) peekHasMore(closingByte byte) (bool, error) {
+	if err := p.readNonSignificantWhitespace(); err != nil {
+		return false, types.NewProtocolException(err)
+	}
+	b, err := p.reader.Peek(1)
+	if len(b) == 0 {
+		return false, types.NewProtocolException(err)
+	}
+	return b[0] != closingByte, nil
+}
+
 func (p *simpleJSONFormat) OutputPreValue() error {
 	cxt, ok := p.dumpContext.peek()
 	if !ok {

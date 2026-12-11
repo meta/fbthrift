@@ -53,6 +53,33 @@ func BenchmarkStructDecode(b *testing.B) {
 	}
 }
 
+// CrazyNesting uses the generated codec, unlike VariousFieldsStruct.
+func BenchmarkCrazyNestingDecode(b *testing.B) {
+	originalStruct := &thrifttest.CrazyNesting{
+		SetField: []*thrifttest.Insanity{
+			{
+				UserMap: map[thrifttest.Numberz]thrifttest.UserId{thrifttest.Numberz_FIVE: 5},
+				Xtructs: []*thrifttest.Xtruct{{I32Thing: 1}, {I32Thing: 2}},
+				Str2str: map[string]string{"a": "x", "b": "y"},
+			},
+			{
+				UserMap: map[thrifttest.Numberz]thrifttest.UserId{},
+				Xtructs: []*thrifttest.Xtruct{},
+				Str2str: map[string]string{},
+			},
+		},
+	}
+
+	dataBytes, err := thrift.EncodeBinary(originalStruct)
+	require.NoError(b, err)
+
+	for b.Loop() {
+		readTargetStruct := thrifttest.NewCrazyNesting()
+		err = thrift.DecodeBinary(dataBytes, readTargetStruct)
+		require.NoError(b, err)
+	}
+}
+
 func BenchmarkStructEncode(b *testing.B) {
 	// TODO: field51 and field53 result in non-buildable code.
 	// Use manual workaround below for now.

@@ -750,8 +750,17 @@ func (x *MyUnion) readField11(p thrift.Decoder) error {  // ListField
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -830,8 +839,17 @@ func (x *MyUnion) readField12(p thrift.Decoder) error {  // SetField
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -917,8 +935,17 @@ func (x *MyUnion) readField13(p thrift.Decoder) error {  // MapField
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int16]int16, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int16]int16, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int16
         {
             result, err := p.ReadI16()
@@ -1809,8 +1836,17 @@ func (x *StructLevelTerseStruct) readField11(p thrift.Decoder) error {  // ListF
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -1885,8 +1921,17 @@ func (x *StructLevelTerseStruct) readField12(p thrift.Decoder) error {  // SetFi
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -1968,8 +2013,17 @@ func (x *StructLevelTerseStruct) readField13(p thrift.Decoder) error {  // MapFi
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int16]int16, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int16]int16, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int16
         {
             result, err := p.ReadI16()
@@ -2773,8 +2827,17 @@ func (x *FieldLevelTerseStruct) readField11(p thrift.Decoder) error {  // TerseL
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -2849,8 +2912,17 @@ func (x *FieldLevelTerseStruct) readField12(p thrift.Decoder) error {  // TerseS
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -2932,8 +3004,17 @@ func (x *FieldLevelTerseStruct) readField13(p thrift.Decoder) error {  // TerseM
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int16]int16, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int16]int16, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int16
         {
             result, err := p.ReadI16()
@@ -3488,8 +3569,17 @@ func (x *FieldLevelTerseStruct) readField25(p thrift.Decoder) error {  // ListFi
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -3564,8 +3654,17 @@ func (x *FieldLevelTerseStruct) readField26(p thrift.Decoder) error {  // SetFie
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int16, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int16, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int16
         {
             result, err := p.ReadI16()
@@ -3647,8 +3746,17 @@ func (x *FieldLevelTerseStruct) readField27(p thrift.Decoder) error {  // MapFie
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int16]int16, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int16]int16, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int16
         {
             result, err := p.ReadI16()

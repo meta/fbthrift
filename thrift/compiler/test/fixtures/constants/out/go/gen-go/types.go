@@ -156,8 +156,17 @@ func ReadMyMapIdentifier(p thrift.Decoder) (MyMapIdentifier, error) {
             return fmt.Errorf("error reading map begin: %w", err)
         }
 
-        mapResult := make(map[string]string, size)
-        for i := 0; i < size; i++ {
+        mapResult := make(map[string]string, max(size, 0))
+        for i := 0; size < 0 || i < size; i++ {
+            if size < 0 {
+                more, err := thrift.HasMoreElements(p, thrift.MAP)
+                if err != nil {
+                    return fmt.Errorf("error reading map: %w", err)
+                }
+                if !more {
+                    break
+                }
+            }
             var key string
             {
                 result, err := p.ReadString()
@@ -239,8 +248,17 @@ func ReadCompanyLocationsMap(p thrift.Decoder) (CompanyLocationsMap, error) {
             return fmt.Errorf("error reading map begin: %w", err)
         }
 
-        mapResult := make(map[Company][]City, size)
-        for i := 0; i < size; i++ {
+        mapResult := make(map[Company][]City, max(size, 0))
+        for i := 0; size < 0 || i < size; i++ {
+            if size < 0 {
+                more, err := thrift.HasMoreElements(p, thrift.MAP)
+                if err != nil {
+                    return fmt.Errorf("error reading map: %w", err)
+                }
+                if !more {
+                    break
+                }
+            }
             var key Company
             {
                 enumResult, err := p.ReadI32()
@@ -258,8 +276,17 @@ func ReadCompanyLocationsMap(p thrift.Decoder) (CompanyLocationsMap, error) {
                     return fmt.Errorf("error reading list begin: %w", err)
                 }
 
-                listResult := make([]City, 0, size)
-                for i := 0; i < size; i++ {
+                listResult := make([]City, 0, max(size, 0))
+                for i := 0; size < 0 || i < size; i++ {
+                    if size < 0 {
+                        more, err := thrift.HasMoreElements(p, thrift.LIST)
+                        if err != nil {
+                            return fmt.Errorf("error reading list: %w", err)
+                        }
+                        if !more {
+                            break
+                        }
+                    }
                     var elem City
                     {
                         enumResult, err := p.ReadI32()
@@ -1298,8 +1325,17 @@ func (x *Struct2) readField4(p thrift.Decoder) error {  // D
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()

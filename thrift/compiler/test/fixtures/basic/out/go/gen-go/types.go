@@ -530,8 +530,17 @@ func (x *MyStruct) readField8(p thrift.Decoder) error {  // FloatSet
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]float32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]float32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem float32
         {
             result, err := p.ReadFloat()
@@ -781,8 +790,17 @@ func (x *Containers) readField1(p thrift.Decoder) error {  // I32List
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()
@@ -857,8 +875,17 @@ func (x *Containers) readField2(p thrift.Decoder) error {  // StringSet
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]string, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]string, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem string
         {
             result, err := p.ReadString()
@@ -940,8 +967,17 @@ func (x *Containers) readField3(p thrift.Decoder) error {  // StringToI64Map
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[string]int64, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[string]int64, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key string
         {
             result, err := p.ReadString()
@@ -1362,8 +1398,17 @@ func (x *MyUnion) readField4(p thrift.Decoder) error {  // FloatSet
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]float32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]float32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem float32
         {
             result, err := p.ReadFloat()
@@ -4731,8 +4776,17 @@ func (x *respMyServiceInvalidReturnForHack) readField0(p thrift.Decoder) error {
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]float32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]float32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem float32
         {
             result, err := p.ReadFloat()

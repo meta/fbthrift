@@ -7937,8 +7937,17 @@ func (x *respMyInteractionEncode) readField0(p thrift.Decoder) error {  // Succe
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()
@@ -9122,8 +9131,17 @@ func (x *respMyInteractionFastEncode) readField0(p thrift.Decoder) error {  // S
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()

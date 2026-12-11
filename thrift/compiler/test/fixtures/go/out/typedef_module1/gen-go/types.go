@@ -133,8 +133,17 @@ func ReadDrivers(p thrift.Decoder) (Drivers, error) {
             return fmt.Errorf("error reading list begin: %w", err)
         }
 
-        listResult := make([]string, 0, size)
-        for i := 0; i < size; i++ {
+        listResult := make([]string, 0, max(size, 0))
+        for i := 0; size < 0 || i < size; i++ {
+            if size < 0 {
+                more, err := thrift.HasMoreElements(p, thrift.LIST)
+                if err != nil {
+                    return fmt.Errorf("error reading list: %w", err)
+                }
+                if !more {
+                    break
+                }
+            }
             var elem string
             {
                 result, err := p.ReadString()
@@ -588,8 +597,17 @@ func (x *Automobile) readField6(p thrift.Decoder) error {  // Accessories
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]*Accessory, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]*Accessory, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem *Accessory
         {
             result, err := ReadAccessory(p)
@@ -672,8 +690,17 @@ func (x *Automobile) readField7(p thrift.Decoder) error {  // PartNames
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int32]*CarPartName, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int32]*CarPartName, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int32
         {
             result, err := p.ReadI32()
@@ -1057,8 +1084,17 @@ func (x *MapContainer) readField1(p thrift.Decoder) error {  // Mapval
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[MapKey]string, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[MapKey]string, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key MapKey
         {
             result := NewMapKey()
@@ -1424,8 +1460,17 @@ func (x *Collection) readField1(p thrift.Decoder) error {  // Automobiles
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]*Automobile, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]*Automobile, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem *Automobile
         {
             result := NewAutomobile()
@@ -1502,8 +1547,17 @@ func (x *Collection) readField2(p thrift.Decoder) error {  // Cars
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]*Car, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]*Car, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem *Car
         {
             result, err := ReadCar(p)

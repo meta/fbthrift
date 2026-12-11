@@ -549,8 +549,17 @@ func (x *SomeStruct) readField4(p thrift.Decoder) error {  // Tags
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]int32, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem int32
         {
             result, err := p.ReadI32()

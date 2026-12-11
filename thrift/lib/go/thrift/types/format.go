@@ -94,6 +94,37 @@ type Decoder interface {
 	Skip(fieldType Type) (err error)
 }
 
+// ContainerPeeker is implemented by a Decoder whose wire format omits container
+// sizes, such as SimpleJSON. Its ReadListBegin, ReadSetBegin and ReadMapBegin
+// return a size of -1, and a reader asks it whether another element follows
+// instead of counting. This mirrors kOmitsContainerSizes and peekList, peekSet
+// and peekMap in the C++ protocols.
+type ContainerPeeker interface {
+	PeekList() (bool, error)
+	PeekSet() (bool, error)
+	PeekMap() (bool, error)
+}
+
+// HasMoreElements reports whether the list, set or map being read has another
+// element. Call it only for a container whose Read*Begin returned a size of -1.
+func HasMoreElements(d Decoder, containerType Type) (bool, error) {
+	peeker, ok := d.(ContainerPeeker)
+	if !ok {
+		err := fmt.Errorf("%T returned an unknown container size but cannot peek for the end of the container", d)
+		return false, NewProtocolExceptionWithType(INVALID_DATA, err)
+	}
+	switch containerType {
+	case LIST:
+		return peeker.PeekList()
+	case SET:
+		return peeker.PeekSet()
+	case MAP:
+		return peeker.PeekMap()
+	default:
+		return false, fmt.Errorf("type id %d is not a container", containerType)
+	}
+}
+
 // Encoder is the interface that must be implemented by all serialization formats.
 type Encoder interface {
 	WriteMessageBegin(name string, typeID MessageType, seqid int32) error

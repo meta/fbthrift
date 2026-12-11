@@ -104,8 +104,17 @@ func (x *reqNestedContainersMapList) readField1(p thrift.Decoder) error {  // Fo
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int32][]int32, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int32][]int32, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int32
         {
             result, err := p.ReadI32()
@@ -122,8 +131,17 @@ func (x *reqNestedContainersMapList) readField1(p thrift.Decoder) error {  // Fo
                 return fmt.Errorf("error reading list begin: %w", err)
             }
 
-            listResult := make([]int32, 0, size)
-            for i := 0; i < size; i++ {
+            listResult := make([]int32, 0, max(size, 0))
+            for i := 0; size < 0 || i < size; i++ {
+                if size < 0 {
+                    more, err := thrift.HasMoreElements(p, thrift.LIST)
+                    if err != nil {
+                        return fmt.Errorf("error reading list: %w", err)
+                    }
+                    if !more {
+                        break
+                    }
+                }
                 var elem int32
                 {
                     result, err := p.ReadI32()
@@ -390,8 +408,17 @@ func (x *reqNestedContainersMapSet) readField1(p thrift.Decoder) error {  // Foo
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[int32][]int32, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[int32][]int32, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key int32
         {
             result, err := p.ReadI32()
@@ -408,8 +435,17 @@ func (x *reqNestedContainersMapSet) readField1(p thrift.Decoder) error {  // Foo
                 return fmt.Errorf("error reading set begin: %w", err)
             }
 
-            setResult := make([]int32, 0, size)
-            for i := 0; i < size; i++ {
+            setResult := make([]int32, 0, max(size, 0))
+            for i := 0; size < 0 || i < size; i++ {
+                if size < 0 {
+                    more, err := thrift.HasMoreElements(p, thrift.SET)
+                    if err != nil {
+                        return fmt.Errorf("error reading set: %w", err)
+                    }
+                    if !more {
+                        break
+                    }
+                }
                 var elem int32
                 {
                     result, err := p.ReadI32()
@@ -676,8 +712,17 @@ func (x *reqNestedContainersListMap) readField1(p thrift.Decoder) error {  // Fo
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]map[int32]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]map[int32]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem map[int32]int32
         {
             _ /* keyType */, _ /* valueType */, size, err := p.ReadMapBegin()
@@ -685,8 +730,17 @@ func (x *reqNestedContainersListMap) readField1(p thrift.Decoder) error {  // Fo
                 return fmt.Errorf("error reading map begin: %w", err)
             }
 
-            mapResult := make(map[int32]int32, size)
-            for i := 0; i < size; i++ {
+            mapResult := make(map[int32]int32, max(size, 0))
+            for i := 0; size < 0 || i < size; i++ {
+                if size < 0 {
+                    more, err := thrift.HasMoreElements(p, thrift.MAP)
+                    if err != nil {
+                        return fmt.Errorf("error reading map: %w", err)
+                    }
+                    if !more {
+                        break
+                    }
+                }
                 var key int32
                 {
                     result, err := p.ReadI32()
@@ -955,8 +1009,17 @@ func (x *reqNestedContainersListSet) readField1(p thrift.Decoder) error {  // Fo
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([][]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([][]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem []int32
         {
             _ /* elemType */, size, err := p.ReadSetBegin()
@@ -964,8 +1027,17 @@ func (x *reqNestedContainersListSet) readField1(p thrift.Decoder) error {  // Fo
                 return fmt.Errorf("error reading set begin: %w", err)
             }
 
-            setResult := make([]int32, 0, size)
-            for i := 0; i < size; i++ {
+            setResult := make([]int32, 0, max(size, 0))
+            for i := 0; size < 0 || i < size; i++ {
+                if size < 0 {
+                    more, err := thrift.HasMoreElements(p, thrift.SET)
+                    if err != nil {
+                        return fmt.Errorf("error reading set: %w", err)
+                    }
+                    if !more {
+                        break
+                    }
+                }
                 var elem int32
                 {
                     result, err := p.ReadI32()
@@ -1271,8 +1343,17 @@ func (x *reqNestedContainersTurtles) readField1(p thrift.Decoder) error {  // Fo
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([][]map[int32]map[int32][]int32, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([][]map[int32]map[int32][]int32, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem []map[int32]map[int32][]int32
         {
             _ /* elemType */, size, err := p.ReadListBegin()
@@ -1280,8 +1361,17 @@ func (x *reqNestedContainersTurtles) readField1(p thrift.Decoder) error {  // Fo
                 return fmt.Errorf("error reading list begin: %w", err)
             }
 
-            listResult := make([]map[int32]map[int32][]int32, 0, size)
-            for i := 0; i < size; i++ {
+            listResult := make([]map[int32]map[int32][]int32, 0, max(size, 0))
+            for i := 0; size < 0 || i < size; i++ {
+                if size < 0 {
+                    more, err := thrift.HasMoreElements(p, thrift.LIST)
+                    if err != nil {
+                        return fmt.Errorf("error reading list: %w", err)
+                    }
+                    if !more {
+                        break
+                    }
+                }
                 var elem map[int32]map[int32][]int32
                 {
                     _ /* keyType */, _ /* valueType */, size, err := p.ReadMapBegin()
@@ -1289,8 +1379,17 @@ func (x *reqNestedContainersTurtles) readField1(p thrift.Decoder) error {  // Fo
                         return fmt.Errorf("error reading map begin: %w", err)
                     }
 
-                    mapResult := make(map[int32]map[int32][]int32, size)
-                    for i := 0; i < size; i++ {
+                    mapResult := make(map[int32]map[int32][]int32, max(size, 0))
+                    for i := 0; size < 0 || i < size; i++ {
+                        if size < 0 {
+                            more, err := thrift.HasMoreElements(p, thrift.MAP)
+                            if err != nil {
+                                return fmt.Errorf("error reading map: %w", err)
+                            }
+                            if !more {
+                                break
+                            }
+                        }
                         var key int32
                         {
                             result, err := p.ReadI32()
@@ -1307,8 +1406,17 @@ func (x *reqNestedContainersTurtles) readField1(p thrift.Decoder) error {  // Fo
                                 return fmt.Errorf("error reading map begin: %w", err)
                             }
 
-                            mapResult := make(map[int32][]int32, size)
-                            for i := 0; i < size; i++ {
+                            mapResult := make(map[int32][]int32, max(size, 0))
+                            for i := 0; size < 0 || i < size; i++ {
+                                if size < 0 {
+                                    more, err := thrift.HasMoreElements(p, thrift.MAP)
+                                    if err != nil {
+                                        return fmt.Errorf("error reading map: %w", err)
+                                    }
+                                    if !more {
+                                        break
+                                    }
+                                }
                                 var key int32
                                 {
                                     result, err := p.ReadI32()
@@ -1325,8 +1433,17 @@ func (x *reqNestedContainersTurtles) readField1(p thrift.Decoder) error {  // Fo
                                         return fmt.Errorf("error reading set begin: %w", err)
                                     }
 
-                                    setResult := make([]int32, 0, size)
-                                    for i := 0; i < size; i++ {
+                                    setResult := make([]int32, 0, max(size, 0))
+                                    for i := 0; size < 0 || i < size; i++ {
+                                        if size < 0 {
+                                            more, err := thrift.HasMoreElements(p, thrift.SET)
+                                            if err != nil {
+                                                return fmt.Errorf("error reading set: %w", err)
+                                            }
+                                            if !more {
+                                                break
+                                            }
+                                        }
                                         var elem int32
                                         {
                                             result, err := p.ReadI32()

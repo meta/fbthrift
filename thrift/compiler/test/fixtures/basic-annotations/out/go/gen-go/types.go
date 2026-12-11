@@ -105,8 +105,17 @@ func ReadListString_6884(p thrift.Decoder) (ListString_6884, error) {
             return fmt.Errorf("error reading list begin: %w", err)
         }
 
-        listResult := make([]string, 0, size)
-        for i := 0; i < size; i++ {
+        listResult := make([]string, 0, max(size, 0))
+        for i := 0; size < 0 || i < size; i++ {
+            if size < 0 {
+                more, err := thrift.HasMoreElements(p, thrift.LIST)
+                if err != nil {
+                    return fmt.Errorf("error reading list: %w", err)
+                }
+                if !more {
+                    break
+                }
+            }
             var elem string
             {
                 result, err := p.ReadString()

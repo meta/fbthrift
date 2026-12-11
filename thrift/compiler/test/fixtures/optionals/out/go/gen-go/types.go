@@ -1032,8 +1032,17 @@ func (x *Person) readField6(p thrift.Decoder) error {  // Friends
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]PersonID, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]PersonID, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem PersonID
         {
             result, err := ReadPersonID(p)
@@ -1171,8 +1180,17 @@ func (x *Person) readField8(p thrift.Decoder) error {  // PetNames
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[Animal]string, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[Animal]string, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key Animal
         {
             enumResult, err := p.ReadI32()
@@ -1314,8 +1332,17 @@ func (x *Person) readField10(p thrift.Decoder) error {  // Vehicles
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]*Vehicle, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]*Vehicle, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem *Vehicle
         {
             result := NewVehicle()

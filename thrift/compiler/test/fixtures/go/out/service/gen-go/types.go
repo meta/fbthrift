@@ -376,8 +376,17 @@ func (x *NonComparableStruct) readField2(p thrift.Decoder) error {  // Bar
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]string, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]string, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem string
         {
             result, err := p.ReadString()
@@ -463,8 +472,17 @@ func (x *NonComparableStruct) readField3(p thrift.Decoder) error {  // Baz
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[*NonComparableStruct]int64, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[*NonComparableStruct]int64, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key *NonComparableStruct
         {
             result := NewNonComparableStruct()
@@ -2724,8 +2742,17 @@ func (x *respGetEntityGetMap) readField0(p thrift.Decoder) error {  // Success
         return fmt.Errorf("error reading map begin: %w", err)
     }
 
-    mapResult := make(map[string]string, size)
-    for i := 0; i < size; i++ {
+    mapResult := make(map[string]string, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.MAP)
+            if err != nil {
+                return fmt.Errorf("error reading map: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var key string
         {
             result, err := p.ReadString()
@@ -2977,8 +3004,17 @@ func (x *respGetEntityGetSet) readField0(p thrift.Decoder) error {  // Success
         return fmt.Errorf("error reading set begin: %w", err)
     }
 
-    setResult := make([]string, 0, size)
-    for i := 0; i < size; i++ {
+    setResult := make([]string, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.SET)
+            if err != nil {
+                return fmt.Errorf("error reading set: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem string
         {
             result, err := p.ReadString()
@@ -3220,8 +3256,17 @@ func (x *respGetEntityGetList) readField0(p thrift.Decoder) error {  // Success
         return fmt.Errorf("error reading list begin: %w", err)
     }
 
-    listResult := make([]string, 0, size)
-    for i := 0; i < size; i++ {
+    listResult := make([]string, 0, max(size, 0))
+    for i := 0; size < 0 || i < size; i++ {
+        if size < 0 {
+            more, err := thrift.HasMoreElements(p, thrift.LIST)
+            if err != nil {
+                return fmt.Errorf("error reading list: %w", err)
+            }
+            if !more {
+                break
+            }
+        }
         var elem string
         {
             result, err := p.ReadString()
