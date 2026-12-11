@@ -23,7 +23,6 @@
 #include <string_view>
 #include <vector>
 
-#include <boost/mp11.hpp>
 #include <fmt/core.h>
 #include <folly/container/Foreach.h>
 #include <thrift/conformance/cpp2/Protocol.h>
@@ -44,7 +43,6 @@ using apache::thrift::test::testset::detail::exception_ByFieldType;
 using apache::thrift::test::testset::detail::mod_set;
 using apache::thrift::test::testset::detail::struct_ByFieldType;
 using apache::thrift::test::testset::detail::union_ByFieldType;
-namespace mp11 = boost::mp11;
 
 namespace apache::thrift::conformance::data {
 
@@ -586,7 +584,7 @@ TestSuite createCompatibilitySuite() {
   suite.name() = "CompatibilityTest";
   for (const auto& protocol : detail::toProtocols(detail::kDefaultProtocols)) {
     suite.tests()->emplace_back(createCompatibilityTest(protocol));
-    mp11::mp_for_each<detail::PrimaryTypeTags>([&](auto t) {
+    detail::forEachTag(detail::PrimaryTypeTags{}, [&](auto t) {
       suite.tests()->emplace_back(
           createCompatibilityTestWithTypeTag<decltype(t)>(protocol));
     });

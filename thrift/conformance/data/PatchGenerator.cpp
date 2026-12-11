@@ -24,6 +24,7 @@
 #include <thrift/conformance/data/PatchGenerator.h>
 
 #include <fmt/core.h>
+#include <folly/Traits.h>
 
 #include <thrift/conformance/data/ValueGenerator.h>
 #include <thrift/lib/cpp/util/SaturatingMath.h>
@@ -38,8 +39,6 @@
 using apache::thrift::protocol::asValueStruct;
 
 namespace apache::thrift::conformance::data {
-
-namespace mp11 = boost::mp11;
 
 namespace {
 
@@ -506,8 +505,8 @@ Test createListSetPatchTest(
   Test test;
   test.name() = protocol.name();
 
-  using ValueContainers = boost::mp11::mp_list<type::list_c, type::set_c>;
-  mp11::mp_for_each<ValueContainers>([&](auto cc) {
+  using ValueContainers = folly::tag_t<type::list_c, type::set_c>;
+  detail::forEachTag(ValueContainers{}, [&](auto cc) {
     using CC = decltype(cc);
 
     auto makeTestName = [&](const auto& value, auto op) {
@@ -561,13 +560,13 @@ Test createMapPatchTest(const AnyRegistry& registry, const Protocol& protocol) {
   Test test;
   test.name() = protocol.name();
 
-  using KeyTypeTags = boost::mp11::mp_list<
+  using KeyTypeTags = folly::tag_t<
       type::byte_t,
       type::i16_t,
       type::i32_t,
       type::i64_t,
       type::string_t>;
-  mp11::mp_for_each<KeyTypeTags>([&](auto kk) {
+  detail::forEachTag(KeyTypeTags{}, [&](auto kk) {
     using KK = decltype(kk);
     using ContainerTag = type::map<KK, TT>;
 
@@ -738,7 +737,7 @@ Test createStructPatchTest(
 
 void addPatchToSuite(
     const AnyRegistry& registry, const Protocol& protocol, TestSuite& suite) {
-  mp11::mp_for_each<detail::PrimaryTypeTags>([&](auto tt) {
+  detail::forEachTag(detail::PrimaryTypeTags{}, [&](auto tt) {
     using TT = decltype(tt);
     if constexpr (
         !std::is_same_v<TT, type::string_t> &&

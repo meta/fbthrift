@@ -16,7 +16,6 @@
 
 #include <thrift/conformance/data/ToleranceGenerator.h>
 
-#include <boost/mp11.hpp>
 #include <fmt/core.h>
 #include <glog/logging.h>
 
@@ -31,7 +30,6 @@ using apache::thrift::conformance::data::detail::
     genCompatibilityRoundTripTestCase;
 using apache::thrift::test::testset::detail::mod_set;
 using apache::thrift::test::testset::detail::union_ByFieldType;
-namespace mp11 = boost::mp11;
 
 namespace apache::thrift::conformance::data {
 
@@ -97,7 +95,7 @@ TestSuite createToleranceTestSuite() {
   TestSuite suite;
   suite.name() = "ThriftToleranceTest";
   for (const auto& protocol : detail::toProtocols(detail::kDefaultProtocols)) {
-    mp11::mp_for_each<detail::PrimaryTypeTags>([&](auto t) {
+    detail::forEachTag(detail::PrimaryTypeTags{}, [&](auto t) {
       suite.tests()->emplace_back(createToleranceTest<decltype(t)>(protocol));
     });
   }

@@ -18,8 +18,6 @@
 
 #include <type_traits>
 
-#include <boost/mp11.hpp>
-
 #include <thrift/conformance/cpp2/AnyStructSerializer.h>
 #include <thrift/conformance/cpp2/internal/AnyStructSerializer.h>
 #include <thrift/conformance/data/internal/TestGenerator.h>
@@ -29,7 +27,6 @@
 #include <thrift/test/testset/Testset.h>
 #include <thrift/test/testset/gen-cpp2/Terse_types.h>
 
-namespace mp11 = boost::mp11;
 using apache::thrift::test::testset::FieldModifier;
 
 namespace apache::thrift::conformance::detail {
@@ -73,18 +70,18 @@ void registerRoundTripJson5Serializers(AnyRegistry& registry) {
 
   // Must match the type set iterated by addRoundTripToSuite, or generated cases
   // will have no matching serializer.
-  mp11::mp_for_each<detail::PrimaryTypeTags>([&](auto element_tag) {
+  detail::forEachTag(detail::PrimaryTypeTags{}, [&](auto element_tag) {
     using ElementTag = decltype(element_tag);
     registerVariants<ElementTag>(registry);
     if constexpr (!std::is_same_v<ElementTag, type::bool_t>) {
       registerVariants<type::list<ElementTag>>(registry);
     }
-    mp11::mp_for_each<detail::KeyTypeTags>([&](auto key_tag) {
+    detail::forEachTag(detail::KeyTypeTags{}, [&](auto key_tag) {
       using KeyTag = decltype(key_tag);
       registerVariants<type::map<KeyTag, ElementTag>>(registry);
     });
   });
-  mp11::mp_for_each<detail::KeyTypeTags>([&](auto key_tag) {
+  detail::forEachTag(detail::KeyTypeTags{}, [&](auto key_tag) {
     using KeyTag = decltype(key_tag);
     registerVariants<type::set<KeyTag>>(registry);
   });

@@ -26,7 +26,6 @@
 #include <thrift/test/testset/Testset.h>
 #include <thrift/test/testset/gen-cpp2/Terse_types.h>
 
-namespace mp11 = boost::mp11;
 using apache::thrift::protocol::asValueStruct;
 using apache::thrift::test::testset::FieldModifier;
 
@@ -187,7 +186,7 @@ Test createTerseRoundTripTest(
 
 void addRoundTripToSuite(
     const AnyRegistry& registry, const Protocol& protocol, TestSuite& suite) {
-  mp11::mp_for_each<detail::PrimaryTypeTags>([&](auto element_tag) {
+  detail::forEachTag(detail::PrimaryTypeTags{}, [&](auto element_tag) {
     using ElementTag = decltype(element_tag);
     suite.tests()->emplace_back(
         createRoundTripTest<ElementTag>(registry, protocol));
@@ -195,14 +194,14 @@ void addRoundTripToSuite(
       suite.tests()->emplace_back(
           createRoundTripTest<type::list<ElementTag>>(registry, protocol));
     }
-    mp11::mp_for_each<detail::KeyTypeTags>([&](auto key_tag) {
+    detail::forEachTag(detail::KeyTypeTags{}, [&](auto key_tag) {
       using KeyTag = decltype(key_tag);
       suite.tests()->emplace_back(
           createRoundTripTest<type::map<KeyTag, ElementTag>>(
               registry, protocol));
     });
   });
-  mp11::mp_for_each<detail::KeyTypeTags>([&](auto key_tag) {
+  detail::forEachTag(detail::KeyTypeTags{}, [&](auto key_tag) {
     using KeyTag = decltype(key_tag);
     suite.tests()->emplace_back(
         createRoundTripTest<type::set<KeyTag>>(registry, protocol));
