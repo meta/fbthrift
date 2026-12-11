@@ -19,6 +19,12 @@
 #include <glog/logging.h>
 #include <folly/init/Init.h>
 
+#include <fizz/backend/openssl/certificate/CertUtils.h>
+#include <fizz/client/AsyncFizzClient.h>
+#include <fizz/client/CertManager.h>
+#include <fizz/client/FizzClientContext.h>
+#include <fizz/protocol/DefaultCertificateVerifier.h>
+#include <fizz/util/Status.h>
 #include <folly/Exception.h>
 #include <folly/File.h>
 #include <folly/FileUtil.h>
@@ -30,11 +36,13 @@
 #include <folly/coro/Sleep.h>
 #include <folly/coro/Timeout.h>
 #include <folly/executors/GlobalExecutor.h>
+#include <folly/futures/Future.h>
 #include <folly/io/async/AsyncSocket.h>
 #include <folly/io/async/AsyncTransport.h>
 
 #include <folly/io/async/AsyncSSLSocket.h>
 #include <folly/io/async/SSLContext.h>
+#include <folly/io/async/ScopedEventBaseThread.h>
 #include <folly/io/async/fdsock/AsyncFdSocket.h>
 #include <folly/portability/Unistd.h>
 #include <thrift/conformance/if/gen-cpp2/RPCConformanceService.h>
@@ -45,6 +53,8 @@
 #include <thrift/lib/cpp2/async/PooledRequestChannel.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
+#include <thrift/lib/cpp2/security/extensions/ThriftParametersClientExtension.h>
+#include <thrift/lib/cpp2/security/extensions/ThriftParametersContext.h>
 #include <thrift/lib/cpp2/transport/rocket/payload/PayloadSerializer.h>
 
 DEFINE_int32(port, 7777, "Port for Conformance Verification Server");
@@ -69,9 +79,119 @@ apache::thrift::protocol::PROTOCOL_TYPES protocolId() {
   return apache::thrift::protocol::T_COMPACT_PROTOCOL;
 }
 
+std::string readFileOrThrow(const std::string& path) {
+  std::string contents;
+  if (!folly::readFile(path.c_str(), contents)) {
+    folly::throwSystemError("reading ", path);
+  }
+  return contents;
+}
+
+std::shared_ptr<fizz::client::FizzClientContext> fizzContext() {
+  std::unique_ptr<fizz::SelfCert> selfCert;
+  fizz::Error err;
+  FIZZ_THROW_ON_ERROR(
+      fizz::openssl::CertUtils::makeSelfCert(
+          selfCert,
+          err,
+          readFileOrThrow(FLAGS_tls_cert),
+          readFileOrThrow(FLAGS_tls_key)),
+      err);
+  auto certManager = std::make_shared<fizz::client::CertManager>();
+  certManager->addCert(std::move(selfCert));
+  auto context = std::make_shared<fizz::client::FizzClientContext>();
+  context->setClientCertManager(std::move(certManager));
+  context->setSupportedAlpns({"rs"});
+  return context;
+}
+
+std::shared_ptr<const fizz::CertificateVerifier> caVerifier() {
+  std::unique_ptr<fizz::DefaultCertificateVerifier> verifier;
+  fizz::Error err;
+  FIZZ_THROW_ON_ERROR(
+      fizz::DefaultCertificateVerifier::createFromCAFile(
+          verifier, err, fizz::VerificationContext::Client, FLAGS_tls_ca),
+      err);
+  return verifier;
+}
+
+// A C++ client passes FDs over TLS on a Unix socket only after StopTLS hands
+// the connection back to plaintext.
+class StopTlsHandshake final
+    : public fizz::client::AsyncFizzClient::HandshakeCallback,
+      public fizz::AsyncFizzBase::EndOfTLSCallback {
+ public:
+  folly::SemiFuture<folly::NetworkSocket> start(
+      folly::EventBase& eb, const folly::SocketAddress& address) {
+    auto parameters = std::make_shared<ThriftParametersContext>();
+    parameters->setUseStopTLS(true);
+    extension_ = std::make_shared<ThriftParametersClientExtension>(parameters);
+    client_.reset(new fizz::client::AsyncFizzClient(
+        folly::AsyncFdSocket::newSocket(&eb, address), context_, extension_));
+    auto fd = promise_.getSemiFuture();
+    client_->connect(this, verifier_, folly::none, folly::none, folly::none);
+    return fd;
+  }
+
+  void fizzHandshakeSuccess(
+      fizz::client::AsyncFizzClient* client) noexcept override {
+    if (!extension_->getNegotiatedStopTLS()) {
+      finish(
+          Fd(folly::make_exception_wrapper<std::runtime_error>(
+              "the server did not negotiate StopTLS")));
+      return;
+    }
+    client->setEndOfTLSCallback(this);
+  }
+
+  void fizzHandshakeError(
+      fizz::client::AsyncFizzClient*,
+      folly::exception_wrapper error) noexcept override {
+    finish(Fd(std::move(error)));
+  }
+
+  void endOfTLS(
+      fizz::AsyncFizzBase* transport, std::unique_ptr<folly::IOBuf>) override {
+    finish(Fd(transport->getUnderlyingTransport<folly::AsyncSocket>()
+                  ->detachNetworkSocket()));
+  }
+
+ private:
+  using Fd = folly::Try<folly::NetworkSocket>;
+
+  // The client dies on its own EventBase, and `this` may die the moment the
+  // promise is fulfilled.
+  void finish(Fd fd) {
+    client_.reset();
+    std::exchange(promise_, {}).setTry(std::move(fd));
+  }
+
+  std::shared_ptr<const fizz::client::FizzClientContext> context_{
+      fizzContext()};
+  std::shared_ptr<const fizz::CertificateVerifier> verifier_{caVerifier()};
+  std::shared_ptr<ThriftParametersClientExtension> extension_;
+  fizz::client::AsyncFizzClient::UniquePtr client_;
+  folly::Promise<folly::NetworkSocket> promise_;
+};
+
+folly::AsyncTransport::UniquePtr connectWithStopTls(
+    folly::EventBase& eb, const folly::SocketAddress& address) {
+  folly::ScopedEventBaseThread handshakeThread;
+  auto& handshakeEb = *handshakeThread.getEventBase();
+  StopTlsHandshake handshake;
+  const auto fd = folly::via(&handshakeEb, [&] {
+                    return handshake.start(handshakeEb, address);
+                  }).get();
+  return folly::AsyncTransport::UniquePtr(new folly::AsyncFdSocket(&eb, fd));
+}
+
 folly::AsyncTransport::UniquePtr connect(folly::EventBase& eb) {
   if (!FLAGS_unix_socket.empty()) {
     const auto address = folly::SocketAddress::makeFromPath(FLAGS_unix_socket);
+    if (FLAGS_tls) {
+      CHECK_EQ(FLAGS_transport, "rocket");
+      return connectWithStopTls(eb, address);
+    }
     return folly::AsyncTransport::UniquePtr(
         new folly::AsyncFdSocket(&eb, address));
   }

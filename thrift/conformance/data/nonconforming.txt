@@ -317,6 +317,11 @@ rust[client=cpp,*]/ThriftRPCClientTest/SinkFinalResponseUnknownCompression/Succe
 # `rpc_client.rs` fails the call.
 rust[client=cpp,*]/ThriftRPCClientTest/RequestResponseFds/Success.RequestResponseFdsTest
 
+# nativeclient refuses to pass file descriptors over TLS: "file descriptors
+# can only be passed over a cleartext unix socket". A C++ client passes them
+# after StopTLS, which rustls cannot negotiate.
+rust[client=native,uds,tls]/ThriftRPCClientTest/RequestResponseFds/Success.RequestResponseFdsTest
+
 ###
 # Transport: HTTP
 # Run every client test over HTTP/2
