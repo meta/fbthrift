@@ -22,6 +22,8 @@
 #include <optional>
 #include <string>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/Function.h>
 #include <folly/io/IOBuf.h>
 #include <folly/lang/Hint.h>
@@ -108,11 +110,7 @@ class RocketServerSetupFrameHandler {
 
     if (frame.type() == apache::thrift::fast_thrift::frame::FrameType::SETUP)
         [[unlikely]] {
-      XLOG(ERR) << "Received duplicate SETUP frame after setup complete";
-      return sendError(
-          ctx,
-          apache::thrift::fast_thrift::frame::ErrorCode::INVALID_SETUP,
-          "SETUP frame already received");
+      return rejectDuplicateSetup(ctx);
     }
 
     return ctx.fireRead(std::move(msg));
@@ -147,10 +145,23 @@ class RocketServerSetupFrameHandler {
 
  private:
   template <typename Context>
-  apache::thrift::fast_thrift::channel_pipeline::Result handleAwaitingSetup(
-      Context& ctx,
-      apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&&
-          msg) noexcept {
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE
+      apache::thrift::fast_thrift::channel_pipeline::Result
+      rejectDuplicateSetup(Context& ctx) noexcept {
+    XLOG(ERR) << "Received duplicate SETUP frame after setup complete";
+    return sendError(
+        ctx,
+        apache::thrift::fast_thrift::frame::ErrorCode::INVALID_SETUP,
+        "SETUP frame already received");
+  }
+
+  template <typename Context>
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE
+      apache::thrift::fast_thrift::channel_pipeline::Result
+      handleAwaitingSetup(
+          Context& ctx,
+          apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&&
+              msg) noexcept {
     auto& frame = msg.get<RocketRequestMessage>().frame;
     if (frame.type() != apache::thrift::fast_thrift::frame::FrameType::SETUP) {
       XLOG(ERR) << "Expected SETUP frame, got " << frame.typeName();
@@ -290,10 +301,12 @@ class RocketServerSetupFrameHandler {
   }
 
   template <typename Context>
-  apache::thrift::fast_thrift::channel_pipeline::Result sendError(
-      Context& ctx,
-      apache::thrift::fast_thrift::frame::ErrorCode errorCode,
-      const char* message) noexcept {
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE
+      apache::thrift::fast_thrift::channel_pipeline::Result
+      sendError(
+          Context& ctx,
+          apache::thrift::fast_thrift::frame::ErrorCode errorCode,
+          const char* message) noexcept {
     try {
       auto errorData = ctx.copyBuffer(message, std::strlen(message));
       RocketResponseMessage response{
