@@ -683,6 +683,21 @@ void validate_no_dict_as_key(sema_context& ctx, const t_field& f) {
   }
 }
 
+void validate_no_adapted_struct_as_key(
+    sema_context& ctx,
+    const t_container& container,
+    const t_type& key_type,
+    std::string_view role) {
+  if (key_type.get_true_type()->is<t_struct>() &&
+      find_structured_adapter_annotation(key_type) != nullptr) {
+    ctx.error(
+        container,
+        "Python-adapted struct `{}` cannot be used as a {} in thrift-python.",
+        key_type.name(),
+        role);
+  }
+}
+
 std::filesystem::path program_to_path(const t_program& prog) {
   auto package = get_py3_namespace(&prog);
   return fmt::format("{}", fmt::join(package, "/"));
@@ -1452,6 +1467,14 @@ class t_mstch_python_generator : public t_mstch_python_prototypes_generator {
     validator.add_union_visitor(
         enum_member_union_field_names_validator::validate_union);
     validator.add_field_visitor(validate_no_dict_as_key);
+    validator.add_map_visitor([](sema_context& ctx, const t_map& map) {
+      validate_no_adapted_struct_as_key(
+          ctx, map, map.key_type().deref(), "map key");
+    });
+    validator.add_set_visitor([](sema_context& ctx, const t_set& set) {
+      validate_no_adapted_struct_as_key(
+          ctx, set, set.elem_type().deref(), "set element");
+    });
     if (get_py3_namespace(program_).empty()) {
       validator.add_structured_definition_visitor(
           module_name_collision_validator::validate_named);

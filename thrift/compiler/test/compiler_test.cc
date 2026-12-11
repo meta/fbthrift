@@ -2742,6 +2742,45 @@ TEST(CompilerTest, qualified_interaction_name) {
   check_compile(name_contents_map, "bar.thrift");
 }
 
+TEST(CompilerTest, python_adapted_struct_keys) {
+  check_compile(
+      R"(
+    package "facebook.com/thrift/test"
+    include "thrift/annotation/python.thrift"
+    include "thrift/annotation/thrift.thrift"
+
+    @thrift.Sealed
+    @python.Adapter{name = "test.StructAdapter", typeHint = "test.Value"}
+    struct Adapted {
+      1: i32 value;
+    }
+    typedef Adapted Alias
+
+    struct Plain {
+      1: i32 value;
+    }
+    @python.Adapter{name = "test.StructAdapter", typeHint = "test.Value"}
+    typedef Plain AdaptedAlias
+
+    @python.Adapter{name = "test.IntAdapter", typeHint = "int"}
+    typedef i32 AdaptedInt
+
+    struct Containers {
+      1: map<Adapted, i32> by_adapted; # expected-error: Python-adapted struct `Adapted` cannot be used as a map key in thrift-python.
+      2: list<set<Alias>> nested; # expected-error: Python-adapted struct `Alias` cannot be used as a set element in thrift-python.
+      3: map<i32, Adapted> values;
+      4: map<AdaptedInt, i32> by_int;
+      5: set<AdaptedInt> ints;
+      @thrift.AllowUnsafeNonSealedKeyType
+      6: set<Plain> plain;
+    }
+
+    @thrift.AllowUnsafeNonSealedKeyType
+    typedef set<AdaptedAlias> RejectedSet # expected-error: Python-adapted struct `AdaptedAlias` cannot be used as a set element in thrift-python.
+  )",
+      {"--gen", "mstch_python"});
+}
+
 TEST(CompilerTest, py3_enum_invalid_value_names) {
   // TODO: The py3 validator should check @python.Name in addition to py3.name.
   // For now, @python.Name doesn't suppress the invalid name error.
