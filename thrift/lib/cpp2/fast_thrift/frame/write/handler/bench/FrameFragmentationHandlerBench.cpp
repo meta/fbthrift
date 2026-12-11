@@ -24,7 +24,9 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/ComposedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/PerStreamState.h>
+#include <thrift/lib/cpp2/fast_thrift/frame/write/QuantumFragmentationHandlerConfig.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FrameFragmentationHandler.h>
+#include <thrift/lib/cpp2/fast_thrift/frame/write/handler/InlineFrameFragmentationHandler.h>
 
 #include <folly/Benchmark.h>
 #include <folly/init/Init.h>
@@ -508,6 +510,63 @@ void BM_SteadyState200QPS(uint32_t iters, size_t /*batchSize*/) {
 }
 
 BENCHMARK_PARAM(BM_SteadyState200QPS, 200)
+
+BENCHMARK_DRAW_LINE();
+
+// ============================================================================
+// InlineFrameFragmentationHandler: unfragmented vs active multi-fragment write
+// ============================================================================
+
+BENCHMARK(BM_InlineFrag_Unfragmented_4KB, iters) {
+  folly::BenchmarkSuspender braces;
+  folly::EventBase evb;
+  BenchContext ctx(&evb);
+  InlineFrameFragmentationHandler handler;
+  handler.handlerAdded(ctx);
+
+  std::vector<TypeErasedBox> frames;
+  frames.reserve(iters);
+  for (uint32_t i = 0; i < iters; ++i) {
+    frames.push_back(makeFrame(i * 2 + 1, 4096));
+  }
+  braces.dismiss();
+
+  for (uint32_t i = 0; i < iters; ++i) {
+    auto res = handler.onWrite(ctx, std::move(frames[i]));
+    folly::doNotOptimizeAway(res);
+  }
+  folly::doNotOptimizeAway(ctx.writeCount());
+}
+
+BENCHMARK(BM_InlineFrag_TwoFragments, iters) {
+  folly::BenchmarkSuspender braces;
+  folly::EventBase evb;
+  BenchContext ctx(&evb);
+  InlineFrameFragmentationHandler handler;
+  handler.handlerAdded(ctx);
+
+  // Share one backing payload across pre-allocated frames so setup stays cheap
+  // while every onWrite actively splits past kMaxStreamQuantum into 2 frames.
+  auto sharedPayload = makePayload(kMaxStreamQuantum + 4096);
+  std::vector<TypeErasedBox> frames;
+  frames.reserve(iters);
+  for (uint32_t i = 0; i < iters; ++i) {
+    ComposedFrame frame;
+    frame.frameType = FrameType::PAYLOAD;
+    frame.streamId = i * 2 + 1;
+    frame.data = sharedPayload->clone();
+    frame.next = true;
+    frame.complete = true;
+    frames.push_back(erase_and_box(std::move(frame)));
+  }
+  braces.dismiss();
+
+  for (uint32_t i = 0; i < iters; ++i) {
+    auto res = handler.onWrite(ctx, std::move(frames[i]));
+    folly::doNotOptimizeAway(res);
+  }
+  folly::doNotOptimizeAway(ctx.writeCount());
+}
 
 } // namespace
 

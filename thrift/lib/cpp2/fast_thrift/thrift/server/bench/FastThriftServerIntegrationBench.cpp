@@ -43,6 +43,7 @@
 
 #include <folly/Benchmark.h>
 #include <folly/SocketAddress.h>
+#include <folly/compression/Compression.h>
 #include <folly/init/Init.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
@@ -265,6 +266,15 @@ class FrameInjector : public folly::EventBase::LoopCallback {
     evb.runBeforeLoop(this);
   }
 
+  void injectRaw(
+      folly::EventBase& evb,
+      BenchAsyncTransport& transport,
+      std::unique_ptr<folly::IOBuf> wireBytes) {
+    transport_ = &transport;
+    frame_ = std::move(wireBytes);
+    evb.runBeforeLoop(this);
+  }
+
   void runLoopCallback() noexcept override {
     transport_->injectReadData(std::move(frame_));
   }
@@ -385,8 +395,38 @@ struct FastBenchFixture {
     injector.inject(evb, *testTransport, std::move(frame));
   }
 
+  void injectRawWireBytes(std::unique_ptr<folly::IOBuf> wireBytes) {
+    injector.injectRaw(evb, *testTransport, std::move(wireBytes));
+  }
+
   void completeDeferredRequest() { handler->completeDeferredPing(); }
 };
+
+std::unique_ptr<folly::IOBuf> createFragmentedRequestWireBytes(
+    uint32_t streamId,
+    std::unique_ptr<folly::IOBuf> metadata,
+    std::unique_ptr<folly::IOBuf> data) {
+  data->coalesce();
+  const size_t splitOffset = data->length() / 2;
+  auto firstHalf = folly::IOBuf::copyBuffer(data->data(), splitOffset);
+  auto secondHalf = folly::IOBuf::copyBuffer(
+      data->data() + splitOffset, data->length() - splitOffset);
+
+  auto firstFrag = prependLengthPrefix(serialize(
+      RequestResponseHeader{.streamId = streamId, .follows = true},
+      std::move(metadata),
+      std::move(firstHalf)));
+  auto secondFrag = prependLengthPrefix(serialize(
+      PayloadHeader{
+          .streamId = streamId,
+          .follows = false,
+          .complete = false,
+          .next = true},
+      nullptr,
+      std::move(secondHalf)));
+  firstFrag->prependChain(std::move(secondFrag));
+  return firstFrag;
+}
 
 // =============================================================================
 // Bench bodies
@@ -513,6 +553,68 @@ BENCHMARK_RELATIVE(FastThriftHandler_RequestResponse_RoundTrip, iters) {
   suspender.dismiss();
 
   runRoundTripBench(fixture, makeRequestMetadata("echo"), payload, iters);
+  suspender.rehire();
+}
+
+BENCHMARK_DRAW_LINE();
+
+BENCHMARK(FastThriftHandler_RequestResponse_Compressed, iters) {
+  folly::BenchmarkSuspender suspender;
+  FastBenchFixture fixture;
+  fixture.setup(/*deferReply=*/false);
+
+  auto metadataProto = makeRequestMetadata("echo");
+  metadataProto.compression() = apache::thrift::CompressionAlgorithm::LZ4;
+  auto& compConfig = metadataProto.compressionConfig().ensure();
+  compConfig.codecConfig().ensure().lz4Config().ensure();
+  compConfig.compressionSizeLimit() = 0;
+
+  std::string payload(kPayloadSize, 'x');
+  auto metadataTemplate = serializeRequestMetadata(metadataProto);
+  auto rawPargs = serializeEchoPargs(payload);
+  auto compressedPargs = folly::compression::getCodec(
+                             folly::compression::CodecType::LZ4_VARINT_SIZE,
+                             folly::compression::COMPRESSION_LEVEL_DEFAULT)
+                             ->compress(rawPargs.get());
+
+  std::vector<std::unique_ptr<folly::IOBuf>> requests;
+  requests.reserve(iters);
+  for (uint32_t i = 0; i < iters; ++i) {
+    requests.push_back(createFastThriftRequestFrame(
+        i * 2 + 1, metadataTemplate->clone(), compressedPargs->clone()));
+  }
+  suspender.dismiss();
+
+  for (uint32_t i = 0; i < iters; ++i) {
+    fixture.injectFrame(std::move(requests[i]));
+    fixture.evb.loopOnce(EVLOOP_NONBLOCK);
+    fixture.testTransport->clearWrittenData();
+  }
+  suspender.rehire();
+}
+
+BENCHMARK(FastThriftHandler_RequestResponse_Fragmented, iters) {
+  folly::BenchmarkSuspender suspender;
+  FastBenchFixture fixture;
+  fixture.setup(/*deferReply=*/false);
+
+  std::string payload(kPayloadSize, 'x');
+  auto metadataTemplate = serializeRequestMetadata(makeRequestMetadata("echo"));
+  auto pargsTemplate = serializeEchoPargs(payload);
+
+  std::vector<std::unique_ptr<folly::IOBuf>> requests;
+  requests.reserve(iters);
+  for (uint32_t i = 0; i < iters; ++i) {
+    requests.push_back(createFragmentedRequestWireBytes(
+        i * 2 + 1, metadataTemplate->clone(), pargsTemplate->clone()));
+  }
+  suspender.dismiss();
+
+  for (uint32_t i = 0; i < iters; ++i) {
+    fixture.injectRawWireBytes(std::move(requests[i]));
+    fixture.evb.loopOnce(EVLOOP_NONBLOCK);
+    fixture.testTransport->clearWrittenData();
+  }
   suspender.rehire();
 }
 

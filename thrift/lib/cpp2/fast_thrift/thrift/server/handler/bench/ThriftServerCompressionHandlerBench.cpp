@@ -51,6 +51,22 @@ apache::thrift::CompressionConfig zlibCompressionConfig() {
   return config;
 }
 
+apache::thrift::CompressionConfig lz4CompressionConfig() {
+  apache::thrift::CompressionConfig config;
+  config.codecConfig().ensure().lz4Config().ensure();
+  return config;
+}
+
+folly::compression::CodecType codecTypeFor(
+    apache::thrift::CompressionAlgorithm compression) {
+  switch (compression) {
+    case apache::thrift::CompressionAlgorithm::LZ4:
+      return folly::compression::CodecType::LZ4_VARINT_SIZE;
+    default:
+      return folly::compression::CodecType::ZLIB;
+  }
+}
+
 ThriftServerRequestMessage makeRequest(
     uint32_t streamId,
     std::optional<apache::thrift::CompressionAlgorithm> compression) {
@@ -59,7 +75,7 @@ ThriftServerRequestMessage makeRequest(
   if (compression.has_value()) {
     metadata->compression() = *compression;
     data = folly::compression::getCodec(
-               folly::compression::CodecType::ZLIB,
+               codecTypeFor(*compression),
                folly::compression::COMPRESSION_LEVEL_DEFAULT)
                ->compress(data.get());
   }
@@ -77,11 +93,11 @@ ThriftServerRequestMessage makeRequest(
 ThriftServerResponseMessage makeResponse(
     folly::EventBase& eventBase,
     uint32_t streamId,
-    bool enableCompression = false) {
+    std::optional<apache::thrift::CompressionConfig> compressionConfig) {
   ThriftRequestContextPtr requestContext;
-  if (enableCompression) {
+  if (compressionConfig.has_value()) {
     requestContext = makeThriftRequestContext(eventBase);
-    requestContext->setResponseCompressionConfig(zlibCompressionConfig());
+    requestContext->setResponseCompressionConfig(std::move(*compressionConfig));
   }
   return ThriftServerResponseMessage{
       .requestContext = std::move(requestContext),
@@ -128,6 +144,24 @@ BENCHMARK(OnRead_ZlibDecompression, iters) {
   }
 }
 
+BENCHMARK(OnRead_Lz4Decompression, iters) {
+  BenchmarkSuspender suspender;
+  ThriftServerCompressionHandler<BenchContext> handler;
+  BenchContext ctx;
+  std::vector<TypeErasedBox> requests;
+  requests.reserve(iters);
+  for (size_t i = 0; i < iters; ++i) {
+    requests.push_back(erase_and_box(makeRequest(
+        static_cast<uint32_t>(i), apache::thrift::CompressionAlgorithm::LZ4)));
+  }
+  suspender.dismiss();
+
+  for (auto& request : requests) {
+    auto result = handler.onRead(ctx, std::move(request));
+    doNotOptimizeAway(result);
+  }
+}
+
 BENCHMARK(OnWrite_NoCompression, iters) {
   BenchmarkSuspender suspender;
   ThriftServerCompressionHandler<BenchContext> handler;
@@ -136,7 +170,9 @@ BENCHMARK(OnWrite_NoCompression, iters) {
   responses.reserve(iters);
   for (size_t i = 0; i < iters; ++i) {
     responses.push_back(erase_and_box(makeResponse(
-        *ctx.executionDomain().getExecutor(), static_cast<uint32_t>(i + 1))));
+        *ctx.executionDomain().getExecutor(),
+        static_cast<uint32_t>(i + 1),
+        /*compressionConfig=*/std::nullopt)));
   }
   suspender.dismiss();
 
@@ -157,7 +193,28 @@ BENCHMARK(OnWrite_ZlibCompression, iters) {
     responses.push_back(erase_and_box(makeResponse(
         *ctx.executionDomain().getExecutor(),
         streamId,
-        /*enableCompression=*/true)));
+        zlibCompressionConfig())));
+  }
+  suspender.dismiss();
+
+  for (auto& response : responses) {
+    auto result = handler.onWrite(ctx, std::move(response));
+    doNotOptimizeAway(result);
+  }
+}
+
+BENCHMARK(OnWrite_Lz4Compression, iters) {
+  BenchmarkSuspender suspender;
+  ThriftServerCompressionHandler<BenchContext> handler;
+  BenchContext ctx;
+  std::vector<TypeErasedBox> responses;
+  responses.reserve(iters);
+  for (size_t i = 0; i < iters; ++i) {
+    const auto streamId = static_cast<uint32_t>(i + 1);
+    responses.push_back(erase_and_box(makeResponse(
+        *ctx.executionDomain().getExecutor(),
+        streamId,
+        lz4CompressionConfig())));
   }
   suspender.dismiss();
 
