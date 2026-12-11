@@ -33,4 +33,15 @@ final class ThriftListTypeRef extends ThriftTypeRef {
   public function elementType()[]: ThriftTypeRef {
     return $this->elementType;
   }
+
+  <<__Override>>
+  public function typeName()[]: string {
+    return 'list<'.$this->elementType->typeName().'>';
+  }
+
+  <<__Override>>
+  public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool {
+    return $other is ThriftListTypeRef &&
+      $this->elementType->isEqualIdentityTo($other->elementType);
+  }
 }

@@ -24,4 +24,28 @@ module thrift.type_system;
  * `bool` to `binary`, and `any`.
  */
 // @oss-disable: <<Oncalls('thrift')>>
-final class ThriftPrimitiveTypeRef extends ThriftTypeRef {}
+final class ThriftPrimitiveTypeRef extends ThriftTypeRef {
+
+  const dict<ThriftTypeRefKind, string> NAMES = dict[
+    ThriftTypeRefKind::BOOL => 'bool',
+    ThriftTypeRefKind::BYTE => 'byte',
+    ThriftTypeRefKind::I16 => 'i16',
+    ThriftTypeRefKind::I32 => 'i32',
+    ThriftTypeRefKind::I64 => 'i64',
+    ThriftTypeRefKind::FLOAT => 'float',
+    ThriftTypeRefKind::DOUBLE => 'double',
+    ThriftTypeRefKind::STRING => 'string',
+    ThriftTypeRefKind::BINARY => 'binary',
+    ThriftTypeRefKind::ANY => 'any',
+  ];
+
+  <<__Override>>
+  public function typeName()[]: string {
+    return self::NAMES[$this->kind()];
+  }
+
+  <<__Override>>
+  public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool {
+    return $other->kind() === $this->kind();
+  }
+}

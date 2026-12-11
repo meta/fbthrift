@@ -48,4 +48,16 @@ abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
   final protected function typeSystem()[]: ThriftTypeSystem {
     return $this->typeSystem;
   }
+
+  <<__Override>>
+  final public function typeName()[]: string {
+    return $this->uri;
+  }
+
+  <<__Override>>
+  final public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool {
+    return $other is ThriftUserDefinedTypeRef &&
+      $other->kind() === $this->kind() &&
+      $other->uri === $this->uri;
+  }
 }

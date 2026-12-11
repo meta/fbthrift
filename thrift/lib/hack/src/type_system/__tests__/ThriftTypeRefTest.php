@@ -197,4 +197,106 @@ final class ThriftTypeRefTest extends WWWTest {
       "Field name 'y' does not exist on 'meta.com/thrift/test/Point'",
     );
   }
+
+  public static function providerTypeNames(): dict<string, shape(
+    'type' => ThriftTypeRef,
+    'expected' => string,
+  )> {
+    $ts = ThriftTypeSystemTestFixture::typeSystem();
+    return dict[
+      'i32' => shape('type' => ThriftTypeSystem::i32(), 'expected' => 'i32'),
+      'binary' =>
+        shape('type' => ThriftTypeSystem::binary(), 'expected' => 'binary'),
+      'any' => shape('type' => ThriftTypeSystem::any(), 'expected' => 'any'),
+      'struct' => shape(
+        'type' => $ts->userDefined(ThriftTypeSystemTestFixture::POINT),
+        'expected' => 'meta.com/thrift/test/Point',
+      ),
+      'opaque alias' => shape(
+        'type' => $ts->userDefined(ThriftTypeSystemTestFixture::USER_ID),
+        'expected' => 'meta.com/thrift/test/UserId',
+      ),
+      'nested containers' => shape(
+        'type' => ThriftTypeSystem::listOf(ThriftTypeSystem::mapOf(
+          ThriftTypeSystem::i64(),
+          ThriftTypeSystem::setOf(
+            $ts->userDefined(ThriftTypeSystemTestFixture::COLOR),
+          ),
+        )),
+        'expected' => 'list<map<i64, set<meta.com/thrift/test/Color>>>',
+      ),
+    ];
+  }
+
+  <<DataProvider('providerTypeNames')>>
+  public function testTypeName(ThriftTypeRef $type, string $expected): void {
+    expect($type->typeName())->toEqual($expected);
+  }
+
+  public function testPrimitiveNamesAndIdentity(): void {
+    $primitives = vec[
+      ThriftTypeSystem::bool(),
+      ThriftTypeSystem::byte(),
+      ThriftTypeSystem::i16(),
+      ThriftTypeSystem::i32(),
+      ThriftTypeSystem::i64(),
+      ThriftTypeSystem::float(),
+      ThriftTypeSystem::double(),
+      ThriftTypeSystem::string(),
+      ThriftTypeSystem::binary(),
+      ThriftTypeSystem::any(),
+    ];
+    expect(Vec\map($primitives, $type ==> $type->typeName()))->toEqual(vec[
+      'bool',
+      'byte',
+      'i16',
+      'i32',
+      'i64',
+      'float',
+      'double',
+      'string',
+      'binary',
+      'any',
+    ]);
+    expect(ThriftTypeSystem::i32()->isEqualIdentityTo(ThriftTypeSystem::i32()))
+      ->toBeTrue();
+    expect(ThriftTypeSystem::i32()->isEqualIdentityTo(ThriftTypeSystem::i64()))
+      ->toBeFalse();
+  }
+
+  public function testIdentityAcrossTypeSystems(): void {
+    $point_a = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::POINT);
+    $point_b = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::POINT);
+    expect($point_a)->toNotEqual($point_b);
+    expect($point_a->isEqualIdentityTo($point_b))->toBeTrue();
+    expect(
+      ThriftTypeSystem::listOf($point_a)
+        ->isEqualIdentityTo(ThriftTypeSystem::listOf($point_b)),
+    )->toBeTrue();
+  }
+
+  public function testIdentityDiffers(): void {
+    $ts = ThriftTypeSystemTestFixture::typeSystem();
+    expect(
+      $ts->userDefined(ThriftTypeSystemTestFixture::POINT)
+        ->isEqualIdentityTo(
+          $ts->userDefined(ThriftTypeSystemTestFixture::SHAPE),
+        ),
+    )->toBeFalse();
+    expect(
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i64())
+        ->isEqualIdentityTo(
+          ThriftTypeSystem::mapOf(
+            ThriftTypeSystem::i32(),
+            ThriftTypeSystem::i32(),
+          ),
+        ),
+    )->toBeFalse();
+    expect(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::i32())
+        ->isEqualIdentityTo(ThriftTypeSystem::listOf(ThriftTypeSystem::i32())),
+    )->toBeFalse();
+  }
 }

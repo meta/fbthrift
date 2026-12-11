@@ -79,4 +79,16 @@ abstract class ThriftTypeRef {
   final public function isMap()[]: bool {
     return $this->kind === ThriftTypeRefKind::MAP;
   }
+
+  /**
+   * The name of the type's C++ `TypeId`: the URI of a user-defined type, the
+   * Thrift name of a primitive, or `list<x>`, `set<x>` and `map<k, v>`.
+   */
+  abstract public function typeName()[]: string;
+
+  /**
+   * Whether both refer to the same Thrift type, as C++ compares `TypeId`s:
+   * kind, URI and children. Types from different type systems can be equal.
+   */
+  abstract public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool;
 }

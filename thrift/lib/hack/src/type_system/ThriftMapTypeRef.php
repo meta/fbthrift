@@ -40,4 +40,17 @@ final class ThriftMapTypeRef extends ThriftTypeRef {
   public function valueType()[]: ThriftTypeRef {
     return $this->valueType;
   }
+
+  <<__Override>>
+  public function typeName()[]: string {
+    return
+      'map<'.$this->keyType->typeName().', '.$this->valueType->typeName().'>';
+  }
+
+  <<__Override>>
+  public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool {
+    return $other is ThriftMapTypeRef &&
+      $this->keyType->isEqualIdentityTo($other->keyType) &&
+      $this->valueType->isEqualIdentityTo($other->valueType);
+  }
 }
