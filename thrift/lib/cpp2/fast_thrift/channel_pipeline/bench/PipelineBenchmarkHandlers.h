@@ -531,6 +531,27 @@ inline auto makeStaticPipelineErased8(
   return std::move(builder).addStaticHandlers(std::move(handlers)).build();
 }
 
+// Builds a static pipeline with one erased handler of each type in Hs, in that
+// order, with handler IDs 1, 2 and so on.
+template <typename... Hs>
+auto makeStaticPipelineErasedRun(
+    folly::EventBase& evb,
+    BenchTransportHandler& transport,
+    BenchAppHandler& app,
+    BenchAllocator& allocator) {
+  std::vector<ErasedStaticHandler> handlers;
+  handlers.reserve(sizeof...(Hs));
+  HandlerId id = 0;
+  (handlers.push_back(makeErasedStaticHandler<Hs>(++id)), ...);
+
+  auto builder = StaticPipelineBuilder<
+      BenchTransportHandler,
+      BenchAppHandler,
+      BenchAllocator>(EvbExecutionDomain{evb});
+  builder.setHead(&transport).setTail(&app).setAllocator(&allocator);
+  return std::move(builder).addStaticHandlers(std::move(handlers)).build();
+}
+
 inline auto makeStaticPipelineSegment8(
     folly::EventBase& evb,
     BenchTransportHandler& transport,
