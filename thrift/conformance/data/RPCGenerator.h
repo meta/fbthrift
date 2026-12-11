@@ -35,5 +35,6 @@ TestSuite createRPCClientUnknownDeclaredExceptionTestSuite();
 TestSuite createRPCClientRequestResponseTestSuite();
 TestSuite createRPCClientHTTP2TestSuite();
 TestSuite createRPCClientChecksumTestSuite();
+TestSuite createRPCClientUDSTestSuite();
 
 } // namespace apache::thrift::conformance::data

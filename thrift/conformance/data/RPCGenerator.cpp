@@ -3293,6 +3293,42 @@ Test createChecksumMismatchClosingFrameTest(
   return ret;
 }
 
+Test createRequestResponseFdsTest() {
+  Test ret;
+  ret.name() = "RequestResponseFdsTest";
+  ret.tags()->emplace("spec/protocol/interface/#request-response");
+
+  auto& testCase = ret.testCases()->emplace_back();
+  testCase.name() = "RequestResponseFds/Success";
+
+  const std::vector<std::string> fds = {"first", "second"};
+  auto& rpcTest = testCase.rpc().emplace();
+  auto& clientInstruction =
+      rpcTest.clientInstruction().emplace().requestResponseBasic().emplace();
+  clientInstruction.request().emplace().data() = "hello";
+  clientInstruction.fds() = fds;
+  rpcTest.clientTestResult()
+      .emplace()
+      .requestResponseBasic()
+      .emplace()
+      .response()
+      .emplace()
+      .data() = "world";
+  rpcTest.serverInstruction()
+      .emplace()
+      .requestResponseBasic()
+      .emplace()
+      .response()
+      .emplace()
+      .data() = "world";
+  auto& serverTestResult =
+      rpcTest.serverTestResult().emplace().requestResponseBasic().emplace();
+  serverTestResult.request().emplace().data() = "hello";
+  serverTestResult.fds() = fds;
+
+  return ret;
+}
+
 // =================== Interactions ===================
 Test createInteractionConstructorTest() {
   Test ret;
@@ -3701,6 +3737,15 @@ TestSuite createRPCClientChecksumTestSuite() {
   suite.tests()->push_back(createStreamChunkChecksumMismatchTest());
   suite.tests()->push_back(createBidiChunkChecksumMismatchTest());
   suite.tests()->push_back(createSinkFinalResponseChecksumMismatchTest());
+  return suite;
+}
+
+TestSuite createRPCClientUDSTestSuite() {
+  TestSuite suite;
+  suite.name() = "ThriftRPCClientTest";
+  suite.tags()->emplace("spec/protocol/interface/");
+  suite.tests()->push_back(createRequestResponseBasicTest());
+  suite.tests()->push_back(createRequestResponseFdsTest());
   return suite;
 }
 

@@ -16,6 +16,7 @@
 
 use std::future::Future;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -84,6 +85,8 @@ use tracing_subscriber::layer::SubscriberExt;
 struct Arguments {
     #[clap(short, long, default_value = "7777")]
     port: u16,
+    #[clap(long)]
+    unix_socket: Option<PathBuf>,
     #[clap(long, default_value = "compact")]
     protocol: String,
     #[clap(long, default_value = "rocket")]
@@ -106,6 +109,7 @@ async fn main(fb: fbinit::FacebookInit, args: Arguments) -> Result<()> {
     let peer = Peer {
         fb,
         port: args.port,
+        unix_socket: args.unix_socket,
         protocol: match args.protocol.as_str() {
             "compact" => thriftclient::WireProtocol::Compact,
             "binary" => thriftclient::WireProtocol::Binary,
@@ -142,6 +146,7 @@ async fn main(fb: fbinit::FacebookInit, args: Arguments) -> Result<()> {
 struct Peer {
     fb: fbinit::FacebookInit,
     port: u16,
+    unix_socket: Option<PathBuf>,
     protocol: thriftclient::WireProtocol,
     transport: thriftclient::TransportType,
     tls: Option<Tls>,
@@ -155,10 +160,13 @@ struct Tls {
 
 impl Peer {
     fn channel_builder(&self) -> Result<thriftclient::ThriftChannelBuilder> {
-        let builder = thriftclient::ThriftChannelBuilder::from_sock_addr(
-            self.fb,
-            SocketAddr::new(std::net::Ipv6Addr::LOCALHOST.into(), self.port),
-        )?
+        let builder = match &self.unix_socket {
+            Some(path) => thriftclient::ThriftChannelBuilder::from_path(self.fb, path),
+            None => thriftclient::ThriftChannelBuilder::from_sock_addr(
+                self.fb,
+                SocketAddr::new(std::net::Ipv6Addr::LOCALHOST.into(), self.port),
+            ),
+        }?
         .with_secure(false)
         .with_transport_type(self.transport)
         .with_http_host("localhost")
@@ -367,6 +375,9 @@ async fn request_response_basic(
     client: &dyn RPCConformanceServiceExt<thriftclient::ThriftChannel>,
     instr: &RequestResponseBasicClientInstruction,
 ) -> Result<()> {
+    if instr.fds.is_some() {
+        anyhow::bail!("bareclient cannot pass file descriptors");
+    }
     let test_result =
         ClientTestResult::requestResponseBasic(RequestResponseBasicClientTestResult {
             response: client.requestResponseBasic(&instr.request).await?,

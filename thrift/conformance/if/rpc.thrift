@@ -147,6 +147,7 @@ union ClientTestResult {
 struct RequestResponseBasicServerTestResult {
   1: Request request;
   2: optional ChecksumKind checksum;
+  3: optional list<string> fds;
 }
 
 struct RequestResponseDeclaredExceptionServerTestResult {
@@ -655,6 +656,7 @@ union ServerInstruction {
 struct RequestResponseBasicClientInstruction {
   1: Request request;
   2: optional ChecksumKind checksum;
+  3: optional list<string> fds;
 }
 
 struct RequestResponseDeclaredExceptionClientInstruction {

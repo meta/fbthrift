@@ -14,10 +14,14 @@
  * limitations under the License.
  */
 
+#include <array>
 #include <exception>
 #include <glog/logging.h>
 #include <folly/init/Init.h>
 
+#include <folly/Exception.h>
+#include <folly/File.h>
+#include <folly/FileUtil.h>
 #include <folly/MapUtil.h>
 #include <folly/base64.h>
 #include <folly/coro/AsyncGenerator.h>
@@ -31,6 +35,8 @@
 
 #include <folly/io/async/AsyncSSLSocket.h>
 #include <folly/io/async/SSLContext.h>
+#include <folly/io/async/fdsock/AsyncFdSocket.h>
+#include <folly/portability/Unistd.h>
 #include <thrift/conformance/if/gen-cpp2/RPCConformanceService.h>
 #include <thrift/conformance/if/gen-cpp2/RPCConformanceSetupService.h>
 #include <thrift/conformance/if/gen-cpp2/rpc_types.h>
@@ -42,6 +48,7 @@
 #include <thrift/lib/cpp2/transport/rocket/payload/PayloadSerializer.h>
 
 DEFINE_int32(port, 7777, "Port for Conformance Verification Server");
+DEFINE_string(unix_socket, "", "Connect to this Unix socket instead of --port");
 DEFINE_string(protocol, "compact", "compact or binary");
 DEFINE_string(transport, "rocket", "rocket, header or http2");
 DEFINE_bool(tls, false, "Connect over TLS, presenting --tls-cert");
@@ -63,6 +70,11 @@ apache::thrift::protocol::PROTOCOL_TYPES protocolId() {
 }
 
 folly::AsyncTransport::UniquePtr connect(folly::EventBase& eb) {
+  if (!FLAGS_unix_socket.empty()) {
+    const auto address = folly::SocketAddress::makeFromPath(FLAGS_unix_socket);
+    return folly::AsyncTransport::UniquePtr(
+        new folly::AsyncFdSocket(&eb, address));
+  }
   const folly::SocketAddress address("::1", FLAGS_port);
   if (!FLAGS_tls) {
     return folly::AsyncTransport::UniquePtr(
@@ -128,14 +140,32 @@ Client<RPCConformanceService>::BasicInteraction createInteraction(
   }
 }
 
+folly::SocketFds::ToSend pipesHolding(
+    const std::vector<std::string>& contents) {
+  folly::SocketFds::ToSend fds;
+  for (const auto& data : contents) {
+    std::array<int, 2> ends{};
+    folly::checkUnixError(::pipe(ends.data()), "pipe");
+    auto readEnd = std::make_shared<folly::File>(ends[0], /* ownsFd */ true);
+    const folly::File writeEnd(ends[1], /* ownsFd */ true);
+    folly::checkUnixError(
+        folly::writeFull(writeEnd.fd(), data.data(), data.size()), "write");
+    fds.push_back(std::move(readEnd));
+  }
+  return fds;
+}
+
 // =================== Request-Response ===================
 RequestResponseBasicClientTestResult runRequestResponseBasicTest(
     const RequestResponseBasicClientInstruction& instruction) {
   RequestResponseBasicClientTestResult result;
   auto client = createClient();
-  auto rpcOptions = RpcOptions().setChecksum(
-      static_cast<RpcOptions::Checksum>(
-          instruction.checksum().value_or(ChecksumKind::NONE)));
+  auto rpcOptions =
+      RpcOptions()
+          .setChecksum(
+              static_cast<RpcOptions::Checksum>(
+                  instruction.checksum().value_or(ChecksumKind::NONE)))
+          .setFdsToSend(pipesHolding(instruction.fds().value_or({})));
   client->sync_requestResponseBasic(
       rpcOptions, result.response().emplace(), *instruction.request());
   return result;

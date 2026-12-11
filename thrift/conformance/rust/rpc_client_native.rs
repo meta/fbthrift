@@ -36,6 +36,7 @@
 
 use std::future::Future;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -143,6 +144,8 @@ use tracing_subscriber::layer::SubscriberExt;
 struct Arguments {
     #[clap(short, long, default_value = "7777")]
     port: u16,
+    #[clap(long)]
+    unix_socket: Option<PathBuf>,
     #[clap(long, default_value = "compact")]
     protocol: String,
     #[clap(long, default_value = "rocket")]
@@ -167,6 +170,7 @@ async fn main(args: Arguments) -> Result<()> {
     init_logging(args.log.clone());
     let peer = Peer {
         port: args.port,
+        unix_socket: args.unix_socket,
         protocol: match args.protocol.as_str() {
             "compact" => nativeclient::WireProtocol::Compact,
             "binary" => nativeclient::WireProtocol::Binary,
@@ -205,6 +209,7 @@ async fn main(args: Arguments) -> Result<()> {
 
 struct Peer {
     port: u16,
+    unix_socket: Option<PathBuf>,
     protocol: nativeclient::WireProtocol,
     transport: nativeclient::Transport,
     tls: Option<Tls>,
@@ -221,8 +226,14 @@ impl Peer {
         &self,
     ) -> nativeclient::NativeChannelBuilder<impl State<Protocol: IsUnset, ChannelPool: IsUnset>>
     {
-        let address = SocketAddr::new(std::net::Ipv6Addr::LOCALHOST.into(), self.port);
-        nativeclient::NativeChannelBuilder::from_sock_addr(address)
+        let builder = match &self.unix_socket {
+            Some(path) => nativeclient::NativeChannelBuilder::from_path(path),
+            None => nativeclient::NativeChannelBuilder::from_sock_addr(SocketAddr::new(
+                std::net::Ipv6Addr::LOCALHOST.into(),
+                self.port,
+            )),
+        };
+        builder
             .transport(self.transport.clone())
             .conn_timeout(Duration::from_secs(30))
             .recv_timeout(Duration::from_secs(30))
@@ -442,6 +453,14 @@ fn checksum_of(kind: Option<ChecksumKind>) -> nativeclient::Checksum {
     }
 }
 
+fn pipe_holding(contents: &str) -> Result<nativeclient::Fd> {
+    use std::io::Write;
+
+    let (reader, mut writer) = std::io::pipe()?;
+    writer.write_all(contents.as_bytes())?;
+    Ok(reader.into())
+}
+
 // ---
 
 async fn request_response_basic(
@@ -450,6 +469,14 @@ async fn request_response_basic(
 ) -> Result<()> {
     let opts = nativeclient::RpcOptions::builder()
         .checksum(checksum_of(instr.checksum))
+        .fds_to_send(
+            instr
+                .fds
+                .iter()
+                .flatten()
+                .map(|contents| pipe_holding(contents))
+                .collect::<Result<_>>()?,
+        )
         .build();
     let test_result =
         ClientTestResult::requestResponseBasic(RequestResponseBasicClientTestResult {

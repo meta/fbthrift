@@ -312,6 +312,11 @@ rust[client=cpp,*]/ThriftRPCClientTest/SinkUnknownCompression/Success.SinkUnknow
 rust[client=cpp,*]/ThriftRPCClientTest/StreamChunkUnknownCompression/Success.StreamChunkUnknownCompressionTest
 rust[client=cpp,*]/ThriftRPCClientTest/SinkFinalResponseUnknownCompression/Success.SinkFinalResponseUnknownCompressionTest
 
+# bareclient cannot pass file descriptors in any configuration: its Rust API
+# takes none and its plaintext connection is a bare AsyncSocket, so
+# `rpc_client.rs` fails the call.
+rust[client=cpp,*]/ThriftRPCClientTest/RequestResponseFds/Success.RequestResponseFdsTest
+
 ###
 # Transport: HTTP
 # Run every client test over HTTP/2

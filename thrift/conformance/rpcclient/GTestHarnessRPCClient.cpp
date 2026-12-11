@@ -32,6 +32,7 @@ constexpr auto kClientTimeout = std::chrono::seconds(30);
 
 #include <fmt/core.h>
 #include <folly/CancellationToken.h>
+#include <folly/FileUtil.h>
 #include <folly/Range.h>
 #include <folly/ScopeGuard.h>
 #include <folly/Subprocess.h>
@@ -49,6 +50,7 @@ constexpr auto kClientTimeout = std::chrono::seconds(30);
 #include <folly/io/async/DecoratedAsyncTransportWrapper.h>
 #include <folly/synchronization/Baton.h>
 #include <folly/synchronization/CallOnce.h>
+#include <folly/testing/TestUtil.h>
 #include <thrift/conformance/PluggableFunctions.h>
 #include <thrift/conformance/RpcStructComparator.h>
 #include <thrift/conformance/Utils.h>
@@ -156,6 +158,7 @@ class ConformanceVerificationServer
     auto& result = serverResult_.requestResponseBasic().emplace();
     result.request() = *req;
     result.checksum().from_optional(requestChecksum());
+    result.fds().from_optional(requestFds());
     co_return std::make_unique<Response>(
         *testCase_.serverInstruction()->requestResponseBasic()->response());
   }
@@ -848,6 +851,18 @@ class ConformanceVerificationServer
     return static_cast<ChecksumKind>(*checksum->algorithm());
   }
 
+  std::optional<std::vector<std::string>> requestFds() {
+    auto& fds = getRequestContext()->getHeader()->fds;
+    if (fds.empty()) {
+      return std::nullopt;
+    }
+    std::vector<std::string> contents;
+    for (const auto& file : fds.releaseReceived()) {
+      folly::readFile(file.fd(), contents.emplace_back());
+    }
+    return contents;
+  }
+
   folly::coro::Task<std::unique_ptr<Response>> answerLastToFirst(
       const RequestResponseConcurrentServerInstruction& instruction,
       Request req) {
@@ -1448,6 +1463,25 @@ void createClient(
       client->co_createRPCConformanceServiceClient(ipAddress, port));
 }
 
+// TMPDIR under a test runner is long enough to overflow sun_path.
+std::optional<folly::test::TemporaryDirectory> socketDir() {
+  if (std::getenv("THRIFT_CONFORMANCE_SERVER_UDS") == nullptr) {
+    return std::nullopt;
+  }
+  return folly::test::TemporaryDirectory("thrift_conformance", "/tmp");
+}
+
+folly::SocketAddress listenAddress(
+    const std::optional<folly::test::TemporaryDirectory>& socketDir,
+    bool connectViaServer) {
+  if (socketDir) {
+    return folly::SocketAddress::makeFromPath(
+        (socketDir->path() / "socket").string());
+  }
+  return folly::SocketAddress(
+      connectViaServer ? get_server_ip_addr_() : "::1", 0);
+}
+
 class RPCClientConformanceTest : public testing::Test {
  public:
   RPCClientConformanceTest(
@@ -1463,10 +1497,10 @@ class RPCClientConformanceTest : public testing::Test {
         nonconforming_(std::move(nonconforming)),
         handler_(
             std::make_shared<ConformanceVerificationServer>(*testCase_.rpc())),
+        socketDir_(socketDir()),
         server_(
             serverInterface(handler_, *testCase_.rpc()->serverInstruction()),
-            connectViaServer ? get_server_ip_addr_() : "::1",
-            0,
+            listenAddress(socketDir_, connectViaServer),
             apache::thrift::ScopedServerInterfaceThread::ServerConfigCb(
                 [&](apache::thrift::ThriftServer& server) {
                   if (connectViaServer) {
@@ -1484,7 +1518,6 @@ class RPCClientConformanceTest : public testing::Test {
                 })),
         connectViaServer_(connectViaServer) {
     try {
-      auto port = folly::to<std::string>(server_.getPort());
       if (testCase_.rpc()->serverInstruction()->streamCreditTimeout()) {
         server_.getThriftServer().setStreamExpireTime(
             std::chrono::milliseconds{*testCase_.rpc()
@@ -1493,13 +1526,21 @@ class RPCClientConformanceTest : public testing::Test {
                                            ->streamExpireTime()});
       }
       if (connectViaServer_) {
-        createClient(clientCmd, server_.getAddress().getAddressStr(), port);
+        createClient(
+            clientCmd,
+            server_.getAddress().getAddressStr(),
+            folly::to<std::string>(server_.getPort()));
       } else {
         auto cmd = std::string(clientCmd);
         auto args = cmd.ends_with(".jar") ? javaLaunchArgs(cmd)
                                           : std::vector<std::string>{cmd};
-        args.emplace_back("--port");
-        args.push_back(port);
+        if (socketDir_) {
+          args.emplace_back("--unix-socket");
+          args.push_back(server_.getAddress().getPath());
+        } else {
+          args.emplace_back("--port");
+          args.push_back(folly::to<std::string>(server_.getPort()));
+        }
         for (auto& arg : clientArgs()) {
           args.push_back(std::move(arg));
         }
@@ -1598,6 +1639,7 @@ class RPCClientConformanceTest : public testing::Test {
   const TestCase& testCase_;
   std::string nonconforming_;
   std::shared_ptr<ConformanceVerificationServer> handler_;
+  std::optional<folly::test::TemporaryDirectory> socketDir_;
   apache::thrift::ScopedServerInterfaceThread server_;
   folly::Subprocess clientProcess_;
   bool connectViaServer_ = false;
