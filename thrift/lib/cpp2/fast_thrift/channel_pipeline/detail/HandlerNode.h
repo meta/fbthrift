@@ -22,6 +22,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/EndpointSource.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/TypedContext.h>
 
 #include <array>
@@ -413,19 +414,6 @@ HandlerNode<D> makeHandlerNode(
   }
 
   return node;
-}
-
-template <typename Arg>
-using StoredHandlerArg = std::decay_t<Arg>;
-
-template <typename Arg>
-StoredHandlerArg<Arg> storeHandlerArg(Arg&& arg) {
-  return std::forward<Arg>(arg);
-}
-
-template <typename Arg>
-decltype(auto) forwardStoredHandlerArg(StoredHandlerArg<Arg>& arg) {
-  return std::move(arg);
 }
 
 template <typename H>
