@@ -186,25 +186,9 @@ Test createTerseRoundTripTest(
 
 void addRoundTripToSuite(
     const AnyRegistry& registry, const Protocol& protocol, TestSuite& suite) {
-  detail::forEachTag(detail::PrimaryTypeTags{}, [&](auto element_tag) {
-    using ElementTag = decltype(element_tag);
+  detail::forEachRoundTripTag([&](auto tag) {
     suite.tests()->emplace_back(
-        createRoundTripTest<ElementTag>(registry, protocol));
-    if constexpr (!std::is_same_v<ElementTag, type::bool_t>) {
-      suite.tests()->emplace_back(
-          createRoundTripTest<type::list<ElementTag>>(registry, protocol));
-    }
-    detail::forEachTag(detail::KeyTypeTags{}, [&](auto key_tag) {
-      using KeyTag = decltype(key_tag);
-      suite.tests()->emplace_back(
-          createRoundTripTest<type::map<KeyTag, ElementTag>>(
-              registry, protocol));
-    });
-  });
-  detail::forEachTag(detail::KeyTypeTags{}, [&](auto key_tag) {
-    using KeyTag = decltype(key_tag);
-    suite.tests()->emplace_back(
-        createRoundTripTest<type::set<KeyTag>>(registry, protocol));
+        createRoundTripTest<decltype(tag)>(registry, protocol));
   });
   suite.tests()->emplace_back(createTerseRoundTripTest(registry, protocol));
 }

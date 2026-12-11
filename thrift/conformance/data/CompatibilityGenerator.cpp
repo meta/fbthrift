@@ -26,6 +26,7 @@
 #include <fmt/core.h>
 #include <folly/container/Foreach.h>
 #include <thrift/conformance/cpp2/Protocol.h>
+#include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/conformance/data/ValueGenerator.h>
 #include <thrift/conformance/data/internal/TestGenerator.h>
 #include <thrift/conformance/if/gen-cpp2/test_suite_types.h>
@@ -52,6 +53,7 @@ template <class TT>
 [[nodiscard]] TestCase addFieldTestCase(const Protocol& protocol) {
   const typename struct_ByFieldType<TT, mod_set<>>::type def;
   return genCompatibilityRoundTripTestCase(
+      conformanceAnyRegistry(),
       protocol,
       fmt::format("testset.{}/AddField", type::getName<TT>()),
       protocol::Object{},
@@ -64,6 +66,7 @@ template <class TT>
   const typename struct_ByFieldType<TT, mod_set<FieldModifier::CustomDefault>>::
       type def;
   return genCompatibilityRoundTripTestCase(
+      conformanceAnyRegistry(),
       protocol,
       fmt::format("testset.{}/AddFieldWithCustomDefault", type::getName<TT>()),
       protocol::Object{},
@@ -77,6 +80,7 @@ template <class TT>
       TT,
       mod_set<FieldModifier::Optional, FieldModifier::CustomDefault>>::type def;
   auto ret = genCompatibilityRoundTripTestCase(
+      conformanceAnyRegistry(),
       protocol,
       fmt::format(
           "testset.{}/AddOptionalFieldWithCustomDefault", type::getName<TT>()),
@@ -106,6 +110,7 @@ template <class TT, bool IsOptional>
   const typename struct_ByFieldType<TT, NewModSet>::type newData;
 
   auto ret = genCompatibilityRoundTripTestCase(
+      conformanceAnyRegistry(),
       protocol,
       fmt::format(
           "testset.{}/Change{}FieldCustomDefault",
@@ -149,6 +154,7 @@ template <class TT>
     }
 
     ret.push_back(genCompatibilityRoundTripTestCase(
+        conformanceAnyRegistry(),
         protocol,
         fmt::format(
             "testset.{}/RemoveField/{}", type::getName<TT>(), value.name),
@@ -189,6 +195,7 @@ template <
     }
 
     ret.push_back(genCompatibilityRoundTripTestCase(
+        conformanceAnyRegistry(),
         protocol,
         fmt::format(
             "testset.{}.{}/ChangeFieldType/{}",
@@ -234,6 +241,7 @@ template <class Old, class New>
     new_data.field_1() = value.value;
 
     ret.push_back(genCompatibilityRoundTripTestCase(
+        conformanceAnyRegistry(),
         protocol,
         fmt::format(
             "testset.{}.{}/ChangeQualifier/{}",
@@ -301,7 +309,12 @@ template <class Old, class New>
     }
   }
   return genCompatibilityRoundTripTestCase(
-      protocol, name, old_data, new_data, std::move(description));
+      conformanceAnyRegistry(),
+      protocol,
+      name,
+      old_data,
+      new_data,
+      std::move(description));
 }
 
 [[nodiscard]] std::vector<TestCase> changeEnumValueTestCases(
@@ -414,6 +427,7 @@ template <class TT>
         }
 
         ret.push_back(genCompatibilityRoundTripTestCase(
+            conformanceAnyRegistry(),
             protocol,
             fmt::format(
                 "testset.{}/{}To{}/{}",
@@ -442,6 +456,7 @@ template <class TT>
     container.field_1()->push_back(value.value);
 
     ret.push_back(genCompatibilityRoundTripTestCase(
+        conformanceAnyRegistry(),
         protocol,
         fmt::format(
             "testset.{}/ChangeSingularToContainer/{}",
@@ -461,6 +476,7 @@ template <class TT>
         ->data() = *serializeThriftStruct(defContainer, protocol);
 
     ret.push_back(genCompatibilityRoundTripTestCase(
+        conformanceAnyRegistry(),
         protocol,
         fmt::format(
             "testset.{}/ChangeContainerToSingular/{}",

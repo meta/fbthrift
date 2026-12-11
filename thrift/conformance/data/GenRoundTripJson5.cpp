@@ -15,8 +15,6 @@
  */
 
 #include <folly/init/Init.h>
-#include <thrift/conformance/cpp2/internal/AnyRegistry.h>
-#include <thrift/conformance/data/Json5Registration.h>
 #include <thrift/conformance/data/TestGenerator.h>
 
 using apache::thrift::conformance::StandardProtocol;
@@ -29,11 +27,6 @@ using apache::thrift::conformance::data::serializeToFile;
 // otherwise fail on these cases.
 int main(int argc, char** argv) {
   folly::Init init(&argc, &argv);
-
-  // The generated registry has no Json5 serializer; register it by hand.
-  apache::thrift::conformance::data::registerRoundTripJson5Serializers(
-      apache::thrift::conformance::detail::getGeneratedAnyRegistry());
-
   serializeToFile<apache::thrift::BinaryProtocolWriter>(
       createRoundTripSuite({StandardProtocol::Json5}), stdout);
 }

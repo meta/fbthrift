@@ -25,6 +25,7 @@
 #include <folly/io/IOBufQueue.h>
 #include <thrift/conformance/cpp2/AnyRegistry.h>
 #include <thrift/conformance/cpp2/Protocol.h>
+#include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/conformance/if/gen-cpp2/test_suite_types.h>
 #include <thrift/lib/cpp2/Thrift.h>
 
@@ -32,11 +33,11 @@ namespace apache::thrift::conformance::data {
 
 TestSuite createRoundTripSuite(
     const std::set<Protocol>& protocols,
-    const AnyRegistry& registry = AnyRegistry::generated());
+    const AnyRegistry& registry = conformanceAnyRegistry());
 
 inline TestSuite createRoundTripSuite(
     const std::set<StandardProtocol>& protocols = detail::kDefaultProtocols,
-    const AnyRegistry& registry = AnyRegistry::generated()) {
+    const AnyRegistry& registry = conformanceAnyRegistry()) {
   return createRoundTripSuite(detail::toProtocols(protocols), registry);
 }
 

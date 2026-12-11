@@ -19,6 +19,7 @@
 #include <initializer_list>
 #include <optional>
 #include <set>
+#include <type_traits>
 
 #include <folly/Traits.h>
 #include <folly/io/IOBufQueue.h>
@@ -28,6 +29,7 @@
 #include <thrift/lib/cpp/util/EnumUtils.h>
 #include <thrift/lib/cpp2/protocol/Object.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
+#include <thrift/lib/cpp2/type/Tag.h>
 
 namespace apache::thrift::conformance::data::detail {
 
@@ -48,6 +50,26 @@ using KeyTypeTags = folly::tag_t<type::i64_t, type::string_t>;
 template <typename... Tags, typename F>
 void forEachTag(folly::tag_t<Tags...>, F&& f) {
   (f(Tags{}), ...);
+}
+
+// Calls `f` with each field type of the round-trip suite, in the order the
+// suite emits them: each primary type, its list (except list<bool>) and the
+// maps from each key type to it, then the sets of each key type. The suite
+// generator and conformanceAnyRegistry() both iterate this.
+template <typename F>
+void forEachRoundTripTag(F&& f) {
+  forEachTag(PrimaryTypeTags{}, [&](auto element_tag) {
+    using ElementTag = decltype(element_tag);
+    f(ElementTag{});
+    if constexpr (!std::is_same_v<ElementTag, type::bool_t>) {
+      f(type::list<ElementTag>{});
+    }
+    forEachTag(KeyTypeTags{}, [&](auto key_tag) {
+      f(type::map<decltype(key_tag), ElementTag>{});
+    });
+  });
+  forEachTag(
+      KeyTypeTags{}, [&](auto key_tag) { f(type::set<decltype(key_tag)>{}); });
 }
 
 template <typename C>
@@ -89,13 +111,14 @@ template <class ThriftStruct>
 // of new struct
 template <class Old, class New>
 [[nodiscard]] TestCase genCompatibilityRoundTripTestCase(
+    const AnyRegistry& registry,
     const Protocol& protocol,
     std::string name,
     const Old& oldData,
     const New& newData,
     std::optional<std::string> description = {}) {
   RoundTripTestCase roundTrip;
-  auto newAny = AnyRegistry::generated().store(newData, protocol);
+  auto newAny = registry.store(newData, protocol);
   roundTrip.request()->value() = newAny;
   roundTrip.request()->value()->data() =
       *serializeThriftStruct(oldData, protocol);

@@ -20,6 +20,7 @@
 #include <glog/logging.h>
 
 #include <thrift/conformance/cpp2/Protocol.h>
+#include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/conformance/data/ValueGenerator.h>
 #include <thrift/conformance/data/internal/TestGenerator.h>
 #include <thrift/lib/cpp2/type/Name.h>
@@ -60,6 +61,7 @@ template <class TT>
     CHECK_EQ(obj.members()->size(), 2);
 
     auto testCase = genCompatibilityRoundTripTestCase(
+        conformanceAnyRegistry(),
         protocol,
         fmt::format(
             "testset.{}/MultipleFieldsInUnion/{}",
