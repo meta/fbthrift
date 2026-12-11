@@ -20,8 +20,9 @@
 
 #include <boost/intrusive_ptr.hpp>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
-#include <folly/Likely.h>
 #include <folly/io/async/Request.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/event_handler/Cpp2BridgeExtension.h>
 
@@ -147,21 +148,8 @@ class ThriftServerRequestContextHandler {
           request.payload.template get<ThriftRequestStreamPayload>());
     }
     server::RequestContextScopeGuard guard(request.requestContext.get());
-    if (FOLLY_UNLIKELY(!validMetadata)) {
-      auto response = makeFrameworkErrorMessage(
-          request.streamId,
-          apache::thrift::ResponseRpcErrorCode::REQUEST_PARSING_FAILURE,
-          "Invalid metadata object");
-      response.requestContext = std::move(request.requestContext);
-      return ctx.fireWrite(
-          channel_pipeline::erase_and_box(std::move(response)));
-    }
-    if (FOLLY_UNLIKELY(unknownMethod)) {
-      auto response = makeUnknownMethodMessage(
-          request.streamId, request.requestContext->getMethodName());
-      response.requestContext = std::move(request.requestContext);
-      return ctx.fireWrite(
-          channel_pipeline::erase_and_box(std::move(response)));
+    if (!validMetadata || unknownMethod) [[unlikely]] {
+      return rejectRequest(ctx, request, validMetadata);
     }
     return ctx.fireRead(std::move(msg));
   }
@@ -197,6 +185,23 @@ class ThriftServerRequestContextHandler {
   void onPipelineInactive(Context& /*ctx*/) noexcept {}
 
  private:
+  // Answers a request whose metadata is invalid or names an unknown method.
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE static channel_pipeline::Result
+  rejectRequest(
+      Context& ctx,
+      ThriftServerRequestMessage& request,
+      bool validMetadata) noexcept {
+    auto response = validMetadata
+        ? makeUnknownMethodMessage(
+              request.streamId, request.requestContext->getMethodName())
+        : makeFrameworkErrorMessage(
+              request.streamId,
+              apache::thrift::ResponseRpcErrorCode::REQUEST_PARSING_FAILURE,
+              "Invalid metadata object");
+    response.requestContext = std::move(request.requestContext);
+    return ctx.fireWrite(channel_pipeline::erase_and_box(std::move(response)));
+  }
+
   const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout_{nullptr};
   const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE methodMetadata_{
       nullptr};
