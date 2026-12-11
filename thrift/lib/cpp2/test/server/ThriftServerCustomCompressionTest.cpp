@@ -503,6 +503,28 @@ TEST_F(
   }
 }
 
+TEST_F(RocketCustomCompressionSuccess, ChannelExposesNegotiatedCompressor) {
+  folly::EventBase base;
+  ScopedServerInterfaceThread runner(makeFactory());
+  // Not newStickyClient(): that moves the channel to its own IO thread, and
+  // getCustomCompressor() must be called on the channel's EventBase thread.
+  auto channel =
+      makeChannel(folly::AsyncSocket::newSocket(&base, runner.getAddress()));
+  auto* rocketChannel = dynamic_cast<RocketClientChannel*>(channel.get());
+  ASSERT_NE(nullptr, rocketChannel);
+
+  EXPECT_EQ(nullptr, rocketChannel->getCustomCompressor());
+
+  // The first request carries the compression setup.
+  auto state = sendRawSendResponse(*channel, base, 64, false);
+  ASSERT_FALSE(state.isException());
+
+  EXPECT_NE(nullptr, rocketChannel->getCustomCompressor());
+  EXPECT_EQ(
+      compressorAutoRegistry->getFactory()->getClientCompressor(),
+      rocketChannel->getCustomCompressor());
+}
+
 TEST_F(HeaderOrRocketTest, CapturesUnaryResponseDecompressionPolicy) {
   SCOPE_EXIT {
     THRIFT_FLAG_UNMOCK(thrift_client_compress_request_on_cpu);

@@ -130,6 +130,11 @@ class RocketClientChannelBase : public ClientChannel {
   void setMaxPendingRequests(uint32_t n) { maxInflightRequestsAndStreams_ = n; }
   SaturationStatus getSaturationStatus() override;
 
+  // Null until custom compression has been negotiated on this connection.
+  // Must be called from evb thread.
+  virtual std::shared_ptr<rocket::CustomCompressor> getCustomCompressor()
+      const = 0;
+
   void closeNow() override;
   void setCloseCallback(CloseCallback* closeCallback) override;
 

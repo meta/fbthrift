@@ -64,6 +64,11 @@ class SecureRocketClientChannel final : public RocketClientChannelBase,
       RequestSetupMetadata meta,
       std::shared_ptr<rocket::RocketClientLogger> logger);
 
+  std::shared_ptr<rocket::CustomCompressor> getCustomCompressor()
+      const override {
+    return customCompressor_;
+  }
+
  protected:
   rocket::RocketClient& getRocketClientImpl() override { return *this; }
   const rocket::RocketClient& getRocketClientImpl() const override {

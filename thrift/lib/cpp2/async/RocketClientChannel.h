@@ -66,6 +66,11 @@ class RocketClientChannel final : public RocketClientChannelBase,
       RocketClientChannelOptions options,
       RequestSetupMetadata meta = {});
 
+  std::shared_ptr<rocket::CustomCompressor> getCustomCompressor()
+      const override {
+    return customCompressor_;
+  }
+
  protected:
   rocket::RocketClient& getRocketClientImpl() override { return *this; }
   const rocket::RocketClient& getRocketClientImpl() const override {
