@@ -129,7 +129,7 @@ TEST_F(PipelineBuildAllocationTest, StaticErasedRunBuildAllocations) {
         evb_, staticHead_, staticTail_, allocator_, factories);
   });
 
-  EXPECT_THAT(allocations, Eq(14u));
+  EXPECT_THAT(allocations, Eq(10u));
 }
 
 TEST_F(PipelineBuildAllocationTest, StaticThriftShapedBuildAllocations) {
@@ -141,7 +141,7 @@ TEST_F(PipelineBuildAllocationTest, StaticThriftShapedBuildAllocations) {
         evb_, staticHead_, staticTail_, allocator_, factories);
   });
 
-  EXPECT_THAT(allocations, Eq(11u));
+  EXPECT_THAT(allocations, Eq(7u));
 }
 
 TEST_F(PipelineBuildAllocationTest, DynamicArgumentHandlersBuildAllocations) {
