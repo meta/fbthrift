@@ -61,3 +61,14 @@ struct IncludedStruct {
 struct FieldsWithIncludedStruct {
   1: injected_field.InjectedField injected_field;
 }
+
+@thrift.AllowLegacyTypedefUri
+@python.Adapter{
+  name = "thrift.python.test.adapters.included.IncludedAdapterImpl",
+  typeHint = "thrift.python.test.adapters.included.IncludedAdapterConfig[]",
+}
+typedef bool IncludedBool
+
+struct IncludedAdaptedStruct {
+  1: IncludedBool value;
+}

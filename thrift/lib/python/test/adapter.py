@@ -54,7 +54,9 @@ from python_test.adapter.thrift_mutable_types import (
     Baz as BazMutable,
     Datetime as DatetimeMutable,
     Foo as FooMutable,
+    IncludedAdapterHolder,
     NestedAdapters,
+    RecursiveAdapterMap,
     UnionMapWithInvariantAdaptedValueTypes,
 )
 from python_test.adapter.thrift_types import (
@@ -485,6 +487,44 @@ class MutableAdapterSerializationTest(unittest.TestCase):
             NestedAdapters, mutable_serializer.serialize(holder)
         )
         self.assertTrue(decoded.items[0].double_wrapped_bool.value.value)
+
+    def test_reset_child_drops_in_place_edit(self) -> None:
+        child = FooMutable(wrapped_bool=Wrapped(True))
+        holder = NestedAdapters(items=to_thrift_list([child]))
+        child.fbthrift_reset()
+        child.wrapped_bool.value = False
+
+        self.assertTrue(_round_trip(holder).items[0].wrapped_bool.value)
+        self.assertTrue(_round_trip(child).wrapped_bool.value)
+
+    @unittest.skip("Serializing cyclic data can overflow the stack before the fix.")
+    def test_cyclic_adapted_data_raises_recursion_error(self) -> None:
+        holder = RecursiveAdapterMap()
+        holder.children["self"] = holder
+        try:
+            with self.assertRaises(RecursionError):
+                mutable_serializer.serialize(holder)
+        finally:
+            del holder.children["self"]
+
+    def test_mutating_adapted_union_in_recursive_map_is_dropped(self) -> None:
+        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+        leaf = RecursiveAdapterMap(value=union)
+        holder = RecursiveAdapterMap(children=to_thrift_map({"a": leaf, "b": leaf}))
+        union.field_wrapped_bool.value = False
+
+        decoded = _round_trip(holder)
+        for key in ("a", "b"):
+            value = decoded.children[key].value
+            assert value is not None
+            self.assertTrue(value.field_wrapped_bool.value)
+            self.assertIs(holder.children[key].value, union)
+
+    def test_mutating_nested_adapter_from_an_include_is_dropped(self) -> None:
+        holder = IncludedAdapterHolder()
+        holder.child.value.value = True
+
+        self.assertFalse(_round_trip(holder).child.value.value)
 
     def test_mutating_adapted_exception_field_is_dropped(self) -> None:
         error = AdapterError(wrapped_bool=Wrapped(True))

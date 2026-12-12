@@ -169,3 +169,12 @@ union AdaptedUnionEdits {
   }
   2: bool field_wrapped_bool;
 }
+
+struct RecursiveAdapterMap {
+  1: map<string, RecursiveAdapterMap> children;
+  2: optional AdaptedUnionEdits value;
+}
+
+struct IncludedAdapterHolder {
+  1: dependency.IncludedAdaptedStruct child;
+}
