@@ -21,6 +21,8 @@
 #include <string>
 #include <utility>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/server/MetadataProtocol.h>
@@ -75,7 +77,8 @@ inline void fillSuccessResponseMetadata(
  * Build the inner PayloadMetadata for an undeclared/application exception
  * (surfaced to the client as a TApplicationException via appUnknownException).
  */
-inline apache::thrift::PayloadMetadata buildAppUnknownExceptionPayloadMetadata(
+[[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE inline apache::thrift::PayloadMetadata
+buildAppUnknownExceptionPayloadMetadata(
     std::string exName,
     std::string exWhat,
     apache::thrift::ErrorBlame blame = apache::thrift::ErrorBlame::SERVER) {
