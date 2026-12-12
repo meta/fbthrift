@@ -50,11 +50,16 @@ class KeyOrder(Enum):
     STABLE_ASCENDING: KeyOrder = ...
 
 class Json5ProtocolWriterOptions:
-    writer: JsonWriterOptions
-    enum_as_integer: bool
-    binary_as_base64_string: bool
-    map_primitive_keys_as_member_names: bool
-    key_order: KeyOrder
+    @property
+    def writer(self) -> JsonWriterOptions: ...
+    @property
+    def enum_as_integer(self) -> bool: ...
+    @property
+    def binary_as_base64_string(self) -> bool: ...
+    @property
+    def map_primitive_keys_as_member_names(self) -> bool: ...
+    @property
+    def key_order(self) -> KeyOrder: ...
     def __init__(
         self,
         *,

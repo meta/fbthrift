@@ -265,4 +265,5 @@ class Json5SerializerOptionTest(unittest.TestCase):
 class Json5WriterOptionsTest(unittest.TestCase):
     def test_json5_mode_cannot_be_changed(self) -> None:
         with self.assertRaises(AttributeError):
+            # pyrefly: ignore [read-only]
             JSON5_MODE.enum_as_integer = True
