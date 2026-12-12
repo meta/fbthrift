@@ -166,7 +166,7 @@ endfunction ()
 # Before folly, so that a fetched folly, and the glog it fetches, use the same
 # gflags.
 find_package(Gflags)
-set(thrift_gflags gflags)
+set(thrift_gflags ${LIBGFLAGS_LIBRARY})
 if (NOT LIBGFLAGS_FOUND)
   thrift_build_local(gflags)
   thrift_fetch_gflags()
