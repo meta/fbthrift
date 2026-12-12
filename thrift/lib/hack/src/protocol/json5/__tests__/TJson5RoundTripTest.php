@@ -33,8 +33,10 @@ final class TJson5RoundTripTest extends WWWTest {
     'TerseNonEmptiableStruct',
   ];
 
-  public static function providerSharedCase(
-  ): dict<string, shape('input' => string, 'json' => string)> {
+  public static function providerSharedCase(): dict<
+    string,
+    shape('input' => string, 'json' => string, 'json5' => string),
+  > {
     $cases = dict[];
     foreach (facebook\thrift\json5\json5_test_CONSTANTS::testCases() as $case) {
       if (C\contains_key(self::SKIPPED_SHARED_CASES, $case->name)) {
@@ -43,20 +45,28 @@ final class TJson5RoundTripTest extends WWWTest {
       $inputs =
         Vec\concat(vec[$case->json, $case->json5], $case->additionalInputs);
       foreach ($inputs as $i => $input) {
-        $cases[$case->name.' '.$i] =
-          shape('input' => $input, 'json' => $case->json);
+        $cases[$case->name.' '.$i] = shape(
+          'input' => $input,
+          'json' => $case->json,
+          'json5' => $case->json5,
+        );
       }
     }
     return $cases;
   }
 
-  // Every input decodes, then writes back as the case's basic JSON text.
-  // TJson5Writer still writes identifier member names unquoted in JSON5.
+  // Every input decodes, then writes back as the case's text in both modes.
   <<DataProvider('providerSharedCase')>>
-  public function testSharedCase(string $input, string $json): void {
+  public function testSharedCase(
+    string $input,
+    string $json,
+    string $json5,
+  ): void {
     $example = self::decode($input);
     expect(TJson5Serializer::serialize($example, TJson5Mode::BASIC_JSON))
       ->toEqual($json);
+    expect(TJson5Serializer::serialize($example, TJson5Mode::JSON5))
+      ->toEqual($json5);
   }
 
   // Not shared: thrift-python orders NaN keys differently.
@@ -81,9 +91,9 @@ final class TJson5RoundTripTest extends WWWTest {
     expect(
       TJson5Serializer::serialize(self::decode($input), TJson5Mode::JSON5, 0),
     )->toEqual(
-      '{doubleAsKey:[{key:-NaN,value:3,},{key:-Infinity,value:6,},'.
-      '{key:-1.0,value:4,},{key:1.0,value:2,},{key:Infinity,value:5,},'.
-      '{key:NaN,value:1,},],}',
+      '{"doubleAsKey":[{"key":-NaN,"value":3,},{"key":-Infinity,"value":6,},'.
+      '{"key":-1.0,"value":4,},{"key":1.0,"value":2,},'.
+      '{"key":Infinity,"value":5,},{"key":NaN,"value":1,},],}',
     );
   }
 

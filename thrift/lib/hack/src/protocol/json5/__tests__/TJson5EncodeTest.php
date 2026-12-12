@@ -70,11 +70,7 @@ final class TJson5EncodeTest extends WWWTest {
         $cases[$case->name] = tuple($example, $case->json, $case->json5);
       }
     }
-    // TJson5Writer still writes identifier member names unquoted in JSON5.
-    return Dict\filter(
-      self::inBothModes($cases),
-      $case ==> $case['mode'] === TJson5Mode::BASIC_JSON,
-    );
+    return self::inBothModes($cases);
   }
 
   <<DataProvider('providerSharedTestCases')>>
@@ -115,21 +111,21 @@ final class TJson5EncodeTest extends WWWTest {
             ->add(0.0),
         )),
         '{"float_set":[0.0,0.1],"normal_field":"","normal_map":{}}',
-        '{float_set:[0.0,0.1,],normal_field:"",normal_map:{},}',
+        '{"float_set":[0.0,0.1,],"normal_field":"","normal_map":{},}',
       ),
       'collection map in key order' => tuple(
         ObjectKeyContainerStruct::fromShape(
           shape('normal_map' => Map {'b' => 2, 'a' => 1}),
         ),
         '{"normal_field":"","normal_map":{"a":1,"b":2}}',
-        '{normal_field:"",normal_map:{a:1,b:2,},}',
+        '{"normal_field":"","normal_map":{"a":1,"b":2,},}',
       ),
       'legacy array set' => tuple(
         CompactTestStruct::fromShape(
           shape('ints' => dict[3 => true, -1 => true]),
         ),
         '{"ints":[-1,3]}',
-        '{ints:[-1,3,],}',
+        '{"ints":[-1,3,],}',
       ),
       // Like the other protocols, values out of the field's range are written
       // as they are.
@@ -138,7 +134,7 @@ final class TJson5EncodeTest extends WWWTest {
           shape('i32Value' => Math\INT32_MAX + 1),
         ),
         '{"i32Value":2147483648}',
-        '{i32Value:2147483648,}',
+        '{"i32Value":2147483648,}',
       ),
       // `-0.0` counts as empty, as in the other Hack protocols.
       'terse negative zero' => tuple(

@@ -64,9 +64,9 @@ JSON
         ,
         <<<'JSON5'
 {
-  empty: "",
-  emptyObj: {},
-  emptyList: [],
+  "empty": "",
+  "emptyObj": {},
+  "emptyList": [],
 }
 JSON5
       ),
@@ -92,9 +92,9 @@ JSON
         ,
         <<<'JSON5'
 {
-  bool: false,
-  integer: 42,
-  $float: 3.14,
+  "bool": false,
+  "integer": 42,
+  "$float": 3.14,
 }
 JSON5
       ),
@@ -151,10 +151,10 @@ JSON
         ,
         <<<'JSON5'
 {
-  tiny: 1e-05,
-  big: 1e+20,
-  withFrac: 1.5e-10,
-  whole: 100000.0,
+  "tiny": 1e-05,
+  "big": 1e+20,
+  "withFrac": 1.5e-10,
+  "whole": 100000.0,
 }
 JSON5
       ),
@@ -193,12 +193,12 @@ JSON
         ,
         <<<'JSON5'
 {
-  list: [
+  "list": [
     1,
     3,
     2,
   ],
-  object: {
+  "object": {
     "1": 3,
     "2": 4,
   },
@@ -241,7 +241,7 @@ JSON5
           $w->writeObjectEnd();
         },
         '{"name":"Alice"}',
-        '{name:"Alice",}',
+        '{"name":"Alice",}',
       ),
       'CompactNested' => tuple(
         0,

@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\{Math, Regex, Str}; // @oss-enable
+use namespace FlibSL\{Math, Str}; // @oss-enable
 
 /**
  * Writes JSON or JSON5 text byte for byte like the C++
@@ -37,8 +37,7 @@ final class TJson5Writer {
   // after a trailing comma in JSON5. An empty container closes as `{}`.
   private bool $commaPending = false;
 
-  // - `json5`: writes a trailing comma after the last element, and object
-  //   names that are identifiers unquoted.
+  // - `json5`: writes a trailing comma after the last element.
   // - `allowNanInf`: writes `NaN` and `Infinity` bare; without it they are
   //   written as strings, as C++ `Json5ProtocolWriter` does.
   // - `indentWidth`: 0 writes no whitespace.
@@ -77,10 +76,7 @@ final class TJson5Writer {
   // write is the member's value.
   public function writeObjectName(string $name)[write_props]: void {
     $this->beginElement();
-    // An ASCII identifier, like `$_` but not `1` or `a-b`, needs no quotes.
-    $unquoted =
-      $this->json5 && Regex\matches($name, re"/^[A-Za-z_\$][A-Za-z0-9_\$]*\z/");
-    $this->out .= $unquoted ? $name : self::quote($name);
+    $this->out .= self::quote($name);
     $this->out .= $this->indentWidth > 0 ? ': ' : ':';
     $this->afterName = true;
   }
