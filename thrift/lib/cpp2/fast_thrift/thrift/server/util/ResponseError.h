@@ -20,6 +20,8 @@
 #include <string_view>
 #include <unordered_map>
 
+#include <folly/CPortability.h>
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
@@ -44,8 +46,9 @@ struct SerializedResponseError {
  * Mirrors the errorCodeMap in RocketThriftRequests.cpp
  * processFirstResponseHelper().
  */
-inline std::optional<apache::thrift::ResponseRpcErrorCode> mapExCodeToErrorCode(
-    std::string_view exCode) {
+[[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE inline std::optional<
+    apache::thrift::ResponseRpcErrorCode>
+mapExCodeToErrorCode(std::string_view exCode) {
   // Use the numeric string values that match the extern constants
   // in ResponseChannel.h/cpp.
   static const auto& errorCodeMap =
@@ -144,7 +147,8 @@ inline apache::thrift::fast_thrift::frame::ErrorCode mapCategoryToErrorCode(
  * caller pairs into a ThriftErrorPayload (typically via the helpers in
  * util/ResponsePayloads.h).
  */
-inline SerializedResponseError serializeResponseRpcError(
+[[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE inline SerializedResponseError
+serializeResponseRpcError(
     apache::thrift::ResponseRpcErrorCode code, std::string message) {
   auto category = mapErrorCodeToCategory(code);
 
