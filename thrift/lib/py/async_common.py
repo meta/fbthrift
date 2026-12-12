@@ -204,34 +204,41 @@ class FramedProtocol(asyncio.Protocol):
 
     def __init__(self, loop=None):
         self.loop = loop or asyncio.get_running_loop()
-        self.recvd = b""
+        self.recvd = bytearray()
 
     async def message_received(self, frame):
         raise NotImplementedError
 
     def data_received(self, data):
         """Implements asyncio.Protocol.data_received."""
-        self.recvd = self.recvd + data
-        while len(self.recvd) >= 4:
-            (length,) = struct.unpack("!I", self.recvd[:4])
-            if length > MAX_FRAME_SIZE:
-                logger.error(
-                    "Frame size %d too large for THeaderProtocol",
-                    length,
-                )
-                self.transport.close()
-                return
-            elif length == 0:
-                logger.error("Empty frame")
-                self.transport.close()
-                return
+        # Append in place and track how far the buffer has been consumed,
+        # so a frame arriving over many reads is not recopied per read.
+        self.recvd += data
+        recvd = self.recvd
+        pos = 0
+        try:
+            while len(recvd) - pos >= 4:
+                (length,) = struct.unpack_from("!I", recvd, pos)
+                if length > MAX_FRAME_SIZE:
+                    logger.error(
+                        "Frame size %d too large for THeaderProtocol",
+                        length,
+                    )
+                    self.transport.close()
+                    return
+                elif length == 0:
+                    logger.error("Empty frame")
+                    self.transport.close()
+                    return
 
-            if len(self.recvd) < length + 4:
-                return
+                if len(recvd) - pos < length + 4:
+                    return
 
-            frame = self.recvd[0 : 4 + length]
-            self.recvd = self.recvd[4 + length :]
-            self.loop.create_task(self.message_received(frame))
+                frame = bytes(recvd[pos : pos + 4 + length])
+                pos += 4 + length
+                self.loop.create_task(self.message_received(frame))
+        finally:
+            del recvd[:pos]
 
     def eof_received(self):
         """Implements asyncio.Protocol.eof_received."""
