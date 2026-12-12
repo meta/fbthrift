@@ -24,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/Executor.h>
 #include <folly/Portability.h>
@@ -290,15 +291,15 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
   folly::Executor* cpuExecutor() const noexcept { return cpuExecutor_.get(); }
 
  private:
-  FOLLY_NOINLINE void handleWrongRpcKind(
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void handleWrongRpcKind(
       uint32_t streamId,
       apache::thrift::RpcKind kind,
       ThriftRequestContextPtr requestContext) noexcept;
-  FOLLY_NOINLINE void handleUnknownMethod(
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void handleUnknownMethod(
       uint32_t streamId,
       std::string_view methodName,
       ThriftRequestContextPtr requestContext) noexcept;
-  FOLLY_NOINLINE void handleMissingPipeline() noexcept;
+  [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void handleMissingPipeline() noexcept;
 
   void onConnectionClosed() noexcept;
 

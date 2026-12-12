@@ -111,7 +111,7 @@ channel_pipeline::Result ThriftServerAppAdapter::dispatchRequest(
   }
 
   if (dispatchTable_) {
-    if (auto dispatch = dispatchTable_->find(routing.methodName)) {
+    if (auto dispatch = dispatchTable_->find(routing.methodName)) [[likely]] {
       return dispatch(this, std::move(msg));
     }
   } else if (localMethods_) {
