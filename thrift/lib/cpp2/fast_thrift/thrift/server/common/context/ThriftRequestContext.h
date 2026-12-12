@@ -28,11 +28,11 @@
 
 #include <folly/CancellationToken.h>
 #include <folly/container/F14Map.h>
+#include <folly/io/async/EventBase.h>
 #include <folly/io/async/Request.h>
 
 #include <folly/CppAttributes.h>
 
-#include <thrift/lib/cpp2/fast_thrift/common/allocator/EvbAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/MethodMetadata.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ExtensionSlots.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftConnContext.h>
@@ -76,11 +76,7 @@ class ThriftRequestContext {
     if (!extensionSlots_.hasOwnedState()) {
       return;
     }
-    std::optional<folly::BorrowedRequestContextScopeGuard> guard;
-    extensionSlots_.clearAllOwned([&] {
-      guard.reset();
-      guard.emplace(follyRequestContext_);
-    });
+    destroyOwnedExtensions();
   }
 
   // The local Folly pin and borrowed extension state must be destroyed on
@@ -261,6 +257,12 @@ class ThriftRequestContext {
     return extensionSlots_;
   }
 
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::RequestState> resolveSlot() const noexcept {
+    return extensionSlots_.template resolve<typename Ext::RequestState>(
+        Ext::kId);
+  }
+
   // `Ext`'s per-request state, or null when `Ext` is not installed on this
   // server. An extension that declares no `RequestState` does not compile here,
   // so asking for a scope an extension does not have is caught at build time
@@ -268,6 +270,12 @@ class ThriftRequestContext {
   template <class Ext>
   typename Ext::RequestState* FOLLY_NULLABLE tryState() const noexcept {
     return extensionSlots_.find<typename Ext::RequestState>(Ext::kId);
+  }
+
+  template <class State>
+  State* FOLLY_NULLABLE
+  tryState(ExtensionSlotHandle<State> handle) const noexcept {
+    return extensionSlots_.find(handle);
   }
 
   // Publishes `Ext`'s state on this context. Non-owning: the extension keeps
@@ -278,14 +286,30 @@ class ThriftRequestContext {
     extensionSlots_.set(Ext::kId, state);
   }
 
+  template <class State>
+  void setState(
+      ExtensionSlotHandle<State> handle, State* FOLLY_NULLABLE state) noexcept {
+    extensionSlots_.set(handle, state);
+  }
+
   template <class Ext>
   void adoptState(typename Ext::RequestState* state) noexcept {
     extensionSlots_.adopt(Ext::kId, state);
   }
 
+  template <class State>
+  void adoptState(ExtensionSlotHandle<State> handle, State* state) noexcept {
+    extensionSlots_.adopt(handle, state);
+  }
+
   template <class Ext>
   void clearOwnedState() noexcept {
     extensionSlots_.clearOwned(Ext::kId);
+  }
+
+  template <class State>
+  void clearOwnedState(ExtensionSlotHandle<State> handle) noexcept {
+    extensionSlots_.clearOwned(handle);
   }
 
   // Constructs `Ext`'s state in this context, which owns and destroys it.
@@ -296,9 +320,32 @@ class ThriftRequestContext {
         Ext::kId, std::forward<Args>(args)...);
   }
 
+  template <class State, class... Args>
+  State& emplaceState(ExtensionSlotHandle<State> handle, Args&&... args) {
+    return extensionSlots_.emplace(handle, std::forward<Args>(args)...);
+  }
+
  private:
   friend class ThriftRequestMutator;
   friend class ThriftResponseMutator;
+
+  FOLLY_NOINLINE void destroyOwnedExtensions() noexcept {
+    auto* const requestContext = follyRequestContext_.get();
+    const bool needGuard = folly::RequestContext::try_get() != requestContext;
+    std::optional<folly::BorrowedRequestContextScopeGuard> guard;
+    if (needGuard) {
+      guard.emplace(follyRequestContext_);
+    }
+    auto restoreIfChanged = [&]() noexcept {
+      if (folly::RequestContext::try_get() != requestContext) [[unlikely]] {
+        folly::RequestContext::setContext(follyRequestContext_.capture());
+      }
+    };
+    extensionSlots_.clearAllOwned(restoreIfChanged);
+    if (!needGuard) {
+      restoreIfChanged();
+    }
+  }
 
   void setHeaderOwned(std::string&& key, std::string&& value) {
     headers_[std::move(key)] = std::move(value);

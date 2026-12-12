@@ -588,6 +588,9 @@ detail::ThriftServerConnectionFactoryT<Mode>::getConnectionImpl(
   if (config_.connExtensionLayout != nullptr) {
     connContext->installExtensions(*config_.connExtensionLayout);
   }
+  if (config_.requestExtensionLayout != nullptr) {
+    connContext->setRequestExtensionLayout(*config_.requestExtensionLayout);
+  }
   connContext->setPeerAddress(clientAddr);
   // Non-owning. The transport is owned by the transport adapter, which
   // ThriftServerConnection tears down after the pipeline that reads this —

@@ -16,7 +16,6 @@
 
 #pragma once
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -53,17 +52,41 @@ using ExtensionId = std::uint64_t;
   static constexpr ::apache::thrift::fast_thrift::thrift::ExtensionId kId = \
       ::apache::thrift::fast_thrift::channel_pipeline::fnv1a_hash(#name)
 
+/**
+ * A per-layout resolved handle to one extension slot.
+ *
+ * Resolved once per connection from an `ExtensionLayout` and reused on every
+ * request without touching the layout again. A default-constructed handle has
+ * `slotBit == 0` and always reads absent (bit 0 of `present_` is never set).
+ */
+template <class State>
+struct ExtensionSlotHandle {
+  std::uint8_t slotBit{0};
+
+  explicit operator bool() const noexcept { return slotBit != 0; }
+};
+
+static_assert(sizeof(ExtensionSlotHandle<int>) == 1);
+
 namespace detail {
 
+// Bits 1..62 of a context's presence word belong to slots 0..61 of that
+// context's layout; bit 0 is always 0 (absent), and bit 63 is reserved.
+inline constexpr std::size_t kMaxSlotsPerLayout = 62;
+
+constexpr std::uint64_t slotMask(unsigned slotBit) noexcept {
+  return std::uint64_t{1} << slotBit;
+}
+
 /**
- * One installed extension's slot: the id it answers to, and which pointer in a
+ * One installed extension's slot: the id it answers to and which pointer in a
  * context's slot array belongs to it.
  */
 struct ExtensionSlotEntry {
   using Deleter = void (*)(void*) noexcept;
 
   ExtensionId id{0};
-  std::uint16_t index{0};
+  std::uint8_t index{0};
   Deleter deleter{nullptr};
 };
 
@@ -76,7 +99,7 @@ struct ExtensionSlotEntry {
  * Built while the server starts, once all extensions have registered, and
  * immutable after. Every connection and request on that server reads the same
  * instance without synchronization. Indices are assigned in registration order,
- * which no reader observes: a lookup is by id.
+ * which is also the order owned state is destroyed in.
  *
  * An entry may additionally describe request state owned by its context. Its
  * destructor is stored once in this shared layout, not once per request.
@@ -92,9 +115,24 @@ class ExtensionLayout {
   std::size_t slotCount() const noexcept { return entries_.size(); }
   bool empty() const noexcept { return entries_.empty(); }
 
+  std::uint64_t ownedMask() const noexcept { return ownedMask_; }
+
+  template <class State>
+  ExtensionSlotHandle<State> resolve(ExtensionId id) const noexcept {
+    for (const auto& entry : entries_) {
+      if (entry.id == id) {
+        return ExtensionSlotHandle<State>{
+            .slotBit = static_cast<std::uint8_t>(entry.index + 1),
+        };
+      }
+    }
+    return {};
+  }
+
  private:
   friend class ExtensionLayoutBuilder;
 
+  std::uint64_t ownedMask_{0};
   std::vector<detail::ExtensionSlotEntry> entries_;
 };
 
@@ -123,11 +161,16 @@ class ExtensionLayoutBuilder {
       FOLLY_SAFE_CHECK(
           entry.id != id, "two fast_thrift extensions share one id");
     }
+    FOLLY_SAFE_CHECK(
+        layout_.entries_.size() < detail::kMaxSlotsPerLayout,
+        "too many fast_thrift extensions in one layout");
+    const auto index = static_cast<std::uint8_t>(layout_.entries_.size());
     layout_.entries_.push_back(
         detail::ExtensionSlotEntry{
-            .id = id,
-            .index = static_cast<std::uint16_t>(layout_.entries_.size()),
-            .deleter = deleter});
+            .id = id, .index = index, .deleter = deleter});
+    if (deleter != nullptr) {
+      layout_.ownedMask_ |= detail::slotMask(index + 1);
+    }
   }
 
   template <class State>
@@ -142,13 +185,17 @@ class ExtensionLayoutBuilder {
 };
 
 /**
- * A context's extension slots: one pointer per installed extension.
+ * A context's extension slots: one pointer per installed extension, and a
+ * presence word saying which of them currently hold state.
  *
  * The framework owns the array. Borrowed slots hold state managed by their
  * publisher; owned slots hold extension state — adopted through `adopt` or
- * allocated through `emplace` — and destroy it with the context. The
- * event-handler bridge uses the borrowed form and stores a
- * `Cpp2RequestContext*` it already owns.
+ * allocated through `emplace` — and destroy it with the context.
+ *
+ * Bit `index + 1` of the presence word is set exactly while slot `index` holds
+ * state, so handle-based lookups answer hits and misses from the context alone
+ * without reading the layout. Slots are mutated only on the context's EventBase
+ * before handoff or after all cross-thread readers have finished.
  *
  * Slots are installed after construction rather than built in, so a context
  * created without a layout — every test that does not exercise an extension —
@@ -166,37 +213,44 @@ class ExtensionSlots {
 
   ExtensionSlots() = default;
   ~ExtensionSlots() {
-    clearAllOwned([]() noexcept {});
+    if (hasOwnedState() || slots_ != inline_) [[unlikely]] {
+      destroySlow();
+    }
   }
 
-  template <typename BeforeDelete>
-  void clearAllOwned(BeforeDelete&& beforeDelete) noexcept {
-    if (layout_ == nullptr) {
+  // Destroys owned state in registration order. Each slot reads empty before
+  // its state is destroyed, and a slot an earlier destructor cleared is
+  // skipped. `afterDelete` runs after a destructor only when another owned
+  // slot remains to be destroyed.
+  template <typename AfterDelete>
+  void clearAllOwned(AfterDelete&& afterDelete) noexcept {
+    if (present_ == 0) {
       return;
     }
-    const auto* entries = layout_->entries();
-    for (std::size_t i = 0; i < layout_->entryCount(); ++i) {
+    const auto* const layout = layout_;
+    const auto ownedMask = layout->ownedMask();
+    if ((present_ & ownedMask) == 0) {
+      return;
+    }
+    const auto* const entries = layout->entries();
+    const std::size_t count = layout->entryCount();
+    for (std::size_t i = 0; i < count; ++i) {
       const auto& entry = entries[i];
-      if (entry.deleter != nullptr && slots_[entry.index] != nullptr) {
-        void* state = std::exchange(slots_[entry.index], nullptr);
-        beforeDelete();
-        entry.deleter(state);
+      const auto bit = detail::slotMask(entry.index + 1);
+      if (entry.deleter == nullptr || (present_ & bit) == 0) {
+        continue;
       }
+      retract(bit);
+      entry.deleter(slots_[entry.index]);
+      if ((present_ & ownedMask) == 0) {
+        break;
+      }
+      afterDelete();
     }
   }
 
   bool hasOwnedState() const noexcept {
-    if (layout_ == nullptr) {
-      return false;
-    }
-    const auto* entries = layout_->entries();
-    for (std::size_t i = 0; i < layout_->entryCount(); ++i) {
-      const auto& entry = entries[i];
-      if (entry.deleter != nullptr && slots_[entry.index] != nullptr) {
-        return true;
-      }
-    }
-    return false;
+    return present_ != 0 && (present_ & layout_->ownedMask()) != 0;
   }
 
   // Rejected rather than bound: a layout that dies at the end of the install
@@ -204,9 +258,8 @@ class ExtensionSlots {
   void install(ExtensionLayout&&) = delete;
 
   /**
-   * Points this context at `layout` and zeroes its slots. Called once, by
-   * whoever creates the context, before any handler sees it. `layout` must
-   * outlive the context.
+   * Points this context at `layout`. Called once, by whoever creates the
+   * context, before any handler sees it. `layout` must outlive the context.
    */
   void install(const ExtensionLayout& layout) {
     FOLLY_SAFE_CHECK(layout_ == nullptr, "extension slots installed twice");
@@ -214,13 +267,92 @@ class ExtensionSlots {
       return;
     }
     layout_ = &layout;
-    if (layout_->slotCount() > kInlineSlots) {
-      heap_ = std::make_unique<void*[]>(layout_->slotCount());
-      slots_ = heap_.get();
-    } else {
-      slots_ = inline_;
+    if (layout.slotCount() > kInlineSlots) {
+      slots_ = new void*[layout.slotCount()];
     }
-    std::fill_n(slots_, layout_->slotCount(), nullptr);
+  }
+
+  template <class State>
+  ExtensionSlotHandle<State> resolve(ExtensionId id) const noexcept {
+    return layout_ == nullptr ? ExtensionSlotHandle<State>{}
+                              : layout_->template resolve<State>(id);
+  }
+
+  template <class State>
+  State* FOLLY_NULLABLE find(ExtensionSlotHandle<State> handle) const noexcept {
+    if ((present_ & detail::slotMask(handle.slotBit)) == 0) {
+      return nullptr;
+    }
+    return static_cast<State*>(slots_[handle.slotBit - 1]);
+  }
+
+  template <class State>
+  void set(
+      ExtensionSlotHandle<State> handle, State* FOLLY_NULLABLE state) noexcept {
+    FOLLY_SAFE_CHECK(handle.slotBit != 0, "extension is not installed");
+    const auto bit = detail::slotMask(handle.slotBit);
+    FOLLY_SAFE_DCHECK(
+        layout_ != nullptr && handle.slotBit <= layout_->slotCount(),
+        "extension handle does not match installed layout");
+    FOLLY_SAFE_DCHECK(
+        (layout_->ownedMask() & bit) == 0,
+        "owning extension state must be adopted, not borrowed");
+    if (state == nullptr) {
+      retract(bit);
+    } else {
+      slots_[handle.slotBit - 1] = state;
+      publish(bit);
+    }
+  }
+
+  template <class State>
+  void adopt(ExtensionSlotHandle<State> handle, State* state) noexcept {
+    FOLLY_SAFE_CHECK(handle.slotBit != 0, "extension is not installed");
+    const auto bit = detail::slotMask(handle.slotBit);
+    FOLLY_SAFE_DCHECK(
+        layout_ != nullptr && handle.slotBit <= layout_->slotCount(),
+        "extension handle does not match installed layout");
+    FOLLY_SAFE_DCHECK(
+        (layout_->ownedMask() & bit) != 0,
+        "borrowed extension state cannot be adopted");
+    FOLLY_SAFE_CHECK(state != nullptr, "owned extension state cannot be null");
+    FOLLY_SAFE_CHECK(!isPresent(bit), "extension state already exists");
+    slots_[handle.slotBit - 1] = state;
+    publish(bit);
+  }
+
+  template <class State>
+  void clearOwned(ExtensionSlotHandle<State> handle) noexcept {
+    FOLLY_SAFE_CHECK(handle.slotBit != 0, "extension is not installed");
+    const auto bit = detail::slotMask(handle.slotBit);
+    FOLLY_SAFE_DCHECK(
+        layout_ != nullptr && handle.slotBit <= layout_->slotCount(),
+        "extension handle does not match installed layout");
+    FOLLY_SAFE_DCHECK(
+        (layout_->ownedMask() & bit) != 0,
+        "borrowed extension state is not owned");
+    if (!isPresent(bit)) {
+      return;
+    }
+    retract(bit);
+    const std::size_t index = handle.slotBit - 1;
+    layout_->entries()[index].deleter(slots_[index]);
+  }
+
+  template <class State, class... Args>
+  State& emplace(ExtensionSlotHandle<State> handle, Args&&... args) {
+    FOLLY_SAFE_CHECK(handle.slotBit != 0, "extension is not installed");
+    const auto bit = detail::slotMask(handle.slotBit);
+    FOLLY_SAFE_DCHECK(
+        layout_ != nullptr && handle.slotBit <= layout_->slotCount(),
+        "extension handle does not match installed layout");
+    FOLLY_SAFE_DCHECK(
+        (layout_->ownedMask() & bit) != 0, "extension state is not owned");
+    FOLLY_SAFE_CHECK(!isPresent(bit), "extension state already exists");
+    auto* state = new State(std::forward<Args>(args)...);
+    slots_[handle.slotBit - 1] = state;
+    publish(bit);
+    return *state;
   }
 
   /**
@@ -232,9 +364,17 @@ class ExtensionSlots {
    */
   template <class State>
   State* FOLLY_NULLABLE find(ExtensionId id) const noexcept {
+    if (present_ == 0) {
+      return nullptr;
+    }
     const auto* entry = findEntry(id);
-    return entry == nullptr ? nullptr
-                            : static_cast<State*>(slots_[entry->index]);
+    if (entry == nullptr) {
+      return nullptr;
+    }
+    if ((present_ & detail::slotMask(entry->index + 1)) == 0) {
+      return nullptr;
+    }
+    return static_cast<State*>(slots_[entry->index]);
   }
 
   /**
@@ -246,51 +386,55 @@ class ExtensionSlots {
    * runtime condition.
    */
   void set(ExtensionId id, void* FOLLY_NULLABLE state) noexcept {
-    const auto* entry = findEntry(id);
-    FOLLY_SAFE_CHECK(entry != nullptr, "extension is not installed");
+    const auto& entry = installedEntry(id);
+    const auto bit = detail::slotMask(entry.index + 1);
     FOLLY_SAFE_CHECK(
-        entry->deleter == nullptr,
+        entry.deleter == nullptr,
         "owning extension state must be adopted, not borrowed");
-    slots_[entry->index] = state;
+    if (state == nullptr) {
+      retract(bit);
+    } else {
+      slots_[entry.index] = state;
+      publish(bit);
+    }
   }
 
   /** Transfers ownership of `state` to an owning slot. */
   void adopt(ExtensionId id, void* state) noexcept {
-    const auto* entry = findEntry(id);
-    FOLLY_SAFE_CHECK(entry != nullptr, "extension is not installed");
+    const auto& entry = installedEntry(id);
+    const auto bit = detail::slotMask(entry.index + 1);
     FOLLY_SAFE_CHECK(
-        entry->deleter != nullptr,
-        "borrowed extension state cannot be adopted");
+        entry.deleter != nullptr, "borrowed extension state cannot be adopted");
     FOLLY_SAFE_CHECK(state != nullptr, "owned extension state cannot be null");
-    FOLLY_SAFE_CHECK(
-        slots_[entry->index] == nullptr, "extension state already exists");
-    slots_[entry->index] = state;
+    FOLLY_SAFE_CHECK(!isPresent(bit), "extension state already exists");
+    slots_[entry.index] = state;
+    publish(bit);
   }
 
   /** Destroys and clears an owning slot. */
   void clearOwned(ExtensionId id) noexcept {
-    const auto* entry = findEntry(id);
-    FOLLY_SAFE_CHECK(entry != nullptr, "extension is not installed");
+    const auto& entry = installedEntry(id);
+    const auto bit = detail::slotMask(entry.index + 1);
     FOLLY_SAFE_CHECK(
-        entry->deleter != nullptr, "borrowed extension state is not owned");
-    void* state = std::exchange(slots_[entry->index], nullptr);
-    if (state != nullptr) {
-      entry->deleter(state);
+        entry.deleter != nullptr, "borrowed extension state is not owned");
+    if (!isPresent(bit)) {
+      return;
     }
+    retract(bit);
+    entry.deleter(slots_[entry.index]);
   }
 
   /** Constructs owned state in place; the context destroys it with itself. */
   template <class State, class... Args>
   State& emplace(ExtensionId id, Args&&... args) {
-    const auto* entry = findEntry(id);
-    FOLLY_SAFE_CHECK(entry != nullptr, "extension is not installed");
-    FOLLY_SAFE_CHECK(entry->deleter != nullptr, "extension state is not owned");
-    FOLLY_SAFE_CHECK(
-        slots_[entry->index] == nullptr, "extension state already exists");
-    auto state = std::make_unique<State>(std::forward<Args>(args)...);
-    auto& result = *state;
-    slots_[entry->index] = state.release();
-    return result;
+    const auto& entry = installedEntry(id);
+    const auto bit = detail::slotMask(entry.index + 1);
+    FOLLY_SAFE_CHECK(entry.deleter != nullptr, "extension state is not owned");
+    FOLLY_SAFE_CHECK(!isPresent(bit), "extension state already exists");
+    auto* state = new State(std::forward<Args>(args)...);
+    slots_[entry.index] = state;
+    publish(bit);
+    return *state;
   }
 
   // Whether `id` has a slot on this context at all.
@@ -304,6 +448,13 @@ class ExtensionSlots {
   ExtensionSlots& operator=(ExtensionSlots&&) = delete;
 
  private:
+  FOLLY_NOINLINE void destroySlow() noexcept {
+    clearAllOwned([]() noexcept {});
+    if (slots_ != inline_) {
+      delete[] slots_;
+    }
+  }
+
   const detail::ExtensionSlotEntry* FOLLY_NULLABLE
   findEntry(ExtensionId id) const noexcept {
     if (layout_ == nullptr) {
@@ -319,14 +470,29 @@ class ExtensionSlots {
     return nullptr;
   }
 
+  const detail::ExtensionSlotEntry& installedEntry(
+      ExtensionId id) const noexcept {
+    const auto* entry = findEntry(id);
+    FOLLY_SAFE_CHECK(entry != nullptr, "extension is not installed");
+    return *entry;
+  }
+
+  bool isPresent(std::uint64_t bit) const noexcept {
+    return (present_ & bit) != 0;
+  }
+
+  void publish(std::uint64_t bit) noexcept { present_ |= bit; }
+  void retract(std::uint64_t bit) noexcept { present_ &= ~bit; }
+
   const ExtensionLayout* FOLLY_NULLABLE layout_{nullptr};
-  void** FOLLY_NULLABLE slots_{nullptr};
-  void* inline_[kInlineSlots]{};
-  std::unique_ptr<void*[]> heap_;
+  std::uint64_t present_{0};
+  void** slots_{inline_};
+  void* inline_[kInlineSlots];
 };
 
 static_assert(
+    sizeof(void*) != sizeof(std::uint64_t) ||
     sizeof(ExtensionSlots) ==
-    (3 + ExtensionSlots::kInlineSlots) * sizeof(void*));
+        (3 + ExtensionSlots::kInlineSlots) * sizeof(void*));
 
 } // namespace apache::thrift::fast_thrift::thrift

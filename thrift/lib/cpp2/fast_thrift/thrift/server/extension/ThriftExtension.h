@@ -254,9 +254,14 @@ class ThriftRequestView {
         : &request_.requestContext->extensionSlots();
   }
 
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::RequestState> resolveSlot() const noexcept {
+    return request_.requestContext == nullptr
+        ? ExtensionSlotHandle<typename Ext::RequestState>{}
+        : request_.requestContext->template resolveSlot<Ext>();
+  }
+
   // State published on this request by another installed extension.
-  // `Ext`'s per-request state, or null for responses produced without a
-  // per-request context, such as framework and connection-level responses.
   // `Ext`'s per-request state, or null for responses produced without a
   // per-request context, such as framework and connection-level responses.
   template <class Ext>
@@ -264,6 +269,13 @@ class ThriftRequestView {
     return request_.requestContext == nullptr
         ? nullptr
         : request_.requestContext->template tryState<Ext>();
+  }
+
+  template <class State>
+  State* tryState(ExtensionSlotHandle<State> handle) const noexcept {
+    return request_.requestContext == nullptr
+        ? nullptr
+        : request_.requestContext->tryState(handle);
   }
 
   template <class Ext>
@@ -275,10 +287,24 @@ class ThriftRequestView {
                                  : connection->template tryState<Ext>();
   }
 
+  template <class State>
+  State* tryConnectionState(ExtensionSlotHandle<State> handle) const noexcept {
+    const auto* connection = request_.requestContext == nullptr
+        ? nullptr
+        : request_.requestContext->getConnectionContext();
+    return connection == nullptr ? nullptr : connection->tryState(handle);
+  }
+
   template <class Ext, class... Args>
   typename Ext::RequestState& emplaceState(Args&&... args) const {
     return request_.requestContext->template emplaceState<Ext>(
         std::forward<Args>(args)...);
+  }
+
+  template <class State, class... Args>
+  State& emplaceState(ExtensionSlotHandle<State> handle, Args&&... args) const {
+    return request_.requestContext->emplaceState(
+        handle, std::forward<Args>(args)...);
   }
 
  private:
@@ -483,6 +509,13 @@ class ThriftResponseView {
         : response_.requestContext->template tryState<Ext>();
   }
 
+  template <class State>
+  State* tryState(ExtensionSlotHandle<State> handle) const noexcept {
+    return response_.requestContext == nullptr
+        ? nullptr
+        : response_.requestContext->tryState(handle);
+  }
+
   template <class Ext>
   typename Ext::ConnState* tryConnectionState() const noexcept {
     const auto* connection = response_.requestContext == nullptr
@@ -490,6 +523,14 @@ class ThriftResponseView {
         : response_.requestContext->getConnectionContext();
     return connection == nullptr ? nullptr
                                  : connection->template tryState<Ext>();
+  }
+
+  template <class State>
+  State* tryConnectionState(ExtensionSlotHandle<State> handle) const noexcept {
+    const auto* connection = response_.requestContext == nullptr
+        ? nullptr
+        : response_.requestContext->getConnectionContext();
+    return connection == nullptr ? nullptr : connection->tryState(handle);
   }
 
  private:

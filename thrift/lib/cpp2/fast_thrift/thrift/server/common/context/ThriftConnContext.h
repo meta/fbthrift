@@ -200,6 +200,25 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
     return extensionSlots_;
   }
 
+  void setRequestExtensionLayout(const ExtensionLayout& layout) noexcept {
+    requestExtensionLayout_ = &layout;
+  }
+
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::ConnState> resolveConnSlot()
+      const noexcept {
+    return extensionSlots_.template resolve<typename Ext::ConnState>(Ext::kId);
+  }
+
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::RequestState> resolveRequestSlot()
+      const noexcept {
+    return requestExtensionLayout_ == nullptr
+        ? ExtensionSlotHandle<typename Ext::RequestState>{}
+        : requestExtensionLayout_->template resolve<typename Ext::RequestState>(
+              Ext::kId);
+  }
+
   // `Ext`'s per-connection state, or null when `Ext` is not installed on this
   // server. An extension that declares no `ConnState` does not compile here, so
   // asking for a scope an extension does not have is caught at build time
@@ -209,11 +228,23 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
     return extensionSlots_.find<typename Ext::ConnState>(Ext::kId);
   }
 
+  template <class State>
+  State* FOLLY_NULLABLE
+  tryState(ExtensionSlotHandle<State> handle) const noexcept {
+    return extensionSlots_.find(handle);
+  }
+
   // Publishes borrowed `Ext` state on this context. The extension keeps it
   // alive while the context can reach it and clears the slot when it does not.
   template <class Ext>
   void setState(typename Ext::ConnState* FOLLY_NULLABLE state) noexcept {
     extensionSlots_.set(Ext::kId, state);
+  }
+
+  template <class State>
+  void setState(
+      ExtensionSlotHandle<State> handle, State* FOLLY_NULLABLE state) noexcept {
+    extensionSlots_.set(handle, state);
   }
 
   ReadBackpressureArbiter& readBackpressureArbiter() noexcept {
@@ -224,6 +255,11 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   template <class Ext>
   void adoptState(typename Ext::ConnState* state) noexcept {
     extensionSlots_.adopt(Ext::kId, state);
+  }
+
+  template <class State>
+  void adoptState(ExtensionSlotHandle<State> handle, State* state) noexcept {
+    extensionSlots_.adopt(handle, state);
   }
 
   void setPeerAddress(folly::SocketAddress addr) noexcept {
@@ -258,6 +294,7 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   void* peerIdentities_{nullptr};
   std::optional<PeerIdentitiesPtr> ownedPeerIdentities_;
   ExtensionSlots extensionSlots_;
+  const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout_{nullptr};
   ReadBackpressureArbiter readBackpressureArbiter_;
 };
 

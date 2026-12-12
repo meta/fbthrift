@@ -17,6 +17,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ExtensionSlots.h>
 
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -265,6 +266,140 @@ TEST(ExtensionSlotsTest, MoreExtensionsThanInlineCapacityStillWork) {
   EXPECT_EQ(slots.find<AlphaExtension::ConnState>(AlphaExtension::kId), &alpha);
   EXPECT_EQ(slots.find<DeltaExtension::ConnState>(DeltaExtension::kId), &delta);
   EXPECT_EQ(slots.find<BetaExtension::ConnState>(BetaExtension::kId), nullptr);
+}
+
+namespace {
+
+struct LoggedState {
+  LoggedState(std::vector<std::string>* log, std::string name)
+      : log(log), name(std::move(name)) {}
+  ~LoggedState() { log->push_back(name); }
+
+  std::vector<std::string>* log;
+  std::string name;
+};
+
+struct FirstLoggedExtension {
+  EXTENSION_ID(first_logged);
+  using RequestState = LoggedState;
+};
+
+struct SecondLoggedExtension {
+  EXTENSION_ID(second_logged);
+  using RequestState = LoggedState;
+};
+
+struct ClearingExtension {
+  EXTENSION_ID(clearing);
+  struct RequestState {
+    explicit RequestState(ExtensionSlots* slots) : slots(slots) {}
+    ~RequestState() { slots->clearOwned(OwnedExtension::kId); }
+
+    ExtensionSlots* slots;
+  };
+};
+
+} // namespace
+
+// Teardown follows registration order, not the order state was created in.
+TEST(ExtensionSlotsTest, OwnedStateIsDestroyedInRegistrationOrder) {
+  ExtensionLayoutBuilder builder;
+  builder.addOwned<LoggedState>(FirstLoggedExtension::kId);
+  builder.addOwned<LoggedState>(SecondLoggedExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  std::vector<std::string> log;
+
+  {
+    ExtensionSlots slots;
+    slots.install(layout);
+    slots.emplace<LoggedState>(SecondLoggedExtension::kId, &log, "second");
+    slots.emplace<LoggedState>(FirstLoggedExtension::kId, &log, "first");
+    EXPECT_TRUE(slots.hasOwnedState());
+  }
+
+  const std::vector<std::string> expected{"first", "second"};
+  EXPECT_EQ(log, expected);
+}
+
+// A destructor that clears a later slot leaves teardown nothing to destroy
+// there.
+TEST(ExtensionSlotsTest, StateClearedByAnEarlierDestructorIsDestroyedOnce) {
+  ExtensionLayoutBuilder builder;
+  builder.addOwned<ClearingExtension::RequestState>(ClearingExtension::kId);
+  builder.addOwned<OwnedExtension::RequestState>(OwnedExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  int destructions = 0;
+
+  {
+    ExtensionSlots slots;
+    slots.install(layout);
+    slots.emplace<ClearingExtension::RequestState>(
+        ClearingExtension::kId, &slots);
+    slots.emplace<OwnedExtension::RequestState>(
+        OwnedExtension::kId, &destructions);
+  }
+
+  EXPECT_EQ(destructions, 1);
+}
+
+// Different layouts in the same process do not share a 62-extension cap, and
+// per-layout handles work without touching the layout on lookups.
+TEST(ExtensionSlotsTest, MoreThanSixtyTwoDistinctIdsSucceedAcrossLayouts) {
+  constexpr ExtensionId kBaseId = 0x50000000ULL;
+  std::vector<ExtensionLayout> layouts;
+  std::vector<int> values(100, 0);
+  for (std::size_t group = 0; group < 2; ++group) {
+    ExtensionLayoutBuilder builder;
+    for (std::size_t i = 0; i < 50; ++i) {
+      builder.add(kBaseId + group * 50 + i);
+    }
+    layouts.push_back(std::move(builder).build());
+  }
+
+  for (std::size_t group = 0; group < 2; ++group) {
+    ExtensionSlots slots;
+    slots.install(layouts[group]);
+    for (std::size_t i = 0; i < 50; ++i) {
+      const auto id = kBaseId + group * 50 + i;
+      const auto handle = layouts[group].resolve<int>(id);
+      ASSERT_TRUE(static_cast<bool>(handle));
+      values[group * 50 + i] = static_cast<int>(group * 50 + i + 1);
+      slots.set(handle, &values[group * 50 + i]);
+    }
+    for (std::size_t i = 0; i < 50; ++i) {
+      const auto id = kBaseId + group * 50 + i;
+      const auto handle = layouts[group].resolve<int>(id);
+      EXPECT_EQ(slots.find(handle), &values[group * 50 + i]);
+      EXPECT_EQ(slots.find<int>(id), &values[group * 50 + i]);
+    }
+    const auto otherId = kBaseId + (1 - group) * 50;
+    EXPECT_FALSE(static_cast<bool>(layouts[group].resolve<int>(otherId)));
+    EXPECT_EQ(slots.find<int>(otherId), nullptr);
+  }
+}
+
+// A default (unresolved) handle always reads absent and aborts on mutation.
+TEST(ExtensionSlotsDeathTest, DefaultSlotHandleIsNeverInstalled) {
+  const ExtensionLayout layout = layoutOf({AlphaExtension::kId});
+  ExtensionSlots slots;
+  slots.install(layout);
+
+  constexpr ExtensionSlotHandle<AlphaExtension::ConnState> emptyHandle{};
+  EXPECT_FALSE(static_cast<bool>(emptyHandle));
+  EXPECT_EQ(slots.find(emptyHandle), nullptr);
+  AlphaExtension::ConnState alpha;
+  EXPECT_DEATH(slots.set(emptyHandle, &alpha), "extension is not installed");
+}
+
+TEST(ExtensionSlotsDeathTest, RunningOutOfSlotsInOneLayoutAborts) {
+  EXPECT_DEATH(
+      {
+        ExtensionLayoutBuilder builder;
+        for (ExtensionId id = 1; id <= detail::kMaxSlotsPerLayout + 1; ++id) {
+          builder.add(0x60000000ULL + id);
+        }
+      },
+      "too many fast_thrift extensions in one layout");
 }
 
 TEST(ExtensionSlotsDeathTest, DuplicateIdsAbortAtInstall) {

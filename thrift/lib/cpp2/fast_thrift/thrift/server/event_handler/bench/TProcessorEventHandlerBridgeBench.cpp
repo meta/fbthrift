@@ -28,6 +28,8 @@
 #include <folly/init/Init.h>
 #include <folly/io/async/ScopedEventBaseThread.h>
 
+#include <thrift/lib/cpp2/fast_thrift/common/allocator/EvbAllocator.h>
+
 namespace apache::thrift::fast_thrift::thrift::server {
 namespace {
 

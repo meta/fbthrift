@@ -210,10 +210,31 @@ class ThriftConnectionView {
     return connContext_ == nullptr ? nullptr : &connContext_->extensionSlots();
   }
 
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::ConnState> resolveConnSlot()
+      const noexcept {
+    return connContext_ == nullptr
+        ? ExtensionSlotHandle<typename Ext::ConnState>{}
+        : connContext_->template resolveConnSlot<Ext>();
+  }
+
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::RequestState> resolveRequestSlot()
+      const noexcept {
+    return connContext_ == nullptr
+        ? ExtensionSlotHandle<typename Ext::RequestState>{}
+        : connContext_->template resolveRequestSlot<Ext>();
+  }
+
   // State published on this connection by another installed extension.
   template <class Ext>
   typename Ext::ConnState* tryState() const noexcept {
     return connContext_->template tryState<Ext>();
+  }
+
+  template <class State>
+  State* tryState(ExtensionSlotHandle<State> handle) const noexcept {
+    return connContext_ == nullptr ? nullptr : connContext_->tryState(handle);
   }
 
  private:
@@ -234,9 +255,19 @@ class ThriftConnectionMutator final : public ThriftConnectionView {
     connContext_.template setState<Ext>(state);
   }
 
+  template <class State>
+  void setState(ExtensionSlotHandle<State> handle, State* state) noexcept {
+    connContext_.setState(handle, state);
+  }
+
   template <class Ext>
   void adoptState(typename Ext::ConnState* state) noexcept {
     connContext_.template adoptState<Ext>(state);
+  }
+
+  template <class State>
+  void adoptState(ExtensionSlotHandle<State> handle, State* state) noexcept {
+    connContext_.adoptState(handle, state);
   }
 
  private:
