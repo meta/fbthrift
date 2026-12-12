@@ -142,28 +142,28 @@ TEST_F(Json5MapPrimitiveKeysTest, BoolAsKey) {
   Example example;
   example.boolAsKey() = {{true, 1}};
   EXPECT_EQ(writeJson(example), R"RAW({"boolAsKey":{"true":1}})RAW");
-  EXPECT_EQ(writeJson5(example), R"RAW({boolAsKey:{true:1,},})RAW");
+  EXPECT_EQ(writeJson5(example), R"RAW({"boolAsKey":{"true":1,},})RAW");
 }
 
 TEST_F(Json5MapPrimitiveKeysTest, I32AsKey) {
   Example example;
   example.i32AsKey() = {{1, 2}};
   EXPECT_EQ(writeJson(example), R"RAW({"i32AsKey":{"1":2}})RAW");
-  EXPECT_EQ(writeJson5(example), R"RAW({i32AsKey:{"1":2,},})RAW");
+  EXPECT_EQ(writeJson5(example), R"RAW({"i32AsKey":{"1":2,},})RAW");
 }
 
 TEST_F(Json5MapPrimitiveKeysTest, MultiEntryI32AsKey) {
   Example example;
   example.i32AsKey() = {{3, 4}, {1, 2}};
   EXPECT_EQ(writeJson(example), R"RAW({"i32AsKey":{"1":2,"3":4}})RAW");
-  EXPECT_EQ(writeJson5(example), R"RAW({i32AsKey:{"1":2,"3":4,},})RAW");
+  EXPECT_EQ(writeJson5(example), R"RAW({"i32AsKey":{"1":2,"3":4,},})RAW");
 }
 
 TEST_F(Json5MapPrimitiveKeysTest, I64AsKey) {
   Example example;
   example.i64AsKey() = {{42, 1}};
   EXPECT_EQ(writeJson(example), R"RAW({"i64AsKey":{"42":1}})RAW");
-  EXPECT_EQ(writeJson5(example), R"RAW({i64AsKey:{"42":1,},})RAW");
+  EXPECT_EQ(writeJson5(example), R"RAW({"i64AsKey":{"42":1,},})RAW");
 }
 
 TEST_F(Json5MapPrimitiveKeysTest, BinaryAsKey) {
@@ -173,7 +173,7 @@ TEST_F(Json5MapPrimitiveKeysTest, BinaryAsKey) {
   EXPECT_EQ(json, R"RAW({"binaryAsKey":{"P34":1,"YWJjZA":2,"/w":3}})RAW");
   EXPECT_EQ(Json5ProtocolUtils::fromJson5<Example>(json), example);
   auto json5 = writeJson5(example);
-  EXPECT_EQ(json5, R"RAW({binaryAsKey:{P34:1,YWJjZA:2,"/w":3,},})RAW");
+  EXPECT_EQ(json5, R"RAW({"binaryAsKey":{"P34":1,"YWJjZA":2,"/w":3,},})RAW");
   EXPECT_EQ(Json5ProtocolUtils::fromJson5<Example>(json5), example);
 }
 
@@ -253,7 +253,8 @@ TEST_F(Json5MapPrimitiveKeysTest, MapAsKey) {
   EXPECT_EQ(
       writeJson(example), R"RAW({"mapAsKey":[{"key":{"1":2},"value":3}]})RAW");
   EXPECT_EQ(
-      writeJson5(example), R"RAW({mapAsKey:[{key:{"1":2,},value:3,},],})RAW");
+      writeJson5(example),
+      R"RAW({"mapAsKey":[{"key":{"1":2,},"value":3,},],})RAW");
 }
 
 TEST(Json5EmptyMapAsObjectTest, EmptyMapIsObjectForAnyKeyType) {

@@ -233,7 +233,7 @@ gen::AllTypes makeAllTypes() {
 
 TEST(Json5SerializationTest, WritesStructFieldsInFieldIdOrder) {
   const auto key = makeKey(1, 2);
-  EXPECT_EQ(toJson(toDynamic(key)), "{\n  first: 1,\n  second: 2,\n}");
+  EXPECT_EQ(toJson(toDynamic(key)), "{\n  \"first\": 1,\n  \"second\": 2,\n}");
   expectSameJsonAsStatic(key);
 }
 
@@ -273,7 +273,7 @@ TEST(Json5SerializationTest, WritesNonStringMapKeysAsKeyValueArray) {
   containers.intKeyMap() = {{1, "a"}};
   containers.structKeyMap() = {{makeKey(1, 2), "k"}};
   containers.binaryKeyMap() = {{"bin", 3}};
-  EXPECT_THAT(toJson(toDynamic(containers)), HasSubstr("key: 1,"));
+  EXPECT_THAT(toJson(toDynamic(containers)), HasSubstr("\"key\": 1,"));
   expectSameJsonAsStatic(containers);
 }
 

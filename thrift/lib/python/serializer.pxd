@@ -32,7 +32,6 @@ cdef extern from "<thrift/lib/python/Serializer.h>" namespace "apache::thrift::j
     cdef cppclass cJsonWriterOptions "apache::thrift::json5::detail::JsonWriterOptions":
         cbool listTrailingComma
         cbool objectTrailingComma
-        cbool unquoteObjectName
         cbool allowNanInf
         cbool wholeNumberFloatWithoutFraction
         cbool useSimpleJsonFloatNotation

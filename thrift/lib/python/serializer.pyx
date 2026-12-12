@@ -39,7 +39,6 @@ cdef class JsonWriterOptions:
         *,
         list_trailing_comma=False,
         object_trailing_comma=False,
-        unquote_object_name=False,
         allow_nan_inf=False,
         whole_number_float_without_fraction=False,
         use_simple_json_float_notation=False,
@@ -47,7 +46,6 @@ cdef class JsonWriterOptions:
     ):
         self._writer_options.listTrailingComma = list_trailing_comma
         self._writer_options.objectTrailingComma = object_trailing_comma
-        self._writer_options.unquoteObjectName = unquote_object_name
         self._writer_options.allowNanInf = allow_nan_inf
         self._writer_options.wholeNumberFloatWithoutFraction = (
             whole_number_float_without_fraction
@@ -86,7 +84,6 @@ JSON5_MODE = Json5ProtocolWriterOptions(
     writer=JsonWriterOptions(
         list_trailing_comma=True,
         object_trailing_comma=True,
-        unquote_object_name=True,
         allow_nan_inf=True,
         indent_width=2,
     )

@@ -249,19 +249,14 @@ std::uint32_t JsonWriter::writeObjectName(std::string_view s) {
     out_.push(folly::StringPiece(sep));
     return n + static_cast<std::uint32_t>(sep.size());
   }
-  // Member names are short, so write the name and separator into one
+  // Member names are short, so write the quoted name and separator into one
   // reserved range rather than appending each piece.
-  const bool quoted = !options_.unquoteObjectName;
-  const std::size_t size = s.size() + (quoted ? 2 : 0) + sep.size();
+  const std::size_t size = s.size() + 2 + sep.size();
   out_.ensure(size);
   char* p = reinterpret_cast<char*>(out_.writableData());
-  if (quoted) {
-    *p++ = '"';
-  }
+  *p++ = '"';
   p = std::copy(s.begin(), s.end(), p);
-  if (quoted) {
-    *p++ = '"';
-  }
+  *p++ = '"';
   std::copy(sep.begin(), sep.end(), p);
   out_.append(size);
   return n + static_cast<std::uint32_t>(size);

@@ -45,7 +45,7 @@
  *
  * JSON5 feature                    | Supported | Notes
  * ---------------------------------+-----------+------------------------------
- * Unquoted object names            | Yes       | Via unquoteObjectName option
+ * Unquoted object names            | No        |
  * Trailing commas (objects)        | Yes       | Via objectTrailingComma option
  * Trailing commas (arrays)         | Yes       | Via listTrailingComma option
  * Infinity / NaN literals          | Yes       | Via allowNanInf option
@@ -75,8 +75,6 @@ struct JsonWriterOptions {
   bool listTrailingComma = false;
   // Append a trailing comma after the last entry in an object.
   bool objectTrailingComma = false;
-  // Omit quotes around object names that are valid ECMAScript 5.1 identifiers.
-  bool unquoteObjectName = false;
   // Allow Infinity and NaN as bare literals; rejected when false.
   bool allowNanInf = false;
   // Write whole-number floating-point values without ".0", like SimpleJSON.
@@ -92,7 +90,6 @@ struct JsonWriterOptions {
 inline constexpr JsonWriterOptions kJson5Options = {
     .listTrailingComma = true,
     .objectTrailingComma = true,
-    .unquoteObjectName = true,
     .allowNanInf = true,
 };
 

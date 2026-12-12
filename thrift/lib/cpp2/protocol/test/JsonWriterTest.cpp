@@ -102,9 +102,9 @@ TEST_P(JsonWriterTest, EmptyContainers) {
     EXPECT_EQ(
         output(),
         R"({
-  empty: "",
-  emptyObj: {},
-  emptyList: [],
+  "empty": "",
+  "emptyObj": {},
+  "emptyList": [],
 })");
   } else {
     EXPECT_EQ(output(), R"({
@@ -144,9 +144,9 @@ TEST_P(JsonWriterTest, PrimitiveTypes) {
   EXPECT_EQ(size, json.size());
   if (isJson5()) {
     EXPECT_EQ(json, R"({
-  bool: false,
-  integer: 42,
-  $float: 3.14,
+  "bool": false,
+  "integer": 42,
+  "$float": 3.14,
 })");
   } else {
     EXPECT_EQ(json, R"({
@@ -206,10 +206,10 @@ TEST_P(JsonWriterTest, ScientificNotationFloats) {
     EXPECT_EQ(
         json,
         R"({
-  tiny: 1e-05,
-  big: 1e+20,
-  withFrac: 1.5e-10,
-  whole: 100000.0,
+  "tiny": 1e-05,
+  "big": 1e+20,
+  "withFrac": 1.5e-10,
+  "whole": 100000.0,
 })");
   } else {
     EXPECT_EQ(
@@ -244,12 +244,12 @@ TEST_P(JsonWriterTest, Containers) {
   EXPECT_EQ(json.size(), size);
   if (isJson5()) {
     EXPECT_EQ(json, R"({
-  list: [
+  "list": [
     1,
     3,
     2,
   ],
-  object: {
+  "object": {
     "1": 3,
     "2": 4,
   },
@@ -291,7 +291,7 @@ TEST_P(JsonWriterTest, CompactObject) {
   compact.writeString("Alice");
   compact.writeObjectEnd();
   if (isJson5()) {
-    EXPECT_EQ(output(), "{name:\"Alice\",}");
+    EXPECT_EQ(output(), R"({"name":"Alice",})");
   } else {
     EXPECT_EQ(output(), R"({"name":"Alice"})");
   }

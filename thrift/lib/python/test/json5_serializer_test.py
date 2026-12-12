@@ -175,14 +175,6 @@ class Json5SerializerOptionTest(unittest.TestCase):
         result = serialize(example, Protocol.JSON5, options=options).decode()
         self.assertEqual(result, '{"i64Value":42,"stringValue":"hello"}')
 
-    def test_serialize_json5_unquote_object_name(self) -> None:
-        example = test_types.Example(i64Value=42)
-        options = Json5ProtocolWriterOptions(
-            writer=JsonWriterOptions(unquote_object_name=True, indent_width=0)
-        )
-        result = serialize(example, Protocol.JSON5, options=options).decode()
-        self.assertEqual(result, "{i64Value:42}")
-
     def test_serialize_json5_allow_nan_inf(self) -> None:
         example = test_types.Example(infValue=float("inf"))
         options = Json5ProtocolWriterOptions(

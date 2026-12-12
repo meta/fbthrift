@@ -251,15 +251,15 @@ const list<TestCase> testCases = [
   \"boolValue\": true
 }",
     json5 = "{
-  i64Value: 42,
-  stringValue: \"hello\",
-  binaryValue: {
+  \"i64Value\": 42,
+  \"stringValue\": \"hello\",
+  \"binaryValue\": {
     \"utf-8\": \"?~\",
   },
-  floatValue: 0.10000001,
-  doubleValue: 0.10000000000000002,
-  enumValue: \"ONE (1)\",
-  boolValue: true,
+  \"floatValue\": 0.10000001,
+  \"doubleValue\": 0.10000000000000002,
+  \"enumValue\": \"ONE (1)\",
+  \"boolValue\": true,
 }",
   },
   TestCase{
@@ -269,7 +269,7 @@ const list<TestCase> testCases = [
   \"enumValue\": \"NEGATIVE_ONE (-1)\"
 }",
     json5 = "{
-  enumValue: \"NEGATIVE_ONE (-1)\",
+  \"enumValue\": \"NEGATIVE_ONE (-1)\",
 }",
     additionalInputs = [
       "{\"enumValue\": \"NEGATIVE_ONE (-1)\"}",
@@ -291,9 +291,9 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  listValue: [
+  \"listValue\": [
     {
-      nested: \"item1\",
+      \"nested\": \"item1\",
     },
   ],
 }",
@@ -312,12 +312,12 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  listValue: [
+  \"listValue\": [
     {
-      nested: \"a\",
+      \"nested\": \"a\",
     },
     {
-      nested: \"b\",
+      \"nested\": \"b\",
     },
   ],
 }",
@@ -333,9 +333,9 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  setValue: [
+  \"setValue\": [
     {
-      nested: \"item1\",
+      \"nested\": \"item1\",
     },
   ],
 }",
@@ -356,12 +356,12 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  setValue: [
+  \"setValue\": [
     {
-      nested: \"item1\",
+      \"nested\": \"item1\",
     },
     {
-      nested: \"item2\",
+      \"nested\": \"item2\",
     },
   ],
 }",
@@ -378,10 +378,10 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  boolAsKey: [
+  \"boolAsKey\": [
     {
-      key: true,
-      value: 1,
+      \"key\": true,
+      \"value\": 1,
     },
   ],
 }",
@@ -398,10 +398,10 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i32AsKey: [
+  \"i32AsKey\": [
     {
-      key: 1,
-      value: 2,
+      \"key\": 1,
+      \"value\": 2,
     },
   ],
 }",
@@ -420,12 +420,12 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  binaryAsKey: [
+  \"binaryAsKey\": [
     {
-      key: {
+      \"key\": {
         \"utf-8\": \"?~\",
       },
-      value: 1,
+      \"value\": 1,
     },
   ],
 }",
@@ -439,7 +439,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  enumAsKey: {
+  \"enumAsKey\": {
     \"ONE (1)\": \"TWO (2)\",
   },
 }",
@@ -468,13 +468,13 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  listAsKey: [
+  \"listAsKey\": [
     {
-      key: [
+      \"key\": [
         2,
         1,
       ],
-      value: 3,
+      \"value\": 3,
     },
   ],
 }",
@@ -494,13 +494,13 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  setAsKey: [
+  \"setAsKey\": [
     {
-      key: [
+      \"key\": [
         1,
         2,
       ],
-      value: 3,
+      \"value\": 3,
     },
   ],
 }",
@@ -523,15 +523,15 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  mapAsKey: [
+  \"mapAsKey\": [
     {
-      key: [
+      \"key\": [
         {
-          key: 1,
-          value: 2,
+          \"key\": 1,
+          \"value\": 2,
         },
       ],
-      value: 3,
+      \"value\": 3,
     },
   ],
 }",
@@ -558,20 +558,20 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  nestedMapAsKey: [
+  \"nestedMapAsKey\": [
     {
-      key: [
+      \"key\": [
         {
-          key: [
+          \"key\": [
             {
-              key: 1,
-              value: 2,
+              \"key\": 1,
+              \"value\": 2,
             },
           ],
-          value: 3,
+          \"value\": 3,
         },
       ],
-      value: 4,
+      \"value\": 4,
     },
   ],
 }",
@@ -605,21 +605,21 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  structAsKey: [
+  \"structAsKey\": [
     {
-      key: {
-        nested: \"key1\",
+      \"key\": {
+        \"nested\": \"key1\",
       },
-      value: {
-        nested: \"value1\",
+      \"value\": {
+        \"nested\": \"value1\",
       },
     },
     {
-      key: {
-        nested: \"key2\",
+      \"key\": {
+        \"nested\": \"key2\",
       },
-      value: {
-        nested: \"value2\",
+      \"value\": {
+        \"nested\": \"value2\",
       },
     },
   ],
@@ -634,8 +634,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
-    base64url: \"3q2-7w\",
+  \"binaryValue\": {
+    \"base64url\": \"3q2-7w\",
   },
 }",
   },
@@ -648,8 +648,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
-    base64url: \"aGVsbG8B\",
+  \"binaryValue\": {
+    \"base64url\": \"aGVsbG8B\",
   },
 }",
   },
@@ -662,8 +662,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
-    base64url: \"YX9i\",
+  \"binaryValue\": {
+    \"base64url\": \"YX9i\",
   },
 }",
   },
@@ -676,7 +676,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"a\\tb\\nc\",
   },
 }",
@@ -746,51 +746,51 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  outOfOrderFieldsInSet: [
+  \"outOfOrderFieldsInSet\": [
     {
-      One: 0,
-      Two: 0,
-      Three: 0,
+      \"One\": 0,
+      \"Two\": 0,
+      \"Three\": 0,
     },
     {
-      One: 0,
-      Two: 0,
-      Three: 1,
+      \"One\": 0,
+      \"Two\": 0,
+      \"Three\": 1,
     },
     {
-      One: 0,
-      Two: 1,
-      Three: 0,
+      \"One\": 0,
+      \"Two\": 1,
+      \"Three\": 0,
     },
     {
-      One: 0,
-      Two: 1,
-      Three: 1,
+      \"One\": 0,
+      \"Two\": 1,
+      \"Three\": 1,
     },
     {
-      One: 0,
-      Two: 2,
-      Three: 0,
+      \"One\": 0,
+      \"Two\": 2,
+      \"Three\": 0,
     },
     {
-      One: 1,
-      Two: 0,
-      Three: 0,
+      \"One\": 1,
+      \"Two\": 0,
+      \"Three\": 0,
     },
     {
-      One: 1,
-      Two: 0,
-      Three: 1,
+      \"One\": 1,
+      \"Two\": 0,
+      \"Three\": 1,
     },
     {
-      One: 1,
-      Two: 1,
-      Three: 0,
+      \"One\": 1,
+      \"Two\": 1,
+      \"Three\": 0,
     },
     {
-      One: 1,
-      Two: 1,
-      Three: 1,
+      \"One\": 1,
+      \"Two\": 1,
+      \"Three\": 1,
     },
   ],
 }",
@@ -820,16 +820,16 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  outOfOrderFieldsExceptionInSet: [
+  \"outOfOrderFieldsExceptionInSet\": [
     {
-      One: 0,
-      Two: 0,
-      Three: 1,
+      \"One\": 0,
+      \"Two\": 0,
+      \"Three\": 1,
     },
     {
-      One: 1,
-      Two: 0,
-      Three: 0,
+      \"One\": 1,
+      \"Two\": 0,
+      \"Three\": 0,
     },
   ],
 }",
@@ -926,78 +926,78 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  outOfOrderFieldsInMap: [
+  \"outOfOrderFieldsInMap\": [
     {
-      key: {
-        One: 0,
-        Two: 0,
-        Three: 0,
+      \"key\": {
+        \"One\": 0,
+        \"Two\": 0,
+        \"Three\": 0,
       },
-      value: 0,
+      \"value\": 0,
     },
     {
-      key: {
-        One: 0,
-        Two: 0,
-        Three: 1,
+      \"key\": {
+        \"One\": 0,
+        \"Two\": 0,
+        \"Three\": 1,
       },
-      value: 4,
+      \"value\": 4,
     },
     {
-      key: {
-        One: 0,
-        Two: 1,
-        Three: 0,
+      \"key\": {
+        \"One\": 0,
+        \"Two\": 1,
+        \"Three\": 0,
       },
-      value: 2,
+      \"value\": 2,
     },
     {
-      key: {
-        One: 0,
-        Two: 1,
-        Three: 1,
+      \"key\": {
+        \"One\": 0,
+        \"Two\": 1,
+        \"Three\": 1,
       },
-      value: 6,
+      \"value\": 6,
     },
     {
-      key: {
-        One: 0,
-        Two: 2,
-        Three: 0,
+      \"key\": {
+        \"One\": 0,
+        \"Two\": 2,
+        \"Three\": 0,
       },
-      value: 8,
+      \"value\": 8,
     },
     {
-      key: {
-        One: 1,
-        Two: 0,
-        Three: 0,
+      \"key\": {
+        \"One\": 1,
+        \"Two\": 0,
+        \"Three\": 0,
       },
-      value: 3,
+      \"value\": 3,
     },
     {
-      key: {
-        One: 1,
-        Two: 0,
-        Three: 1,
+      \"key\": {
+        \"One\": 1,
+        \"Two\": 0,
+        \"Three\": 1,
       },
-      value: 5,
+      \"value\": 5,
     },
     {
-      key: {
-        One: 1,
-        Two: 1,
-        Three: 0,
+      \"key\": {
+        \"One\": 1,
+        \"Two\": 1,
+        \"Three\": 0,
       },
-      value: 7,
+      \"value\": 7,
     },
     {
-      key: {
-        One: 1,
-        Two: 1,
-        Three: 1,
+      \"key\": {
+        \"One\": 1,
+        \"Two\": 1,
+        \"Three\": 1,
       },
-      value: 1,
+      \"value\": 1,
     },
   ],
 }",
@@ -1012,9 +1012,9 @@ const list<TestCase> testCases = [
   \"i16Value\": 1000
 }",
     json5 = "{
-  boolValue: false,
-  byteValue: 42,
-  i16Value: 1000,
+  \"boolValue\": false,
+  \"byteValue\": 42,
+  \"i16Value\": 1000,
 }",
   },
   // ── Large I64 boundary ──────────────────────────────────────────────────────
@@ -1025,7 +1025,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 9223372036854775807
 }",
     json5 = "{
-  i64Value: 9223372036854775807,
+  \"i64Value\": 9223372036854775807,
 }",
     additionalInputs = [
       "{\"i64Value\": \"9223372036854775807\"}",
@@ -1039,7 +1039,7 @@ const list<TestCase> testCases = [
   \"i64Value\": -9223372036854775808
 }",
     json5 = "{
-  i64Value: -9223372036854775808,
+  \"i64Value\": -9223372036854775808,
 }",
     additionalInputs = [
       "{\"i64Value\": \"-9223372036854775808\"}",
@@ -1056,9 +1056,9 @@ const list<TestCase> testCases = [
   \"i32Value\": 2147483647
 }",
     json5 = "{
-  byteValue: 127,
-  i16Value: 32767,
-  i32Value: 2147483647,
+  \"byteValue\": 127,
+  \"i16Value\": 32767,
+  \"i32Value\": 2147483647,
 }",
     additionalInputs = [
       "{\"byteValue\": \"127\", \"i16Value\": \"32767\", \"i32Value\": \"2147483647\"}",
@@ -1075,9 +1075,9 @@ const list<TestCase> testCases = [
   \"i32Value\": -2147483648
 }",
     json5 = "{
-  byteValue: -128,
-  i16Value: -32768,
-  i32Value: -2147483648,
+  \"byteValue\": -128,
+  \"i16Value\": -32768,
+  \"i32Value\": -2147483648,
 }",
     additionalInputs = [
       "{\"byteValue\": \"-128\", \"i16Value\": \"-32768\", \"i32Value\": \"-2147483648\"}",
@@ -1101,14 +1101,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i32AsKey: [
+  \"i32AsKey\": [
     {
-      key: -2147483648,
-      value: 2147483647,
+      \"key\": -2147483648,
+      \"value\": 2147483647,
     },
     {
-      key: 2147483647,
-      value: -2147483648,
+      \"key\": 2147483647,
+      \"value\": -2147483648,
     },
   ],
 }",
@@ -1131,14 +1131,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i64AsKey: [
+  \"i64AsKey\": [
     {
-      key: -9223372036854775808,
-      value: 9223372036854775807,
+      \"key\": -9223372036854775808,
+      \"value\": 9223372036854775807,
     },
     {
-      key: 9223372036854775807,
-      value: -9223372036854775808,
+      \"key\": 9223372036854775807,
+      \"value\": -9223372036854775808,
     },
   ],
 }",
@@ -1162,14 +1162,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  byteAsKey: [
+  \"byteAsKey\": [
     {
-      key: -128,
-      value: 1,
+      \"key\": -128,
+      \"value\": 1,
     },
     {
-      key: 127,
-      value: 2,
+      \"key\": 127,
+      \"value\": 2,
     },
   ],
 }",
@@ -1191,14 +1191,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i16AsKey: [
+  \"i16AsKey\": [
     {
-      key: -32768,
-      value: 1,
+      \"key\": -32768,
+      \"value\": 1,
     },
     {
-      key: 32767,
-      value: 2,
+      \"key\": 32767,
+      \"value\": 2,
     },
   ],
 }",
@@ -1211,7 +1211,7 @@ const list<TestCase> testCases = [
   \"enumValue\": \"(2147483647)\"
 }",
     json5 = "{
-  enumValue: \"(2147483647)\",
+  \"enumValue\": \"(2147483647)\",
 }",
     additionalInputs = [
       "{\"enumValue\": 2147483647}",
@@ -1227,7 +1227,7 @@ const list<TestCase> testCases = [
   \"enumValue\": \"(-2147483648)\"
 }",
     json5 = "{
-  enumValue: \"(-2147483648)\",
+  \"enumValue\": \"(-2147483648)\",
 }",
     additionalInputs = [
       "{\"enumValue\": -2147483648}",
@@ -1245,7 +1245,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  enumAsKey: {
+  \"enumAsKey\": {
     \"(-2147483648)\": \"(2147483647)\",
     \"(2147483647)\": \"(-2147483648)\",
   },
@@ -1262,7 +1262,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 42
 }",
     json5 = "{
-  i64Value: 42,
+  \"i64Value\": 42,
 }",
     additionalInputs = [
       "{\"(32767)\": 1, \"i64Value\": 42, \"unknown (-32767)\": 2}",
@@ -1291,11 +1291,11 @@ const list<TestCase> testCases = [
   \"listValue\": []
 }",
     json5 = "{
-  stringValue: \"\",
-  binaryValue: {
+  \"stringValue\": \"\",
+  \"binaryValue\": {
     \"utf-8\": \"\",
   },
-  listValue: [],
+  \"listValue\": [],
 }",
   },
   // ── String as map key ───────────────────────────────────────────────────────
@@ -1308,8 +1308,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  stringAsKey: {
-    hello: \"world\",
+  \"stringAsKey\": {
+    \"hello\": \"world\",
   },
 }",
     // String-keyed maps should accept both object form and array form.
@@ -1328,9 +1328,9 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  stringAsKey: {
-    a: \"1\",
-    b: \"2\",
+  \"stringAsKey\": {
+    \"a\": \"1\",
+    \"b\": \"2\",
   },
 }",
   },
@@ -1347,10 +1347,10 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i64AsKey: [
+  \"i64AsKey\": [
     {
-      key: 42,
-      value: 1,
+      \"key\": 42,
+      \"value\": 1,
     },
   ],
 }",
@@ -1377,14 +1377,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i32AsKey: [
+  \"i32AsKey\": [
     {
-      key: 1,
-      value: 2,
+      \"key\": 1,
+      \"value\": 2,
     },
     {
-      key: 3,
-      value: 4,
+      \"key\": 3,
+      \"value\": 4,
     },
   ],
 }",
@@ -1407,7 +1407,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i32SetValue: [
+  \"i32SetValue\": [
     1,
     2,
     3,
@@ -1424,7 +1424,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  boolSetValue: [
+  \"boolSetValue\": [
     false,
     true,
   ],
@@ -1441,7 +1441,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  byteSetValue: [
+  \"byteSetValue\": [
     -128,
     1,
     127,
@@ -1459,7 +1459,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i16SetValue: [
+  \"i16SetValue\": [
     -32768,
     1,
     32767,
@@ -1477,7 +1477,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  i64SetValue: [
+  \"i64SetValue\": [
     -1,
     1,
     9223372036854775807,
@@ -1495,7 +1495,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatSetValue: [
+  \"floatSetValue\": [
     -1.0,
     0.5,
     2.0,
@@ -1513,7 +1513,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleSetValue: [
+  \"doubleSetValue\": [
     -1.0,
     0.5,
     2.0,
@@ -1531,7 +1531,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  stringSetValue: [
+  \"stringSetValue\": [
     \"B\",
     \"a\",
     \"b\",
@@ -1552,7 +1552,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  binarySetValue: [
+  \"binarySetValue\": [
     {
       \"utf-8\": \"a\",
     },
@@ -1573,7 +1573,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  enumSetValue: [
+  \"enumSetValue\": [
     \"NEGATIVE_ONE (-1)\",
     \"ONE (1)\",
     \"TWO (2)\",
@@ -1598,7 +1598,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  listSetValue: [
+  \"listSetValue\": [
     [
       1,
     ],
@@ -1627,7 +1627,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  setSetValue: [
+  \"setSetValue\": [
     [
       1,
       2,
@@ -1658,17 +1658,17 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  mapSetValue: [
+  \"mapSetValue\": [
     [
       {
-        key: 1,
-        value: 2,
+        \"key\": 1,
+        \"value\": 2,
       },
     ],
     [
       {
-        key: 2,
-        value: 1,
+        \"key\": 2,
+        \"value\": 1,
       },
     ],
   ],
@@ -1684,8 +1684,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    intValue: 42,
+  \"unionValue\": {
+    \"intValue\": 42,
   },
 }",
   },
@@ -1698,8 +1698,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    stringValue: \"hello\",
+  \"unionValue\": {
+    \"stringValue\": \"hello\",
   },
 }",
   },
@@ -1712,8 +1712,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    boolValue: true,
+  \"unionValue\": {
+    \"boolValue\": true,
   },
 }",
   },
@@ -1726,8 +1726,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    byteValue: 1,
+  \"unionValue\": {
+    \"byteValue\": 1,
   },
 }",
   },
@@ -1740,8 +1740,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    i16Value: 2,
+  \"unionValue\": {
+    \"i16Value\": 2,
   },
 }",
   },
@@ -1754,8 +1754,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    i32Value: 3,
+  \"unionValue\": {
+    \"i32Value\": 3,
   },
 }",
   },
@@ -1768,8 +1768,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    floatValue: 0.5,
+  \"unionValue\": {
+    \"floatValue\": 0.5,
   },
 }",
   },
@@ -1782,8 +1782,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    doubleValue: 0.25,
+  \"unionValue\": {
+    \"doubleValue\": 0.25,
   },
 }",
   },
@@ -1798,8 +1798,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    binaryValue: {
+  \"unionValue\": {
+    \"binaryValue\": {
       \"utf-8\": \"b\",
     },
   },
@@ -1814,8 +1814,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    enumValue: \"ONE (1)\",
+  \"unionValue\": {
+    \"enumValue\": \"ONE (1)\",
   },
 }",
   },
@@ -1831,8 +1831,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    listValue: [
+  \"unionValue\": {
+    \"listValue\": [
       2,
       1,
     ],
@@ -1851,8 +1851,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    setValue: [
+  \"unionValue\": {
+    \"setValue\": [
       1,
       2,
     ],
@@ -1870,9 +1870,9 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    mapValue: {
-      a: 1,
+  \"unionValue\": {
+    \"mapValue\": {
+      \"a\": 1,
     },
   },
 }",
@@ -1915,7 +1915,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleListValue: [
+  \"doubleListValue\": [
     0.0001,
     1e-05,
     1.5e-10,
@@ -1957,7 +1957,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatListValue: [
+  \"floatListValue\": [
     0.1,
     1e-05,
     1.6777216e+07,
@@ -1976,7 +1976,7 @@ const list<TestCase> testCases = [
   \"stringValue\": \"😀 café\"
 }",
     json5 = "{
-  stringValue: \"😀 café\",
+  \"stringValue\": \"😀 café\",
 }",
   },
   TestCase{
@@ -2008,24 +2008,24 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleAsKey: [
+  \"doubleAsKey\": [
     {
-      key: -1.5,
-      value: 1,
+      \"key\": -1.5,
+      \"value\": 1,
     },
     {
-      key: 0.1,
-      value: 3,
+      \"key\": 0.1,
+      \"value\": 3,
     },
     {
-      key: 1e+20,
-      value: 2,
+      \"key\": 1e+20,
+      \"value\": 2,
     },
   ],
-  floatAsKey: [
+  \"floatAsKey\": [
     {
-      key: 1.6777216e+07,
-      value: 1,
+      \"key\": 1.6777216e+07,
+      \"value\": 1,
     },
   ],
 }",
@@ -2053,7 +2053,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleListValue: [
+  \"doubleListValue\": [
     1.0,
     0.1,
     0.10000000000000002,
@@ -2086,7 +2086,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatListValue: [
+  \"floatListValue\": [
     0.33333334,
     4194304.0,
     1e+07,
@@ -2110,7 +2110,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  enumAsKey: {
+  \"enumAsKey\": {
     \"NEGATIVE_ONE (-1)\": \"ONE (1)\",
     \"TWO (2)\": \"ONE (1)\",
     \"MANY (3)\": \"ONE (1)\",
@@ -2156,36 +2156,36 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  listAsKey: [
+  \"listAsKey\": [
     {
-      key: [],
-      value: 5,
+      \"key\": [],
+      \"value\": 5,
     },
     {
-      key: [
+      \"key\": [
         1,
       ],
-      value: 3,
+      \"value\": 3,
     },
     {
-      key: [
+      \"key\": [
         1,
         2,
       ],
-      value: 2,
+      \"value\": 2,
     },
     {
-      key: [
+      \"key\": [
         1,
         3,
       ],
-      value: 1,
+      \"value\": 1,
     },
     {
-      key: [
+      \"key\": [
         2,
       ],
-      value: 4,
+      \"value\": 4,
     },
   ],
 }",
@@ -2206,18 +2206,18 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  stringAsKey: {
+  \"stringAsKey\": {
     \"10\": \"10\",
     \"9\": \"9\",
-    B: \"B\",
-    a: \"a\",
-    ab: \"ab\",
+    \"B\": \"B\",
+    \"a\": \"a\",
+    \"ab\": \"ab\",
     \"é\": \"e\",
   },
 }",
   },
   // Unquoted member names can hold Unicode letters, as in JSON5; `NaN` and
-  // `1e` in them are not numbers. Writers quote names that are not ASCII.
+  // `1e` in them are not numbers.
   TestCase{
     name = "UnquotedUnicodeKeys",
     example = Example{stringAsKey = {"NaNé": "a", "é1e‿": "b"}},
@@ -2228,7 +2228,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  stringAsKey: {
+  \"stringAsKey\": {
     \"NaNé\": \"a\",
     \"é1e‿\": \"b\",
   },
@@ -2246,8 +2246,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
-    base64url: \"woA\",
+  \"binaryValue\": {
+    \"base64url\": \"woA\",
   },
 }",
   },
@@ -2260,7 +2260,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"\u00a0\",
   },
 }",
@@ -2274,8 +2274,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    stringValue: \"\",
+  \"unionValue\": {
+    \"stringValue\": \"\",
   },
 }",
   },
@@ -2288,8 +2288,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
-    base64url: \"7aCA\",
+  \"binaryValue\": {
+    \"base64url\": \"7aCA\",
   },
 }",
   },
@@ -2302,8 +2302,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
-    base64url: \"wIA\",
+  \"binaryValue\": {
+    \"base64url\": \"wIA\",
   },
 }",
   },
@@ -2316,8 +2316,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
-    base64url: \"9JCAgA\",
+  \"binaryValue\": {
+    \"base64url\": \"9JCAgA\",
   },
 }",
   },
@@ -2330,7 +2330,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"\ufffd\",
   },
 }",
@@ -2354,15 +2354,15 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryAsKey: [
+  \"binaryAsKey\": [
     {
-      key: {
+      \"key\": {
         \"utf-8\": \"1\",
       },
-      value: 1,
+      \"value\": 1,
     },
   ],
-  stringAsKey: {
+  \"stringAsKey\": {
     \"-1\": \"b\",
     \"01\": \"c\",
     \"1\": \"a\",
@@ -2401,29 +2401,29 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  unqualifiedValue: {
-    enumValue: \"DEFAULT (0)\",
-    structValue: {
-      nested: \"\",
+  \"unqualifiedValue\": {
+    \"enumValue\": \"DEFAULT (0)\",
+    \"structValue\": {
+      \"nested\": \"\",
     },
   },
-  unqualifiedSet: [
+  \"unqualifiedSet\": [
     {
-      enumValue: \"NEGATIVE_ONE (-1)\",
-      structValue: {
-        nested: \"\",
+      \"enumValue\": \"NEGATIVE_ONE (-1)\",
+      \"structValue\": {
+        \"nested\": \"\",
       },
     },
     {
-      enumValue: \"DEFAULT (0)\",
-      structValue: {
-        nested: \"\",
+      \"enumValue\": \"DEFAULT (0)\",
+      \"structValue\": {
+        \"nested\": \"\",
       },
     },
     {
-      enumValue: \"ONE (1)\",
-      structValue: {
-        nested: \"\",
+      \"enumValue\": \"ONE (1)\",
+      \"structValue\": {
+        \"nested\": \"\",
       },
     },
   ],
@@ -2438,7 +2438,7 @@ const list<TestCase> testCases = [
   \"boolValue\": true
 }",
     json5 = "{
-  boolValue: true,
+  \"boolValue\": true,
 }",
     additionalInputs = ["{\"boolValue\": true}", "{\"boolValue\": \"true\"}"],
   },
@@ -2449,7 +2449,7 @@ const list<TestCase> testCases = [
   \"boolValue\": false
 }",
     json5 = "{
-  boolValue: false,
+  \"boolValue\": false,
 }",
     additionalInputs = ["{\"boolValue\": false}", "{\"boolValue\": \"false\"}"],
   },
@@ -2463,7 +2463,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 42
 }",
     json5 = "{
-  i64Value: 42,
+  \"i64Value\": 42,
 }",
     additionalInputs = [
       "{\"i64Value\": 42}",
@@ -2483,7 +2483,7 @@ const list<TestCase> testCases = [
   \"i64Value\": -123
 }",
     json5 = "{
-  i64Value: -123,
+  \"i64Value\": -123,
 }",
     additionalInputs = ["{\"i64Value\": \"-123\"}", "{\"i64Value\": \"-0x7B\"}"],
   },
@@ -2496,7 +2496,7 @@ const list<TestCase> testCases = [
   \"floatValue\": 3.14
 }",
     json5 = "{
-  floatValue: 3.14,
+  \"floatValue\": 3.14,
 }",
     additionalInputs = ["{\"floatValue\": 3.14}", "{\"floatValue\": \"3.14\"}"],
   },
@@ -2507,7 +2507,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 3.14159265358979
 }",
     json5 = "{
-  doubleValue: 3.14159265358979,
+  \"doubleValue\": 3.14159265358979,
 }",
     additionalInputs = [
       "{\"doubleValue\": 3.14159265358979}",
@@ -2523,7 +2523,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 2.2250738585072014e-308
 }",
     json5 = "{
-  doubleValue: 2.2250738585072014e-308,
+  \"doubleValue\": 2.2250738585072014e-308,
 }",
     additionalInputs = [
       "{\"doubleValue\": 2.2250738585072012e-308}",
@@ -2537,7 +2537,7 @@ const list<TestCase> testCases = [
   \"floatValue\": 42.0
 }",
     json5 = "{
-  floatValue: 42.0,
+  \"floatValue\": 42.0,
 }",
     additionalInputs = ["{\"floatValue\": 42}", "{\"floatValue\": \"42\"}"],
   },
@@ -2556,7 +2556,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatListValue: [
+  \"floatListValue\": [
     1.0000001,
     1.0000001,
   ],
@@ -2578,7 +2578,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatListValue: [
+  \"floatListValue\": [
     -1.0000001,
     -1.0000001,
   ],
@@ -2598,7 +2598,7 @@ const list<TestCase> testCases = [
   \"enumValue\": \"ONE (1)\"
 }",
     json5 = "{
-  enumValue: \"ONE (1)\",
+  \"enumValue\": \"ONE (1)\",
 }",
     additionalInputs = [
       "{\"enumValue\": \"ONE (1)\"}",
@@ -2622,7 +2622,7 @@ const list<TestCase> testCases = [
   \"enumValue\": \"TWO (2)\"
 }",
     json5 = "{
-  enumValue: \"TWO (2)\",
+  \"enumValue\": \"TWO (2)\",
 }",
     additionalInputs = [
       "{\"enumValue\": \"TWO (2)\"}",
@@ -2637,7 +2637,7 @@ const list<TestCase> testCases = [
   \"enumValue\": \"(-5)\"
 }",
     json5 = "{
-  enumValue: \"(-5)\",
+  \"enumValue\": \"(-5)\",
 }",
     additionalInputs = [
       "{\"enumValue\": \"(-5)\"}",
@@ -2652,7 +2652,7 @@ const list<TestCase> testCases = [
   \"enumValue\": \"DEFAULT (0)\"
 }",
     json5 = "{
-  enumValue: \"DEFAULT (0)\",
+  \"enumValue\": \"DEFAULT (0)\",
 }",
     additionalInputs = [
       "{\"enumValue\": \"DEFAULT (0)\"}",
@@ -2671,7 +2671,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"~_~!\",
   },
 }",
@@ -2701,12 +2701,12 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  binaryAsKey: [
+  \"binaryAsKey\": [
     {
-      key: {
+      \"key\": {
         \"utf-8\": \"~_~!\",
       },
-      value: 1,
+      \"value\": 1,
     },
   ],
 }",
@@ -2730,12 +2730,12 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  binaryAsKey: [
+  \"binaryAsKey\": [
     {
-      key: {
-        base64url: \"_w\",
+      \"key\": {
+        \"base64url\": \"_w\",
       },
-      value: 1,
+      \"value\": 1,
     },
   ],
 }",
@@ -2754,10 +2754,10 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  boolAsKey: [
+  \"boolAsKey\": [
     {
-      key: true,
-      value: 42,
+      \"key\": true,
+      \"value\": 42,
     },
   ],
 }",
@@ -2775,10 +2775,10 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  boolAsKey: [
+  \"boolAsKey\": [
     {
-      key: false,
-      value: 42,
+      \"key\": false,
+      \"value\": 42,
     },
   ],
 }",
@@ -2800,14 +2800,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  boolAsKey: [
+  \"boolAsKey\": [
     {
-      key: false,
-      value: 0,
+      \"key\": false,
+      \"value\": 0,
     },
     {
-      key: true,
-      value: 1,
+      \"key\": true,
+      \"value\": 1,
     },
   ],
 }",
@@ -2848,7 +2848,7 @@ const list<TestCase> testCases = [
   \"boolValue\": true
 }",
     json5 = "{
-  boolValue: true,
+  \"boolValue\": true,
 }",
     additionalInputs = [
       "{\"boolValue\": true}",
@@ -2869,7 +2869,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 42
 }",
     json5 = "{
-  i64Value: 42,
+  \"i64Value\": 42,
 }",
     additionalInputs = [
       "{\"i64Value\": 42, \"unknownStr\": \"hello\"}",
@@ -2892,7 +2892,7 @@ const list<TestCase> testCases = [
   \"stringValue\": \"hello, world\"
 }",
     json5 = "{
-  stringValue: \"hello, world\",
+  \"stringValue\": \"hello, world\",
 }",
     additionalInputs = [
       "{\"stringValue\": \"hello, world\"}",
@@ -2910,7 +2910,7 @@ const list<TestCase> testCases = [
   \"boolValue\": true
 }",
     json5 = "{
-  boolValue: true,
+  \"boolValue\": true,
 }",
     additionalInputs = [
       "{\"i64Value\": null, \"boolValue\": true, \"stringValue\": null}",
@@ -2924,7 +2924,7 @@ const list<TestCase> testCases = [
   \"stringValue\": \"hello\"
 }",
     json5 = "{
-  stringValue: \"hello\",
+  \"stringValue\": \"hello\",
 }",
     additionalInputs = ["{\"stringValue\": 'hello'}", "{'stringValue': 'hello'}"],
   },
@@ -2936,7 +2936,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 42
 }",
     json5 = "{
-  i64Value: 42,
+  \"i64Value\": 42,
 }",
     additionalInputs = [
       "{/* comment */\"i64Value\": 42}",
@@ -2952,7 +2952,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 42.0
 }",
     json5 = "{
-  doubleValue: 42.0,
+  \"doubleValue\": 42.0,
 }",
     additionalInputs = ["{\"doubleValue\": 42}", "{\"doubleValue\": \"42\"}"],
   },
@@ -2963,7 +2963,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 9.223372036854775e+18
 }",
     json5 = "{
-  doubleValue: 9.223372036854775e+18,
+  \"doubleValue\": 9.223372036854775e+18,
 }",
     additionalInputs = ["{\"doubleValue\": 9223372036854774784}"],
   },
@@ -2974,7 +2974,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": -9.223372036854776e+18
 }",
     json5 = "{
-  doubleValue: -9.223372036854776e+18,
+  \"doubleValue\": -9.223372036854776e+18,
 }",
     additionalInputs = ["{\"doubleValue\": -9223372036854775808}"],
   },
@@ -2985,7 +2985,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 1e+20
 }",
     json5 = "{
-  doubleValue: 1e+20,
+  \"doubleValue\": 1e+20,
 }",
     additionalInputs = [
       "{\"doubleValue\": 1e20}",
@@ -3002,7 +3002,7 @@ const list<TestCase> testCases = [
   \"unionValue\": {}
 }",
     json5 = "{
-  unionValue: {},
+  \"unionValue\": {},
 }",
     additionalInputs = ["{\"unionValue\": {}}"],
   },
@@ -3015,7 +3015,7 @@ const list<TestCase> testCases = [
   \"unionValue\": {}
 }",
     json5 = "{
-  unionValue: {},
+  \"unionValue\": {},
 }",
     additionalInputs = [
       "{\"unionValue\": {\"intValue\": 1}, \"unionValue\": {}}",
@@ -3033,8 +3033,8 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    intValue: 2,
+  \"unionValue\": {
+    \"intValue\": 2,
   },
 }",
     additionalInputs = [
@@ -3054,9 +3054,9 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  unionValue: {
-    nestedValue: {
-      nested: \"\",
+  \"unionValue\": {
+    \"nestedValue\": {
+      \"nested\": \"\",
     },
   },
 }",
@@ -3072,7 +3072,7 @@ const list<TestCase> testCases = [
   \"stringValue\": \"😀\"
 }",
     json5 = "{
-  stringValue: \"😀\",
+  \"stringValue\": \"😀\",
 }",
     additionalInputs = [
       "{\"stringValue\": \"\\ud83d\\ude00\"}",
@@ -3094,10 +3094,10 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleAsKey: [
+  \"doubleAsKey\": [
     {
-      key: 9007199254740992.0,
-      value: 1,
+      \"key\": 9007199254740992.0,
+      \"value\": 1,
     },
   ],
 }",
@@ -3123,14 +3123,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleAsKey: [
+  \"doubleAsKey\": [
     {
-      key: 1.5,
-      value: 1,
+      \"key\": 1.5,
+      \"value\": 1,
     },
     {
-      key: 1e+20,
-      value: 2,
+      \"key\": 1e+20,
+      \"value\": 2,
     },
   ],
 }",
@@ -3151,10 +3151,10 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatAsKey: [
+  \"floatAsKey\": [
     {
-      key: 1.6777216e+07,
-      value: 1,
+      \"key\": 1.6777216e+07,
+      \"value\": 1,
     },
   ],
 }",
@@ -3167,7 +3167,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 0
 }",
     json5 = "{
-  i64Value: 0,
+  \"i64Value\": 0,
 }",
     additionalInputs = [
       "{\"i64Value\": -0}",
@@ -3182,7 +3182,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 1
 }",
     json5 = "{
-  i64Value: 1,
+  \"i64Value\": 1,
 }",
     additionalInputs = [
       "{\"i64Value\": 1} // note",
@@ -3196,7 +3196,7 @@ const list<TestCase> testCases = [
   \"unionValue\": {}
 }",
     json5 = "{
-  unionValue: {},
+  \"unionValue\": {},
 }",
     additionalInputs = ["{\"unionValue\": {\"unknown\": 1}}"],
   },
@@ -3216,14 +3216,14 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatAsKey: [
+  \"floatAsKey\": [
     {
-      key: 0.5,
-      value: 1,
+      \"key\": 0.5,
+      \"value\": 1,
     },
     {
-      key: 1.6777216e+07,
-      value: 2,
+      \"key\": 1.6777216e+07,
+      \"value\": 2,
     },
   ],
 }",
@@ -3242,7 +3242,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"A\",
   },
 }",
@@ -3261,7 +3261,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"AB\",
   },
 }",
@@ -3276,7 +3276,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"ABC\",
   },
 }",
@@ -3291,7 +3291,7 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  binaryValue: {
+  \"binaryValue\": {
     \"utf-8\": \"\",
   },
 }",
@@ -3305,7 +3305,7 @@ const list<TestCase> testCases = [
   \"floatValue\": 1.0
 }",
     json5 = "{
-  floatValue: 1.0,
+  \"floatValue\": 1.0,
 }",
     additionalInputs = ["{\"floatValue\": 1.000000059604644775390625}"],
   },
@@ -3320,7 +3320,7 @@ const list<TestCase> testCases = [
   \"floatValue\": 7.0385313e-26
 }",
     json5 = "{
-  floatValue: 7.0385313e-26,
+  \"floatValue\": 7.0385313e-26,
 }",
     additionalInputs = ["{\"floatValue\": 7.03853100000000022281692450609677778769437e-26}"],
   },
@@ -3336,7 +3336,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatListValue: [
+  \"floatListValue\": [
     7.038531e-26,
     -7.038531e-26,
   ],
@@ -3354,7 +3354,7 @@ const list<TestCase> testCases = [
   \"floatValue\": 3.4028235e+38
 }",
     json5 = "{
-  floatValue: 3.4028235e+38,
+  \"floatValue\": 3.4028235e+38,
 }",
     additionalInputs = ["{\"floatValue\": 340282356779733661637539395458142568447.999999}"],
   },
@@ -3367,7 +3367,7 @@ const list<TestCase> testCases = [
   \"floatValue\": 1e-45
 }",
     json5 = "{
-  floatValue: 1e-45,
+  \"floatValue\": 1e-45,
 }",
     additionalInputs = ["{\"floatValue\": 7.00649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625000001e-46}"],
   },
@@ -3379,7 +3379,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 2.2250738585072014e-308
 }",
     json5 = "{
-  doubleValue: 2.2250738585072014e-308,
+  \"doubleValue\": 2.2250738585072014e-308,
 }",
     additionalInputs = ["{\"doubleValue\": 2.22507385850720113605740979670913197593481954635164564802342610972482222202107694551652952390813508791414915891303962110687008643869459464552765720740782062174337998814106326732925355228688137214901298112245145188984905722230728525513315575501591439747639798341180199932396254828901710708185069063066665599493827577257201576306269066333264756530000924588831643303777979186961204949739037782970490505108060994073026293712895895000358379996720725430436028407889577179615094551674824347103070260914462157228988025818254518032570701886087211312807951223342628836862232150377566662250398253433597456888442390026549819838548794829220689472168983109969836584681402285424333066033985088644580400103493397042756718644338377048603786162277173854562306587467901408672332763671875e-308}"],
   },
@@ -3390,7 +3390,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 2.225073858507201e-308
 }",
     json5 = "{
-  doubleValue: 2.225073858507201e-308,
+  \"doubleValue\": 2.225073858507201e-308,
 }",
     additionalInputs = [
       "{\"doubleValue\": 2.225073858507201136057409796709131975934819546351645648e-308}",
@@ -3403,7 +3403,7 @@ const list<TestCase> testCases = [
   \"infValue\": \"Infinity\"
 }",
     json5 = "{
-  infValue: Infinity,
+  \"infValue\": Infinity,
 }",
     additionalInputs = [
       "{\"infValue\": Infinity}",
@@ -3418,7 +3418,7 @@ const list<TestCase> testCases = [
   \"infValue\": \"-Infinity\"
 }",
     json5 = "{
-  infValue: -Infinity,
+  \"infValue\": -Infinity,
 }",
     additionalInputs = [
       "{\"infValue\": -Infinity}",
@@ -3431,7 +3431,7 @@ const list<TestCase> testCases = [
   \"nanValue\": \"NaN\"
 }",
     json5 = "{
-  nanValue: NaN,
+  \"nanValue\": NaN,
 }",
     additionalInputs = [
       "{\"nanValue\": NaN}",
@@ -3445,7 +3445,7 @@ const list<TestCase> testCases = [
   \"nanValue\": \"-NaN\"
 }",
     json5 = "{
-  nanValue: -NaN,
+  \"nanValue\": -NaN,
 }",
     additionalInputs = ["{\"nanValue\": -NaN}", "{\"nanValue\": \"-NaN\"}"],
   },
@@ -3460,7 +3460,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatListValue: [
+  \"floatListValue\": [
     NaN,
     -NaN,
     Infinity,
@@ -3480,8 +3480,8 @@ const list<TestCase> testCases = [
   \"doubleValue\": -0.0
 }",
     json5 = "{
-  floatValue: -0.0,
-  doubleValue: -0.0,
+  \"floatValue\": -0.0,
+  \"doubleValue\": -0.0,
 }",
     additionalInputs = [
       "{\"floatValue\": -0.0, \"doubleValue\": -0.0}",
@@ -3499,8 +3499,8 @@ const list<TestCase> testCases = [
   \"doubleValue\": 0.0
 }",
     json5 = "{
-  floatValue: 0.0,
-  doubleValue: 0.0,
+  \"floatValue\": 0.0,
+  \"doubleValue\": 0.0,
 }",
     additionalInputs = [
       "{\"floatValue\": 0, \"doubleValue\": 0}",
@@ -3526,16 +3526,16 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleAsKey: [
+  \"doubleAsKey\": [
     {
-      key: -0.0,
-      value: 1,
+      \"key\": -0.0,
+      \"value\": 1,
     },
   ],
-  floatAsKey: [
+  \"floatAsKey\": [
     {
-      key: -0.0,
-      value: 2,
+      \"key\": -0.0,
+      \"value\": 2,
     },
   ],
 }",
@@ -3556,7 +3556,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleListValue: [
+  \"doubleListValue\": [
     -0.0,
     -NaN,
     0.0,
@@ -3575,7 +3575,7 @@ const list<TestCase> testCases = [
   \"floatValue\": \"-NaN\"
 }",
     json5 = "{
-  floatValue: -NaN,
+  \"floatValue\": -NaN,
 }",
     additionalInputs = ["{\"floatValue\": -NaN}", "{\"floatValue\": \"-NaN\"}"],
   },
@@ -3585,7 +3585,7 @@ const list<TestCase> testCases = [
   \"floatValue\": \"Infinity\"
 }",
     json5 = "{
-  floatValue: Infinity,
+  \"floatValue\": Infinity,
 }",
     additionalInputs = [
       "{\"floatValue\": 1e39}",
@@ -3608,7 +3608,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleListValue: [
+  \"doubleListValue\": [
     -1.7976931348623157e+308,
     -2.2250738585072014e-308,
     -2.225073858507201e-308,
@@ -3631,7 +3631,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  floatListValue: [
+  \"floatListValue\": [
     -3.4028235e+38,
     -1.1754944e-38,
     1.1754942e-38,
@@ -3648,8 +3648,8 @@ const list<TestCase> testCases = [
   \"doubleValue\": -9007199254740992.0
 }",
     json5 = "{
-  floatValue: -1.6777216e+07,
-  doubleValue: -9007199254740992.0,
+  \"floatValue\": -1.6777216e+07,
+  \"doubleValue\": -9007199254740992.0,
 }",
     additionalInputs = [
       "{\"floatValue\": -16777216, \"doubleValue\": -9007199254740992}",
@@ -3665,7 +3665,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 1.7976931348623157e+308
 }",
     json5 = "{
-  doubleValue: 1.7976931348623157e+308,
+  \"doubleValue\": 1.7976931348623157e+308,
 }",
     additionalInputs = [
       "{\"doubleValue\": 1.7976931348623158e308}",
@@ -3677,7 +3677,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": \"Infinity\"
 }",
     json5 = "{
-  doubleValue: Infinity,
+  \"doubleValue\": Infinity,
 }",
     additionalInputs = [
       "{\"doubleValue\": 1e309}",
@@ -3692,8 +3692,8 @@ const list<TestCase> testCases = [
   \"doubleValue\": \"-Infinity\"
 }",
     json5 = "{
-  floatValue: -Infinity,
-  doubleValue: -Infinity,
+  \"floatValue\": -Infinity,
+  \"doubleValue\": -Infinity,
 }",
     additionalInputs = [
       "{\"floatValue\": -1e39, \"doubleValue\": -1e309}",
@@ -3708,7 +3708,7 @@ const list<TestCase> testCases = [
   \"floatValue\": 0.0
 }",
     json5 = "{
-  floatValue: 0.0,
+  \"floatValue\": 0.0,
 }",
     additionalInputs = [
       "{\"floatValue\": 0.000000000000000000000000000000000000000000000700649232162408535461864791644958065640130970938257885878534141944895541342930300743319094181060791015625}",
@@ -3723,7 +3723,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 0.0
 }",
     json5 = "{
-  doubleValue: 0.0,
+  \"doubleValue\": 0.0,
 }",
     additionalInputs = [
       "{\"doubleValue\": 2.4703282292062327e-324}",
@@ -3738,7 +3738,7 @@ const list<TestCase> testCases = [
   \"doubleValue\": 5e-324
 }",
     json5 = "{
-  doubleValue: 5e-324,
+  \"doubleValue\": 5e-324,
 }",
     additionalInputs = [
       "{\"doubleValue\": 2.4703282292062328e-324}",
@@ -3751,8 +3751,8 @@ const list<TestCase> testCases = [
   \"doubleValue\": -0.0
 }",
     json5 = "{
-  floatValue: -0.0,
-  doubleValue: -0.0,
+  \"floatValue\": -0.0,
+  \"doubleValue\": -0.0,
 }",
     additionalInputs = [
       "{\"floatValue\": -1e-50, \"doubleValue\": -1e-400}",
@@ -3772,7 +3772,7 @@ const list<TestCase> testCases = [
   ]
 }",
     json5 = "{
-  doubleListValue: [
+  \"doubleListValue\": [
     0.5,
     5.0,
     -0.5,
@@ -3794,7 +3794,7 @@ const list<TestCase> testCases = [
   \"stringValue\": \"A'\\\"\"
 }",
     json5 = "{
-  stringValue: \"A'\\\"\",
+  \"stringValue\": \"A'\\\"\",
 }",
     additionalInputs = [
       "{\"stringValue\": \"\\x41\\'\\\"\"}",
@@ -3811,7 +3811,7 @@ const list<TestCase> testCases = [
   \"i64Value\": 42
 }",
     json5 = "{
-  i64Value: 42,
+  \"i64Value\": 42,
 }",
     additionalInputs = [
       "{\u00a0\"i64Value\":\u000b42\u000c}",
@@ -3827,7 +3827,7 @@ const list<TestCase> testCases = [
   \"terseValue\": {}
 }",
     json5 = "{
-  terseValue: {},
+  \"terseValue\": {},
 }",
     additionalInputs = [
       "{\"terseValue\": {\"boolValue\": false, \"byteValue\": 0, \"i16Value\": 0, \"i32Value\": 0, \"i64Value\": 0, \"floatValue\": 0.0, \"doubleValue\": 0.0, \"stringValue\": \"\", \"binaryValue\": {\"utf-8\": \"\"}, \"enumValue\": \"DEFAULT (0)\", \"listValue\": [], \"setValue\": [], \"mapValue\": {}, \"unionValue\": {}, \"emptiableStruct\": {\"terseValue\": \"\"}}}",
@@ -3886,33 +3886,33 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  terseValue: {
-    boolValue: true,
-    byteValue: 1,
-    i16Value: 2,
-    i32Value: 3,
-    i64Value: 4,
-    floatValue: 0.5,
-    doubleValue: 0.25,
-    stringValue: \"a\",
-    binaryValue: {
+  \"terseValue\": {
+    \"boolValue\": true,
+    \"byteValue\": 1,
+    \"i16Value\": 2,
+    \"i32Value\": 3,
+    \"i64Value\": 4,
+    \"floatValue\": 0.5,
+    \"doubleValue\": 0.25,
+    \"stringValue\": \"a\",
+    \"binaryValue\": {
       \"utf-8\": \"b\",
     },
-    enumValue: \"ONE (1)\",
-    listValue: [
+    \"enumValue\": \"ONE (1)\",
+    \"listValue\": [
       1,
     ],
-    setValue: [
+    \"setValue\": [
       1,
     ],
-    mapValue: {
-      a: 1,
+    \"mapValue\": {
+      \"a\": 1,
     },
-    unionValue: {
-      intValue: 0,
+    \"unionValue\": {
+      \"intValue\": 0,
     },
-    emptiableStruct: {
-      optionalValue: 0,
+    \"emptiableStruct\": {
+      \"optionalValue\": 0,
     },
   },
 }",
@@ -3928,9 +3928,9 @@ const list<TestCase> testCases = [
   }
 }",
     json5 = "{
-  terseNonEmptiable: {
-    value: {
-      nested: \"\",
+  \"terseNonEmptiable\": {
+    \"value\": {
+      \"nested\": \"\",
     },
   },
 }",
@@ -3942,7 +3942,7 @@ const list<TestCase> testCases = [
   \"terseValue\": {}
 }",
     json5 = "{
-  terseValue: {},
+  \"terseValue\": {},
 }",
     // -0.0 equals the intrinsic default 0.0, so it is not written.
     additionalInputs = [

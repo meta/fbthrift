@@ -48,7 +48,7 @@
  *   })");
  *   std::string json5 = Json5ProtocolUtils::toJson5(s);
  *   assert(json5 == R"({
- *     floatVal: NaN,
+ *     "floatVal": NaN,
  *   })");
  *
  *   // Deserialization with type inference
@@ -127,7 +127,7 @@ class Json5ProtocolUtils final {
    *   // Equivalent to `toJson5<type::struct_t<MyStruct>>(s)`
    *   // Returns:
    *   // {
-   *   //   floatVal: NaN,
+   *   //   "floatVal": NaN,
    *   // }
    */
   template <class Tag>
