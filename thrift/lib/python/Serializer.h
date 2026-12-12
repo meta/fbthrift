@@ -21,6 +21,7 @@
 #include <folly/io/IOBuf.h>
 #include <thrift/lib/cpp2/protocol/Protocol.h>
 
+#include <thrift/lib/cpp2/protocol/detail/Json5ProtocolReader.h>
 #include <thrift/lib/cpp2/protocol/detail/Json5ProtocolWriter.h>
 #include <thrift/lib/python/types.h>
 
@@ -44,6 +45,15 @@ size_t deserializeWithReader(
   TProtocolReader reader(SHARE_EXTERNAL_BUFFER);
   reader.setInput(buf);
   detail::read(&reader, dynamicStructInfo.getStructInfo(), object);
+  if constexpr (std::is_same_v<
+                    TProtocolReader,
+                    json5::detail::Json5ProtocolReader>) {
+    if (!reader.getCursor().isAtEnd()) {
+      throw protocol::TProtocolException(
+          protocol::TProtocolException::INVALID_DATA,
+          "Json5ProtocolReader: unexpected trailing content after JSON value");
+    }
+  }
   return reader.getCursor().getCurrentPosition();
 }
 

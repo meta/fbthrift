@@ -144,12 +144,8 @@ class Json5NegativeTest(unittest.TestCase):
             ("format", negative_types.formatValidationNegativeCases),
             ("overflow", negative_types.overflowValidationNegativeCases),
         ]
-        # thrift-python does not reject content after the value yet.
-        accepted_trailing_content = {"ExtraClosingBracket", "CommaAfterTopLevelValue"}
         for category, test_cases in cases:
             for tc in test_cases:
-                if tc.name in accepted_trailing_content:
-                    continue
                 with self.subTest(f"{category}_{tc.name}"):
                     with self.assertRaises(Error):
                         deserialize(
