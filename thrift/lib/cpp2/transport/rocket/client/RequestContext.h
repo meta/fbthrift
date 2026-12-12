@@ -21,8 +21,6 @@
 #include <memory>
 #include <utility>
 
-#include <boost/intrusive/unordered_set.hpp>
-
 #include <folly/IntrusiveList.h>
 #include <folly/Likely.h>
 #include <folly/Portability.h>
@@ -106,6 +104,8 @@ class RequestContext {
       std::tie(serializedFrame_, frameType_) = initFunc(serverVersion);
     }
   }
+
+  ~RequestContext() { DCHECK(!isTracked()); }
 
   RequestContext(const RequestContext&) = delete;
   RequestContext(RequestContext&&) = delete;
@@ -198,7 +198,11 @@ class RequestContext {
   bool lastInWriteBatch_{false};
   bool isDummyEndOfBatchMarker_{false};
 
-  boost::intrusive::unordered_set_member_hook<> setHook_;
+  // Next context in the same bucket of
+  // RequestContextQueue::requestResponseContexts_, null at the end of the
+  // bucket. Points to this context while it is not in the table, so that
+  // membership is visible to debug checks.
+  RequestContext* nextInBucket_ = this;
   folly::fibers::Baton baton_;
   std::chrono::milliseconds requestTimeout_{1000};
   folly::HHWheelTimer* timer_{nullptr};
@@ -232,6 +236,8 @@ class RequestContext {
   // write lands BEFORE the synchronous response delivery.
   void finalizeRpcTransportStats() noexcept;
 
+  bool isTracked() const { return nextInBucket_ != this; }
+
   template <class Frame>
   void serialize(Frame&& frame, SetupFrame* setupFrame) {
     DCHECK(!serializedFrame_);
@@ -259,32 +265,9 @@ class RequestContext {
     return *rctx;
   }
 
-  struct Equal {
-    bool operator()(
-        const RequestContext& ctxa, const RequestContext& ctxb) const noexcept {
-      return ctxa.streamId_ == ctxb.streamId_;
-    }
-  };
-
-  struct Hash {
-    size_t operator()(const RequestContext& ctx) const noexcept {
-      return std::hash<StreamId::underlying_type>()(
-          static_cast<uint32_t>(ctx.streamId_));
-    }
-  };
-
  public:
   using Queue =
       folly::CountedIntrusiveList<RequestContext, &RequestContext::queueHook_>;
-
-  using UnorderedSet = boost::intrusive::unordered_set<
-      RequestContext,
-      boost::intrusive::member_hook<
-          RequestContext,
-          decltype(setHook_),
-          &RequestContext::setHook_>,
-      boost::intrusive::equal<Equal>,
-      boost::intrusive::hash<Hash>>;
 
  private:
   friend class RequestContextQueue;

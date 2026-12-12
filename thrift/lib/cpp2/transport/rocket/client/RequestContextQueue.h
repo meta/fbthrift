@@ -18,35 +18,22 @@
 
 #include <vector>
 
-#include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/Likely.h>
 
 #include <thrift/lib/cpp2/transport/rocket/client/RequestContext.h>
 
-/*
-  T185092424: the combination of Xcode 15.1-15.3 and boost 1.77 - 1.79
-  causes a memory corruption bug in rrContextBuckets_ where buckets
-  are initialized as non-empty, which results in walking a null pointer
-  during construction. Disable optimisation until either Xcode 16 or
-  boost 1.80 is available.
-*/
-#ifdef __APPLE__
-#define FBTHRIFT_OPTNONE_IF_APPLE FOLLY_ATTR_CLANG_OPTNONE
-#else
-#define FBTHRIFT_OPTNONE_IF_APPLE
-#endif // __APPLE__
-
 namespace apache::thrift::rocket {
 
 class RequestContextQueue {
  public:
-  [[FBTHRIFT_OPTNONE_IF_APPLE]] RequestContextQueue() = default;
+  RequestContextQueue() = default;
 
   ~RequestContextQueue() {
     DCHECK(writeScheduledQueue_.empty());
     DCHECK(writeSendingQueue_.empty());
     DCHECK(writeSentQueue_.empty());
+    DCHECK_EQ(numRequestResponseContexts_, size_t{0});
   }
 
   void enqueueScheduledWrite(RequestContext& req) noexcept;
@@ -134,18 +121,23 @@ class RequestContextQueue {
   }
 
  private:
-  using RequestResponseSet = RequestContext::UnorderedSet;
+  static constexpr size_t kDefaultNumBuckets = 128;
+  static_assert((kDefaultNumBuckets & (kDefaultNumBuckets - 1)) == 0);
 
-  static constexpr size_t kDefaultNumBuckets = 100;
-  std::vector<RequestResponseSet::bucket_type> rrContextBuckets_{
-      kDefaultNumBuckets};
-
-  // Only REQUEST_RESPONSE contexts are ever inserted/looked up in this set.
+  // Only REQUEST_RESPONSE contexts are ever inserted/looked up in this table.
   // Allows response payloads to be matched with requests. (Streams have a
   // different mechanism for doing this, since there are potentially many
   // response payloads per initiating REQUEST_STREAM context.)
-  RequestResponseSet requestResponseContexts_{RequestResponseSet::bucket_traits{
-      rrContextBuckets_.data(), rrContextBuckets_.size()}};
+  //
+  // An intrusive chained hash table keyed by stream id, with each bucket a
+  // singly linked list through RequestContext::nextInBucket_, so tracking a
+  // request does not allocate. The bucket count is a power of 2 that doubles
+  // when the table holds more contexts than buckets. The client allocates odd
+  // stream ids in increasing order, so `streamId >> 1` gives consecutive
+  // requests consecutive buckets.
+  std::vector<RequestContext*> requestResponseContexts_ =
+      std::vector<RequestContext*>(kDefaultNumBuckets);
+  size_t numRequestResponseContexts_ = 0;
 
   using State = RequestContext::State;
 
@@ -166,18 +158,47 @@ class RequestContextQueue {
 
   void removeFromWriteSendingQueue(RequestContext& req) noexcept;
 
-  void trackIfRequestResponse(RequestContext& req) {
-    if (req.isRequestResponse()) {
-      if (UNLIKELY(
-              requestResponseContexts_.size() > rrContextBuckets_.size())) {
-        growBuckets();
-      }
-      requestResponseContexts_.insert(req);
-    }
+  RequestContext*& bucketFor(StreamId streamId) {
+    return requestResponseContexts_
+        [(static_cast<uint32_t>(streamId) >> 1) &
+         (requestResponseContexts_.size() - 1)];
   }
+
+  // Does nothing if a context with the same stream id is already tracked.
+  void trackIfRequestResponse(RequestContext& req) {
+    if (!req.isRequestResponse()) {
+      return;
+    }
+    if (UNLIKELY(
+            numRequestResponseContexts_ > requestResponseContexts_.size())) {
+      growBuckets();
+    }
+    auto& head = bucketFor(req.streamId_);
+    for (auto* ctx = head; ctx != nullptr; ctx = ctx->nextInBucket_) {
+      if (ctx->streamId_ == req.streamId_) {
+        return;
+      }
+    }
+    DCHECK(!req.isTracked());
+    req.nextInBucket_ = head;
+    head = &req;
+    ++numRequestResponseContexts_;
+  }
+
+  // Untracks the context with req's stream id, if any.
   void untrackIfRequestResponse(RequestContext& req) {
-    if (req.isRequestResponse()) {
-      requestResponseContexts_.erase(req);
+    if (!req.isRequestResponse()) {
+      return;
+    }
+    for (auto** link = &bucketFor(req.streamId_); *link != nullptr;
+         link = &(*link)->nextInBucket_) {
+      auto* ctx = *link;
+      if (ctx->streamId_ == req.streamId_) {
+        *link = ctx->nextInBucket_;
+        ctx->nextInBucket_ = ctx;
+        --numRequestResponseContexts_;
+        return;
+      }
     }
   }
 

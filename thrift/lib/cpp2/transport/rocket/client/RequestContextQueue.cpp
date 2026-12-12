@@ -140,21 +140,27 @@ void RequestContextQueue::removeFromWriteSendingQueue(
 
 RequestContext* RequestContextQueue::getRequestResponseContext(
     StreamId streamId) {
-  const auto it = requestResponseContexts_.find(
-      streamId,
-      std::hash<StreamId>(),
-      [](StreamId sid, const RequestContext& ctx) {
-        return sid == ctx.streamId();
-      });
-  return it != requestResponseContexts_.end() ? &*it : nullptr;
+  for (auto* ctx = bucketFor(streamId); ctx != nullptr;
+       ctx = ctx->nextInBucket_) {
+    if (ctx->streamId_ == streamId) {
+      return ctx;
+    }
+  }
+  return nullptr;
 }
 
 void RequestContextQueue::growBuckets() {
-  std::vector<RequestResponseSet::bucket_type> newBuckets(
-      rrContextBuckets_.size() * 2);
-  requestResponseContexts_.rehash(
-      RequestResponseSet::bucket_traits(newBuckets.data(), newBuckets.size()));
-  rrContextBuckets_.swap(newBuckets);
+  std::vector<RequestContext*> oldBuckets(requestResponseContexts_.size() * 2);
+  oldBuckets.swap(requestResponseContexts_);
+  for (auto* ctx : oldBuckets) {
+    while (ctx != nullptr) {
+      auto* next = ctx->nextInBucket_;
+      auto& head = bucketFor(ctx->streamId_);
+      ctx->nextInBucket_ = head;
+      head = ctx;
+      ctx = next;
+    }
+  }
 }
 
 } // namespace apache::thrift::rocket
