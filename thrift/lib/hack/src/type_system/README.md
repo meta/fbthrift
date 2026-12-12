@@ -38,6 +38,7 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 | `ThriftOpaqueAliasTypeRef` | `OpaqueAliasNode` | Target type. |
 | `ThriftTypeRefKind` | `TypeRef::Kind` | `BOOL BYTE I16 I32 I64 FLOAT DOUBLE STRING BINARY ANY LIST SET MAP STRUCT UNION ENUM OPAQUE_ALIAS`. |
 | `ThriftFieldDefinition` | `FieldDefinition` | A field: id, name, type, presence (the generated `PresenceQualifier` from `type_system.thrift`, as in C++). |
+| `ThriftSourceIdentifier` | `SourceIdentifier` | The IDL file and name a type is defined at. |
 | `ThriftInvalidTypeException` | `InvalidTypeError` | Invalid definition, unknown URI, absent field. |
 
 ## API
@@ -49,6 +50,9 @@ ThriftTypeSystem
   getUserDefinedType(string $uri): ?ThriftUserDefinedTypeRef
   userDefined(string $uri): ThriftUserDefinedTypeRef   throws if unknown
   resolveTypeId(TypeId): ThriftTypeRef                 the type a generated `TypeId` names
+  getKnownUris(): ?keyset<string>                      null if not enumerable
+  getUserDefinedTypeBySourceIdentifier(ThriftSourceIdentifier), getSourceIdentifierForUserDefinedType(type)
+  getUserDefinedTypesAtLocation(string $location): dict<name, ThriftUserDefinedTypeRef>
 
 ThriftSerializedTypeSystem extends ThriftTypeSystem
   static fromStruct(SerializableTypeSystem), fromBytes(string $compact)
@@ -57,6 +61,8 @@ ThriftTypeSystemBuilder
   addType(uri, SerializableTypeDefinition, ?SerializableThriftSourceInfo)   throws on a duplicate URI
   addTypes(SerializableTypeSystem)
   toSerializable(): SerializableTypeSystem, build(): ThriftSerializedTypeSystem
+  buildLayeredOn(ThriftTypeSystem $base)               adds to the base; URI and source conflicts throw
+  static buildPrunedFrom(ThriftTypeSystem, vec<string> $roots, named include_source_info = true)
 
 ThriftTypeDefinitionHelper
   static field(named id, name, presence, type_id, custom_default, annotations)

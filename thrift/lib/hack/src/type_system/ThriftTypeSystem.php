@@ -37,6 +37,40 @@ abstract class ThriftTypeSystem {
   )[]: ?ThriftUserDefinedTypeRef;
 
   /**
+   * Every URI this type system defines, or null if they can't be enumerated.
+   */
+  abstract public function getKnownUris()[]: ?keyset<string>;
+
+  /**
+   * The user-defined type defined at this IDL location under this name, if
+   * the type system has source information for it.
+   */
+  abstract public function getUserDefinedTypeBySourceIdentifier(
+    ThriftSourceIdentifier $source,
+  )[]: ?ThriftUserDefinedTypeRef;
+
+  /**
+   * The inverse of `getUserDefinedTypeBySourceIdentifier`.
+   */
+  abstract public function getSourceIdentifierForUserDefinedType(
+    ThriftUserDefinedTypeRef $type,
+  )[]: ?ThriftSourceIdentifier;
+
+  /**
+   * The user-defined types defined at an IDL location, by name.
+   */
+  abstract public function getUserDefinedTypesAtLocation(
+    string $location,
+  )[]: dict<string, ThriftUserDefinedTypeRef>;
+
+  /**
+   * The entry a user-defined type was read from. Every backing holds one.
+   */
+  abstract internal function getDefinitionEntry(
+    string $uri,
+  )[]: ?facebook\thrift\type_system\SerializableTypeDefinitionEntry;
+
+  /**
    * The type for a definition this type system holds. Types it refers to are
    * resolved in this type system. Only type systems create types.
    */

@@ -72,18 +72,19 @@ internal abstract final class ThriftTypeDefinitionValidator {
 
   /**
    * Every URI a definition refers to, in a field or alias type or as an
-   * annotation, is defined; annotations are structs; source identifiers are
-   * unique.
+   * annotation, is defined here or in the base; annotations are structs;
+   * source identifiers are unique.
    */
   public static function validateReferences(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
+    ?ThriftTypeSystem $base,
   )[]: void {
     $source_identifiers = dict[];
     foreach ($entries as $entry) {
       $definition = $entry->definition;
       if ($definition is nonnull) {
-        self::validateDefinitionReferences($entries, $definition);
+        self::validateDefinitionReferences($entries, $base, $definition);
       }
       $source = $entry->sourceInfo;
       if ($source is null) {
@@ -236,30 +237,31 @@ internal abstract final class ThriftTypeDefinitionValidator {
   private static function validateDefinitionReferences(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
+    ?ThriftTypeSystem $base,
     facebook\thrift\type_system\SerializableTypeDefinition $definition,
   )[]: void {
     switch ($definition->getType()) {
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::structDef:
         $struct = $definition->getx_structDef();
-        self::validateFieldReferences($entries, $struct->fields);
-        self::validateAnnotations($entries, $struct->annotations);
+        self::validateFieldReferences($entries, $base, $struct->fields);
+        self::validateAnnotations($entries, $base, $struct->annotations);
         break;
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::unionDef:
         $union = $definition->getx_unionDef();
-        self::validateFieldReferences($entries, $union->fields);
-        self::validateAnnotations($entries, $union->annotations);
+        self::validateFieldReferences($entries, $base, $union->fields);
+        self::validateAnnotations($entries, $base, $union->annotations);
         break;
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::enumDef:
         $enum = $definition->getx_enumDef();
         foreach ($enum->values as $value) {
-          self::validateAnnotations($entries, $value->annotations);
+          self::validateAnnotations($entries, $base, $value->annotations);
         }
-        self::validateAnnotations($entries, $enum->annotations);
+        self::validateAnnotations($entries, $base, $enum->annotations);
         break;
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::opaqueAliasDef:
         $alias = $definition->getx_opaqueAliasDef();
-        self::validateTypeId($entries, $alias->targetType);
-        self::validateAnnotations($entries, $alias->annotations);
+        self::validateTypeId($entries, $base, $alias->targetType);
+        self::validateAnnotations($entries, $base, $alias->annotations);
         break;
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::_EMPTY_:
         break;
@@ -269,17 +271,19 @@ internal abstract final class ThriftTypeDefinitionValidator {
   private static function validateFieldReferences(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
+    ?ThriftTypeSystem $base,
     vec<facebook\thrift\type_system\SerializableFieldDefinition> $fields,
   )[]: void {
     foreach ($fields as $field) {
-      self::validateTypeId($entries, $field->type);
-      self::validateAnnotations($entries, $field->annotations);
+      self::validateTypeId($entries, $base, $field->type);
+      self::validateAnnotations($entries, $base, $field->annotations);
     }
   }
 
   private static function validateTypeId(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
+    ?ThriftTypeSystem $base,
     ?facebook\thrift\type_system\TypeId $id,
   )[]: void {
     if ($id is null) {
@@ -287,43 +291,49 @@ internal abstract final class ThriftTypeDefinitionValidator {
     }
     switch ($id->getType()) {
       case facebook\thrift\type_system\TypeIdEnum::userDefinedType:
-        self::validateUri($entries, $id->getx_userDefinedType());
-        break;
-      case facebook\thrift\type_system\TypeIdEnum::listType:
-        self::validateChild($entries, $id->getx_listType()->elementType);
-        break;
-      case facebook\thrift\type_system\TypeIdEnum::setType:
-        self::validateChild($entries, $id->getx_setType()->elementType);
-        break;
-      case facebook\thrift\type_system\TypeIdEnum::mapType:
-        $map = $id->getx_mapType();
-        self::validateChild($entries, $map->keyType);
-        self::validateChild($entries, $map->valueType);
+        self::validateUri($entries, $base, $id->getx_userDefinedType());
         break;
       case facebook\thrift\type_system\TypeIdEnum::_EMPTY_:
         throw new ThriftInvalidTypeException('TypeId is empty.');
       default:
+        foreach (self::containerChildren($id) as $child) {
+          if ($child is null) {
+            throw
+              new ThriftInvalidTypeException('Container TypeId has no child.');
+          }
+          self::validateTypeId($entries, $base, $child);
+        }
         break;
     }
   }
 
-  private static function validateChild(
-    dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
-      $entries,
-    ?facebook\thrift\type_system\TypeId $id,
-  )[]: void {
-    if ($id is null) {
-      throw new ThriftInvalidTypeException('Container TypeId has no child.');
+  /**
+   * The element, key and value types of a container type, null where unset;
+   * none for any other type.
+   */
+  public static function containerChildren(
+    facebook\thrift\type_system\TypeId $id,
+  )[]: vec<?facebook\thrift\type_system\TypeId> {
+    switch ($id->getType()) {
+      case facebook\thrift\type_system\TypeIdEnum::listType:
+        return vec[$id->getx_listType()->elementType];
+      case facebook\thrift\type_system\TypeIdEnum::setType:
+        return vec[$id->getx_setType()->elementType];
+      case facebook\thrift\type_system\TypeIdEnum::mapType:
+        $map = $id->getx_mapType();
+        return vec[$map->keyType, $map->valueType];
+      default:
+        return vec[];
     }
-    self::validateTypeId($entries, $id);
   }
 
   private static function validateUri(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
+    ?ThriftTypeSystem $base,
     string $uri,
   )[]: facebook\thrift\type_system\SerializableTypeDefinitionEntry {
-    $entry = $entries[$uri] ?? null;
+    $entry = $entries[$uri] ?? $base?->getDefinitionEntry($uri);
     if ($entry is null) {
       throw new ThriftInvalidTypeException(
         "Definition for uri '".$uri."' was not found",
@@ -335,11 +345,12 @@ internal abstract final class ThriftTypeDefinitionValidator {
   private static function validateAnnotations(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
+    ?ThriftTypeSystem $base,
     dict<string, facebook\thrift\type_system\SerializableRecord> $annotations,
   )[]: void {
     foreach ($annotations as $uri => $value) {
       if (
-        self::validateUri($entries, $uri)->definition?->getType() !==
+        self::validateUri($entries, $base, $uri)->definition?->getType() !==
           facebook\thrift\type_system\SerializableTypeDefinitionEnum::structDef
       ) {
         throw new ThriftInvalidTypeException(

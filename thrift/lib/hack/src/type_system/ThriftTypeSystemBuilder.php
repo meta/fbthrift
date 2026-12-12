@@ -98,6 +98,163 @@ final class ThriftTypeSystemBuilder {
   }
 
   public function build()[]: ThriftSerializedTypeSystem {
-    return ThriftSerializedTypeSystem::fromStruct($this->toSerializable());
+    return ThriftSerializedTypeSystem::fromCheckedEntries($this->entries, null);
+  }
+
+  /**
+   * The added types layered on `$base`: lookups fall back to the base, and
+   * added types may refer to its types. Layering only adds: an added type
+   * can't share a URI or source identifier with a type in the base.
+   */
+  public function buildLayeredOn(
+    ThriftTypeSystem $base,
+  )[]: ThriftSerializedTypeSystem {
+    foreach ($this->entries as $uri => $entry) {
+      if ($base->getUserDefinedType($uri) is nonnull) {
+        throw new ThriftInvalidTypeException(
+          "Type '".
+          $uri.
+          "' conflicts with existing definition in base TypeSystem",
+        );
+      }
+      $source = $entry->sourceInfo;
+      if (
+        $source is nonnull &&
+        $base->getUserDefinedTypeBySourceIdentifier(
+          shape('location' => $source->locator, 'name' => $source->name),
+        ) is nonnull
+      ) {
+        throw new ThriftInvalidTypeException(
+          "Source identifier '".
+          $source->name.
+          "' at location '".
+          $source->locator.
+          "' conflicts with existing definition in base TypeSystem",
+        );
+      }
+    }
+    return
+      ThriftSerializedTypeSystem::fromCheckedEntries($this->entries, $base);
+  }
+
+  /**
+   * A standalone type system with only `$root_uris` and the types they
+   * depend on in `$source`: field, element, key and value types, alias
+   * targets and annotation types. Standard annotations
+   * (`facebook.com/thrift/annotation/`) that `$source` doesn't define are
+   * skipped, since type systems rarely define them, but the copied
+   * definitions still refer to them. Every other type the result refers to,
+   * including a standard annotation `$source` defines, is kept.
+   */
+  public static function buildPrunedFrom(
+    ThriftTypeSystem $source,
+    vec<string> $root_uris,
+    named bool $include_source_info = true,
+  )[]: ThriftSerializedTypeSystem {
+    $entries = dict[];
+    foreach ($root_uris as $uri) {
+      self::collectDependencies($source, $uri, inout $entries);
+    }
+    if (!$include_source_info) {
+      $entries = Dict\map(
+        $entries,
+        $entry ==>
+          facebook\thrift\type_system\SerializableTypeDefinitionEntry::fromShape(
+            shape('definition' => $entry->definition),
+          ),
+      );
+    }
+    return ThriftSerializedTypeSystem::fromTrustedEntries($entries);
+  }
+
+  private static function collectDependencies(
+    ThriftTypeSystem $source,
+    string $uri,
+    inout dict<
+      string,
+      facebook\thrift\type_system\SerializableTypeDefinitionEntry,
+    > $entries,
+  )[]: void {
+    if (C\contains_key($entries, $uri)) {
+      return;
+    }
+    $entry = $source->getDefinitionEntry($uri);
+    $definition = $entry?->definition;
+    if ($entry is null || $definition is null) {
+      throw new ThriftInvalidTypeException(
+        "Type with URI '".$uri."' is not defined in this TypeSystem.",
+      );
+    }
+    // Recorded before its dependencies, so a cycle back to it stops above.
+    $entries[$uri] = $entry;
+    $annotations = vec[];
+    $type_ids = vec[];
+    switch ($definition->getType()) {
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::structDef:
+        $struct = $definition->getx_structDef();
+        $annotations[] = $struct->annotations;
+        foreach ($struct->fields as $field) {
+          $type_ids[] = $field->type;
+          $annotations[] = $field->annotations;
+        }
+        break;
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::unionDef:
+        $union = $definition->getx_unionDef();
+        $annotations[] = $union->annotations;
+        foreach ($union->fields as $field) {
+          $type_ids[] = $field->type;
+          $annotations[] = $field->annotations;
+        }
+        break;
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::enumDef:
+        $enum = $definition->getx_enumDef();
+        $annotations[] = $enum->annotations;
+        foreach ($enum->values as $value) {
+          $annotations[] = $value->annotations;
+        }
+        break;
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::opaqueAliasDef:
+        $alias = $definition->getx_opaqueAliasDef();
+        $annotations[] = $alias->annotations;
+        $type_ids[] = $alias->targetType;
+        break;
+      case facebook\thrift\type_system\SerializableTypeDefinitionEnum::_EMPTY_:
+        break;
+    }
+    foreach ($annotations as $by_uri) {
+      foreach ($by_uri as $annotation_uri => $_) {
+        if (
+          !Str\starts_with(
+            $annotation_uri,
+            'facebook.com/thrift/annotation/',
+          ) ||
+          $source->getDefinitionEntry($annotation_uri) is nonnull
+        ) {
+          self::collectDependencies($source, $annotation_uri, inout $entries);
+        }
+      }
+    }
+    foreach ($type_ids as $type_id) {
+      foreach (self::userDefinedUris($type_id) as $type_uri) {
+        self::collectDependencies($source, $type_uri, inout $entries);
+      }
+    }
+  }
+
+  private static function userDefinedUris(
+    ?facebook\thrift\type_system\TypeId $id,
+  )[]: vec<string> {
+    if ($id is null) {
+      return vec[];
+    }
+    if (
+      $id->getType() === facebook\thrift\type_system\TypeIdEnum::userDefinedType
+    ) {
+      return vec[$id->getx_userDefinedType()];
+    }
+    return Vec\flat_map(
+      ThriftTypeDefinitionValidator::containerChildren($id),
+      self::userDefinedUris<>,
+    );
   }
 }

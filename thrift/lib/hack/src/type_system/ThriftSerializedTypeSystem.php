@@ -23,19 +23,22 @@ module thrift.type_system;
 /**
  * The types of a `SerializableTypeSystem`: the form C++ uses to ship a type
  * system as data, read and checked as the C++ `TypeSystemBuilder` reads it.
+ * Optionally layered on a base type system, whose types it adds to.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
 
   private function __construct(
-    private dict<string, facebook\thrift\type_system\SerializableTypeDefinition>
-      $definitions,
+    private dict<
+      string,
+      facebook\thrift\type_system\SerializableTypeDefinitionEntry,
+    > $entries,
+    private ?ThriftTypeSystem $base,
   )[] {}
 
   public static function fromStruct(
     facebook\thrift\type_system\SerializableTypeSystem $serialized,
   )[]: ThriftSerializedTypeSystem {
-    $definitions = dict[];
     foreach ($serialized->types as $uri => $entry) {
       $definition = $entry->definition;
       if (
@@ -48,10 +51,8 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
         );
       }
       ThriftTypeDefinitionValidator::validateDefinition($uri, $definition);
-      $definitions[$uri] = $definition;
     }
-    ThriftTypeDefinitionValidator::validateReferences($serialized->types);
-    return new ThriftSerializedTypeSystem($definitions);
+    return self::fromCheckedEntries($serialized->types, null);
   }
 
   /**
@@ -68,11 +69,111 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
     );
   }
 
+  /**
+   * From entries that each passed `validateDefinition`: runs the checks C++
+   * makes when it builds a type system.
+   */
+  internal static function fromCheckedEntries(
+    dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
+      $entries,
+    ?ThriftTypeSystem $base,
+  )[]: ThriftSerializedTypeSystem {
+    ThriftTypeDefinitionValidator::validateReferences($entries, $base);
+    return new ThriftSerializedTypeSystem($entries, $base);
+  }
+
+  /**
+   * From entries copied out of a type system that already passed every check,
+   * as C++ `buildPrunedFrom` does.
+   */
+  internal static function fromTrustedEntries(
+    dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
+      $entries,
+  )[]: ThriftSerializedTypeSystem {
+    return new ThriftSerializedTypeSystem($entries, null);
+  }
+
   <<__Memoize, __Override>>
   public function getUserDefinedType(string $uri)[]: ?ThriftUserDefinedTypeRef {
-    $definition = $this->definitions[$uri] ?? null;
-    return $definition is null
+    $definition = $this->entries[$uri]->definition ?? null;
+    if ($definition is null) {
+      return $this->base?->getUserDefinedType($uri);
+    }
+    return $this->createUserDefinedType($uri, $definition);
+  }
+
+  <<__Override>>
+  public function getKnownUris()[]: ?keyset<string> {
+    $uris = Keyset\keys($this->entries);
+    $base = $this->base;
+    if ($base is null) {
+      return $uris;
+    }
+    $base_uris = $base->getKnownUris();
+    return $base_uris is null ? null : Keyset\union($uris, $base_uris);
+  }
+
+  <<__Override>>
+  public function getUserDefinedTypeBySourceIdentifier(
+    ThriftSourceIdentifier $source,
+  )[]: ?ThriftUserDefinedTypeRef {
+    $uri = $this->sourceIndex()[$source['location']][$source['name']] ?? null;
+    if ($uri is null) {
+      return $this->base?->getUserDefinedTypeBySourceIdentifier($source);
+    }
+    return $this->getUserDefinedType($uri);
+  }
+
+  <<__Override>>
+  public function getSourceIdentifierForUserDefinedType(
+    ThriftUserDefinedTypeRef $type,
+  )[]: ?ThriftSourceIdentifier {
+    $entry = $this->entries[$type->uri()] ?? null;
+    if ($entry is null) {
+      return $this->base?->getSourceIdentifierForUserDefinedType($type);
+    }
+    $source = $entry->sourceInfo;
+    return $source is null
       ? null
-      : $this->createUserDefinedType($uri, $definition);
+      : shape('location' => $source->locator, 'name' => $source->name);
+  }
+
+  <<__Override>>
+  public function getUserDefinedTypesAtLocation(
+    string $location,
+  )[]: dict<string, ThriftUserDefinedTypeRef> {
+    $types = Dict\filter_nulls(Dict\map(
+      $this->sourceIndex()[$location] ?? dict[],
+      $uri ==> $this->getUserDefinedType($uri),
+    ));
+    $base = $this->base;
+    // `buildLayeredOn` rejects a source identifier the base has, so no name
+    // here overwrites one from the base.
+    return $base is null
+      ? $types
+      : Dict\merge($base->getUserDefinedTypesAtLocation($location), $types);
+  }
+
+  <<__Override>>
+  internal function getDefinitionEntry(
+    string $uri,
+  )[]: ?facebook\thrift\type_system\SerializableTypeDefinitionEntry {
+    return $this->entries[$uri] ?? $this->base?->getDefinitionEntry($uri);
+  }
+
+  /**
+   * Location to name to URI, for the entries with source information.
+   */
+  <<__Memoize>>
+  private function sourceIndex()[]: dict<string, dict<string, string>> {
+    $index = dict[];
+    foreach ($this->entries as $uri => $entry) {
+      $source = $entry->sourceInfo;
+      if ($source is nonnull) {
+        $index[$source->locator] ??= dict[];
+        $index[$source->locator][$source->name] = $uri;
+      }
+    }
+    return $index;
   }
 }
