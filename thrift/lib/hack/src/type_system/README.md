@@ -38,7 +38,7 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 | `ThriftOpaqueAliasTypeRef` | `OpaqueAliasNode` | Target type. |
 | `ThriftTypeRefKind` | `TypeRef::Kind` | `BOOL BYTE I16 I32 I64 FLOAT DOUBLE STRING BINARY ANY LIST SET MAP STRUCT UNION ENUM OPAQUE_ALIAS`. |
 | `ThriftFieldDefinition` | `FieldDefinition` | A field: id, name, type, presence (the generated `PresenceQualifier` from `type_system.thrift`, as in C++). |
-| `ThriftInvalidTypeException` | `InvalidTypeError` | Unknown URI, empty definition, absent field. |
+| `ThriftInvalidTypeException` | `InvalidTypeError` | Invalid definition, unknown URI, absent field. |
 
 ## API
 
@@ -104,7 +104,8 @@ ThriftFieldDefinition
 - **Linked-in types.** Codegen converts each generated type to its entry and emits it as a constant on the class (on `<Enum>_TEnumStaticMetadata` for enums). `ThriftLinkedTypeSystem` finds the class through `ThriftTypeRegistry` and decodes the constant once per class. `ThriftTypeInfo` and its caches are unchanged. Their terse and required fields are `UNQUALIFIED`, as C++ `SyntaxGraph` reports them (a C++ TODO), so codecs write them even at their default; the converter keeps that, though the Hack SyntaxGraph has the raw qualifier.
 - **`SPEC` isn't read.** It describes how a type is stored in Hack (adapters, field wrappers, container classes), is typed only a few levels deep and has no presence. It stays with the serializers. Adapters and wrappers aren't part of a type.
 - **Interning.** A user-defined type is created once per type system, on first lookup by URI, so a recursive field's type is its parent. Primitives are shared by every type system, as in C++: each is one constant of the internal enum class `ThriftPrimitiveTypes`. Reading an enum-class constant needs `write_props` (the first read builds it), so the primitive accessors, and every lookup that can return a primitive, are `[write_props]`; kind checks stay pure. Containers are small and created per call; compare types with `isEqualIdentityTo`.
-- **Identity** follows C++ `TypeId` equality: kind, URI and children. 
+- **Identity** follows C++ `TypeId` equality: kind, URI and children.
+- **Checks.** Definitions are checked as C++ checks them, with its messages: each definition when it's added (unique field ids, names and enum mappings; optional union fields; terse fields without custom defaults; opaque alias targets that aren't user types), and the whole type system when it's built (referenced URIs defined, annotations are structs, unique source identifiers). Both the builder and serialized type systems run them.
 - **`any`.** The standard `AnyStruct` (`facebook.com/thrift/type/Any`) is kind `ANY`, as in C++.
 - **Names.** Field names are IDL names. Types are named by URI; Hack class names are never used as names.
 - **Types without a URI have no `ThriftTypeRef`,** as in C++ and Python: entries are keyed by URI. `forStruct` throws the C++ message for them.

@@ -61,7 +61,7 @@ abstract class ThriftTypeSystem {
         );
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::_EMPTY_:
         throw new ThriftInvalidTypeException(
-          "Type with URI '".$uri."' has an empty definition.",
+          'Invalid SerializableTypeDefinition::Type: __EMPTY__',
         );
     }
   }

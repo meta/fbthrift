@@ -25,19 +25,20 @@ Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 
 | 3 | Fields | `ThriftFieldDefinition`; fields of structs and unions by id and name. | Every presence; recursive and union fields; absent fields. |
 | 4 | Names and identity | `typeName`, `isEqualIdentityTo` on every kind. | Type names match C++ for every kind; identity across two type systems. |
 | 5 | Builder | `ThriftTypeSystemBuilder` (`addType`, `addTypes`, `build`), producing entries; `ThriftTypeDefinitionHelper` with every C++ helper argument; `ThriftTypeIds`; test fixture on the builder. | Built and serialized types compare identity-equal; every `TypeId` kind; helpers keep every fact; duplicate URIs. |
+| 6 | Checks | Every check C++ `TypeSystemBuilder` makes when it adds a definition and builds a type system, with its messages, for built and serialized types. | One test per check and message. |
 
 ## Phase 2 commits
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
-| 6 | Converter | `SGSerializableTypeSystemExporter` handles custom defaults, or codegen converts directly. | Entries for the conformance fixture types byte-identical to C++ `SerializableTypeSystemBuilder` output. |
-| 7 | Definition constant | Codegen emits each type's compact entry on struct, union and exception classes and on `<Enum>_TEnumStaticMetadata`; gated per package for the rollout. | Generated fixtures; no change to `SPEC` or `ThriftTypeInfo`. |
-| 8 | Linked backing | `ThriftLinkedTypeSystem`: definition lookup on `ThriftTypeRegistry` (URI → class → constant), `forStruct`, `forStructClass`, `forEnum`, `getStructClass`, `getEnumClass`. | Tests over generated fixtures, including adapted, wrapped and `@hack.Name`-renamed types. |
+| 7 | Converter | `SGSerializableTypeSystemExporter` handles custom defaults, or codegen converts directly. | Entries for the conformance fixture types byte-identical to C++ `SerializableTypeSystemBuilder` output. |
+| 8 | Definition constant | Codegen emits each type's compact entry on struct, union and exception classes and on `<Enum>_TEnumStaticMetadata`; gated per package for the rollout. | Generated fixtures; no change to `SPEC` or `ThriftTypeInfo`. |
+| 9 | Linked backing | `ThriftLinkedTypeSystem`: definition lookup on `ThriftTypeRegistry` (URI → class → constant), `forStruct`, `forStructClass`, `forEnum`, `getStructClass`, `getEnumClass`. | Tests over generated fixtures, including adapted, wrapped and `@hack.Name`-renamed types. |
 
 ## Risks
 
-- **Converter fidelity.** The exporter refuses types with custom defaults or non-standard structured annotations today. Commit 6 fixes it; the byte-identity check keeps Hack from publishing definitions that differ from C++.
-- **Rollout.** Commit 7 regenerates every package in www and grows each generated file by one constant per type. It is gated per package; nothing in phase 1 or in Thrift Path waits for it.
+- **Converter fidelity.** The exporter refuses types with custom defaults or non-standard structured annotations today. Commit 7 fixes it; the byte-identity check keeps Hack from publishing definitions that differ from C++.
+- **Rollout.** Commit 8 regenerates every package in www and grows each generated file by one constant per type. It is gated per package; nothing in phase 1 or in Thrift Path waits for it.
 - **Types without a URI** are common in www and get no `ThriftTypeRef`, as in C++. They need a package to be used with paths.
 - **First-use cost** of decoding a type's entry: once per class per request, memoized.
 

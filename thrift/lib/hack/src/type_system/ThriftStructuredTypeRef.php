@@ -48,18 +48,18 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
     return Vec\map(
       $this->fieldDefinitions,
       $field ==> {
-        $identity = $field->identity;
-        $presence = $field->presence;
         $type = $field->type;
-        if ($identity is null || $presence is null || $type is null) {
+        if ($type is null) {
           throw new ThriftInvalidTypeException(
             "A field of type '".$this->uri()."' has an incomplete definition.",
           );
         }
+        // An unset identity or presence reads as its default, as in C++.
         return new ThriftFieldDefinition(
-          $identity->id,
-          $identity->name,
-          $presence,
+          $field->identity?->id ?? 0,
+          $field->identity?->name ?? '',
+          $field->presence ??
+            facebook\thrift\type_system\PresenceQualifier::DEFAULT_INITIALIZED,
           $type_system->resolveTypeId($type),
         );
       },

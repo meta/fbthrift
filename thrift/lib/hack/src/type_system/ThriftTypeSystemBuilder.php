@@ -63,6 +63,7 @@ final class ThriftTypeSystemBuilder {
         'Invalid SerializableTypeDefinition::Type: __EMPTY__',
       );
     }
+    ThriftTypeDefinitionValidator::validateDefinition($uri, $definition);
     if (C\contains_key($this->entries, $uri)) {
       throw new ThriftInvalidTypeException(
         "Duplicate definition for Uri '".$uri."'",

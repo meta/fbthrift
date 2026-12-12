@@ -69,7 +69,7 @@ final class ThriftSerializedTypeSystemTest extends WWWTest {
     );
     expect(() ==> ThriftSerializedTypeSystem::fromStruct($serialized))->toThrow(
       nameof ThriftInvalidTypeException,
-      "Type with URI 'meta.com/thrift/test/Point' has an empty definition.",
+      'Invalid SerializableTypeDefinition::Type: __EMPTY__',
     );
   }
 

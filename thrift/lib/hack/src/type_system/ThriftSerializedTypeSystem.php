@@ -22,7 +22,7 @@ module thrift.type_system;
 
 /**
  * The types of a `SerializableTypeSystem`: the form C++ uses to ship a type
- * system as data, read as the C++ `TypeSystemBuilder` reads it.
+ * system as data, read and checked as the C++ `TypeSystemBuilder` reads it.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
@@ -44,11 +44,13 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
           facebook\thrift\type_system\SerializableTypeDefinitionEnum::_EMPTY_
       ) {
         throw new ThriftInvalidTypeException(
-          "Type with URI '".$uri."' has an empty definition.",
+          'Invalid SerializableTypeDefinition::Type: __EMPTY__',
         );
       }
+      ThriftTypeDefinitionValidator::validateDefinition($uri, $definition);
       $definitions[$uri] = $definition;
     }
+    ThriftTypeDefinitionValidator::validateReferences($serialized->types);
     return new ThriftSerializedTypeSystem($definitions);
   }
 
