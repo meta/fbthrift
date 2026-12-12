@@ -183,4 +183,22 @@ TEST(ThriftRequestContextTest, OwnedStateDestructionPreservesRequestAmbient) {
   EXPECT_EQ(folly::RequestContext::try_get(), requestContext);
 }
 
+// The creator's binding stays current, and the adopted context outlives the
+// scope that created it.
+TEST(ThriftRequestContextTest, AdoptsTheContextItsCreatorBound) {
+  auto* const callerContext = folly::RequestContext::try_get();
+  folly::RequestContext* boundContext = nullptr;
+  std::unique_ptr<ThriftRequestContext> context;
+  {
+    folly::LocalRequestContextScopeGuard scope;
+    boundContext = folly::RequestContext::try_get();
+    context = std::make_unique<ThriftRequestContext>(
+        nullptr, folly::RequestContext::saveContextLocal());
+    EXPECT_EQ(folly::RequestContext::try_get(), boundContext);
+  }
+
+  EXPECT_EQ(context->getFollyRequestContext().get(), boundContext);
+  EXPECT_EQ(folly::RequestContext::try_get(), callerContext);
+}
+
 } // namespace apache::thrift::fast_thrift::thrift

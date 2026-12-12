@@ -72,6 +72,14 @@ class ThriftRequestContext {
     follyRequestContext_ = folly::RequestContext::saveContextLocal();
   }
 
+  // Adopts a folly context its creator has already bound, so creating the
+  // request context does not switch the thread's context in and back out.
+  ThriftRequestContext(
+      folly::EventBase* eventBase,
+      folly::RequestContextHandle follyRequestContext) noexcept
+      : follyRequestContext_(std::move(follyRequestContext)),
+        eventBase_(eventBase) {}
+
   ~ThriftRequestContext() {
     if (!extensionSlots_.hasOwnedState()) {
       return;
@@ -385,6 +393,12 @@ using ThriftRequestContextPtr =
 
 inline ThriftRequestContextPtr makeThriftRequestContext(folly::EventBase& evb) {
   return ThriftRequestContextPtr(new ThriftRequestContext(&evb));
+}
+
+inline ThriftRequestContextPtr makeThriftRequestContext(
+    folly::EventBase& evb, folly::RequestContextHandle follyRequestContext) {
+  return ThriftRequestContextPtr(
+      new ThriftRequestContext(&evb, std::move(follyRequestContext)));
 }
 
 } // namespace apache::thrift::fast_thrift::thrift

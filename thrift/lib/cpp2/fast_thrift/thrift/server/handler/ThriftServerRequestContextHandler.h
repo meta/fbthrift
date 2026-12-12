@@ -113,8 +113,13 @@ class ThriftServerRequestContextHandler {
     if (isStreamControlRequest(request.payload)) [[unlikely]] {
       return ctx.fireRead(std::move(msg));
     }
-    request.requestContext =
-        makeThriftRequestContext(*ctx.executionDomain().getExecutor());
+    // The request's own folly context stays bound for the rest of this hop.
+    // The request context adopts it instead of creating and binding one of
+    // its own, so the thread switches context once in and once back out.
+    folly::LocalRequestContextScopeGuard follyContextScope;
+    request.requestContext = makeThriftRequestContext(
+        *ctx.executionDomain().getExecutor(),
+        folly::RequestContext::saveContextLocal());
     request.requestContext->setConnectionContext(connContext_);
     if (requestExtensionLayout_ != nullptr) {
       request.requestContext->installExtensions(*requestExtensionLayout_);
@@ -147,7 +152,6 @@ class ThriftServerRequestContextHandler {
       validMetadata = populateRequestMetadata(
           request.payload.template get<ThriftRequestStreamPayload>());
     }
-    server::RequestContextScopeGuard guard(request.requestContext.get());
     if (!validMetadata || unknownMethod) [[unlikely]] {
       return rejectRequest(ctx, request, validMetadata);
     }
