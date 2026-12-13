@@ -19,6 +19,7 @@
 #include <utility>
 
 #include <fmt/core.h>
+#include <folly/Conv.h>
 #include <folly/base64.h>
 #include <proxygen/lib/http/HTTPCommonHeaders.h>
 #include <proxygen/lib/http/HTTPMethod.h>
@@ -26,6 +27,7 @@
 #include <proxygen/lib/http/codec/HTTP2Codec.h>
 #include <proxygen/lib/http/session/HTTPTransaction.h>
 #include <thrift/lib/cpp/protocol/TProtocolTypes.h>
+#include <thrift/lib/cpp2/async/HTTPStreamCallback.h>
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <wangle/ssl/SSLContextConfig.h>
 
@@ -406,7 +408,39 @@ void HTTPClientChannel::sendRequest_(
     delete httpCallback;
     return;
   }
-  sendHTTPRequest(**txn, rpcOptions, *header, std::move(buf));
+  sendHTTPRequest(
+      **txn, buildRequestMessage(rpcOptions, *header), std::move(buf));
+}
+
+void HTTPClientChannel::sendRequestStream(
+    const RpcOptions& rpcOptions,
+    MethodMetadata&& methodMetadata,
+    SerializedRequest&& serializedRequest,
+    std::shared_ptr<THeader> header,
+    StreamClientCallback* clientCallback,
+    std::unique_ptr<folly::IOBuf> /*unused - framework metadata unsupported*/) {
+  DestructorGuard dg(this);
+  auto buf = LegacySerializedRequest(
+                 header->getProtocolId(),
+                 methodMetadata.name_view(),
+                 std::move(serializedRequest))
+                 .buffer;
+
+  auto* streamCallback =
+      HTTPStreamCallback::create(clientCallback, evb_, rpcOptions);
+  auto txn = newTransaction(rpcOptions, streamCallback);
+  if (txn.hasError()) {
+    streamCallback->failToStart(
+        folly::make_exception_wrapper<TTransportException>(
+            std::move(txn.error())));
+    return;
+  }
+  auto message = buildRequestMessage(rpcOptions, *header);
+  message.getHeaders().set(
+      proxygen::HTTP_HEADER_RPCKIND,
+      folly::to<std::string>(
+          static_cast<int32_t>(RpcKind::SINGLE_REQUEST_STREAMING_RESPONSE)));
+  sendHTTPRequest(**txn, message, std::move(buf));
 }
 
 folly::Expected<proxygen::HTTPTransaction*, TTransportException>
@@ -451,10 +485,9 @@ HTTPClientChannel::newTransaction(
 
 void HTTPClientChannel::sendHTTPRequest(
     proxygen::HTTPTransaction& txn,
-    const RpcOptions& rpcOptions,
-    THeader& header,
+    const proxygen::HTTPMessage& message,
     std::unique_ptr<folly::IOBuf> body) {
-  txn.sendHeaders(buildRequestMessage(rpcOptions, header));
+  txn.sendHeaders(message);
   txn.sendBody(std::move(body));
   txn.sendEOM();
 }

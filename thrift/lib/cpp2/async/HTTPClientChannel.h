@@ -137,17 +137,14 @@ class HTTPClientChannel : public ClientChannel,
       RequestClientCallback::Ptr,
       std::unique_ptr<folly::IOBuf>) override;
 
+  // Needs a server that sends streams over HTTP/2: see HTTPStreamFraming.h.
   void sendRequestStream(
       const RpcOptions&,
       MethodMetadata&&,
       SerializedRequest&&,
       std::shared_ptr<transport::THeader>,
       StreamClientCallback* clientCallback,
-      std::unique_ptr<folly::IOBuf>) override {
-    clientCallback->onFirstResponseError(
-        folly::make_exception_wrapper<transport::TTransportException>(
-            "This channel doesn't support stream RPC"));
-  }
+      std::unique_ptr<folly::IOBuf>) override;
 
   void sendRequestSink(
       const RpcOptions&,
@@ -230,8 +227,7 @@ class HTTPClientChannel : public ClientChannel,
 
   void sendHTTPRequest(
       proxygen::HTTPTransaction& txn,
-      const RpcOptions& rpcOptions,
-      transport::THeader& header,
+      const proxygen::HTTPMessage& message,
       std::unique_ptr<folly::IOBuf> body);
 
   // HTTPSession::InfoCallback methods
