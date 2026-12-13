@@ -58,6 +58,16 @@ class E2ETestFixture : public ::testing::Test {
         });
   }
 
+  // Its requests share one connection.
+  template <typename ServiceTag>
+  std::unique_ptr<Client<ServiceTag>> makeStickyClient() {
+    return server_->newStickyClient<Client<ServiceTag>>(
+        /* callbackExecutor */ nullptr,
+        [&](folly::AsyncSocket::UniquePtr socket) -> RequestChannel::Ptr {
+          return channelFunc_(std::move(socket));
+        });
+  }
+
   ThriftServer& getThriftServer() { return server_->getThriftServer(); }
 
   void stopServer() { server_.reset(); }
