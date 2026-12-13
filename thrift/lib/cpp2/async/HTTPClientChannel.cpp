@@ -47,6 +47,47 @@ namespace apache::thrift {
 namespace detail {
 THRIFT_PLUGGABLE_FUNC_REGISTER(
     void, setHTTPFrameworkMetadata, THeader*, const RpcOptions&) {}
+
+folly::exception_wrapper toTransportException(
+    const proxygen::HTTPException& error) {
+  if (error.getProxygenError() == proxygen::ProxygenError::kErrorTimeout) {
+    TTransportException ex(TTransportException::TIMED_OUT, "Timed Out");
+    ex.setOptions(TTransportException::CHANNEL_IS_VALID);
+    return folly::make_exception_wrapper<TTransportException>(std::move(ex));
+  }
+  return folly::make_exception_wrapper<transport::TTransportException>(
+      error.what());
+}
+
+folly::exception_wrapper checkSingleResponse(
+    const proxygen::HTTPMessage* message, bool hasBody) {
+  if (!message || !hasBody) {
+    return folly::make_exception_wrapper<transport::TTransportException>(
+        message ? fmt::format(
+                      "Empty HTTP response, {}, {}",
+                      message->getStatusCode(),
+                      message->getStatusMessage())
+                : "Empty Header");
+  }
+  if (!message->is2xxResponse()) {
+    return folly::make_exception_wrapper<transport::TTransportException>(
+        fmt::format(
+            "HTTP response error status, {}, {}",
+            message->getStatusCode(),
+            message->getStatusMessage()));
+  }
+  return {};
+}
+
+THeader::StringToStringMap readResponseHeaders(
+    const proxygen::HTTPMessage& message) {
+  THeader::StringToStringMap readHeaders;
+  message.getHeaders().forEach(
+      [&readHeaders](const std::string& key, const std::string& val) {
+        readHeaders[key] = val;
+      });
+  return readHeaders;
+}
 } // namespace detail
 
 HTTPClientChannel::Ptr HTTPClientChannel::newHTTP2Channel(
@@ -265,34 +306,15 @@ class HTTPTransactionCallback
 
   void onEOM() noexcept override {
     if (!oneway_ && cb_) {
-      if (!body_) {
-        requestError(
-            folly::make_exception_wrapper<transport::TTransportException>(
-                msg_ ? fmt::format(
-                           "Empty HTTP response, {}, {}",
-                           msg_->getStatusCode(),
-                           msg_->getStatusMessage())
-                     : "Empty Header"));
-        return;
-      }
-      if (!msg_->is2xxResponse()) {
-        requestError(
-            folly::make_exception_wrapper<transport::TTransportException>(
-                fmt::format(
-                    "HTTP response error status, {}, {}",
-                    msg_->getStatusCode(),
-                    msg_->getStatusMessage())));
+      if (auto error =
+              detail::checkSingleResponse(msg_.get(), body_ != nullptr)) {
+        requestError(std::move(error));
         return;
       }
 
       auto header = std::make_unique<transport::THeader>();
       header->setClientType(THRIFT_HTTP_CLIENT_TYPE);
-      apache::thrift::transport::THeader::StringToStringMap readHeaders;
-      msg_->getHeaders().forEach(
-          [&readHeaders](const std::string& key, const std::string& val) {
-            readHeaders[key] = val;
-          });
-      header->setReadHeaders(std::move(readHeaders));
+      header->setReadHeaders(detail::readResponseHeaders(*msg_));
       auto body = body_->move();
       body_.reset();
       cb_.release()->onResponse(
@@ -302,16 +324,7 @@ class HTTPTransactionCallback
 
   void onError(const proxygen::HTTPException& error) noexcept override {
     if (!oneway_) {
-      if (error.getProxygenError() == proxygen::ProxygenError::kErrorTimeout) {
-        TTransportException ex(TTransportException::TIMED_OUT, "Timed Out");
-        ex.setOptions(TTransportException::CHANNEL_IS_VALID);
-        requestError(
-            folly::make_exception_wrapper<TTransportException>(std::move(ex)));
-      } else {
-        requestError(
-            folly::make_exception_wrapper<transport::TTransportException>(
-                error.what()));
-      }
+      requestError(detail::toTransportException(error));
     }
   }
 
@@ -441,15 +454,18 @@ void HTTPClientChannel::sendHTTPRequest(
     const RpcOptions& rpcOptions,
     THeader& header,
     std::unique_ptr<folly::IOBuf> body) {
+  txn.sendHeaders(buildRequestMessage(rpcOptions, header));
+  txn.sendBody(std::move(body));
+  txn.sendEOM();
+}
+
+proxygen::HTTPMessage HTTPClientChannel::buildRequestMessage(
+    const RpcOptions& rpcOptions, THeader& header) {
   setRequestHeaderOptions(&header);
   addRpcOptionHeaders(&header, rpcOptions);
   detail::setHTTPFrameworkMetadata(&header, rpcOptions);
 
-  auto msg = buildHTTPMessage(&header);
-
-  txn.sendHeaders(msg);
-  txn.sendBody(std::move(body));
-  txn.sendEOM();
+  return buildHTTPMessage(&header);
 }
 
 // end apache::thrift::RequestChannel methods

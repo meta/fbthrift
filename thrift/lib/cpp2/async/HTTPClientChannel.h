@@ -18,11 +18,14 @@
 
 #include <memory>
 
+#include <folly/ExceptionWrapper.h>
 #include <folly/Expected.h>
 #include <folly/io/async/AsyncTransport.h>
 #include <folly/io/async/DelayedDestruction.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/io/async/Request.h>
+#include <proxygen/lib/http/HTTPException.h>
+#include <proxygen/lib/http/HTTPMessage.h>
 #include <proxygen/lib/http/session/HTTPUpstreamSession.h>
 #include <thrift/lib/cpp/transport/THeader.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
@@ -221,6 +224,10 @@ class HTTPClientChannel : public ClientChannel,
   newTransaction(
       const RpcOptions& rpcOptions, proxygen::HTTPTransactionHandler* handler);
 
+  // The request's message: the HTTP headers from `header` and `rpcOptions`.
+  proxygen::HTTPMessage buildRequestMessage(
+      const RpcOptions& rpcOptions, transport::THeader& header);
+
   void sendHTTPRequest(
       proxygen::HTTPTransaction& txn,
       const RpcOptions& rpcOptions,
@@ -250,6 +257,19 @@ class HTTPClientChannel : public ClientChannel,
 namespace detail {
 THRIFT_PLUGGABLE_FUNC_DECLARE(
     void, setHTTPFrameworkMetadata, transport::THeader*, const RpcOptions&);
+
+// The error a call gets for a failed HTTP transaction.
+folly::exception_wrapper toTransportException(
+    const proxygen::HTTPException& error);
+
+// The error a call gets for a single response that has no headers or body, or
+// is not a 2xx; empty for a good response.
+folly::exception_wrapper checkSingleResponse(
+    const proxygen::HTTPMessage* message, bool hasBody);
+
+// The response's HTTP headers, as Thrift read headers.
+transport::THeader::StringToStringMap readResponseHeaders(
+    const proxygen::HTTPMessage& message);
 } // namespace detail
 
 } // namespace apache::thrift
