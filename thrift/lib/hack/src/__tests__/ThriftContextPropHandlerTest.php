@@ -19,14 +19,6 @@
 <<Oncalls('thrift')>>
 final class ThriftContextPropHandlerTest extends WWWTest {
   use ClassLevelTest;
-  private static function readTFMForTest(string $v): ThriftFrameworkMetadata {
-    $transport = Base64::decode($v);
-    $buf = new TMemoryBuffer($transport);
-    $prot = new TCompactProtocolAccelerated($buf);
-    $tfm = ThriftFrameworkMetadata::withDefaultValues();
-    $tfm->read($prot);
-    return $tfm;
-  }
 
   public function testValue(): void {
     ThriftContextPropState::get()->setRequestId("abcba");
