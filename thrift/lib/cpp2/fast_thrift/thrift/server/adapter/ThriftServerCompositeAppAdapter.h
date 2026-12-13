@@ -35,6 +35,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/util/ThriftServerCompositeRoutingTable.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerAppAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 
 namespace apache::thrift::fast_thrift::thrift {
 
@@ -102,8 +103,16 @@ class ThriftServerCompositeAppAdapter final : public folly::DelayedDestruction {
         typename Context::ExecutionDomainType,
         channel_pipeline::EvbExecutionDomain>
   channel_pipeline::Result onRead(
-      Context&, channel_pipeline::TypeErasedBox&& msg) noexcept {
-    return onReadImpl(std::move(msg));
+      Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
+    if constexpr (requires {
+                    ctx.template state<RequestMetadataPoolBinding>();
+                  }) {
+      return onReadImpl(
+          std::move(msg),
+          ctx.template state<RequestMetadataPoolBinding>().pool);
+    } else {
+      return onReadImpl(std::move(msg), nullptr);
+    }
   }
   void onException(folly::exception_wrapper&& e) noexcept;
   template <channel_pipeline::PipelineRefTarget<
@@ -146,7 +155,8 @@ class ThriftServerCompositeAppAdapter final : public folly::DelayedDestruction {
  private:
   void onConnectionClosed() noexcept;
   channel_pipeline::Result onReadImpl(
-      channel_pipeline::TypeErasedBox&& msg) noexcept;
+      channel_pipeline::TypeErasedBox&& msg,
+      ServerRequestMetadataPool* metadataPool) noexcept;
 
   struct LifecycleVTable {
     void (*setPipeline)(void*, channel_pipeline::PipelineRef) noexcept;

@@ -40,6 +40,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/util/ThriftServerMethodDispatchTable.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
 
 namespace apache::thrift::fast_thrift::thrift {
@@ -160,15 +161,28 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
   // its own. Resolves the method against the shared immutable dispatch table
   // and invokes its unbound dispatch thunk with this connection's adapter.
   channel_pipeline::Result dispatchRequest(
-      channel_pipeline::TypeErasedBox&& msg) noexcept;
+      channel_pipeline::TypeErasedBox&& msg) noexcept {
+    return dispatchRequest(std::move(msg), nullptr);
+  }
+  channel_pipeline::Result dispatchRequest(
+      channel_pipeline::TypeErasedBox&& msg,
+      ServerRequestMetadataPool* metadataPool) noexcept;
 
   template <typename Context>
     requires std::same_as<
         typename Context::ExecutionDomainType,
         channel_pipeline::EvbExecutionDomain>
   channel_pipeline::Result onRead(
-      Context&, channel_pipeline::TypeErasedBox&& msg) noexcept {
-    return dispatchRequest(std::move(msg));
+      Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
+    if constexpr (requires {
+                    ctx.template state<RequestMetadataPoolBinding>();
+                  }) {
+      return dispatchRequest(
+          std::move(msg),
+          ctx.template state<RequestMetadataPoolBinding>().pool);
+    } else {
+      return dispatchRequest(std::move(msg));
+    }
   }
 
   void onException(folly::exception_wrapper&& e) noexcept;
@@ -238,7 +252,8 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
   static FOLLY_ALWAYS_INLINE channel_pipeline::Result dispatchRequestResponse(
       ThriftServerAppAdapter* owner,
       RequestResponseProcessFn method,
-      channel_pipeline::TypeErasedBox&& msg) noexcept;
+      channel_pipeline::TypeErasedBox&& msg,
+      ServerRequestMetadataPool* metadataPool) noexcept;
 
   template <typename Adapter, auto Process>
   static constexpr ThriftServerMethodDispatchTable::Method
@@ -246,7 +261,8 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
     return {
         name,
         +[](ThriftServerAppAdapter* owner,
-            channel_pipeline::TypeErasedBox&& msg) noexcept {
+            channel_pipeline::TypeErasedBox&& msg,
+            ServerRequestMetadataPool* metadataPool) noexcept {
           return dispatchRequestResponse(
               owner,
               +[](ThriftServerAppAdapter* adapter,
@@ -260,7 +276,8 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
                     protocol,
                     std::move(requestContext));
               },
-              std::move(msg));
+              std::move(msg),
+              metadataPool);
         }};
   }
 
@@ -336,7 +353,8 @@ FOLLY_ALWAYS_INLINE channel_pipeline::Result
 ThriftServerAppAdapter::dispatchRequestResponse(
     ThriftServerAppAdapter* owner,
     RequestResponseProcessFn method,
-    channel_pipeline::TypeErasedBox&& msg) noexcept {
+    channel_pipeline::TypeErasedBox&& msg,
+    ServerRequestMetadataPool* metadataPool) noexcept {
   auto request = msg.take<ThriftServerRequestMessage>();
   DCHECK(request.streamId != 0) << "Invalid stream ID";
   DCHECK(owner != nullptr);
@@ -345,39 +363,41 @@ ThriftServerAppAdapter::dispatchRequestResponse(
   // A method dispatches identically whether it opens a unary exchange
   // (REQUEST_RESPONSE) or a server stream (REQUEST_STREAM): the generated
   // process function takes the same (streamId, data, protocol, context) and
-  // picks its response shape. The two request payloads differ only in that the
-  // stream payload also carries initialRequestN, which the mux — not the
-  // adapter — consumes. Extract the shared fields and dispatch.
+  // picks its response shape. Nothing past extraction reads the metadata —
+  // method name and headers already moved into the request context — so
+  // recycle or release it before invoking method to avoid keeping metadataPool
+  // live across the handler call.
   auto& inbound = request.payload;
-  const apache::thrift::RequestRpcMetadata* metadata = nullptr;
+  apache::thrift::ProtocolId protocol{};
   std::unique_ptr<folly::IOBuf> data;
-  ThriftServerRequestResponsePayload* requestResponse = nullptr;
   if (inbound.is<ThriftServerRequestResponsePayload>()) {
-    requestResponse = &inbound.get<ThriftServerRequestResponsePayload>();
-    metadata = requestResponse->metadata.get();
-    data = std::move(requestResponse->data);
+    auto& requestResponse = inbound.get<ThriftServerRequestResponsePayload>();
+    DCHECK(requestResponse.metadata != nullptr);
+    protocol = requestResponse.metadata->protocol().value_or(0);
+    data = std::move(requestResponse.data);
+    if (metadataPool != nullptr) {
+      metadataPool->give(requestResponse.metadata);
+    } else {
+      recycleServerRequestMetadata(requestResponse.metadata);
+      requestResponse.metadata.reset();
+    }
   } else if (inbound.is<ThriftRequestStreamPayload>()) {
     auto& requestStream = inbound.get<ThriftRequestStreamPayload>();
-    metadata = requestStream.metadata.get();
+    DCHECK(requestStream.metadata != nullptr);
+    protocol = requestStream.metadata->protocol().value_or(0);
     data = std::move(requestStream.data);
+    requestStream.metadata.reset();
   } else {
     // Result::Error propagates to TransportHandler, which closes the
     // connection.
     return channel_pipeline::Result::Error;
   }
-  DCHECK(metadata != nullptr);
-  const auto protocol = metadata->protocol().value_or(0);
   method(
       owner,
       request.streamId,
       std::move(data),
       protocol,
       std::move(request.requestContext));
-  // Nothing past the process function reads the metadata: the method name and
-  // headers already moved into the request context.
-  if (requestResponse != nullptr) {
-    recycleServerRequestMetadata(requestResponse->metadata);
-  }
   return channel_pipeline::Result::Success;
 }
 

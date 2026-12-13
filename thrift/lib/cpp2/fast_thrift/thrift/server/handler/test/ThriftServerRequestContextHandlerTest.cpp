@@ -89,7 +89,9 @@ class CountingAppAdapter : public ThriftServerAppAdapter {
 
  private:
   static Result processRequest(
-      ThriftServerAppAdapter* adapter, TypeErasedBox&&) noexcept {
+      ThriftServerAppAdapter* adapter,
+      TypeErasedBox&&,
+      ServerRequestMetadataPool*) noexcept {
     ++static_cast<CountingAppAdapter*>(adapter)->calls;
     return Result::Success;
   }

@@ -33,12 +33,19 @@ namespace apache::thrift::fast_thrift::thrift::server {
 ThriftServerTransportAdapter::ThriftServerTransportAdapter(
     std::unique_ptr<rocket::server::RocketServerConnection> rocketConn,
     const ClientIdentityHook* clientIdentityHook)
+    : ThriftServerTransportAdapter(
+          std::move(rocketConn), clientIdentityHook, nullptr) {}
+
+ThriftServerTransportAdapter::ThriftServerTransportAdapter(
+    std::unique_ptr<rocket::server::RocketServerConnection> rocketConn,
+    const ClientIdentityHook* clientIdentityHook,
+    ServerRequestMetadataPool* metadataPool)
     : rocketConn_(std::move(rocketConn)),
       clientIdentityHook_(clientIdentityHook) {
   DCHECK(rocketConn_);
   rocketConn_->appAdapter->setRequestHandlers(
-      [this](channel_pipeline::TypeErasedBox&& msg) noexcept {
-        return onTransportRequest(std::move(msg));
+      [this, metadataPool](channel_pipeline::TypeErasedBox&& msg) noexcept {
+        return onTransportRequest(std::move(msg), metadataPool);
       },
       [this](folly::exception_wrapper&& e) noexcept {
         onTransportError(std::move(e));

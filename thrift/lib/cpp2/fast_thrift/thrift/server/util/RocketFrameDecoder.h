@@ -24,6 +24,8 @@
 
 namespace apache::thrift::fast_thrift::thrift {
 
+class ServerRequestMetadataPool;
+
 // Convert a parsed inbound rocket request frame into the typed thrift
 // inbound payload variant. Single decode point for the server bridge —
 // handlers above never see ParsedFrame.
@@ -37,5 +39,11 @@ folly::Expected<ThriftServerInboundPayloadVariant, folly::exception_wrapper>
 fromRocketFrame(
     frame::read::ParsedFrame&& frame,
     rocket::server::MetadataProtocol metadataProtocol);
+
+folly::Expected<ThriftServerInboundPayloadVariant, folly::exception_wrapper>
+fromRocketFrame(
+    frame::read::ParsedFrame&& frame,
+    rocket::server::MetadataProtocol metadataProtocol,
+    ServerRequestMetadataPool* metadataPool);
 
 } // namespace apache::thrift::fast_thrift::thrift

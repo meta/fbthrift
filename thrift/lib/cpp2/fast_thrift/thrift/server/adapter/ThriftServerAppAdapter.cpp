@@ -92,7 +92,8 @@ void ThriftServerAppAdapter::fireCloseCallback() noexcept {
 }
 
 channel_pipeline::Result ThriftServerAppAdapter::dispatchRequest(
-    channel_pipeline::TypeErasedBox&& msg) noexcept {
+    channel_pipeline::TypeErasedBox&& msg,
+    ServerRequestMetadataPool* metadataPool) noexcept {
   auto& request = msg.get<ThriftServerRequestMessage>();
   DCHECK(request.streamId != 0) << "Invalid stream ID";
 
@@ -112,12 +113,13 @@ channel_pipeline::Result ThriftServerAppAdapter::dispatchRequest(
 
   if (dispatchTable_) {
     if (auto dispatch = dispatchTable_->find(routing.methodName)) [[likely]] {
-      return dispatch(this, std::move(msg));
+      return dispatch(this, std::move(msg), metadataPool);
     }
   } else if (localMethods_) {
     for (const auto& [name, process] : *localMethods_) {
       if (name == routing.methodName) {
-        return dispatchRequestResponse(this, process, std::move(msg));
+        return dispatchRequestResponse(
+            this, process, std::move(msg), metadataPool);
       }
     }
   }

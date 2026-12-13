@@ -29,8 +29,8 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/common/ThriftRequestPayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/common/ThriftResponsePayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ConnectionPayloads.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/StreamResponsePayloads.h>
-#include <thrift/lib/cpp2/op/Get.h>
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
 
 namespace apache::thrift::fast_thrift::thrift {
@@ -64,20 +64,6 @@ inline void setServerRequestMetadataPoolLimit(uint32_t perThread) noexcept {
 }
 
 namespace detail {
-
-// Every RequestRpcMetadata field is optional, and an unset optional holds its
-// default value, so resetting just the set fields restores a
-// default-constructed object without touching the other ~25 fields.
-inline void clearSetFields(
-    apache::thrift::RequestRpcMetadata& metadata) noexcept {
-  apache::thrift::op::for_each_field_id<apache::thrift::RequestRpcMetadata>(
-      [&]<class Id>(Id) {
-        auto field = apache::thrift::op::get<Id>(metadata);
-        if (field.has_value()) {
-          field.reset();
-        }
-      });
-}
 
 class ServerRequestMetadataPool {
  public:

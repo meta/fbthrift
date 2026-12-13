@@ -22,12 +22,14 @@
 #include <string_view>
 #include <utility>
 
+#include <folly/CPortability.h>
 #include <folly/ExceptionString.h>
 #include <folly/ExceptionWrapper.h>
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/ParsedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/server/MetadataProtocol.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
 #include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
@@ -45,10 +47,32 @@ makeServerRequestMetadata() {
 }
 
 inline std::unique_ptr<apache::thrift::RequestRpcMetadata>
+makeServerRequestMetadata(ServerRequestMetadataPool* pool) {
+  if (pool == nullptr) {
+    return makeServerRequestMetadata();
+  }
+  if (auto metadata = pool->take()) {
+    return metadata;
+  }
+  return std::make_unique<apache::thrift::RequestRpcMetadata>();
+}
+
+inline std::unique_ptr<apache::thrift::RequestRpcMetadata>
 makeServerRequestMetadata(apache::thrift::RequestRpcMetadata metadata) {
   return std::make_unique<apache::thrift::RequestRpcMetadata>(
       std::move(metadata));
 }
+
+namespace detail {
+
+FOLLY_NOINLINE inline folly::exception_wrapper
+makeDeserializeRequestMetadataError(const std::exception_ptr& ex) noexcept {
+  return folly::make_exception_wrapper<apache::thrift::TApplicationException>(
+      ("Failed to deserialize request metadata: " + folly::exceptionStr(ex))
+          .toStdString());
+}
+
+} // namespace detail
 
 inline folly::exception_wrapper deserializeRequestMetadata(
     const frame::read::ParsedFrame& frame,
@@ -68,10 +92,8 @@ inline folly::exception_wrapper deserializeRequestMetadata(
       metadata.read(&reader);
     }
   } catch (...) {
-    return folly::make_exception_wrapper<apache::thrift::TApplicationException>(
-        ("Failed to deserialize request metadata: " +
-         folly::exceptionStr(std::current_exception()))
-            .toStdString());
+    return detail::makeDeserializeRequestMetadataError(
+        std::current_exception());
   }
   return {};
 }

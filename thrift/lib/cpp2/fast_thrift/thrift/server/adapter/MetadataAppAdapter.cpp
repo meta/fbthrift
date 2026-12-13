@@ -49,11 +49,13 @@ MetadataAppAdapter::methodDispatchTable() {
           std::initializer_list<ThriftServerMethodDispatchTable::Method>{
               {kMethodName,
                +[](ThriftServerAppAdapter* adapter,
-                   channel_pipeline::TypeErasedBox&& msg) noexcept {
+                   channel_pipeline::TypeErasedBox&& msg,
+                   ServerRequestMetadataPool* metadataPool) noexcept {
                  return dispatchRequestResponse(
                      adapter,
                      &MetadataAppAdapter::handleGetThriftServiceMetadata,
-                     std::move(msg));
+                     std::move(msg),
+                     metadataPool);
                }}});
   return table;
 }

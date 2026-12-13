@@ -25,6 +25,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineImpl.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockHandler.h>
@@ -35,6 +36,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerAppAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftRequestContext.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RequestMetadata.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponseMetadata.h>
@@ -122,6 +124,16 @@ class TestServerAppAdapter : public ThriftServerAppAdapter {
       return;
     }
     cleanup();
+  }
+
+  using ThriftServerAppAdapter::ThriftServerAppAdapter;
+
+  void captureStreamId(
+      uint32_t streamId,
+      std::unique_ptr<folly::IOBuf>,
+      apache::thrift::ProtocolId,
+      ThriftRequestContextPtr) noexcept {
+    capturedStreamId = streamId;
   }
 
   void registerMethod(std::string_view name, RequestResponseProcessFn handler) {
@@ -547,6 +559,40 @@ TEST_F(ThriftServerAppAdapterTest, OnReadMultipleMethodsDispatched) {
   EXPECT_EQ(adapter->method2Count, 1);
 }
 
+TEST(ThriftServerAppAdapterPoolTest, StaticTailRecyclesUnaryMetadata) {
+  auto table = std::make_shared<ThriftServerMethodDispatchTable>(
+      std::initializer_list<ThriftServerMethodDispatchTable::Method>{
+          ThriftServerAppAdapter::makeRequestResponseMethod<
+              TestServerAppAdapter,
+              &TestServerAppAdapter::captureStreamId>("testMethod")});
+  TestServerAppAdapter::Ptr adapter{new TestServerAppAdapter(std::move(table))};
+  folly::EventBase eventBase;
+  channel_pipeline::test::StaticMockHeadHandler head;
+  TestAllocator allocator;
+  ServerRequestMetadataPool pool(1);
+  auto pipeline =
+      channel_pipeline::StaticPipelineBuilder<
+          channel_pipeline::test::StaticMockHeadHandler,
+          TestServerAppAdapter,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{eventBase})
+          .setHead(&head)
+          .setTail(adapter.get())
+          .setAllocator(&allocator)
+          .addState<RequestMetadataPoolBinding>(
+              RequestMetadataPoolBinding{&pool})
+          .build();
+
+  auto request = makeRequestMessage(1, "testMethod");
+  const auto* address =
+      request.payload.get<ThriftServerRequestResponsePayload>().metadata.get();
+  EXPECT_EQ(
+      pipeline->fireRead(erase_and_box(std::move(request))), Result::Success);
+  EXPECT_EQ(adapter->capturedStreamId, 1);
+  auto recycled = pool.take();
+  ASSERT_EQ(recycled.get(), address);
+  EXPECT_FALSE(recycled->name().has_value());
+}
+
 TEST_F(
     ThriftServerAppAdapterTest,
     RequestResponseDispatchRejectsUnexpectedPayload) {
@@ -563,7 +609,7 @@ TEST_F(
   msg.streamId = 1;
   EXPECT_EQ(
       ThriftServerAppAdapter::dispatchRequestResponse(
-          adapter.get(), process, erase_and_box(std::move(msg))),
+          adapter.get(), process, erase_and_box(std::move(msg)), nullptr),
       Result::Error);
   EXPECT_FALSE(adapter->handlerCalled);
 }

@@ -97,6 +97,11 @@ class ThriftServerTransportAdapter {
       std::unique_ptr<rocket::server::RocketServerConnection> rocketConn,
       const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook = nullptr);
 
+  FOLLY_NOINLINE ThriftServerTransportAdapter(
+      std::unique_ptr<rocket::server::RocketServerConnection> rocketConn,
+      const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook,
+      ServerRequestMetadataPool* FOLLY_NULLABLE metadataPool);
+
   folly::exception_wrapper resolvePeerIdentities(
       ThriftConnContext& connection) noexcept;
 
@@ -155,14 +160,16 @@ class ThriftServerTransportAdapter {
    * it into the thrift pipeline via fireRead.
    */
   channel_pipeline::Result onTransportRequest(
-      channel_pipeline::TypeErasedBox&& msg) noexcept {
+      channel_pipeline::TypeErasedBox&& msg,
+      ServerRequestMetadataPool* FOLLY_NULLABLE metadataPool) noexcept {
     auto request = msg.take<rocket::server::RocketRequestMessage>();
 
     if (request.frame.isConnectionFrame()) [[unlikely]] {
       return onConnectionFrame(std::move(request));
     }
 
-    auto decoded = fromRocketFrame(std::move(request.frame), metadataProtocol_);
+    auto decoded = fromRocketFrame(
+        std::move(request.frame), metadataProtocol_, metadataPool);
 
     if (!decoded.hasValue()) [[unlikely]] {
       return handleDecodeFailure(

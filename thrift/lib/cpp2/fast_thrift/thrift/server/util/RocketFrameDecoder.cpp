@@ -80,11 +80,19 @@ folly::Expected<ThriftServerInboundPayloadVariant, folly::exception_wrapper>
 fromRocketFrame(
     frame::read::ParsedFrame&& frame,
     rocket::server::MetadataProtocol metadataProtocol) {
+  return fromRocketFrame(std::move(frame), metadataProtocol, nullptr);
+}
+
+folly::Expected<ThriftServerInboundPayloadVariant, folly::exception_wrapper>
+fromRocketFrame(
+    frame::read::ParsedFrame&& frame,
+    rocket::server::MetadataProtocol metadataProtocol,
+    ServerRequestMetadataPool* metadataPool) {
   using frame::FrameType;
 
   switch (frame.type()) {
     case FrameType::REQUEST_RESPONSE: {
-      auto metadata = makeServerRequestMetadata();
+      auto metadata = makeServerRequestMetadata(metadataPool);
       if (auto ew = deserializeRequestMetadata(
               frame, *metadata, metadataProtocol)) [[unlikely]] {
         return folly::makeUnexpected(std::move(ew));

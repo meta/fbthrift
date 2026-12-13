@@ -21,6 +21,7 @@
 #include <thrift/lib/cpp2/fast_thrift/frame/write/ComposedFrame.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/common/RequestMetadata.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/PayloadVariants.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RocketFrameDecoder.h>
 
 namespace apache::thrift::fast_thrift::thrift {
@@ -136,12 +137,14 @@ TEST(FromRocketFrameTest, RequestResponseDecodesToTypedPayload) {
 }
 
 TEST(FromRocketFrameTest, RecycledRequestMetadataCarriesNoStaleFields) {
-  setServerRequestMetadataPoolLimit(4);
-  auto decode = [](apache::thrift::RequestRpcMetadata md) {
+  ServerRequestMetadataPool pool(4);
+  auto decode = [](apache::thrift::RequestRpcMetadata md,
+                   ServerRequestMetadataPool* binding) {
     auto result = fromRocketFrame(
         makeRequestResponseFrame(
             /*streamId=*/7, std::move(md), folly::IOBuf::copyBuffer("hello")),
-        apache::thrift::fast_thrift::rocket::server::MetadataProtocol::BINARY);
+        apache::thrift::fast_thrift::rocket::server::MetadataProtocol::BINARY,
+        binding);
     EXPECT_TRUE(result.hasValue());
     return std::move(
         result->get<ThriftServerRequestResponsePayload>().metadata);
@@ -151,24 +154,75 @@ TEST(FromRocketFrameTest, RecycledRequestMetadataCarriesNoStaleFields) {
   first.clientTimeoutMs() = 50;
   first.otherMetadata().ensure()["header"] = "value";
   first.loadMetric() = "metric";
-  auto decoded = decode(std::move(first));
+  auto decoded = decode(std::move(first), &pool);
   const auto* firstAddress = decoded.get();
-  recycleServerRequestMetadata(decoded);
+  pool.give(decoded);
   EXPECT_EQ(decoded, nullptr);
 
   apache::thrift::RequestRpcMetadata second;
   second.name() = "Service.second";
-  auto reused = decode(second);
+  ServerRequestMetadataPool otherPool(4);
+  EXPECT_NE(decode(second, &otherPool).get(), firstAddress);
+  EXPECT_NE(decode(second, nullptr).get(), firstAddress);
+  auto reused = decode(second, &pool);
   EXPECT_EQ(reused.get(), firstAddress);
   EXPECT_EQ(*reused, second);
   // Unset fields must hold defaults too, not the first request's values.
   EXPECT_EQ(reused->clientTimeoutMs().value_unchecked(), 0);
   EXPECT_TRUE(reused->otherMetadata().value_unchecked().empty());
   EXPECT_TRUE(reused->loadMetric().value_unchecked().empty());
+}
 
-  setServerRequestMetadataPoolLimit(0);
-  recycleServerRequestMetadata(reused);
-  EXPECT_NE(reused, nullptr);
+TEST(ServerRequestMetadataPoolTest, NullAndCapacityAndHeaderRetention) {
+  ServerRequestMetadataPool pool(ServerRequestMetadataPool::kCapacity + 10);
+  std::unique_ptr<apache::thrift::RequestRpcMetadata> nullMetadata;
+  pool.give(nullMetadata);
+  EXPECT_EQ(pool.take(), nullptr);
+
+  // Small header tables retain their chunk allocation across recycling.
+  auto small = std::make_unique<apache::thrift::RequestRpcMetadata>();
+  small->otherMetadata().ensure()["k"] = "v";
+  const auto smallBuckets = small->otherMetadata()->bucket_count();
+  ASSERT_GT(smallBuckets, 0u);
+  const auto* smallAddr = small.get();
+  pool.give(small);
+  EXPECT_EQ(small, nullptr);
+
+  auto recycledSmall = pool.take();
+  ASSERT_EQ(recycledSmall.get(), smallAddr);
+  EXPECT_FALSE(recycledSmall->otherMetadata().has_value());
+  EXPECT_TRUE(recycledSmall->otherMetadata().value_unchecked().empty());
+  EXPECT_EQ(
+      recycledSmall->otherMetadata().value_unchecked().bucket_count(),
+      smallBuckets);
+
+  // Oversized header tables release storage on recycle.
+  auto large = std::make_unique<apache::thrift::RequestRpcMetadata>();
+  auto& headers = large->otherMetadata().ensure();
+  for (int i = 0; i < 64; ++i) {
+    headers["header_" + std::to_string(i)] = "value";
+  }
+  ASSERT_GT(headers.bucket_count(), detail::kMaxRetainedOtherMetadataBuckets);
+  pool.give(large);
+  EXPECT_EQ(large, nullptr);
+
+  auto recycledLarge = pool.take();
+  ASSERT_NE(recycledLarge, nullptr);
+  EXPECT_FALSE(recycledLarge->otherMetadata().has_value());
+  EXPECT_TRUE(recycledLarge->otherMetadata().value_unchecked().empty());
+  EXPECT_EQ(
+      recycledLarge->otherMetadata().value_unchecked().bucket_count(), 0u);
+
+  // Limit is clamped to kCapacity; excess entries remain owned by caller.
+  for (uint32_t i = 0; i < ServerRequestMetadataPool::kCapacity; ++i) {
+    auto item = std::make_unique<apache::thrift::RequestRpcMetadata>();
+    pool.give(item);
+    EXPECT_EQ(item, nullptr);
+  }
+  auto overflow = std::make_unique<apache::thrift::RequestRpcMetadata>();
+  const auto* overflowAddr = overflow.get();
+  pool.give(overflow);
+  EXPECT_EQ(overflow.get(), overflowAddr);
 }
 
 TEST(FromRocketFrameTest, RequestResponseWithNoMetadataYieldsEmptyMetadata) {

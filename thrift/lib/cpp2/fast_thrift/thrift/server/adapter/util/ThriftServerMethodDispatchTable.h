@@ -30,6 +30,7 @@
 
 namespace apache::thrift::fast_thrift::thrift {
 
+class ServerRequestMetadataPool;
 class ThriftServerAppAdapter;
 
 /**
@@ -40,7 +41,9 @@ class ThriftServerAppAdapter;
 class ThriftServerMethodDispatchTable final {
  public:
   using DispatchFn = channel_pipeline::Result (*)(
-      ThriftServerAppAdapter*, channel_pipeline::TypeErasedBox&&) noexcept;
+      ThriftServerAppAdapter*,
+      channel_pipeline::TypeErasedBox&&,
+      ServerRequestMetadataPool*) noexcept;
 
   struct Method {
     std::string_view name;

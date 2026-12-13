@@ -49,7 +49,8 @@ void ThriftServerCompositeAppAdapter::setCloseCallback(
 }
 
 channel_pipeline::Result ThriftServerCompositeAppAdapter::onReadImpl(
-    channel_pipeline::TypeErasedBox&& msg) noexcept {
+    channel_pipeline::TypeErasedBox&& msg,
+    ServerRequestMetadataPool* metadataPool) noexcept {
   auto& request = msg.get<ThriftServerRequestMessage>();
   DCHECK(request.streamId != 0) << "Invalid stream ID";
 
@@ -75,12 +76,12 @@ channel_pipeline::Result ThriftServerCompositeAppAdapter::onReadImpl(
     }
     DCHECK_LT(route->childIndex, children_.size());
     return route->dispatch(
-        children_[route->childIndex].adapter, std::move(msg));
+        children_[route->childIndex].adapter, std::move(msg), metadataPool);
   }
 
   for (const auto& child : children_) {
     if (child.adapter->hasMethod(routing.methodName)) {
-      return child.adapter->dispatchRequest(std::move(msg));
+      return child.adapter->dispatchRequest(std::move(msg), metadataPool);
     }
   }
   return writeUnknownMethodError(

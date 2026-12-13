@@ -37,6 +37,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/util/ThriftServerCompositeRoutingTable.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/util/ThriftServerMethodDispatchTable.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ThriftServerConnection.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/test/common/StaticPipelineTestHelpers.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RequestMetadata.h>
@@ -941,6 +942,84 @@ TEST_F(
       composite->onRead(
           inertStaticEndpointContext(), erase_and_box(std::move(msg))),
       Result::Error);
+}
+
+TEST(
+    ThriftServerCompositeAppAdapterPoolTest,
+    StaticTailWithRoutingTableRecyclesUnaryMetadata) {
+  auto table = std::make_shared<ThriftServerMethodDispatchTable>(
+      std::initializer_list<ThriftServerMethodDispatchTable::Method>{
+          SharedTableChildAdapter::method("userMethod")});
+  SharedTableChildAdapter::Ptr child{
+      new SharedTableChildAdapter("user", table)};
+  auto routingTable = ThriftServerCompositeRoutingTable::create({table});
+  ThriftServerCompositeAppAdapter::Ptr composite{
+      new ThriftServerCompositeAppAdapter(std::move(routingTable))};
+  composite->addChild(child.get());
+
+  folly::EventBase eventBase;
+  channel_pipeline::test::StaticMockHeadHandler head;
+  TestAllocator allocator;
+  ServerRequestMetadataPool pool(1);
+  auto pipeline =
+      StaticPipelineBuilder<
+          channel_pipeline::test::StaticMockHeadHandler,
+          ThriftServerCompositeAppAdapter,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{eventBase})
+          .setHead(&head)
+          .setTail(composite.get())
+          .setAllocator(&allocator)
+          .addState<RequestMetadataPoolBinding>(
+              RequestMetadataPoolBinding{&pool})
+          .build();
+
+  auto request = makeRequestMessage(1, "userMethod");
+  const auto* address =
+      request.payload.get<ThriftServerRequestResponsePayload>().metadata.get();
+  EXPECT_EQ(
+      pipeline->fireRead(erase_and_box(std::move(request))), Result::Success);
+  EXPECT_EQ(child->dispatchedTo, "user");
+  EXPECT_EQ(child->capturedStreamId, 1u);
+  auto recycled = pool.take();
+  ASSERT_EQ(recycled.get(), address);
+  EXPECT_FALSE(recycled->name().has_value());
+}
+
+TEST(
+    ThriftServerCompositeAppAdapterPoolTest,
+    StaticTailWithoutRoutingTableRecyclesUnaryMetadata) {
+  TestChildAdapter::Ptr child{new TestChildAdapter("user")};
+  child->registerMethod("userMethod");
+  ThriftServerCompositeAppAdapter::Ptr composite{
+      new ThriftServerCompositeAppAdapter()};
+  composite->addChild(child.get());
+
+  folly::EventBase eventBase;
+  channel_pipeline::test::StaticMockHeadHandler head;
+  TestAllocator allocator;
+  ServerRequestMetadataPool pool(1);
+  auto pipeline =
+      StaticPipelineBuilder<
+          channel_pipeline::test::StaticMockHeadHandler,
+          ThriftServerCompositeAppAdapter,
+          TestAllocator>(channel_pipeline::EvbExecutionDomain{eventBase})
+          .setHead(&head)
+          .setTail(composite.get())
+          .setAllocator(&allocator)
+          .addState<RequestMetadataPoolBinding>(
+              RequestMetadataPoolBinding{&pool})
+          .build();
+
+  auto request = makeRequestMessage(3, "userMethod");
+  const auto* address =
+      request.payload.get<ThriftServerRequestResponsePayload>().metadata.get();
+  EXPECT_EQ(
+      pipeline->fireRead(erase_and_box(std::move(request))), Result::Success);
+  EXPECT_EQ(child->dispatchedTo, "user");
+  EXPECT_EQ(child->capturedStreamId, 3u);
+  auto recycled = pool.take();
+  ASSERT_EQ(recycled.get(), address);
+  EXPECT_FALSE(recycled->name().has_value());
 }
 
 } // namespace apache::thrift::fast_thrift::thrift
