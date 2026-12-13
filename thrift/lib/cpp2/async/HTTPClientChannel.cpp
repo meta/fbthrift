@@ -36,6 +36,10 @@
 namespace {
 // Not in the common header list, so addressed by name.
 constexpr std::string_view kXThriftProtocol{"X-Thrift-Protocol"};
+// Proxygen counts a paused stream's unread bytes against the connection window
+// too: far above the stream window, a stream the consumer stops reading leaves
+// room for the other calls.
+constexpr size_t kConnectionWindow = size_t{10} << 20;
 } // namespace
 
 using apache::thrift::transport::THeader;
@@ -109,6 +113,7 @@ HTTPClientChannel::HTTPClientChannel(
     : evb_(transport->getEventBase()) {
   auto localAddress = transport->getLocalAddress();
   auto peerAddress = transport->getPeerAddress();
+  const auto streamWindow = codec->getDefaultWindowSize();
 
   httpSession_ = new proxygen::HTTPUpstreamSession(
       WheelTimerInstance(sessionDefaultTimeout, evb_),
@@ -118,6 +123,7 @@ HTTPClientChannel::HTTPClientChannel(
       std::move(codec),
       wangle::TransportInfo(),
       this);
+  httpSession_->setFlowControl(streamWindow, streamWindow, kConnectionWindow);
   evbDestructionWatch_.rewatch();
 }
 

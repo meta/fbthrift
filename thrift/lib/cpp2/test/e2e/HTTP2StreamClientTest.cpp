@@ -83,6 +83,13 @@ std::unique_ptr<folly::IOBuf> itemFrame(int32_t item) {
       http_stream::FrameType::PAYLOAD, StreamPayload(queue.move(), {}));
 }
 
+// An item of `bytes` bytes. The tests that send it never read it.
+std::unique_ptr<folly::IOBuf> largeItemFrame(size_t bytes) {
+  return http_stream::encodePayloadFrame(
+      http_stream::FrameType::PAYLOAD,
+      StreamPayload(folly::IOBuf::copyBuffer(std::string(bytes, 'x')), {}));
+}
+
 std::unique_ptr<folly::IOBuf> unorderedHeaderFrame(std::string value) {
   HeadersPayloadContent headers;
   headers.otherMetadata().ensure()["k"] = std::move(value);
@@ -187,9 +194,9 @@ class FakeServer {
             }));
   }
 
-  // Posted when the client resets the HTTP/2 stream.
+  // Posted when the client first resets an HTTP/2 stream.
   folly::Baton<> reset;
-  // Posted when the client ends its request body.
+  // Posted when the client first ends a request body.
   folly::Baton<> requestEnded;
   // Whether flow control holds the response back.
   std::atomic<bool> egressPaused{false};
@@ -222,7 +229,12 @@ class FakeServer {
           body->moveToFbString().toStdString());
     }
 
-    void onEOM() noexcept override { server_.requestEnded.post(); }
+    void onEOM() noexcept override {
+      // A test can send several requests.
+      if (!server_.requestEnded.ready()) {
+        server_.requestEnded.post();
+      }
+    }
 
     void onUpgrade(proxygen::UpgradeProtocol) noexcept override {}
 
@@ -232,7 +244,9 @@ class FakeServer {
     }
 
     void onError(proxygen::ProxygenError) noexcept override {
-      server_.reset.post();
+      if (!server_.reset.ready()) {
+        server_.reset.post();
+      }
       *open_ = false;
       delete this;
     }
@@ -403,6 +417,32 @@ CO_TEST(HTTP2StreamClientTest, StopsReadingWhileTheConsumerHasNoCredits) {
   for (int32_t i = 1; i < 1000; ++i) {
     CO_ASSERT_EQ(co_await nextWithin(gen), i);
   }
+}
+
+// With the default windows, streams the consumer stops reading hold only their
+// own stream windows: other calls on the connection still get their responses.
+CO_TEST(HTTP2StreamClientTest, StalledStreamsLeaveRoomForOtherCalls) {
+  FakeServer server;
+  auto client = server.makeClient();
+  RpcOptions options;
+  options.setChunkBufferSize(1);
+  std::vector<ClientBufferedStream<int32_t>> stalled;
+  for (int32_t s = 0; s < 2; ++s) {
+    // Several stream windows of items: the server keeps the window full.
+    folly::IOBufQueue body;
+    body.append(firstResponseFrame());
+    for (int32_t i = 0; i < 8; ++i) {
+      body.append(largeItemFrame(32 << 10));
+    }
+    server.respond(streamResponse(body.move(), /* end = */ false));
+    stalled.push_back(co_await client->co_range(options, 0, 0));
+  }
+  co_await folly::coro::sleep(300ms);
+
+  server.respond(streamResponse(concat(firstResponseFrame(), completeFrame())));
+  auto gen = (co_await folly::coro::timeout(client->co_range(0, 0), kWait))
+                 .toAsyncGenerator();
+  EXPECT_FALSE((co_await nextWithin(gen)).has_value());
 }
 
 // The request timeout covers only the first response: a stream can be quiet
