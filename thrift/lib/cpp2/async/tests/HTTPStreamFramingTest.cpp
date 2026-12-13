@@ -60,6 +60,18 @@ TEST(HTTPStreamFramingTest, FramesComeOutAsTheyWentIn) {
   EXPECT_FALSE(popFrame(queue));
 }
 
+// Not in a buffer of the writer's 16 KB default growth.
+TEST(HTTPStreamFramingTest, HeaderAndMetadataShareOneSmallBuffer) {
+  StreamPayloadMetadata metadata;
+  metadata.otherMetadata().ensure()["k"] = "v";
+
+  auto frame = encodePayloadFrame(
+      FrameType::PAYLOAD, StreamPayload(body("item"), std::move(metadata)));
+
+  EXPECT_EQ(frame->countChainElements(), 2);
+  EXPECT_LT(frame->capacity(), 1024);
+}
+
 TEST(HTTPStreamFramingTest, IncompleteFrameWaitsForTheRest) {
   auto frame = encodeFrame(FrameType::FIRST_RESPONSE, body("response"));
   frame->coalesce();

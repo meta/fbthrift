@@ -61,7 +61,11 @@ class ThriftRequestHandler : public proxygen::HTTPTransactionHandler {
 
   void onEgressPaused() noexcept override {}
 
-  void onEgressResumed() noexcept override {}
+  void onEgressResumed() noexcept override {
+    if (channel_) {
+      channel_->onH2EgressResumed();
+    }
+  }
 
  private:
   void deliverChannelError(proxygen::ProxygenError error);

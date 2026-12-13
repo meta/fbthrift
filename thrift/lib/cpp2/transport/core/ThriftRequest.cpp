@@ -638,4 +638,43 @@ bool ThriftRequestCore::compressResponse(
   return true;
 }
 
+bool ThriftRequest::sendStreamThriftResponse(
+    ResponseRpcMetadata&& metadata,
+    std::unique_ptr<folly::IOBuf> response,
+    StreamServerCallbackPtr stream) noexcept {
+  auto* clientCallback = stream ? channel_->createStreamClientCallback(
+                                      /* contextStack */ nullptr,
+                                      static_cast<ProtocolId>(getProtoId()),
+                                      getMethodName())
+                                : nullptr;
+  if (!clientCallback) {
+    channel_->sendThriftResponse(std::move(metadata), std::move(response));
+    return false;
+  }
+  stream->resetClientCallback(*clientCallback);
+  return clientCallback->onFirstResponse(
+      FirstResponsePayload(std::move(response), std::move(metadata)),
+      getEventBase(),
+      stream.release());
+}
+
+void ThriftRequest::sendStreamThriftResponse(
+    ResponseRpcMetadata&& metadata,
+    std::unique_ptr<folly::IOBuf> response,
+    apache::thrift::detail::ServerStreamFactory&& stream) noexcept {
+  auto* clientCallback = stream ? channel_->createStreamClientCallback(
+                                      stream.getContextStack(),
+                                      static_cast<ProtocolId>(getProtoId()),
+                                      getMethodName())
+                                : nullptr;
+  if (!clientCallback) {
+    channel_->sendThriftResponse(std::move(metadata), std::move(response));
+    return;
+  }
+  stream(
+      FirstResponsePayload(std::move(response), std::move(metadata)),
+      clientCallback,
+      getEventBase());
+}
+
 } // namespace apache::thrift

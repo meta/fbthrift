@@ -60,6 +60,8 @@ class E2ETestFixture : public ::testing::Test {
 
   ThriftServer& getThriftServer() { return server_->getThriftServer(); }
 
+  void stopServer() { server_.reset(); }
+
  private:
   std::unique_ptr<ScopedServerInterfaceThread> server_;
   MakeChannelFunc channelFunc_;

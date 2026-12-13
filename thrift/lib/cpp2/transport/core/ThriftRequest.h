@@ -870,6 +870,10 @@ class ThriftRequest final
 
   bool includeEnvelope() const override { return true; }
 
+  bool isStream() const final {
+    return kind_ == RpcKind::SINGLE_REQUEST_STREAMING_RESPONSE;
+  }
+
   ~ThriftRequest() override { serverConfigs_.decActiveRequests(); }
 
  private:
@@ -914,11 +918,21 @@ class ThriftRequest final
     }
   }
 
+  // Without a stream, `response` is an error, sent as a single response.
+  bool sendStreamThriftResponse(
+      ResponseRpcMetadata&& metadata,
+      std::unique_ptr<folly::IOBuf> response,
+      StreamServerCallbackPtr stream) noexcept override;
+
+  void sendStreamThriftResponse(
+      ResponseRpcMetadata&& metadata,
+      std::unique_ptr<folly::IOBuf> response,
+      apache::thrift::detail::ServerStreamFactory&& stream) noexcept override;
+
   // Don't allow hiding of overloaded method.
 #if FOLLY_HAS_COROUTINES
   using ThriftRequestCore::sendSinkThriftResponse;
 #endif
-  using ThriftRequestCore::sendStreamThriftResponse;
 
   folly::EventBase* getEventBase() noexcept override {
     return channel_->getEventBase();

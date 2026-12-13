@@ -105,6 +105,9 @@ class H2Channel : public ThriftChannelIf {
 
   virtual void onMessageFlushed() noexcept {}
 
+  // Called from Proxygen when the stream's egress resumes after a pause.
+  virtual void onH2EgressResumed() noexcept {}
+
  protected:
   // Encodes Thrift headers to be HTTP compliant.
   static void encodeHeaders(

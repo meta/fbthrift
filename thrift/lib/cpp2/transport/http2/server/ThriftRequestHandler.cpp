@@ -16,13 +16,31 @@
 
 #include <thrift/lib/cpp2/transport/http2/server/ThriftRequestHandler.h>
 
+#include <optional>
+
+#include <folly/Conv.h>
 #include <thrift/lib/cpp2/transport/http2/common/SingleRpcChannel.h>
+#include <thrift/lib/cpp2/transport/http2/common/StreamingRpcChannel.h>
 
 namespace apache::thrift {
 
 using proxygen::HTTPMessage;
 using proxygen::ProxygenError;
 using proxygen::UpgradeProtocol;
+
+namespace {
+
+// The kind named by the request's `rpckind` header, if it has exactly one.
+std::optional<RpcKind> rpcKind(const HTTPMessage& message) {
+  const auto kind = folly::tryTo<int32_t>(
+      message.getHeaders().getSingleOrEmpty(proxygen::HTTP_HEADER_RPCKIND));
+  if (!kind) {
+    return std::nullopt;
+  }
+  return static_cast<RpcKind>(*kind);
+}
+
+} // namespace
 
 ThriftRequestHandler::ThriftRequestHandler(
     ThriftProcessor* processor, std::shared_ptr<Cpp2Worker> worker)
@@ -32,7 +50,11 @@ ThriftRequestHandler::~ThriftRequestHandler() {}
 
 void ThriftRequestHandler::onHeadersComplete(
     std::unique_ptr<HTTPMessage> headers) noexcept {
-  channel_ = std::make_shared<SingleRpcChannel>(txn_, processor_, worker_);
+  if (rpcKind(*headers) == RpcKind::SINGLE_REQUEST_STREAMING_RESPONSE) {
+    channel_ = StreamingRpcChannel::create(txn_, processor_, worker_);
+  } else {
+    channel_ = std::make_shared<SingleRpcChannel>(txn_, processor_, worker_);
+  }
   channel_->onH2StreamBegin(std::move(headers));
 }
 

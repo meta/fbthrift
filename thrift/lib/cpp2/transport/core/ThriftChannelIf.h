@@ -17,6 +17,8 @@
 #pragma once
 
 #include <stdint.h>
+#include <memory>
+#include <string>
 
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
@@ -24,6 +26,8 @@
 
 namespace apache::thrift {
 
+class ContextStack;
+class StreamClientCallback;
 class ThriftClientCallback;
 
 /**
@@ -84,6 +88,21 @@ class ThriftChannelIf : public std::enable_shared_from_this<ThriftChannelIf> {
       RequestMetadata&& metadata,
       std::unique_ptr<folly::IOBuf> payload,
       std::unique_ptr<ThriftClientCallback> callback) noexcept = 0;
+
+  // Called on the server to start a streaming response RPC. Returns the
+  // callback that sends the stream, valid until the stream ends, or nullptr if
+  // this channel cannot send streams. The callback tells
+  // `contextStack`, which may be null, how the stream ended, and answers an
+  // error before the stream in the request's `protocol`, as `methodName`.
+  //
+  // Calls must be scheduled on the event base obtained from
+  // "getEventBase()".
+  virtual StreamClientCallback* createStreamClientCallback(
+      std::shared_ptr<ContextStack> /* contextStack */,
+      ProtocolId /* protocol */,
+      const std::string& /* methodName */) noexcept {
+    return nullptr;
+  }
 
   // Returns the event base on which calls to "sendThriftRequest()"
   // and "sendThriftResponse()" must be scheduled.

@@ -21,21 +21,54 @@
 #include <folly/Utility.h>
 #include <folly/io/Cursor.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
+#include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 
 namespace apache::thrift::detail::http_stream {
 
-std::unique_ptr<folly::IOBuf> encodeFrame(
-    FrameType type, std::unique_ptr<folly::IOBuf> body) {
-  const size_t bodyLength = body ? body->computeChainDataLength() : 0;
+namespace {
+
+constexpr size_t kHeaderSize = sizeof(uint32_t) + 1;
+
+uint32_t frameLength(size_t bodyLength) {
   if (bodyLength >= std::numeric_limits<uint32_t>::max()) {
     throw transport::TTransportException(
         transport::TTransportException::INVALID_FRAME_SIZE,
         "Stream frame too large");
   }
-  auto frame = folly::IOBuf::create(sizeof(uint32_t) + 1);
+  return static_cast<uint32_t>(1 + bodyLength);
+}
+
+// Sized for header and metadata: the writer's default growth is 16 KB.
+template <typename Metadata>
+std::unique_ptr<folly::IOBuf> encodeMetadataFrame(
+    FrameType type,
+    const Metadata& metadata,
+    std::unique_ptr<folly::IOBuf> payload = nullptr) {
+  folly::IOBufQueue queue;
+  CompactProtocolWriter writer;
+  folly::io::QueueAppender appender(
+      &queue, kHeaderSize + metadata.serializedSize(&writer));
+  appender.writeBE<uint32_t>(0);
+  appender.write(folly::to_underlying(type));
+  writer.setOutput(std::move(appender));
+  metadata.write(&writer);
+  queue.append(std::move(payload));
+  auto frame = queue.move();
+  folly::io::RWPrivateCursor(frame.get())
+      .writeBE(frameLength(frame->computeChainDataLength() - kHeaderSize));
+  return frame;
+}
+
+} // namespace
+
+std::unique_ptr<folly::IOBuf> encodeFrame(
+    FrameType type, std::unique_ptr<folly::IOBuf> body) {
+  const uint32_t length =
+      frameLength(body ? body->computeChainDataLength() : 0);
+  auto frame = folly::IOBuf::create(kHeaderSize);
   folly::io::Appender appender(frame.get(), 0);
-  appender.writeBE<uint32_t>(static_cast<uint32_t>(1 + bodyLength));
+  appender.writeBE<uint32_t>(length);
   appender.write(folly::to_underlying(type));
   if (body) {
     frame->appendToChain(std::move(body));
@@ -45,17 +78,13 @@ std::unique_ptr<folly::IOBuf> encodeFrame(
 
 std::unique_ptr<folly::IOBuf> encodePayloadFrame(
     FrameType type, StreamPayload&& payload) {
-  folly::IOBufQueue body;
-  CompactSerializer::serialize(payload.metadata, &body);
-  body.append(std::move(payload.payload));
-  return encodeFrame(type, body.move());
+  return encodeMetadataFrame(
+      type, payload.metadata, std::move(payload.payload));
 }
 
 std::unique_ptr<folly::IOBuf> encodeHeadersFrame(
     const HeadersPayloadContent& headers) {
-  return encodeFrame(
-      FrameType::HEADERS,
-      CompactSerializer::serialize<folly::IOBufQueue>(headers).move());
+  return encodeMetadataFrame(FrameType::HEADERS, headers);
 }
 
 std::optional<Frame> popFrame(folly::IOBufQueue& queue) {
