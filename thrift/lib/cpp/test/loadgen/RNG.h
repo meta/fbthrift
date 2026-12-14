@@ -17,7 +17,8 @@
 #ifndef THRIFT_TEST_LOADGEN_RNG_H_
 #define THRIFT_TEST_LOADGEN_RNG_H_ 1
 
-#include <boost/random/mersenne_twister.hpp>
+#include <cstdint>
+#include <random>
 
 namespace apache::thrift::loadgen {
 
@@ -27,28 +28,18 @@ namespace apache::thrift::loadgen {
  * We keep one RNG per thread, to avoid having to perform locking when getting
  * random numbers.
  *
- * RNG also implements the boost random number generator interface, so it can
- * be used as an engine for boost random distributions.
+ * RNG meets the UniformRandomBitGenerator requirements, so it can be used as
+ * the engine for <random> distributions.
  *
- *
- * This class is essentially just a wrapper around boost::mt19937.
- * We have to wrap it because some of the boost code copy-constructs the
- * generators, causing the state of the original generator to never be updated.
- * (In particular uniform_01 copy constructs its generator argument, and
- * variate_generator may end up using uniform_01.)
- *
- * It's rather annoying that we have to define our own wrapper class for this.
+ * RNG wraps a pointer to the underlying std::mt19937, so copies of an RNG
+ * share and advance the same engine state.
  */
 class RNG {
  public:
-  // Use boost::mt19937 as the underlying RNG
-  using BoostRNG = boost::mt19937;
+  using Engine = std::mt19937;
+  using result_type = uint32_t;
 
-  // result_type and has_fixed_range are required for the boost interfaces
-  using result_type = BoostRNG::result_type;
-  static const bool has_fixed_range = false;
-
-  RNG(BoostRNG* rng) : rng_(rng) {}
+  RNG(Engine* rng) : rng_(rng) {}
 
   /**
    * Get the thread-local RNG.
@@ -75,27 +66,22 @@ class RNG {
 
   /**
    * Get a random number.
-   *
-   * Part of the boost random generator interface.
    */
-  result_type operator()() { return (*rng_)(); }
+  result_type operator()() { return static_cast<result_type>((*rng_)()); }
 
   /**
    * Get the minimum value that can be returned.
-   *
-   * Part of the boost random generator interface.
    */
-  result_type min() const { return rng_->min(); }
+  static constexpr result_type min() { return Engine::min(); }
 
   /**
    * Get the maximum value that can be returned.
-   *
-   * Part of the boost random generator interface.
    */
-  result_type max() const { return rng_->max(); }
+  static constexpr result_type max() { return Engine::max(); }
 
   /*
-   * Helper functions to pick random uint32_t values
+   * Helper functions to pick random uint32_t values in the closed ranges
+   * [0, 9], [0, max] and [min, max]
    */
   static uint32_t getU32();
   static uint32_t getU32(uint32_t max);
@@ -115,14 +101,17 @@ class RNG {
    * Helper function to pick random values in a log-normal distribution.
    *
    * @param mean The mean value for the log-normal distribution.
-   * @param sigma The sigma value for the log-normal distribution.
+   * @param sigma The standard deviation of the log-normal distribution.
    *              (This controls how spread-out the distribution will be.)
    *              If negative, defaults to half the mean.
+   *              If mean and sigma give no positive, finite scale for the
+   *              underlying normal distribution (for example, when sigma or
+   *              mean is zero), the result is mean.
    */
   static double getLogNormal(double mean, double sigma = -1.0);
 
  private:
-  BoostRNG* rng_;
+  Engine* rng_;
 };
 
 } // namespace apache::thrift::loadgen

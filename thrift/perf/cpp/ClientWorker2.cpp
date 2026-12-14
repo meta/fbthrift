@@ -18,6 +18,8 @@
 
 #include <thrift/perf/cpp/ClientWorker2.h>
 
+#include <random>
+
 #include <folly/io/async/AsyncSSLSocket.h>
 #include <folly/io/async/AsyncSocket.h>
 #include <thrift/lib/cpp/test/loadgen/RNG.h>
@@ -222,7 +224,7 @@ void ClientWorker2::performEcho(const std::shared_ptr<Client>& client) {
 }
 
 void ClientWorker2::performAdd(const std::shared_ptr<Client>& client) {
-  boost::uniform_int<int64_t> distribution;
+  std::uniform_int_distribution<int64_t> distribution(0, 9);
   int64_t a = distribution(loadgen::RNG::getRNG());
   int64_t b = distribution(loadgen::RNG::getRNG());
 

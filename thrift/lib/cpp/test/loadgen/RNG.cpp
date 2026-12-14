@@ -16,21 +16,17 @@
 
 #include <thrift/lib/cpp/test/loadgen/RNG.h>
 
-#include <boost/random/lognormal_distribution.hpp>
-#include <boost/random/uniform_int.hpp>
-#include <boost/random/uniform_real.hpp>
-#include <boost/random/variate_generator.hpp>
+#include <cmath>
+#include <random>
 
 #include <folly/ThreadLocal.h>
 
 namespace apache::thrift::loadgen {
 
-const bool RNG::has_fixed_range;
-
 namespace {
 
 // We use seedRNG just to choose seeds for new thread-local RNGs
-boost::mt19937 seedRNG;
+std::mt19937 seedRNG;
 
 struct RNGImpl {
   RNGImpl() : rng(), rngWrapper(&rng) {
@@ -39,16 +35,16 @@ struct RNGImpl {
   }
 
   /// The actual RNG
-  boost::mt19937 rng;
+  std::mt19937 rng;
 
   /**
    * An RNG wrapper object.
    *
    * We store a thread local RNG rather than always creating RNG objects onthe
    * fly so that RNG::getRNG() can return a reference rather than a new object.
-   * Many of the boost random APIs require a reference, so this allows callers
-   * to pass the result of RNG::getRNG() directly to boost, rather than having
-   * to create a local RNG object on their stack.
+   * Distributions take their engine by reference, so this allows callers to
+   * pass the result of RNG::getRNG() directly to a distribution, rather than
+   * having to create a local RNG object on their stack.
    */
   RNG rngWrapper;
 };
@@ -66,27 +62,27 @@ void RNG::setGlobalSeed(result_type s) {
 }
 
 uint32_t RNG::getU32() {
-  boost::uniform_int<uint32_t> distribution;
+  std::uniform_int_distribution<uint32_t> distribution(0, 9);
   return distribution(getRNG());
 }
 
 uint32_t RNG::getU32(uint32_t max) {
-  boost::uniform_int<uint32_t> distribution(0, max);
+  std::uniform_int_distribution<uint32_t> distribution(0, max);
   return distribution(getRNG());
 }
 
 uint32_t RNG::getU32(uint32_t min, uint32_t max) {
-  boost::uniform_int<uint32_t> distribution(min, max);
+  std::uniform_int_distribution<uint32_t> distribution(min, max);
   return distribution(getRNG());
 }
 
 double RNG::getReal() {
-  boost::uniform_real<double> distribution;
+  std::uniform_real_distribution<double> distribution;
   return distribution(getRNG());
 }
 
 double RNG::getReal(double min, double max) {
-  boost::uniform_real<double> distribution(min, max);
+  std::uniform_real_distribution<double> distribution(min, max);
   return distribution(getRNG());
 }
 
@@ -96,10 +92,16 @@ double RNG::getLogNormal(double mean, double sigma) {
   if (sigma < 0) {
     sigma = mean / 2;
   }
-  boost::lognormal_distribution<double> dist(mean, sigma);
-  boost::variate_generator<RNG, boost::lognormal_distribution<double>> gen(
-      getRNG(), dist);
-  return gen();
+  // std::lognormal_distribution takes the mean m and standard deviation s of
+  // the underlying normal distribution and requires a positive, finite s.
+  double const ratio = sigma / mean;
+  double const s2 = std::log1p(ratio * ratio);
+  if (!(s2 > 0 && std::isfinite(s2))) {
+    return mean;
+  }
+  double const m = std::log(std::abs(mean)) - s2 / 2;
+  std::lognormal_distribution<double> dist(m, std::sqrt(s2));
+  return dist(getRNG());
 }
 
 } // namespace apache::thrift::loadgen

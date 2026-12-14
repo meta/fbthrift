@@ -23,8 +23,6 @@
 #include <stdio.h>
 #include <chrono>
 
-using namespace boost;
-
 namespace apache::thrift::loadgen {
 
 enum {

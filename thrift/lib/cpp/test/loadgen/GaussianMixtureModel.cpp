@@ -17,9 +17,8 @@
 #include <thrift/lib/cpp/test/loadgen/GaussianMixtureModel.h>
 
 #include <cmath>
+#include <random>
 #include <vector>
-#include <boost/random/normal_distribution.hpp>
-#include <boost/random/variate_generator.hpp>
 #include <glog/logging.h>
 #include <thrift/lib/cpp/test/loadgen/RNG.h>
 
@@ -45,18 +44,18 @@ GaussianMixtureModel::GaussianMixtureModel(const folly::dynamic& cfgDict) {
     this->mus.push_back(mean);
     this->sigmas.push_back(sigma);
   }
-  threadLocalGaussianGenerators =
-      folly::ThreadLocal<TGaussianGenerators>([this] {
-        TGaussianGenerators ggP = TGaussianGenerators();
-        for (uint32_t idx = 0; idx < this->nComponents; ++idx) {
-          boost::normal_distribution<double> dist(
-              this->mus[idx], this->sigmas[idx]);
-          ggP.emplace_back(RNG::getRNG(), dist);
-        }
-        return ggP;
-      });
   // check the sum of weights is close to 1.0
   CHECK_LE(std::abs(weightCumsum - 1.0), 1e-7);
+}
+
+double GaussianMixtureModel::sampleComponent(uint32_t idx) const {
+  // std::normal_distribution requires a positive standard deviation. A new
+  // distribution per sample keeps no cached state, so reseeding RNG determines
+  // the samples that follow.
+  if (sigmas[idx] == 0) {
+    return mus[idx];
+  }
+  return std::normal_distribution<double>(mus[idx], sigmas[idx])(RNG::getRNG());
 }
 
 double GaussianMixtureModel::getSample() {
@@ -64,7 +63,7 @@ double GaussianMixtureModel::getSample() {
   double componentChoice = RNG::getReal();
   for (uint32_t idx = 0; idx < nComponents; ++idx) {
     if (weightsCumsum[idx] >= componentChoice) {
-      double gmmSample = (*threadLocalGaussianGenerators.get())[idx]();
+      double gmmSample = sampleComponent(idx);
       if (logTransformed) {
         return exp(gmmSample);
       } else {

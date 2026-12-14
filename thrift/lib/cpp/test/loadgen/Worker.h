@@ -24,6 +24,7 @@
 #include <thrift/lib/cpp/test/loadgen/LoadConfig.h>
 #include <thrift/lib/cpp/test/loadgen/ScoreBoard.h>
 
+#include <cassert>
 #include <memory>
 
 namespace apache::thrift::loadgen {

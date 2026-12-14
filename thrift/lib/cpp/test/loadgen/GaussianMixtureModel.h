@@ -16,10 +16,8 @@
 
 #pragma once
 
+#include <cstdint>
 #include <vector>
-#include <boost/random/normal_distribution.hpp>
-#include <boost/random/variate_generator.hpp>
-#include <folly/ThreadLocal.h>
 #include <folly/dynamic.h>
 #include <thrift/lib/cpp/test/loadgen/RNG.h>
 
@@ -27,7 +25,7 @@ namespace apache::thrift::loadgen {
 
 /**
  * A Gaussian Mixture Model (GMM) that relies on the loadgen::RNG and
- * boost::normal_distribution
+ * std::normal_distribution
  *
  * A GMM config looks like:
  * ```json
@@ -102,20 +100,14 @@ class GaussianMixtureModel {
   double getSample();
 
  private:
+  double sampleComponent(uint32_t idx) const;
+
   bool logTransformed;
   uint32_t nComponents;
   std::vector<double> mus; // location
   std::vector<double> sigmas; // scale
   // accumulated sum of weights, last element should be 1.0
   std::vector<double> weightsCumsum;
-  // the normal distribution generators, one for each gaussian component
-  // the vector of generators is ThreadLocal because:
-  //   1. the boost normal distribution sampling relies on
-  //   apache::thrift::loadgen::RNG
-  //   2. the underlying RNG is ThreadLocal
-  using TGaussianGenerators = std::vector<
-      boost::variate_generator<RNG, boost::normal_distribution<double>>>;
-  folly::ThreadLocal<TGaussianGenerators> threadLocalGaussianGenerators;
 };
 
 } // namespace apache::thrift::loadgen

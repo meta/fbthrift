@@ -16,11 +16,10 @@
 
 #include <thrift/lib/cpp/test/loadgen/loadgen.h>
 
-#include <boost/scoped_ptr.hpp>
+#include <memory>
+
 #include <thrift/lib/cpp/test/loadgen/Controller.h>
 #include <thrift/lib/cpp/test/loadgen/LatencyMonitor.h>
-
-using namespace boost;
 
 namespace apache::thrift::loadgen {
 
@@ -30,9 +29,9 @@ void runLoadGen(
     double interval,
     Monitor* monitor,
     apache::thrift::concurrency::PosixThreadFactory* threadFactory) {
-  scoped_ptr<LatencyMonitor> defaultMonitor;
+  std::unique_ptr<LatencyMonitor> defaultMonitor;
   if (monitor == nullptr) {
-    defaultMonitor.reset(new LatencyMonitor(config));
+    defaultMonitor = std::make_unique<LatencyMonitor>(config);
     monitor = defaultMonitor.get();
   }
 

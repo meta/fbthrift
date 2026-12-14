@@ -18,7 +18,10 @@
 #define THRIFT_TEST_LOADGEN_CONTROLLER_H_ 1
 
 #include <condition_variable>
+#include <cstdint>
+#include <memory>
 #include <mutex>
+#include <vector>
 
 #include <thrift/lib/cpp/test/loadgen/IntervalTimer.h>
 #include <thrift/lib/cpp/test/loadgen/LoadConfig.h>

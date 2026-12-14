@@ -19,7 +19,6 @@
 
 #include <inttypes.h>
 #include <string>
-#include <boost/random.hpp>
 
 namespace apache::thrift::loadgen {
 

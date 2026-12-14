@@ -18,6 +18,8 @@
 
 #include <thrift/perf/cpp/AsyncClientWorker2.h>
 
+#include <random>
+
 #include <folly/io/async/AsyncSSLSocket.h>
 #include <folly/io/async/AsyncSocket.h>
 #include <proxygen/lib/http/codec/HTTP2Codec.h>
@@ -339,7 +341,7 @@ void AsyncRunner2::performAsyncOperation() {
       return client_->echo(std::move(recvCob), str);
     }
     case apache::thrift::test::ClientLoadConfig::OP_ADD: {
-      boost::uniform_int<int64_t> distribution;
+      std::uniform_int_distribution<int64_t> distribution(0, 9);
       d->a = distribution(loadgen::RNG::getRNG());
       d->b = distribution(loadgen::RNG::getRNG());
 
