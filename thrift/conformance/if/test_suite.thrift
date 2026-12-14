@@ -25,6 +25,7 @@ namespace java.swift org.apache.thrift.conformance
 include "thrift/conformance/if/serialization.thrift"
 include "thrift/conformance/if/rpc.thrift"
 include "thrift/conformance/if/patch_data.thrift"
+include "thrift/conformance/if/path.thrift"
 include "thrift/annotation/thrift.thrift"
 
 @thrift.AllowLegacyMissingUris
@@ -81,6 +82,7 @@ union TestCaseUnion {
   1: serialization.RoundTripTestCase roundTrip;
   2: rpc.RpcTestCase rpc;
   3: patch_data.PatchOpTestCase objectPatch;
+  4: path.PathTestCase path;
 }
 
 /**

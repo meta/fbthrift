@@ -28,6 +28,7 @@ import (
 	thrift_any "thrift/conformance/any"
 	"thrift/conformance/conformance"
 	"thrift/conformance/patch_data"
+	pathdata "thrift/conformance/path"
 	"thrift/conformance/protocol"
 	"thrift/conformance/serialization"
 	thriftany "thrift/lib/thrift/any"
@@ -123,6 +124,10 @@ func (h *dataConformanceServiceHandler) RoundTrip(ctx context.Context, roundTrip
 
 func (h *dataConformanceServiceHandler) Patch(ctx context.Context, request *patch_data.PatchOpRequest) (_r *patch_data.PatchOpResponse, err error) {
 	return nil, errors.New("patch is not supported")
+}
+
+func (h *dataConformanceServiceHandler) Path(ctx context.Context, request *pathdata.PathRequest) (_r *pathdata.PathResponse, err error) {
+	return nil, errors.New("path is not supported")
 }
 
 // serialize serializes a thrift.Struct with a target protocol to be stored inside a thrift.Any.

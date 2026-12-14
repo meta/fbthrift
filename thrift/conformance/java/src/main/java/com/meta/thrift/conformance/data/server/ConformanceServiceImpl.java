@@ -24,6 +24,8 @@ import org.apache.thrift.conformance.Any;
 import org.apache.thrift.conformance.ConformanceService;
 import org.apache.thrift.conformance.PatchOpRequest;
 import org.apache.thrift.conformance.PatchOpResponse;
+import org.apache.thrift.conformance.PathRequest;
+import org.apache.thrift.conformance.PathResponse;
 import org.apache.thrift.conformance.RoundTripRequest;
 import org.apache.thrift.conformance.RoundTripResponse;
 import org.apache.thrift.conformance.StandardProtocol;
@@ -76,6 +78,16 @@ public class ConformanceServiceImpl implements ConformanceService {
   @Override
   public PatchOpResponse patch(PatchOpRequest request, RpcOptions rpcOptions) throws TException {
     return patch(request);
+  }
+
+  @Override
+  public PathResponse path(PathRequest request) throws TException {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+
+  @Override
+  public PathResponse path(PathRequest request, RpcOptions rpcOptions) throws TException {
+    return path(request);
   }
 
   @Override

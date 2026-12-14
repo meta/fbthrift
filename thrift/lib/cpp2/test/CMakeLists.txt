@@ -19,7 +19,7 @@ add_executable(thrift_ProtocolBench ProtocolBench.cpp
 # Generate Thrift files for this benchmark.
 thrift_generate(thrift_ProtocolBench ProtocolBenchData.thrift LANGUAGE cpp2
                 OPTIONS frozen2)
-foreach (conf_name "protocol" "type" "any" "serialization" "patch_data"
+foreach (conf_name "protocol" "type" "any" "serialization" "patch_data" "path"
                    "conformance")
   thrift_generate(thrift_ProtocolBench
                   ../../../conformance/if/${conf_name}.thrift LANGUAGE cpp2)
@@ -35,7 +35,7 @@ thrift_generate(thrift_FieldNameCacheBench FieldNameCacheBench.thrift
                 LANGUAGE cpp2)
 thrift_generate(thrift_FieldNameCacheBench ProtocolBenchData.thrift LANGUAGE cpp2
                 OPTIONS frozen2)
-foreach (conf_name "protocol" "type" "any" "serialization" "patch_data"
+foreach (conf_name "protocol" "type" "any" "serialization" "patch_data" "path"
                    "conformance")
   thrift_generate(thrift_FieldNameCacheBench
                   ../../../conformance/if/${conf_name}.thrift LANGUAGE cpp2)

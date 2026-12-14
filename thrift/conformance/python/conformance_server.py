@@ -18,6 +18,7 @@ import asyncio
 
 from thrift.conformance.conformance.thrift_services import ConformanceServiceInterface
 from thrift.conformance.patch_data.thrift_types import PatchOpRequest, PatchOpResponse
+from thrift.conformance.path.thrift_types import PathRequest, PathResponse
 from thrift.conformance.serialization.thrift_types import (
     RoundTripRequest,
     RoundTripResponse,
@@ -39,6 +40,9 @@ class Handler(ConformanceServiceInterface):
         return RoundTripResponse(value=registry.store(obj, protocol))
 
     async def patch(self, request: PatchOpRequest) -> PatchOpResponse:
+        raise NotImplementedError
+
+    async def path(self, request: PathRequest) -> PathResponse:
         raise NotImplementedError
 
     async def sendTestCase(self, testCase: TestCase):

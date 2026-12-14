@@ -25,6 +25,7 @@ namespace csharp Apache.Thrift.Conformance
 
 include "thrift/conformance/if/serialization.thrift"
 include "thrift/conformance/if/patch_data.thrift"
+include "thrift/conformance/if/path.thrift"
 
 // The conformance test service.
 service ConformanceService {
@@ -34,4 +35,7 @@ service ConformanceService {
   );
 
   patch_data.PatchOpResponse patch(1: patch_data.PatchOpRequest request);
+
+  // Builds or parses a `PathBuilder` path.
+  path.PathResponse path(1: path.PathRequest request);
 }

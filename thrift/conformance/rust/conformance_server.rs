@@ -23,6 +23,7 @@ use anyhow::Result;
 use async_trait::async_trait;
 use clap::Parser;
 use conformance::services::conformance_service::PatchExn;
+use conformance::services::conformance_service::PathExn;
 use conformance::services::conformance_service::RoundTripExn;
 use conformance_server_utils::get_protocol;
 use conformance_server_utils::internal_error;
@@ -32,6 +33,8 @@ use enum_ as enum_types; // fbcode//thrift/test/testet:enum
 use futures::StreamExt;
 use patch_data::PatchOpRequest;
 use patch_data::PatchOpResponse;
+use path::PathRequest;
+use path::PathResponse;
 use protocol_detail as protocol_detail_types; // fbcode//thrift:protocol_detail
 use serialization::RoundTripRequest;
 use serialization::RoundTripResponse;
@@ -163,5 +166,9 @@ impl ConformanceService for ConformanceServiceImpl {
 
     async fn patch(&self, _request: PatchOpRequest) -> Result<PatchOpResponse, PatchExn> {
         Err(unimplemented_method("ConformanceService", "patch"))?
+    }
+
+    async fn path(&self, _request: PathRequest) -> Result<PathResponse, PathExn> {
+        Err(unimplemented_method("ConformanceService", "path"))?
     }
 }
