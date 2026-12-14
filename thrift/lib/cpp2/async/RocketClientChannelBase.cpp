@@ -1698,6 +1698,7 @@ void RocketClientChannelBase::terminateInteraction(InteractionId id) {
   auto pending = pendingInteractions_.find(id);
   if (pending != pendingInteractions_.end()) {
     pendingInteractions_.erase(pending);
+    getRocketClientImpl().removeInteraction();
     releaseInteractionId(std::move(id));
     return;
   }

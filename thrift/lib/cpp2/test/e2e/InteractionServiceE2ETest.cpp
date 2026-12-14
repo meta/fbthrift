@@ -308,6 +308,30 @@ TEST_F(InteractionServiceE2ETest, IsDetachable) {
   EXPECT_TRUE(detached);
 }
 
+TEST_F(InteractionServiceE2ETest, IsDetachableAfterUnusedInteraction) {
+  testConfig({std::make_shared<SemiCalculatorHandler>()});
+  auto& runner = getThriftServer();
+  folly::EventBase eb;
+  bool detached = false;
+  Client<Calculator> client(
+      RocketClientChannel::newChannel(
+          folly::AsyncSocket::UniquePtr(
+              new folly::AsyncSocket(&eb, runner.getAddress()))));
+  auto channel = static_cast<ClientChannel*>(client.getChannel());
+  client.sync_addPrimitive(0, 0);
+  ASSERT_TRUE(channel->isDetachable());
+
+  channel->setOnDetachable([&] { detached = true; });
+  {
+    auto adder = client.createAddition();
+    EXPECT_FALSE(channel->isDetachable());
+  }
+
+  eb.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_TRUE(channel->isDetachable());
+  EXPECT_TRUE(detached);
+}
+
 TEST_F(InteractionServiceE2ETest, QueueTimeout) {
   struct SlowCalculatorHandler : ServiceHandler<Calculator> {
     struct SemiAdditionHandler : ServiceHandler<Calculator>::AdditionIf {

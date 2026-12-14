@@ -1890,11 +1890,7 @@ void RocketClient::OnEventBaseDestructionCallback::
 }
 
 void RocketClient::terminateInteraction(int64_t id) {
-  auto guard = folly::makeGuard([this] {
-    if (!--interactions_) {
-      notifyIfDetachable();
-    }
-  });
+  auto guard = folly::makeGuard([this] { removeInteraction(); });
 
   if (setupFrame_) {
     // we haven't sent any requests so don't need to send the termination

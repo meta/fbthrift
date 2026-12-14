@@ -247,6 +247,11 @@ class RocketClient : public virtual folly::DelayedDestruction,
   }
 
   void addInteraction() { ++interactions_; }
+  void removeInteraction() {
+    if (!--interactions_) {
+      notifyIfDetachable();
+    }
+  }
   void terminateInteraction(int64_t id);
 
   // Request connection close and fail all the requests.
