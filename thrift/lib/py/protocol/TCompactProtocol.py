@@ -79,16 +79,26 @@ def writeVarint(trans, n):
     trans.write(getVarint(n))
 
 
+# A varint encodes at most a 64-bit value, so it occupies at most 10 bytes
+# (ceil(64 / 7)). A longer sequence of continuation bytes cannot be a valid
+# thrift integer; reading it unbounded builds an ever-wider Python int and costs
+# time quadratic in the length. The C++ reader (readVarintSlow / kVarintMaxBytes
+# in VarintUtils-inl.h) and the pure-Python compact reader in
+# thrift/lib/python/schema/_compact_protocol.py both cap it, so match them here.
+MAX_VARINT_BYTES = 10
+
+
 def readVarint(trans):
     result = 0
     shift = 0
-    while True:
+    for _ in range(MAX_VARINT_BYTES):
         x = trans.read(1)
         byte = ord(x)
         result |= (byte & 0x7F) << shift
         if byte >> 7 == 0:
             return result
         shift += 7
+    raise TProtocolException(TProtocolException.INVALID_DATA, "Varint too long")
 
 
 class CompactType:
