@@ -2830,10 +2830,10 @@ const list<TestCase> testCases = [
   \"mapAsKey\": []
 }",
     json5 = "{
-  structAsKey: [],
-  listAsKey: [],
-  setAsKey: [],
-  mapAsKey: [],
+  \"structAsKey\": [],
+  \"listAsKey\": [],
+  \"setAsKey\": [],
+  \"mapAsKey\": [],
 }",
     additionalInputs = [
       "{\"structAsKey\": {}, \"listAsKey\": {}, \"setAsKey\": {}, \"mapAsKey\": {}}",
