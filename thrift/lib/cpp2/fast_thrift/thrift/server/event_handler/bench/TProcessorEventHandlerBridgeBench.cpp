@@ -177,14 +177,21 @@ const ExtensionLayout& ownedBridgeBenchmarkLayout() {
   return layout;
 }
 
+// Built as the request-context handler builds them: one allocation for the
+// context and its slot storage, bound to a folly context of its own.
+ThriftRequestContextPtr makeRequestContext(const ExtensionLayout& layout) {
+  folly::LocalRequestContextScopeGuard scope;
+  return makeThriftRequestContext(
+      *benchmarkEventBase(), folly::RequestContext::saveContextLocal(), layout);
+}
+
 BENCHMARK(RequestStateOwnership_StreamMap, iters) {
   folly::F14FastMap<
       std::uint32_t,
       std::unique_ptr<BenchmarkExtension::RequestState>>
       states;
   for (std::size_t i = 0; i < iters; ++i) {
-    auto context = std::make_unique<ThriftRequestContext>();
-    context->installExtensions(borrowedBenchmarkLayout());
+    auto context = makeRequestContext(borrowedBenchmarkLayout());
     auto state = std::make_unique<BenchmarkExtension::RequestState>(i);
     context->setState<BenchmarkExtension>(state.get());
     states.emplace(0, std::move(state));
@@ -195,8 +202,7 @@ BENCHMARK(RequestStateOwnership_StreamMap, iters) {
 
 BENCHMARK_RELATIVE(RequestStateOwnership_ExtensionSlot, iters) {
   for (std::size_t i = 0; i < iters; ++i) {
-    auto context = std::make_unique<ThriftRequestContext>();
-    context->installExtensions(ownedBenchmarkLayout());
+    auto context = makeRequestContext(ownedBenchmarkLayout());
     context->adoptState<BenchmarkExtension>(
         new BenchmarkExtension::RequestState(i));
     folly::doNotOptimizeAway(context->tryState<BenchmarkExtension>());
@@ -210,8 +216,7 @@ BENCHMARK(BridgeRequestState_ExtensionSlot, iters) {
   TProcessorEventHandlerBridgeRequestStateOwnerPtr owner(
       new TProcessorEventHandlerBridgeRequestStateOwner(std::move(handlers)));
   for (std::size_t i = 0; i < iters; ++i) {
-    auto context = std::make_unique<ThriftRequestContext>();
-    context->installExtensions(ownedBridgeBenchmarkLayout());
+    auto context = makeRequestContext(ownedBridgeBenchmarkLayout());
     auto state =
         std::make_unique<TProcessorEventHandlerBridgeRequestState>(owner);
     context->adoptState<Cpp2BridgeExtension>(&state.release()->published);
@@ -229,8 +234,7 @@ void runBridgeRequestStateCleanup(std::size_t iters) {
   folly::RequestContextScopeGuard callerGuard;
 
   for (std::size_t i = 0; i < iters; ++i) {
-    auto requestContext = std::make_unique<ThriftRequestContext>();
-    requestContext->installExtensions(ownedBridgeBenchmarkLayout());
+    auto requestContext = makeRequestContext(ownedBridgeBenchmarkLayout());
     auto state =
         std::make_unique<TProcessorEventHandlerBridgeRequestState>(owner);
     state->cpp2Request.emplace(nullptr, &state->header, "get");

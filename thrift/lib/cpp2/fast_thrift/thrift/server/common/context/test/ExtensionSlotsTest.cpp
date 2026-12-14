@@ -42,13 +42,6 @@ struct BetaExtension {
   };
 };
 
-struct DeltaExtension {
-  EXTENSION_ID(delta);
-  struct ConnState {
-    int value{0};
-  };
-};
-
 struct OwnedExtension {
   EXTENSION_ID(owned);
   struct RequestState {
@@ -241,31 +234,32 @@ TEST(ExtensionSlotsTest, AnExtensionAbsentFromTheLayoutFindsNothing) {
   EXPECT_EQ(slots.find<BetaExtension::ConnState>(BetaExtension::kId), nullptr);
 }
 
-// Past the inline capacity the array spills to the heap; nothing about the
-// contract changes, which is what makes the inline size a threshold rather
-// than a limit.
-TEST(ExtensionSlotsTest, MoreExtensionsThanInlineCapacityStillWork) {
+// Storage the creator allocated with the context serves exactly like an array
+// the slots allocate themselves, and is left for the creator to free.
+TEST(ExtensionSlotsTest, CreatorStorageHoldsTheSlots) {
   ExtensionLayoutBuilder builder;
   builder.add(AlphaExtension::kId);
-  builder.add(BetaExtension::kId);
-  for (ExtensionId id = 2; id < ExtensionSlots::kInlineSlots; ++id) {
-    builder.add(id);
-  }
-  builder.add(DeltaExtension::kId);
+  builder.addOwned<OwnedExtension::RequestState>(OwnedExtension::kId);
   const ExtensionLayout layout = std::move(builder).build();
-  ASSERT_GT(layout.slotCount(), ExtensionSlots::kInlineSlots);
+  void* storage[2];
+  int destructions = 0;
 
-  ExtensionSlots slots;
-  slots.install(layout);
+  {
+    ExtensionSlots slots;
+    slots.install(layout, storage);
+    AlphaExtension::ConnState alpha;
+    slots.set(AlphaExtension::kId, &alpha);
+    slots.emplace<OwnedExtension::RequestState>(
+        OwnedExtension::kId, &destructions);
+    EXPECT_EQ(slots.borrowedStorageSlots(), 2);
+    EXPECT_EQ(
+        slots.find<AlphaExtension::ConnState>(AlphaExtension::kId), &alpha);
+  }
+  EXPECT_EQ(destructions, 1);
 
-  AlphaExtension::ConnState alpha;
-  DeltaExtension::ConnState delta;
-  slots.set(AlphaExtension::kId, &alpha);
-  slots.set(DeltaExtension::kId, &delta);
-
-  EXPECT_EQ(slots.find<AlphaExtension::ConnState>(AlphaExtension::kId), &alpha);
-  EXPECT_EQ(slots.find<DeltaExtension::ConnState>(DeltaExtension::kId), &delta);
-  EXPECT_EQ(slots.find<BetaExtension::ConnState>(BetaExtension::kId), nullptr);
+  ExtensionSlots owning;
+  owning.install(layout);
+  EXPECT_EQ(owning.borrowedStorageSlots(), 0);
 }
 
 namespace {

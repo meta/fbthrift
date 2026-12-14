@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -193,7 +194,11 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   // layout. Called once, by whoever creates the context, before any handler
   // sees it.
   void installExtensions(const ExtensionLayout& layout) {
-    extensionSlots_.install(layout);
+    if (layout.slotCount() <= std::size(extensionStorage_)) {
+      extensionSlots_.install(layout, extensionStorage_);
+    } else {
+      extensionSlots_.install(layout);
+    }
   }
 
   const ExtensionSlots& extensionSlots() const noexcept {
@@ -293,6 +298,9 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   std::optional<apache::thrift::ClientMetadata> clientMetadata_;
   void* peerIdentities_{nullptr};
   std::optional<PeerIdentitiesPtr> ownedPeerIdentities_;
+  // Slot storage for the usual handful of extensions. Declared before the
+  // slots, which read it as they destroy owned state.
+  void* extensionStorage_[5];
   ExtensionSlots extensionSlots_;
   const detail::ExtensionLayoutData* FOLLY_NULLABLE requestExtensionLayout_{
       nullptr};

@@ -16,8 +16,10 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -51,11 +53,11 @@ class ThriftRequestContext {
     void operator()(ThriftRequestContext* context) const noexcept {
       auto* evb = context->eventBase_;
       if (evb == nullptr || context->thread_ == std::this_thread::get_id()) {
-        delete context;
+        destroy(context);
       } else {
         evb->runInEventBaseThread(
             [context, keepAlive = folly::getKeepAliveToken(evb)] {
-              delete context;
+              destroy(context);
             });
       }
     }
@@ -265,6 +267,28 @@ class ThriftRequestContext {
     return extensionSlots_;
   }
 
+  // Builds the request context and its extension slots in one allocation,
+  // sized from `layout` before anything is constructed.
+  static std::unique_ptr<ThriftRequestContext, Deleter> create(
+      folly::EventBase& eventBase,
+      folly::RequestContextHandle follyRequestContext,
+      const ExtensionLayout& layout) {
+    void* memory = ::operator new(allocationBytes(layout.slotCount()));
+    auto* context = ::new (memory)
+        ThriftRequestContext(&eventBase, std::move(follyRequestContext));
+    context->extensionSlots_.install(
+        layout,
+        reinterpret_cast<void**>(
+            static_cast<std::byte*>(memory) + sizeof(ThriftRequestContext)));
+    return std::unique_ptr<ThriftRequestContext, Deleter>(context);
+  }
+
+  // A context built by `create` is larger than the class, so a
+  // delete-expression frees without a size; `Deleter` frees with the exact one.
+  static void operator delete(void* context) noexcept {
+    ::operator delete(context);
+  }
+
   template <class Ext>
   ExtensionSlotHandle<typename Ext::RequestState> resolveSlot() const noexcept {
     return extensionSlots_.template resolve<typename Ext::RequestState>(
@@ -355,6 +379,17 @@ class ThriftRequestContext {
     }
   }
 
+  static constexpr std::size_t allocationBytes(std::size_t slots) noexcept {
+    return sizeof(ThriftRequestContext) + slots * sizeof(void*);
+  }
+
+  static void destroy(ThriftRequestContext* context) noexcept {
+    const std::size_t bytes =
+        allocationBytes(context->extensionSlots_.borrowedStorageSlots());
+    context->~ThriftRequestContext();
+    ::operator delete(context, bytes);
+  }
+
   void setHeaderOwned(std::string&& key, std::string&& value) {
     headers_[std::move(key)] = std::move(value);
   }
@@ -400,5 +435,15 @@ inline ThriftRequestContextPtr makeThriftRequestContext(
   return ThriftRequestContextPtr(
       new ThriftRequestContext(&evb, std::move(follyRequestContext)));
 }
+
+inline ThriftRequestContextPtr makeThriftRequestContext(
+    folly::EventBase& evb,
+    folly::RequestContextHandle follyRequestContext,
+    const ExtensionLayout& layout) {
+  return ThriftRequestContext::create(
+      evb, std::move(follyRequestContext), layout);
+}
+
+static_assert(alignof(ThriftRequestContext) >= alignof(void*));
 
 } // namespace apache::thrift::fast_thrift::thrift

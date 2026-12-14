@@ -123,11 +123,9 @@ class ThriftServerRequestContextHandler {
     folly::LocalRequestContextScopeGuard follyContextScope;
     request.requestContext = makeThriftRequestContext(
         *ctx.executionDomain().getExecutor(),
-        folly::RequestContext::saveContextLocal());
+        folly::RequestContext::saveContextLocal(),
+        requestExtensionLayout_);
     request.requestContext->setConnectionContext(connContext_);
-    if (!requestExtensionLayout_.empty()) {
-      request.requestContext->installExtensions(requestExtensionLayout_);
-    }
     bool unknownMethod = false;
     auto populateRequestMetadata = [&](auto& payload) {
       auto& metadata = payload.metadata;

@@ -72,7 +72,8 @@ static_assert(sizeof(ExtensionSlotHandle<int>) == 1);
 namespace detail {
 
 // Bits 1..62 of a context's presence word belong to slots 0..61 of that
-// context's layout; bit 0 is always 0 (absent), and bit 63 is reserved.
+// context's layout; bit 0 is always 0 (absent), and bit 63 says whether the
+// context owns its slot storage.
 inline constexpr std::size_t kMaxSlotsPerLayout = 62;
 
 constexpr std::uint64_t slotMask(unsigned slotBit) noexcept {
@@ -260,19 +261,19 @@ class ExtensionLayoutBuilder {
  * created without a layout — every test that does not exercise an extension —
  * costs nothing and reads every lookup as "not installed".
  *
- * Realistic deployments install a handful of extensions, so the array is held
- * inline up to `kInlineSlots` and spills to the heap beyond. That is a
- * threshold, not a limit: a server past it still works, it just allocates.
+ * The array is storage the context's creator allocated with it, sized from the
+ * layout before anything is constructed; a context built without such storage
+ * allocates its own.
  *
  * Non-copyable and non-movable: a context stays where it was built.
  */
 class ExtensionSlots {
  public:
-  static constexpr std::size_t kInlineSlots = 5;
-
   ExtensionSlots() = default;
   ~ExtensionSlots() {
-    if (hasOwnedState() || slots_ != inline_) [[unlikely]] {
+    if (present_ != 0 &&
+        ((present_ & kOwnsStorage) != 0 ||
+         (present_ & layout_->ownedMask()) != 0)) [[unlikely]] {
       destroySlow();
     }
   }
@@ -283,7 +284,7 @@ class ExtensionSlots {
   // slot remains to be destroyed.
   template <typename AfterDelete>
   void clearAllOwned(AfterDelete&& afterDelete) noexcept {
-    if (present_ == 0) {
+    if ((present_ & ~kOwnsStorage) == 0) {
       return;
     }
     const auto* const layout = layout_;
@@ -309,22 +310,43 @@ class ExtensionSlots {
   }
 
   bool hasOwnedState() const noexcept {
-    return present_ != 0 && (present_ & layout_->ownedMask()) != 0;
+    const auto live = present_ & ~kOwnsStorage;
+    return live != 0 && (live & layout_->ownedMask()) != 0;
   }
 
   /**
-   * Points this context at `layout`'s interned plan. Called once, by whoever
-   * creates the context, before any handler sees it.
+   * Points this context at `layout`'s plan, allocating its slot array. Called
+   * once, by whoever creates the context, before any handler sees it.
    */
   void install(const ExtensionLayout& layout) {
     FOLLY_SAFE_CHECK(layout_ == nullptr, "extension slots installed twice");
     if (layout.empty()) {
       return;
     }
+    auto* storage = new void*[layout.slotCount()];
     layout_ = &layout.data();
-    if (layout.slotCount() > kInlineSlots) {
-      slots_ = new void*[layout.slotCount()];
+    slots_ = storage;
+    present_ = kOwnsStorage;
+  }
+
+  /**
+   * As above, with `storage` holding `layout.slotCount()` slots that the
+   * creator allocated with the context and that outlive it.
+   */
+  bool install(const ExtensionLayout& layout, void** storage) noexcept {
+    FOLLY_SAFE_CHECK(layout_ == nullptr, "extension slots installed twice");
+    if (layout.empty()) {
+      return false;
     }
+    layout_ = &layout.data();
+    slots_ = storage;
+    return true;
+  }
+
+  // The slots this context uses from its creator's allocation: none when it
+  // has no layout or owns its array.
+  std::size_t borrowedStorageSlots() const noexcept {
+    return slots_ == nullptr || ownsStorage() ? 0 : layout_->entryCount();
   }
 
   template <class State>
@@ -419,7 +441,7 @@ class ExtensionSlots {
    */
   template <class State>
   State* FOLLY_NULLABLE find(ExtensionId id) const noexcept {
-    if (present_ == 0) {
+    if ((present_ & ~kOwnsStorage) == 0) {
       return nullptr;
     }
     const auto* entry = findEntry(id);
@@ -505,7 +527,7 @@ class ExtensionSlots {
  private:
   FOLLY_NOINLINE void destroySlow() noexcept {
     clearAllOwned([]() noexcept {});
-    if (slots_ != inline_) {
+    if (ownsStorage()) {
       delete[] slots_;
     }
   }
@@ -532,22 +554,23 @@ class ExtensionSlots {
     return *entry;
   }
 
+  static constexpr std::uint64_t kOwnsStorage = std::uint64_t{1} << 63;
+
   bool isPresent(std::uint64_t bit) const noexcept {
     return (present_ & bit) != 0;
   }
+  bool ownsStorage() const noexcept { return isPresent(kOwnsStorage); }
 
   void publish(std::uint64_t bit) noexcept { present_ |= bit; }
   void retract(std::uint64_t bit) noexcept { present_ &= ~bit; }
 
   const detail::ExtensionLayoutData* FOLLY_NULLABLE layout_{nullptr};
   std::uint64_t present_{0};
-  void** slots_{inline_};
-  void* inline_[kInlineSlots];
+  void** FOLLY_NULLABLE slots_{nullptr};
 };
 
 static_assert(
     sizeof(void*) != sizeof(std::uint64_t) ||
-    sizeof(ExtensionSlots) ==
-        (3 + ExtensionSlots::kInlineSlots) * sizeof(void*));
+    sizeof(ExtensionSlots) == 3 * sizeof(void*));
 
 } // namespace apache::thrift::fast_thrift::thrift

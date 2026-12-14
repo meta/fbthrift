@@ -23,6 +23,7 @@
 #include <utility>
 
 #include <folly/CancellationToken.h>
+#include <folly/io/async/EventBase.h>
 #include <folly/io/async/Request.h>
 
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftConnContext.h>
@@ -199,6 +200,28 @@ TEST(ThriftRequestContextTest, AdoptsTheContextItsCreatorBound) {
 
   EXPECT_EQ(context->getFollyRequestContext().get(), boundContext);
   EXPECT_EQ(folly::RequestContext::try_get(), callerContext);
+}
+
+// The context and its slots share one allocation; state a slot owns is
+// destroyed with the context, under the request's folly context.
+TEST(ThriftRequestContextTest, CreatedContextCarriesItsSlots) {
+  folly::EventBase eventBase;
+  DestructionLog log{.replacement = std::make_shared<folly::RequestContext>()};
+  folly::RequestContext* requestContext = nullptr;
+  {
+    folly::LocalRequestContextScopeGuard scope;
+    auto context = makeThriftRequestContext(
+        eventBase,
+        folly::RequestContext::saveContextLocal(),
+        destructionLayout());
+    requestContext = context->getFollyRequestContext().get();
+    EXPECT_EQ(context->extensionSlots().borrowedStorageSlots(), 2);
+    context->adoptState<FirstDestructionExtension>(new DestructionState{&log});
+    EXPECT_NE(context->tryState<FirstDestructionExtension>(), nullptr);
+    EXPECT_EQ(context->tryState<SecondDestructionExtension>(), nullptr);
+  }
+  EXPECT_EQ(log.count, 1);
+  EXPECT_EQ(log.seen[0], requestContext);
 }
 
 } // namespace apache::thrift::fast_thrift::thrift
