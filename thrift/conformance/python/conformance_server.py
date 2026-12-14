@@ -16,16 +16,209 @@
 
 import asyncio
 
+from apache.thrift.type_system.record.thrift_types import (  # @manual=//thrift/lib/thrift:record-python-types
+    SerializableRecord as WireRecord,
+)
+from apache.thrift.type_system.type_id.thrift_types import (  # @manual=//thrift/lib/thrift:type_id-python-types
+    TypeId as WireTypeId,
+)
+from apache.thrift.type_system.type_system.thrift_types import (  # @manual=//thrift/lib/thrift:type_system-python-types
+    SerializableTypeSystem,
+)
 from thrift.conformance.conformance.thrift_services import ConformanceServiceInterface
 from thrift.conformance.patch_data.thrift_types import PatchOpRequest, PatchOpResponse
-from thrift.conformance.path.thrift_types import PathRequest, PathResponse
+from thrift.conformance.path.thrift_types import (
+    PathError,
+    PathRequest,
+    PathResponse,
+    PathStep,
+)
 from thrift.conformance.serialization.thrift_types import (
     RoundTripRequest,
     RoundTripResponse,
 )
 from thrift.conformance.test_suite.thrift_types import TestCase
 from thrift.facebook.python.conformance.omni_registry import OmniAnyRegistry
+from thrift.lib.python.schema._datum import resolved, true_type, value_from_record
+from thrift.lib.python.schema._record import (
+    BoolRecord,
+    ByteArrayRecord,
+    FieldSetRecord,
+    Float32Record,
+    Float64Record,
+    Int16Record,
+    Int32Record,
+    Int64Record,
+    Int8Record,
+    ListRecord,
+    MapRecord,
+    SetRecord,
+    TextRecord,
+)
+from thrift.lib.python.schema._serializable import (
+    from_wire_record,
+    resolve_type_id,
+    to_type_id,
+    to_wire_record,
+)
+from thrift.lib.python.schema._serializable_builder import from_serializable
+from thrift.lib.python.schema.path import (
+    AnyType,
+    FieldAccess,
+    InvalidPathAccessError,
+    ListElement,
+    MapKey,
+    MapValue,
+    PathBuilder,
+    SetElement,
+)
+from thrift.lib.python.schema.type_system import (
+    EnumTypeRef,
+    InvalidTypeError,
+    ListTypeRef,
+    MapTypeRef,
+    Primitive,
+    PrimitiveTypeRef,
+    SetTypeRef,
+    StructTypeRef,
+    UnionTypeRef,
+)
+from thrift.python.serializer import deserialize, Protocol, serialize
 from thrift.python.server import ThriftServer
+
+_PRIMITIVE_RECORDS = {
+    Primitive.BOOL: BoolRecord,
+    Primitive.BYTE: Int8Record,
+    Primitive.I16: Int16Record,
+    Primitive.I32: Int32Record,
+    Primitive.I64: Int64Record,
+    Primitive.FLOAT: Float32Record,
+    Primitive.DOUBLE: Float64Record,
+    Primitive.STRING: TextRecord,
+    Primitive.BINARY: ByteArrayRecord,
+}
+
+
+def _record(datum, type_ref):
+    """The ``SerializableRecord`` of a datum, as C++ ``toSerializableRecord``
+    writes it: enums as their i32, unions as a field set of at most one."""
+    target = true_type(type_ref)
+    match target:
+        case PrimitiveTypeRef(primitive=primitive):
+            return _PRIMITIVE_RECORDS[primitive](datum)
+        case EnumTypeRef():
+            return Int32Record(datum)
+        case ListTypeRef():
+            element = resolved(target.element_type)
+            return ListRecord([_record(e, element) for e in datum])
+        case SetTypeRef():
+            element = resolved(target.element_type)
+            return SetRecord([_record(e, element) for e in datum])
+        case MapTypeRef():
+            key, value = resolved(target.key_type), resolved(target.value_type)
+            return MapRecord(
+                [(_record(k, key), _record(v, value)) for k, v in datum.items()]
+            )
+        case StructTypeRef():
+            return FieldSetRecord(
+                {
+                    f.identity.id: _record(v, f.type)
+                    for f, v in zip(target.node.fields, datum)
+                    if v is not None
+                }
+            )
+        case UnionTypeRef():
+            if not datum:
+                return FieldSetRecord({})
+            field = target.node.field_by_id(datum[0])
+            return FieldSetRecord({datum[0]: _record(datum[1], field.type)})
+    raise InvalidTypeError(f"no record for values of type {type_ref}")
+
+
+def _encode_value(value) -> bytes:
+    record = _record(value.to_datum(), value.type_ref)
+    return serialize(to_wire_record(record), Protocol.COMPACT)
+
+
+def _decode_value(data: bytes, type_ref):
+    wire = deserialize(WireRecord, data, Protocol.COMPACT)
+    return value_from_record(from_wire_record(wire), type_ref)
+
+
+def _selector_type(builder: PathBuilder, kind, access: str):
+    current = true_type(builder.current_type)
+    if not isinstance(current, kind):
+        raise InvalidPathAccessError(f"cannot access {access} on {current}")
+    if isinstance(current, SetTypeRef):
+        return resolved(current.element_type)
+    return resolved(current.key_type)
+
+
+def _enter(builder: PathBuilder, types, step: PathStep) -> None:
+    match step.type:
+        case PathStep.Type.fieldName:
+            builder.enter_field(step.fieldName)
+        case PathStep.Type.fieldId:
+            builder.enter_field(step.fieldId)
+        case PathStep.Type.listIndex:
+            builder.enter_list_element(step.listIndex)
+        case PathStep.Type.setElement:
+            element = _selector_type(builder, SetTypeRef, "set element")
+            builder.enter_set_element(_decode_value(step.setElement, element))
+        case PathStep.Type.mapKey:
+            key = _selector_type(builder, MapTypeRef, "map key")
+            builder.enter_map_key(_decode_value(step.mapKey, key))
+        case PathStep.Type.mapValue:
+            key = _selector_type(builder, MapTypeRef, "map value")
+            builder.enter_map_value(_decode_value(step.mapValue, key))
+        case PathStep.Type.anyType:
+            type_id = deserialize(WireTypeId, step.anyType, Protocol.COMPACT)
+            builder.enter_any_type(resolve_type_id(type_id, types))
+        case _:
+            raise ValueError("empty PathStep")
+
+
+def _step(component) -> PathStep:
+    match component:
+        case FieldAccess():
+            return PathStep(fieldId=component.field_id)
+        case ListElement():
+            return PathStep(listIndex=component.index)
+        case SetElement():
+            return PathStep(setElement=_encode_value(component.value))
+        case MapKey():
+            return PathStep(mapKey=_encode_value(component.key))
+        case MapValue():
+            return PathStep(mapValue=_encode_value(component.key))
+        case AnyType():
+            return PathStep(
+                anyType=serialize(to_type_id(component.type), Protocol.COMPACT)
+            )
+    raise ValueError(f"unknown path component {component!r}")
+
+
+def run_path_request(request: PathRequest) -> PathResponse:
+    types = from_serializable(
+        deserialize(SerializableTypeSystem, request.typeSystem, Protocol.COMPACT)
+    )
+    root = resolve_type_id(
+        deserialize(WireTypeId, request.rootType, Protocol.COMPACT), types
+    )
+    try:
+        if request.parse is not None:
+            builder = PathBuilder.from_string(types, root, request.parse)
+            return PathResponse(
+                path=builder.to_string(),
+                steps=[_step(c) for c in builder.path().components],
+            )
+        builder = PathBuilder(root)
+        for step in request.steps:
+            _enter(builder, types, step)
+        return PathResponse(path=builder.to_string())
+    except InvalidPathAccessError:
+        return PathResponse(error=PathError.INVALID_PATH_ACCESS)
+    except InvalidTypeError:
+        return PathResponse(error=PathError.INVALID_TYPE)
 
 
 class Handler(ConformanceServiceInterface):
@@ -43,7 +236,7 @@ class Handler(ConformanceServiceInterface):
         raise NotImplementedError
 
     async def path(self, request: PathRequest) -> PathResponse:
-        raise NotImplementedError
+        return run_path_request(request)
 
     async def sendTestCase(self, testCase: TestCase):
         pass

@@ -45,6 +45,7 @@ The cross-language test is a new test case kind in Thrift conformance (`fbcode/t
 | 0b | Generator | Fixture types with URIs and a generator covering every step kind, every key type, primitive, container and `any` roots, invalid steps, and the escaping and float edge cases. Keys hold at most one set element or map entry (C++ writes them in hash order). |
 | 0c | Harness and C++ server | Harness support for the case kind; `path` in the C++ handler, building its type system from the request; C++ test target. |
 | 0d | Hack target | `path-test-hack` on the existing Hack `ConformanceService` tier, every case listed as nonconforming. |
+| 0d-py | Python server | `path` in the Python conformance server with `thrift.python.schema.path`; `path-test-python`. Differences from C++ are listed as nonconforming. |
 | 0e | Type entries | The generator also writes C++ `SerializableTypeSystemBuilder` entries for the conformance IDL's types. Before type system phase 2: its converter must produce the same bytes. |
 | 0f | Traversal cases | `PathRequest` carries a value (compact bytes) to traverse; the response is the selected value, nothing, or the error kind. Before Path phase 2. |
 
