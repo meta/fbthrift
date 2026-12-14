@@ -74,12 +74,6 @@ class ObjectWrapper : public ::apache::thrift::type::detail::Wrap<Base> {
   decltype(auto) members() const& { return toThrift().members(); }
   decltype(auto) members() && { return toThrift().members(); }
   decltype(auto) members() const&& { return toThrift().members(); }
-  [[deprecated("Prefer members()")]] decltype(auto) members_ref() & {
-    return toThrift().members_ref();
-  }
-  [[deprecated("Prefer members()")]] decltype(auto) members_ref() const& {
-    return toThrift().members_ref();
-  }
 
   template <typename Protocol_>
   uint32_t serializedSize(Protocol_ const* prot_) const {
