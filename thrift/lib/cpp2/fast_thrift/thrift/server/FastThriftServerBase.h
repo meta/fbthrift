@@ -334,29 +334,9 @@ class FastThriftServerBase {
    */
   template <class Ext>
   void registerExtension() {
-    if constexpr (requires { typename Ext::ConnState; }) {
-      if constexpr (requires(typename Ext::ConnState* state) {
-                      Ext::destroyConnState(state);
-                    }) {
-        connExtensionBuilder_.add(Ext::kId, [](void* state) noexcept {
-          Ext::destroyConnState(static_cast<typename Ext::ConnState*>(state));
-        });
-      } else {
-        connExtensionBuilder_.add(Ext::kId);
-      }
-    }
-    if constexpr (requires { typename Ext::RequestState; }) {
-      if constexpr (requires(typename Ext::RequestState* state) {
-                      Ext::destroyRequestState(state);
-                    }) {
-        requestExtensionBuilder_.add(Ext::kId, [](void* state) noexcept {
-          Ext::destroyRequestState(
-              static_cast<typename Ext::RequestState*>(state));
-        });
-      } else {
-        requestExtensionBuilder_.add(Ext::kId);
-      }
-    }
+    std::lock_guard<std::mutex> lock(lifecycleMutex_);
+    checkNotStartedLocked("registerExtension");
+    registerExtensionLocked<Ext>();
   }
 
   /**
@@ -624,6 +604,42 @@ class FastThriftServerBase {
     std::shared_ptr<fast_thrift::SecurityServerInterface> securityHandler{
         nullptr};
   };
+
+  void checkNotStartedLocked(std::string_view caller) const;
+
+  template <class Ext>
+  void registerExtensionLocked() {
+    if constexpr (requires { typename Ext::ConnState; }) {
+      if constexpr (requires(typename Ext::ConnState* state) {
+                      Ext::destroyConnState(state);
+                    }) {
+        connExtensionBuilder_.add(Ext::kId, [](void* state) noexcept {
+          Ext::destroyConnState(static_cast<typename Ext::ConnState*>(state));
+        });
+      } else {
+        connExtensionBuilder_.add(Ext::kId);
+      }
+    }
+    if constexpr (InPlaceRequestState<Ext>) {
+      static_assert(
+          !requires(typename Ext::RequestState* state) {
+            Ext::destroyRequestState(state);
+          }, "request state held in place is destroyed by its context");
+      requestExtensionBuilder_.template addInPlace<typename Ext::RequestState>(
+          Ext::kId);
+    } else if constexpr (requires { typename Ext::RequestState; }) {
+      if constexpr (requires(typename Ext::RequestState* state) {
+                      Ext::destroyRequestState(state);
+                    }) {
+        requestExtensionBuilder_.add(Ext::kId, [](void* state) noexcept {
+          Ext::destroyRequestState(
+              static_cast<typename Ext::RequestState*>(state));
+        });
+      } else {
+        requestExtensionBuilder_.add(Ext::kId);
+      }
+    }
+  }
 
   void rebuildMethodMetadataRegistry();
   std::vector<folly::not_null<ThriftServerAppAdapterFactory*>> interfaces()

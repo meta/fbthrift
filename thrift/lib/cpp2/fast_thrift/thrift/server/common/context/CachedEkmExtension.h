@@ -38,7 +38,7 @@ inline ExtensionLayout withoutCachedEkmExtension(
   const auto* entries = layout.entries();
   for (std::size_t i = 0; i < layout.entryCount(); ++i) {
     if (entries[i].id != CachedEkmExtension::kId) {
-      builder.add(entries[i].id, entries[i].deleter);
+      builder.addEntry(entries[i]);
     }
   }
   return std::move(builder).build();

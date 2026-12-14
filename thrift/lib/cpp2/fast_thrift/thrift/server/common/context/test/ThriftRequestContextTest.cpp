@@ -19,6 +19,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <utility>
 
@@ -68,6 +69,21 @@ const ExtensionLayout& destructionLayout() {
   }();
   return layout;
 }
+
+struct InPlaceCounter {
+  explicit InPlaceCounter(int* destructions) : destructions(destructions) {}
+  ~InPlaceCounter() { ++*destructions; }
+
+  int* destructions;
+};
+
+struct InPlaceTestExtension {
+  EXTENSION_ID(request_context_in_place);
+  using RequestState = InPlaceCounter;
+  static constexpr bool kRequestStateInPlace = true;
+};
+static_assert(InPlaceRequestState<InPlaceTestExtension>);
+static_assert(!InPlaceRequestState<FirstDestructionExtension>);
 
 void installDestructionStates(
     ThriftRequestContext& context, DestructionLog& log) {
@@ -215,13 +231,57 @@ TEST(ThriftRequestContextTest, CreatedContextCarriesItsSlots) {
         folly::RequestContext::saveContextLocal(),
         destructionLayout());
     requestContext = context->getFollyRequestContext().get();
-    EXPECT_EQ(context->extensionSlots().borrowedStorageSlots(), 2);
+    EXPECT_EQ(
+        context->extensionSlots().borrowedStorageBytes(),
+        destructionLayout().storageBytes());
     context->adoptState<FirstDestructionExtension>(new DestructionState{&log});
     EXPECT_NE(context->tryState<FirstDestructionExtension>(), nullptr);
     EXPECT_EQ(context->tryState<SecondDestructionExtension>(), nullptr);
   }
   EXPECT_EQ(log.count, 1);
   EXPECT_EQ(log.seen[0], requestContext);
+}
+
+TEST(ThriftRequestContextTest, StateHeldInPlaceIsBuiltInTheContextAllocation) {
+  folly::EventBase eventBase;
+  ExtensionLayoutBuilder builder;
+  builder.addInPlace<InPlaceCounter>(InPlaceTestExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  int destructions = 0;
+
+  {
+    folly::LocalRequestContextScopeGuard scope;
+    auto context = makeThriftRequestContext(
+        eventBase, folly::RequestContext::saveContextLocal(), layout);
+    auto& state = context->emplaceState<InPlaceTestExtension>(&destructions);
+    const auto* begin = reinterpret_cast<const std::byte*>(context.get());
+    const auto* address = reinterpret_cast<const std::byte*>(&state);
+    EXPECT_GE(address, begin + sizeof(ThriftRequestContext));
+    EXPECT_LT(
+        address,
+        begin + sizeof(ThriftRequestContext) +
+            __STDCPP_DEFAULT_NEW_ALIGNMENT__ + layout.storageBytes());
+    EXPECT_EQ(context->tryState<InPlaceTestExtension>(), &state);
+  }
+  EXPECT_EQ(destructions, 1);
+}
+
+TEST(
+    ThriftRequestContextDeathTest, InPlaceExtensionAbortsWhenRegisteredOnHeap) {
+  folly::EventBase eventBase;
+  ExtensionLayoutBuilder builder;
+  builder.addOwned<InPlaceCounter>(InPlaceTestExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  int destructions = 0;
+
+  EXPECT_DEATH(
+      {
+        folly::LocalRequestContextScopeGuard scope;
+        auto context = makeThriftRequestContext(
+            eventBase, folly::RequestContext::saveContextLocal(), layout);
+        context->emplaceState<InPlaceTestExtension>(&destructions);
+      },
+      "not held in place");
 }
 
 } // namespace apache::thrift::fast_thrift::thrift

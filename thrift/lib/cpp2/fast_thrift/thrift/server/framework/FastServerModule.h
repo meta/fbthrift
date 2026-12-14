@@ -86,6 +86,19 @@ struct TypedExtensionEntry {
           });
     }
   }
+
+  void appendRequestStateRegistration(
+      std::vector<void (*)(ExtensionLayoutBuilder&)>& registrations) const {
+    if constexpr (HasRequestState<H>) {
+      registrations.push_back(+[](ExtensionLayoutBuilder& builder) {
+        if constexpr (InPlaceRequestState<H>) {
+          builder.template addInPlace<typename H::RequestState>(H::kId);
+        } else {
+          builder.template addOwned<typename H::RequestState>(H::kId);
+        }
+      });
+    }
+  }
 };
 
 template <typename... Entry>
@@ -232,7 +245,11 @@ class FastServerModuleT {
       if constexpr (HasRequestState<H>) {
         requestStateRegistrations_.push_back(
             +[](ExtensionLayoutBuilder& builder) {
-              builder.template addOwned<typename H::RequestState>(H::kId);
+              if constexpr (InPlaceRequestState<H>) {
+                builder.template addInPlace<typename H::RequestState>(H::kId);
+              } else {
+                builder.template addOwned<typename H::RequestState>(H::kId);
+              }
             });
       }
       requiresHeaders_ |= UsesHeaders<H>;
@@ -344,6 +361,17 @@ class StaticFastServerModule {
         },
         entries_);
     return callbacks;
+  }
+
+  std::vector<FastServerModule::RequestStateRegistration>
+  requestStateRegistrations() const {
+    std::vector<FastServerModule::RequestStateRegistration> registrations;
+    std::apply(
+        [&](const auto&... entry) {
+          (entry.appendRequestStateRegistration(registrations), ...);
+        },
+        entries_);
+    return registrations;
   }
 
   server::ThriftPipelineRegistration registration() && {

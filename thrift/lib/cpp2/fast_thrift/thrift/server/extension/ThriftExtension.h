@@ -255,9 +255,12 @@ class ThriftRequestView {
   }
 
   template <class Ext>
-  ExtensionSlotHandle<typename Ext::RequestState> resolveSlot() const noexcept {
+  ExtensionSlotHandle<typename Ext::RequestState, InPlaceRequestState<Ext>>
+  resolveSlot() const noexcept {
     return request_.requestContext == nullptr
-        ? ExtensionSlotHandle<typename Ext::RequestState>{}
+        ? ExtensionSlotHandle<
+              typename Ext::RequestState,
+              InPlaceRequestState<Ext>>{}
         : request_.requestContext->template resolveSlot<Ext>();
   }
 
@@ -271,8 +274,8 @@ class ThriftRequestView {
         : request_.requestContext->template tryState<Ext>();
   }
 
-  template <class State>
-  State* tryState(ExtensionSlotHandle<State> handle) const noexcept {
+  template <class State, bool InPlace>
+  State* tryState(ExtensionSlotHandle<State, InPlace> handle) const noexcept {
     return request_.requestContext == nullptr
         ? nullptr
         : request_.requestContext->tryState(handle);
@@ -288,7 +291,8 @@ class ThriftRequestView {
   }
 
   template <class State>
-  State* tryConnectionState(ExtensionSlotHandle<State> handle) const noexcept {
+  State* tryConnectionState(
+      ExtensionSlotHandle<State, false> handle) const noexcept {
     const auto* connection = request_.requestContext == nullptr
         ? nullptr
         : request_.requestContext->getConnectionContext();
@@ -301,8 +305,9 @@ class ThriftRequestView {
         std::forward<Args>(args)...);
   }
 
-  template <class State, class... Args>
-  State& emplaceState(ExtensionSlotHandle<State> handle, Args&&... args) const {
+  template <class State, bool InPlace, class... Args>
+  State& emplaceState(
+      ExtensionSlotHandle<State, InPlace> handle, Args&&... args) const {
     return request_.requestContext->emplaceState(
         handle, std::forward<Args>(args)...);
   }
@@ -509,8 +514,8 @@ class ThriftResponseView {
         : response_.requestContext->template tryState<Ext>();
   }
 
-  template <class State>
-  State* tryState(ExtensionSlotHandle<State> handle) const noexcept {
+  template <class State, bool InPlace>
+  State* tryState(ExtensionSlotHandle<State, InPlace> handle) const noexcept {
     return response_.requestContext == nullptr
         ? nullptr
         : response_.requestContext->tryState(handle);
@@ -526,7 +531,8 @@ class ThriftResponseView {
   }
 
   template <class State>
-  State* tryConnectionState(ExtensionSlotHandle<State> handle) const noexcept {
+  State* tryConnectionState(
+      ExtensionSlotHandle<State, false> handle) const noexcept {
     const auto* connection = response_.requestContext == nullptr
         ? nullptr
         : response_.requestContext->getConnectionContext();

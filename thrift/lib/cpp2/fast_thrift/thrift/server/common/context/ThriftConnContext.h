@@ -16,7 +16,6 @@
 
 #pragma once
 
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -194,34 +193,39 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   // layout. Called once, by whoever creates the context, before any handler
   // sees it.
   void installExtensions(const ExtensionLayout& layout) {
-    if (layout.slotCount() <= std::size(extensionStorage_)) {
+    if (layout.storageBytes() <= sizeof(extensionStorage_) &&
+        layout.data().inPlaceMask() == 0) {
       extensionSlots_.install(layout, extensionStorage_);
     } else {
       extensionSlots_.install(layout);
     }
   }
 
+  void setRequestExtensionLayout(const ExtensionLayout& layout) noexcept {
+    requestExtensionLayout_ = &layout.data();
+  }
+
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::ConnState, false> resolveConnSlot()
+      const noexcept {
+    return extensionSlots_.template resolve<typename Ext::ConnState, false>(
+        Ext::kId);
+  }
+
+  template <class Ext>
+  ExtensionSlotHandle<typename Ext::RequestState, InPlaceRequestState<Ext>>
+  resolveRequestSlot() const noexcept {
+    return requestExtensionLayout_ == nullptr
+        ? ExtensionSlotHandle<
+              typename Ext::RequestState,
+              InPlaceRequestState<Ext>>{}
+        : requestExtensionLayout_->template resolve<
+              typename Ext::RequestState,
+              InPlaceRequestState<Ext>>(Ext::kId);
+  }
+
   const ExtensionSlots& extensionSlots() const noexcept {
     return extensionSlots_;
-  }
-
-  void setRequestExtensionLayout(const ExtensionLayout& layout) noexcept {
-    requestExtensionLayout_ = layout.empty() ? nullptr : &layout.data();
-  }
-
-  template <class Ext>
-  ExtensionSlotHandle<typename Ext::ConnState> resolveConnSlot()
-      const noexcept {
-    return extensionSlots_.template resolve<typename Ext::ConnState>(Ext::kId);
-  }
-
-  template <class Ext>
-  ExtensionSlotHandle<typename Ext::RequestState> resolveRequestSlot()
-      const noexcept {
-    return requestExtensionLayout_ == nullptr
-        ? ExtensionSlotHandle<typename Ext::RequestState>{}
-        : requestExtensionLayout_->template resolve<typename Ext::RequestState>(
-              Ext::kId);
   }
 
   // `Ext`'s per-connection state, or null when `Ext` is not installed on this
@@ -230,12 +234,12 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   // rather than read as absent.
   template <class Ext>
   typename Ext::ConnState* FOLLY_NULLABLE tryState() const noexcept {
-    return extensionSlots_.find<typename Ext::ConnState>(Ext::kId);
+    return extensionSlots_.findPointer<typename Ext::ConnState>(Ext::kId);
   }
 
   template <class State>
   State* FOLLY_NULLABLE
-  tryState(ExtensionSlotHandle<State> handle) const noexcept {
+  tryState(ExtensionSlotHandle<State, false> handle) const noexcept {
     return extensionSlots_.find(handle);
   }
 
@@ -248,7 +252,8 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
 
   template <class State>
   void setState(
-      ExtensionSlotHandle<State> handle, State* FOLLY_NULLABLE state) noexcept {
+      ExtensionSlotHandle<State, false> handle,
+      State* FOLLY_NULLABLE state) noexcept {
     extensionSlots_.set(handle, state);
   }
 
@@ -263,7 +268,8 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   }
 
   template <class State>
-  void adoptState(ExtensionSlotHandle<State> handle, State* state) noexcept {
+  void adoptState(
+      ExtensionSlotHandle<State, false> handle, State* state) noexcept {
     extensionSlots_.adopt(handle, state);
   }
 

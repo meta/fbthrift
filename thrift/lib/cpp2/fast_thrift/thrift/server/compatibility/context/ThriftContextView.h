@@ -358,7 +358,7 @@ class ThriftConnectionContextView {
           : nullptr;
     } else {
       const auto* slots = context_.extensionSlots();
-      return slots ? slots->template find<State>(Ext::kId) : nullptr;
+      return slots ? slots->template findPointer<State>(Ext::kId) : nullptr;
     }
   }
   template <class Ext>
@@ -370,7 +370,7 @@ class ThriftConnectionContextView {
           : nullptr;
     } else {
       const auto* slots = context_.extensionSlots();
-      return slots ? slots->template find<State>(Ext::kId) : nullptr;
+      return slots ? slots->template findPointer<State>(Ext::kId) : nullptr;
     }
   }
 
@@ -582,7 +582,15 @@ class ThriftRequestContextView {
           : nullptr;
     } else {
       const auto* slots = context_.extensionSlots();
-      return slots ? slots->template find<State>(Ext::kId) : nullptr;
+      if (slots == nullptr) {
+        return nullptr;
+      }
+      if constexpr (apache::thrift::fast_thrift::thrift::InPlaceRequestState<
+                        Ext>) {
+        return slots->template find<State>(Ext::kId);
+      } else {
+        return slots->template findPointer<State>(Ext::kId);
+      }
     }
   }
   template <class Ext>
@@ -594,7 +602,15 @@ class ThriftRequestContextView {
           : nullptr;
     } else {
       const auto* slots = context_.extensionSlots();
-      return slots ? slots->template find<State>(Ext::kId) : nullptr;
+      if (slots == nullptr) {
+        return nullptr;
+      }
+      if constexpr (apache::thrift::fast_thrift::thrift::InPlaceRequestState<
+                        Ext>) {
+        return slots->template find<State>(Ext::kId);
+      } else {
+        return slots->template findPointer<State>(Ext::kId);
+      }
     }
   }
 

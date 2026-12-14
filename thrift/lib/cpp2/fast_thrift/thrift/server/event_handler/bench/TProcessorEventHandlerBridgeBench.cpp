@@ -209,6 +209,49 @@ BENCHMARK_RELATIVE(RequestStateOwnership_ExtensionSlot, iters) {
   }
 }
 
+struct InPlaceBenchmarkExtension {
+  EXTENSION_ID(benchmark_in_place);
+  using RequestState = std::uint64_t;
+  static constexpr bool kRequestStateInPlace = true;
+};
+static_assert(InPlaceRequestState<InPlaceBenchmarkExtension>);
+
+const ExtensionLayout& inPlaceBenchmarkLayout() {
+  static const ExtensionLayout layout = [] {
+    ExtensionLayoutBuilder builder;
+    builder.addInPlace<InPlaceBenchmarkExtension::RequestState>(
+        InPlaceBenchmarkExtension::kId);
+    return std::move(builder).build();
+  }();
+  return layout;
+}
+
+// The request-context handler's path: one context allocation with its slot
+// storage, its folly context, and request state emplaced in it.
+template <class Ext>
+void runRequestStateLifecycle(
+    std::size_t iters, const ExtensionLayout& layout) {
+  auto* eventBase = benchmarkEventBase();
+  eventBase->runInEventBaseThreadAndWait([&] {
+    for (std::size_t i = 0; i < iters; ++i) {
+      folly::LocalRequestContextScopeGuard scope;
+      auto context = makeThriftRequestContext(
+          *eventBase, folly::RequestContext::saveContextLocal(), layout);
+      context->template emplaceState<Ext>(i);
+      folly::doNotOptimizeAway(context->template tryState<Ext>());
+    }
+  });
+}
+
+BENCHMARK(RequestStateLifecycle_Owned, iters) {
+  runRequestStateLifecycle<BenchmarkExtension>(iters, ownedBenchmarkLayout());
+}
+
+BENCHMARK_RELATIVE(RequestStateLifecycle_InPlace, iters) {
+  runRequestStateLifecycle<InPlaceBenchmarkExtension>(
+      iters, inPlaceBenchmarkLayout());
+}
+
 BENCHMARK(BridgeRequestState_ExtensionSlot, iters) {
   auto handlers = std::make_shared<TProcessorEventHandlers>();
   handlers->processor.push_back(

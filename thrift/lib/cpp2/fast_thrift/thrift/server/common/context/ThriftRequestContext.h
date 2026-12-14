@@ -83,7 +83,7 @@ class ThriftRequestContext {
         eventBase_(eventBase) {}
 
   ~ThriftRequestContext() {
-    if (!extensionSlots_.hasOwnedState()) {
+    if (!extensionSlots_.hasDestroyableState()) {
       return;
     }
     destroyOwnedExtensions();
@@ -273,13 +273,11 @@ class ThriftRequestContext {
       folly::EventBase& eventBase,
       folly::RequestContextHandle follyRequestContext,
       const ExtensionLayout& layout) {
-    void* memory = ::operator new(allocationBytes(layout.slotCount()));
+    void* memory = ::operator new(allocationBytes(layout.storageBytes()));
     auto* context = ::new (memory)
         ThriftRequestContext(&eventBase, std::move(follyRequestContext));
     context->extensionSlots_.install(
-        layout,
-        reinterpret_cast<void**>(
-            static_cast<std::byte*>(memory) + sizeof(ThriftRequestContext)));
+        layout, static_cast<std::byte*>(memory) + storageOffset());
     return std::unique_ptr<ThriftRequestContext, Deleter>(context);
   }
 
@@ -290,9 +288,11 @@ class ThriftRequestContext {
   }
 
   template <class Ext>
-  ExtensionSlotHandle<typename Ext::RequestState> resolveSlot() const noexcept {
-    return extensionSlots_.template resolve<typename Ext::RequestState>(
-        Ext::kId);
+  ExtensionSlotHandle<typename Ext::RequestState, InPlaceRequestState<Ext>>
+  resolveSlot() const noexcept {
+    return extensionSlots_
+        .template resolve<typename Ext::RequestState, InPlaceRequestState<Ext>>(
+            Ext::kId);
   }
 
   // `Ext`'s per-request state, or null when `Ext` is not installed on this
@@ -301,12 +301,16 @@ class ThriftRequestContext {
   // rather than read as absent.
   template <class Ext>
   typename Ext::RequestState* FOLLY_NULLABLE tryState() const noexcept {
-    return extensionSlots_.find<typename Ext::RequestState>(Ext::kId);
+    if constexpr (InPlaceRequestState<Ext>) {
+      return extensionSlots_.find<typename Ext::RequestState>(Ext::kId);
+    } else {
+      return extensionSlots_.findPointer<typename Ext::RequestState>(Ext::kId);
+    }
   }
 
-  template <class State>
+  template <class State, bool InPlace>
   State* FOLLY_NULLABLE
-  tryState(ExtensionSlotHandle<State> handle) const noexcept {
+  tryState(ExtensionSlotHandle<State, InPlace> handle) const noexcept {
     return extensionSlots_.find(handle);
   }
 
@@ -320,17 +324,22 @@ class ThriftRequestContext {
 
   template <class State>
   void setState(
-      ExtensionSlotHandle<State> handle, State* FOLLY_NULLABLE state) noexcept {
+      ExtensionSlotHandle<State, false> handle,
+      State* FOLLY_NULLABLE state) noexcept {
     extensionSlots_.set(handle, state);
   }
 
   template <class Ext>
   void adoptState(typename Ext::RequestState* state) noexcept {
+    static_assert(
+        !InPlaceRequestState<Ext>,
+        "request state held in place is emplaced, not adopted");
     extensionSlots_.adopt(Ext::kId, state);
   }
 
   template <class State>
-  void adoptState(ExtensionSlotHandle<State> handle, State* state) noexcept {
+  void adoptState(
+      ExtensionSlotHandle<State, false> handle, State* state) noexcept {
     extensionSlots_.adopt(handle, state);
   }
 
@@ -339,8 +348,8 @@ class ThriftRequestContext {
     extensionSlots_.clearOwned(Ext::kId);
   }
 
-  template <class State>
-  void clearOwnedState(ExtensionSlotHandle<State> handle) noexcept {
+  template <class State, bool InPlace>
+  void clearOwnedState(ExtensionSlotHandle<State, InPlace> handle) noexcept {
     extensionSlots_.clearOwned(handle);
   }
 
@@ -348,12 +357,19 @@ class ThriftRequestContext {
   // Unlike `setState`, the extension does not manage the state's lifetime.
   template <class Ext, class... Args>
   typename Ext::RequestState& emplaceState(Args&&... args) {
-    return extensionSlots_.template emplace<typename Ext::RequestState>(
-        Ext::kId, std::forward<Args>(args)...);
+    if constexpr (InPlaceRequestState<Ext>) {
+      return extensionSlots_
+          .template emplaceInPlace<typename Ext::RequestState>(
+              Ext::kId, std::forward<Args>(args)...);
+    } else {
+      return extensionSlots_.template emplaceOnHeap<typename Ext::RequestState>(
+          Ext::kId, std::forward<Args>(args)...);
+    }
   }
 
-  template <class State, class... Args>
-  State& emplaceState(ExtensionSlotHandle<State> handle, Args&&... args) {
+  template <class State, bool InPlace, class... Args>
+  State& emplaceState(
+      ExtensionSlotHandle<State, InPlace> handle, Args&&... args) {
     return extensionSlots_.emplace(handle, std::forward<Args>(args)...);
   }
 
@@ -379,13 +395,20 @@ class ThriftRequestContext {
     }
   }
 
-  static constexpr std::size_t allocationBytes(std::size_t slots) noexcept {
-    return sizeof(ThriftRequestContext) + slots * sizeof(void*);
+  // Extension storage follows the context, aligned for any state held in place.
+  static constexpr std::size_t storageOffset() noexcept {
+    constexpr std::size_t kAlign = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
+    return (sizeof(ThriftRequestContext) + kAlign - 1) / kAlign * kAlign;
+  }
+
+  static constexpr std::size_t allocationBytes(std::size_t storage) noexcept {
+    return storage == 0 ? sizeof(ThriftRequestContext)
+                        : storageOffset() + storage;
   }
 
   static void destroy(ThriftRequestContext* context) noexcept {
     const std::size_t bytes =
-        allocationBytes(context->extensionSlots_.borrowedStorageSlots());
+        allocationBytes(context->extensionSlots_.borrowedStorageBytes());
     context->~ThriftRequestContext();
     ::operator delete(context, bytes);
   }

@@ -97,6 +97,7 @@ class FastThriftServerBase::FastThriftServerT : public FastThriftServerBase {
     const bool requiresHeaders = serverModule.requiresHeaders();
     const bool requiresCachedEkms = serverModule.requiresCachedEkms();
     auto pendingConnectionCallbacks = serverModule.pendingConnectionCallbacks();
+    auto requestStateRegistrations = serverModule.requestStateRegistrations();
     std::vector<server::ThriftPipelineRegistration> registrations;
     registrations.push_back(std::move(serverModule).registration());
     addModuleRegistrations(
@@ -104,7 +105,7 @@ class FastThriftServerBase::FastThriftServerT : public FastThriftServerBase {
         requiresHeaders,
         requiresCachedEkms,
         std::move(pendingConnectionCallbacks),
-        {},
+        requestStateRegistrations,
         std::move(registrations));
   }
 

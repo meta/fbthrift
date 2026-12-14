@@ -2939,6 +2939,24 @@ TEST(FastThriftServerExtensionTest, RequestStateSurvivesUntilResponse) {
   EXPECT_EQ(addRoundTrip(server.getAddress()), 42);
   EXPECT_EQ(observed.load(), 42);
 }
+
+TEST(
+    FastThriftServerExtensionTest,
+    StaticModuleRequestStateSurvivesUntilResponse) {
+  THRIFT_FLAG_SET_MOCK(rocket_client_binary_rpc_metadata_encoding, true);
+
+  auto handler = std::make_shared<TestHandler>();
+  std::atomic<int> observed{0};
+  ftt::FastThriftServer server(makeLoopbackConfig());
+  server.setInterface(handler);
+  server.addModule(
+      ftt::StaticFastServerModule("static_request_state")
+          .addThriftExtension<RequestStateExtension>(&observed));
+  server.start();
+
+  EXPECT_EQ(addRoundTrip(server.getAddress()), 42);
+  EXPECT_EQ(observed.load(), 42);
+}
 // Extensions are spliced in registration order (head→tail), across modules and
 // within a module: module "first" (A) runs before module "second" (B, C), and
 // within "second" B runs before C. First-request sequence numbers pin

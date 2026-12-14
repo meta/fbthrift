@@ -16,6 +16,8 @@
 
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ExtensionSlots.h>
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -251,7 +253,7 @@ TEST(ExtensionSlotsTest, CreatorStorageHoldsTheSlots) {
     slots.set(AlphaExtension::kId, &alpha);
     slots.emplace<OwnedExtension::RequestState>(
         OwnedExtension::kId, &destructions);
-    EXPECT_EQ(slots.borrowedStorageSlots(), 2);
+    EXPECT_EQ(slots.borrowedStorageBytes(), layout.storageBytes());
     EXPECT_EQ(
         slots.find<AlphaExtension::ConnState>(AlphaExtension::kId), &alpha);
   }
@@ -259,7 +261,7 @@ TEST(ExtensionSlotsTest, CreatorStorageHoldsTheSlots) {
 
   ExtensionSlots owning;
   owning.install(layout);
-  EXPECT_EQ(owning.borrowedStorageSlots(), 0);
+  EXPECT_EQ(owning.borrowedStorageBytes(), 0);
 }
 
 namespace {
@@ -336,8 +338,7 @@ TEST(ExtensionSlotsTest, StateClearedByAnEarlierDestructorIsDestroyedOnce) {
   EXPECT_EQ(destructions, 1);
 }
 
-// Different layouts in the same process do not share a 62-extension cap, and
-// per-layout handles work without touching the layout on lookups.
+// Different layouts in the same process do not share a 62-extension cap.
 TEST(ExtensionSlotsTest, MoreThanSixtyTwoDistinctIdsSucceedAcrossLayouts) {
   constexpr ExtensionId kBaseId = 0x50000000ULL;
   std::vector<ExtensionLayout> layouts;
@@ -355,19 +356,20 @@ TEST(ExtensionSlotsTest, MoreThanSixtyTwoDistinctIdsSucceedAcrossLayouts) {
     slots.install(layouts[group]);
     for (std::size_t i = 0; i < 50; ++i) {
       const auto id = kBaseId + group * 50 + i;
-      const auto handle = layouts[group].resolve<int>(id);
+      const auto handle = layouts[group].resolve<int, false>(id);
       ASSERT_TRUE(static_cast<bool>(handle));
       values[group * 50 + i] = static_cast<int>(group * 50 + i + 1);
       slots.set(handle, &values[group * 50 + i]);
     }
     for (std::size_t i = 0; i < 50; ++i) {
       const auto id = kBaseId + group * 50 + i;
-      const auto handle = layouts[group].resolve<int>(id);
+      const auto handle = layouts[group].resolve<int, false>(id);
       EXPECT_EQ(slots.find(handle), &values[group * 50 + i]);
       EXPECT_EQ(slots.find<int>(id), &values[group * 50 + i]);
     }
     const auto otherId = kBaseId + (1 - group) * 50;
-    EXPECT_FALSE(static_cast<bool>(layouts[group].resolve<int>(otherId)));
+    EXPECT_FALSE(
+        static_cast<bool>(layouts[group].resolve<int, false>(otherId)));
     EXPECT_EQ(slots.find<int>(otherId), nullptr);
   }
 }
@@ -399,17 +401,152 @@ TEST(ExtensionSlotsTest, IdenticalLayoutsShareOnePlan) {
       &layoutOf({BetaExtension::kId}).data());
 }
 
+namespace {
+
+struct alignas(16) AlignedState {
+  std::uint64_t words[3]{};
+};
+
+struct AlignedExtension {
+  EXTENSION_ID(aligned_in_place);
+  using RequestState = AlignedState;
+};
+
+struct TrivialByteExtension {
+  EXTENSION_ID(trivial_byte_in_place);
+  using RequestState = std::uint8_t;
+  static constexpr bool kRequestStateInPlace = true;
+};
+static_assert(InPlaceRequestState<TrivialByteExtension>);
+
+struct TrivialWordExtension {
+  EXTENSION_ID(trivial_word_in_place);
+  using RequestState = std::uint64_t;
+  static constexpr bool kRequestStateInPlace = true;
+};
+static_assert(InPlaceRequestState<TrivialWordExtension>);
+
+struct OptedInWithoutRequestState {
+  static constexpr bool kRequestStateInPlace = true;
+};
+static_assert(OptedInWithoutRequestState::kRequestStateInPlace);
+static_assert(!InPlaceRequestState<OptedInWithoutRequestState>);
+
+} // namespace
+
+// State held in place lives in the slot storage, is destroyed with it, and can
+// be emplaced again once cleared.
+TEST(ExtensionSlotsTest, StateHeldInPlaceLivesInTheSlotStorage) {
+  ExtensionLayoutBuilder builder;
+  builder.add(AlphaExtension::kId);
+  builder.addInPlace<OwnedExtension::RequestState>(OwnedExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  alignas(16) std::byte storage[64];
+  ASSERT_LE(layout.storageBytes(), sizeof(storage));
+  const auto ordinal = OwnedExtension::kId;
+  int destructions = 0;
+
+  {
+    ExtensionSlots slots;
+    slots.install(layout, storage);
+    auto* address = reinterpret_cast<std::byte*>(
+        &slots.emplace<OwnedExtension::RequestState>(ordinal, &destructions));
+    EXPECT_GE(address, storage + sizeof(void*));
+    EXPECT_LE(
+        address + sizeof(OwnedExtension::RequestState),
+        storage + layout.storageBytes());
+    slots.clearOwned(ordinal);
+    EXPECT_EQ(destructions, 1);
+    EXPECT_EQ(slots.find<OwnedExtension::RequestState>(ordinal), nullptr);
+    slots.emplace<OwnedExtension::RequestState>(ordinal, &destructions);
+  }
+  EXPECT_EQ(destructions, 2);
+}
+
+TEST(ExtensionSlotsTest, InPlaceStorageOmitsPointerCellsAndPacksByAlignment) {
+  ExtensionLayoutBuilder builder;
+  builder.addInPlace<TrivialByteExtension::RequestState>(
+      TrivialByteExtension::kId);
+  builder.addInPlace<AlignedState>(AlignedExtension::kId);
+  builder.addInPlace<TrivialWordExtension::RequestState>(
+      TrivialWordExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+
+  // Packed in decreasing alignment order (16 -> 8 -> 1) with no pointer cells.
+  EXPECT_EQ(
+      layout.storageBytes(),
+      sizeof(AlignedState) + sizeof(std::uint64_t) + sizeof(std::uint8_t));
+
+  ExtensionSlots slots;
+  slots.install(layout);
+  auto& aligned = slots.emplaceInPlace<AlignedState>(AlignedExtension::kId);
+  auto& word = slots.emplaceInPlace<std::uint64_t>(
+      TrivialWordExtension::kId, 0xdeadbeefULL);
+  auto& byte = slots.emplaceInPlace<std::uint8_t>(TrivialByteExtension::kId, 7);
+
+  EXPECT_EQ(
+      reinterpret_cast<std::uintptr_t>(&aligned) % alignof(AlignedState), 0);
+  EXPECT_EQ(
+      reinterpret_cast<std::uintptr_t>(&word) % alignof(std::uint64_t), 0);
+  EXPECT_EQ(slots.find<AlignedState>(AlignedExtension::kId), &aligned);
+  EXPECT_EQ(slots.find<std::uint64_t>(TrivialWordExtension::kId), &word);
+  EXPECT_EQ(word, 0xdeadbeefULL);
+  EXPECT_EQ(slots.find<std::uint8_t>(TrivialByteExtension::kId), &byte);
+  EXPECT_EQ(byte, 7);
+}
+
+TEST(ExtensionSlotsTest, TriviallyDestructibleInPlaceStateSkipsTeardown) {
+  ExtensionLayoutBuilder builder;
+  builder.addInPlace<TrivialByteExtension::RequestState>(
+      TrivialByteExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  const auto ordinal = TrivialByteExtension::kId;
+
+  ExtensionSlots slots;
+  slots.install(layout);
+  slots.emplaceInPlace<std::uint8_t>(ordinal, 1);
+  EXPECT_TRUE(slots.hasOwnedState());
+  EXPECT_FALSE(slots.hasDestroyableState());
+  slots.clearOwned(ordinal);
+  EXPECT_EQ(slots.find<std::uint8_t>(ordinal), nullptr);
+  EXPECT_EQ(slots.emplaceInPlace<std::uint8_t>(ordinal, 2), 2);
+}
+
+TEST(ExtensionSlotsTest, StateHeldInPlaceIsAlignedForItsType) {
+  ExtensionLayoutBuilder builder;
+  builder.add(AlphaExtension::kId);
+  builder.addInPlace<AlignedState>(AlignedExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  ExtensionSlots slots;
+  slots.install(layout);
+
+  auto& state = slots.emplace<AlignedState>(AlignedExtension::kId);
+  EXPECT_EQ(
+      reinterpret_cast<std::uintptr_t>(&state) % alignof(AlignedState), 0);
+}
+
+TEST(ExtensionSlotsDeathTest, StateHeldInPlaceCannotBeAdopted) {
+  ExtensionLayoutBuilder builder;
+  builder.addInPlace<OwnedExtension::RequestState>(OwnedExtension::kId);
+  const ExtensionLayout layout = std::move(builder).build();
+  ExtensionSlots slots;
+  slots.install(layout);
+
+  OwnedExtension::RequestState state(1);
+  EXPECT_DEATH(
+      slots.adopt(OwnedExtension::kId, &state), "emplaced, not adopted");
+}
+
 // A default (unresolved) handle always reads absent and aborts on mutation.
 TEST(ExtensionSlotsDeathTest, DefaultSlotHandleIsNeverInstalled) {
   const ExtensionLayout layout = layoutOf({AlphaExtension::kId});
   ExtensionSlots slots;
   slots.install(layout);
 
-  constexpr ExtensionSlotHandle<AlphaExtension::ConnState> emptyHandle{};
-  EXPECT_FALSE(static_cast<bool>(emptyHandle));
-  EXPECT_EQ(slots.find(emptyHandle), nullptr);
+  constexpr ExtensionSlotHandle<AlphaExtension::ConnState, false> kEmpty{};
+  EXPECT_EQ(slots.find(kEmpty), nullptr);
   AlphaExtension::ConnState alpha;
-  EXPECT_DEATH(slots.set(emptyHandle, &alpha), "extension is not installed");
+  EXPECT_DEATH(slots.set(kEmpty, &alpha), "extension is not installed");
 }
 
 TEST(ExtensionSlotsDeathTest, RunningOutOfSlotsInOneLayoutAborts) {

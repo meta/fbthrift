@@ -111,6 +111,13 @@ detail::FastThriftServerBase::FastThriftServerBase(
   rebuildMethodMetadataRegistry();
 }
 
+void detail::FastThriftServerBase::checkNotStartedLocked(
+    std::string_view caller) const {
+  CHECK(state_ == State::kNotStarted)
+      << "FastThriftServer::" << caller
+      << " must be called before start()/serve()";
+}
+
 void detail::FastThriftServerBase::rebuildMethodMetadataRegistry() {
   methodMetadataRegistry_->clear();
   if (handler_) {
@@ -639,7 +646,7 @@ void detail::FastThriftServerBase::start() {
   const bool hasClassicEventHandlers =
       !eventHandlers_.processor.empty() || !eventHandlers_.server.empty();
   if (hasClassicEventHandlers) {
-    registerExtension<server::Cpp2BridgeExtension>();
+    registerExtensionLocked<server::Cpp2BridgeExtension>();
     auto handlers = std::make_shared<const server::TProcessorEventHandlers>(
         std::move(eventHandlers_));
     thriftPipelineRegistrations_.insert(
