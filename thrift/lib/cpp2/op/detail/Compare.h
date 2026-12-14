@@ -876,19 +876,6 @@ struct StructLessThan {
   }
 };
 
-// StructLessThan but compare fields by sorted field id order (instead of
-// field declaration order). This is used to match the behavior of the
-// Thrift Object Model, which compares struct fields by sorted field id
-// order.
-template <template <class...> class ComparePolicy = DefaultComparePolicy>
-struct StructLessThanByFieldId {
-  template <class T>
-  bool operator()(const T& lhs, const T& rhs) const {
-    return compareStructFieldsByFieldId<T, ComparePolicy>(lhs, rhs) ==
-        std::partial_ordering::less;
-  }
-};
-
 template <template <class...> class Equality = EqualTo>
 struct StructEquality {
   template <class T>
@@ -932,16 +919,6 @@ struct UnionLessThan {
   template <class T>
   bool operator()(const T& lhs, const T& rhs) const {
     return compareUnions<T, ComparePolicy>(lhs, rhs) ==
-        std::partial_ordering::less;
-  }
-};
-
-// Similar to StructLessThanByFieldId, but for unions
-template <template <class...> class ComparePolicy = DefaultComparePolicy>
-struct UnionLessThanByFieldId {
-  template <class T>
-  bool operator()(const T& lhs, const T& rhs) const {
-    return compareUnionsByFieldId<T, ComparePolicy>(lhs, rhs) ==
         std::partial_ordering::less;
   }
 };
