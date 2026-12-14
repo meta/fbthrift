@@ -20,7 +20,7 @@
 enum TJson5Mode: int {
   // Standard JSON (RFC 8259).
   BASIC_JSON = 0;
-  // JSON5: a trailing comma after the last entry, unquoted object names that
-  // are identifiers, and unquoted `NaN` and `Infinity`.
+  // JSON5: a trailing comma after the last entry, and unquoted `NaN` and
+  // `Infinity`.
   JSON5 = 1;
 }

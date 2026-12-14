@@ -41,8 +41,8 @@ using namespace thrift::benchmark;
 //   options (compact basic JSON), into a reused queue, like ProtocolBench.
 // - Json5Compat: the same with the options that make the output readable by
 //   SimpleJSON.
-// - toJson5/fromJson5: the public `Json5ProtocolUtils` API (indented JSON5,
-//   unquoted names, trailing commas), including its string and IOBuf copies.
+// - toJson5/fromJson5: the public `Json5ProtocolUtils` API (indented JSON5
+//   with trailing commas), including its string and IOBuf copies.
 
 using MapI32I32 = std::map<std::int32_t, std::int32_t>;
 using MapStringMixed = std::map<std::string, Mixed>;
