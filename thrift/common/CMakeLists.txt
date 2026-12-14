@@ -16,9 +16,11 @@ add_library(thrift_common detail/string.cc tree_printer.cc universal_name.cc)
 target_link_libraries(thrift_common fmt::fmt)
 thrift_configure_target(thrift_common PUBLIC)
 
-install(
-  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/thrift/common
-  FILES_MATCHING
-  PATTERN "*.h"
-  PATTERN "*.tcc")
+if (THRIFT_CPP)
+  install(
+    DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/thrift/common
+    FILES_MATCHING
+    PATTERN "*.h"
+    PATTERN "*.tcc")
+endif ()

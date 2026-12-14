@@ -82,18 +82,34 @@ list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/thrift/cmake"
      "${THRIFT_FBCODE_BUILDER_DIR}/CMake")
 
 option(
+  THRIFT_CPP
+  "Build the C++ runtime library. The compiler, including its C++ generator, is always built."
+  ON)
+# The other components build on the C++ library and are OFF without it.
+include(CMakeDependentOption)
+cmake_dependent_option(
   THRIFT_RPC
   "Enable the RPC transport stack and its dependencies (fizz, wangle, mvfst)."
-  ON)
-option(THRIFT_TESTS "Enable tests (requires GTest)." OFF)
-option(
+  ON "THRIFT_CPP" OFF)
+cmake_dependent_option(THRIFT_TESTS "Enable tests (requires GTest)." OFF
+                       "THRIFT_CPP" OFF)
+cmake_dependent_option(
   THRIFT_BENCHMARKS
   "Enable benchmarks. Defaults to THRIFT_TESTS."
-  ${THRIFT_TESTS})
-option(THRIFT_PY_DEPRECATED
-       "Enable the deprecated thrift-py library; use thrift-python instead" ON)
-option(THRIFT_PYTHON
-       "Enable the thrift-python library and extensions (requires Cython)" OFF)
+  "${THRIFT_TESTS}" "THRIFT_CPP" OFF)
+cmake_dependent_option(
+  THRIFT_PY_DEPRECATED
+  "Enable the deprecated thrift-py library; use thrift-python instead" ON
+  "THRIFT_CPP" OFF)
+cmake_dependent_option(
+  THRIFT_PYTHON
+  "Enable the thrift-python library and extensions (requires Cython)" OFF
+  "THRIFT_CPP" OFF)
+if (NOT THRIFT_CPP)
+  message(STATUS "THRIFT_CPP is OFF, so THRIFT_RPC, THRIFT_TESTS, "
+                 "THRIFT_BENCHMARKS, THRIFT_PY_DEPRECATED and THRIFT_PYTHON "
+                 "are OFF too and only the compiler is built.")
+endif ()
 
 # Records a dependency that exists only in this build tree. As in folly, an
 # installed thrift would point at files that are not there, so install rules
@@ -122,7 +138,7 @@ include(FBFetchFromManifest)
 
 # Homebrew's OpenSSL is keg-only, so CMake's FindOpenSSL doesn't search it.
 # Set before folly, which also looks for OpenSSL.
-if (APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
+if (APPLE AND THRIFT_CPP AND NOT DEFINED OPENSSL_ROOT_DIR)
   execute_process(COMMAND brew --prefix openssl OUTPUT_VARIABLE OPENSSL_ROOT_DIR
                   OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 endif ()
@@ -165,12 +181,14 @@ endfunction ()
 
 # Before folly, so that a fetched folly, and the glog it fetches, use the same
 # gflags.
-find_package(Gflags)
-set(thrift_gflags gflags)
-if (NOT LIBGFLAGS_FOUND)
-  thrift_build_local(gflags)
-  thrift_fetch_gflags()
-  thrift_localize(thrift_gflags gflags)
+if (THRIFT_CPP)
+  find_package(Gflags)
+  set(thrift_gflags gflags)
+  if (NOT LIBGFLAGS_FOUND)
+    thrift_build_local(gflags)
+    thrift_fetch_gflags()
+    thrift_localize(thrift_gflags gflags)
+  endif ()
 endif ()
 
 # Fetch zlib if it is not installed.
@@ -234,49 +252,56 @@ if (THRIFT_RPC)
   endif ()
 endif ()
 
-find_package(folly CONFIG QUIET)
-if (NOT folly_FOUND)
-  thrift_build_local(folly)
-  if (THRIFT_PYTHON)
-    # thrift-python bundles folly's Python package and links folly's
-    # libraries, which folly builds only as shared libraries for Python.
-    set(PYTHON_EXTENSIONS ON)
+if (THRIFT_CPP)
+  find_package(folly CONFIG QUIET)
+  if (NOT folly_FOUND)
+    thrift_build_local(folly)
+    if (THRIFT_PYTHON)
+      # thrift-python bundles folly's Python package and links folly's
+      # libraries, which folly builds only as shared libraries for Python.
+      set(PYTHON_EXTENSIONS ON)
+    endif ()
+    # Boost is optional in folly, which fetches it on request when it is not
+    # installed. thrift's libraries need it.
+    set(FOLLY_FETCH_BOOST ON)
+    fb_fetch_from_manifest(folly folly)
+    if (THRIFT_PYTHON)
+      # PYTHON_EXTENSIONS forced BUILD_SHARED_LIBS on in the cache. Thrift's own
+      # libraries, and the projects it fetches, stay static, as above.
+      set(BUILD_SHARED_LIBS OFF)
+    endif ()
   endif ()
-  # Boost is optional in folly, which fetches it on request when it is not
-  # installed. thrift's libraries need it.
-  set(FOLLY_FETCH_BOOST ON)
-  fb_fetch_from_manifest(folly folly)
-  if (THRIFT_PYTHON)
-    # PYTHON_EXTENSIONS forced BUILD_SHARED_LIBS on in the cache. Thrift's own
-    # libraries, and the projects it fetches, stay static, as above.
-    set(BUILD_SHARED_LIBS OFF)
-  endif ()
+
+  # Older folly installs export Threads::Threads without declaring it.
+  # Newer folly finds it itself, making this redundant.
+  set(THREADS_PREFER_PTHREAD_FLAG ON)
+  find_package(Threads)
+
+  # Find required dependencies for thrift/lib
+  find_package(Glog REQUIRED)
 endif ()
-
-# Older folly installs export Threads::Threads without declaring it.
-# Newer folly finds it itself, making this redundant.
-set(THREADS_PREFER_PTHREAD_FLAG ON)
-find_package(Threads)
-
-# Find required dependencies for thrift/lib
-find_package(Glog REQUIRED)
 # Thrift links fmt::fmt directly. A folly that this build fetched found fmt in
 # its own directory, where the imported target is invisible here, unless it
 # fetched fmt too.
 if (NOT TARGET fmt::fmt)
   find_package(fmt CONFIG REQUIRED)
 endif ()
-find_package(OpenSSL REQUIRED)
 
-# folly lists here whatever it had to build into its own build tree. Such a
-# dependency is absent from an installed folly, so it must not reach thrift's
-# install interface either. The property is global, so it is readable here even
-# though folly set it in the scope FetchContent added it in.
-get_property(thrift_folly_build_local GLOBAL PROPERTY FOLLY_BUILD_LOCAL_TARGETS)
-set(thrift_openssl_crypto OpenSSL::Crypto)
-if ("OpenSSL::Crypto" IN_LIST thrift_folly_build_local)
-  thrift_build_local(OpenSSL)
-  thrift_localize(thrift_openssl_crypto OpenSSL::Crypto)
+# The libraries use OpenSSL for TLS and hashing. The compiler doesn't.
+if (THRIFT_CPP)
+  find_package(OpenSSL REQUIRED)
+
+  # folly lists here whatever it had to build into its own build tree. Such a
+  # dependency is absent from an installed folly, so it must not reach thrift's
+  # install interface either. The property is global, so it is readable here
+  # even though folly set it in the scope FetchContent added it in.
+  get_property(thrift_folly_build_local GLOBAL
+               PROPERTY FOLLY_BUILD_LOCAL_TARGETS)
+  set(thrift_openssl_crypto OpenSSL::Crypto)
+  if ("OpenSSL::Crypto" IN_LIST thrift_folly_build_local)
+    thrift_build_local(OpenSSL)
+    thrift_localize(thrift_openssl_crypto OpenSSL::Crypto)
+  endif ()
 endif ()
 
 # Fetch xxhash if it is not installed.
@@ -304,13 +329,16 @@ function (thrift_fetch_xxhash)
   set(Xxhash_FOUND ON PARENT_SCOPE)
 endfunction ()
 
-find_package(Xxhash)
-set(thrift_xxhash Xxhash::xxhash)
-if (NOT Xxhash_FOUND)
-  # Bundled mode, which a fetched xxhash builds in, disables its install rules.
-  thrift_build_local(xxhash)
-  thrift_fetch_xxhash()
-  thrift_localize(thrift_xxhash Xxhash::xxhash)
+if (THRIFT_CPP)
+  find_package(Xxhash)
+  set(thrift_xxhash Xxhash::xxhash)
+  if (NOT Xxhash_FOUND)
+    # Bundled mode, which a fetched xxhash builds in, disables its install
+    # rules.
+    thrift_build_local(xxhash)
+    thrift_fetch_xxhash()
+    thrift_localize(thrift_xxhash Xxhash::xxhash)
+  endif ()
 endif ()
 
 set(thrift_wangle wangle::wangle)

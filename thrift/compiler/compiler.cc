@@ -44,8 +44,6 @@
 
 #include <fmt/ranges.h>
 
-#include <folly/Portability.h>
-
 #include <thrift/common/detail/string.h>
 
 #include <thrift/compiler/ast/t_program_bundle.h>
@@ -58,8 +56,15 @@
 #include <thrift/compiler/sema/sema_context.h>
 #include <thrift/compiler/sema/standard_validator.h>
 
+// MSVC sets __cplusplus to 199711L unless /Zc:__cplusplus is passed.
+#ifdef _MSVC_LANG
+#define THRIFT_CPLUSPLUS _MSVC_LANG
+#else
+#define THRIFT_CPLUSPLUS __cplusplus
+#endif
 static_assert(
-    FOLLY_CPLUSPLUS >= 202002L, "Thrift must be built with C++20 or later.");
+    THRIFT_CPLUSPLUS >= 202002L, "Thrift must be built with C++20 or later.");
+#undef THRIFT_CPLUSPLUS
 
 namespace apache::thrift::compiler {
 namespace {

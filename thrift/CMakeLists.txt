@@ -102,8 +102,10 @@ endfunction ()
 
 add_subdirectory(common)
 add_subdirectory(compiler)
-add_subdirectory(annotation)
-add_subdirectory(lib)
+if (THRIFT_CPP)
+  add_subdirectory(annotation)
+  add_subdirectory(lib)
+endif ()
 
 # Install CMake package configuration files for Thrift.
 include(CMakePackageConfigHelpers)
@@ -136,13 +138,15 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/FBThriftConfig.cmake
 # downstream find_package(thrift) can define the imported targets that
 # thrift-targets.cmake refers to. FindLibUnwind is here because FindGlog uses
 # it.
-install(
-  FILES ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindXxhash.cmake
-        ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindZstd.cmake
-        ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindGflags.cmake
-        ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindGlog.cmake
-        ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindLibUnwind.cmake
-  DESTINATION ${THRIFT_INSTALL_CMAKEDIR})
+if (THRIFT_CPP)
+  install(
+    FILES ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindXxhash.cmake
+          ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindZstd.cmake
+          ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindGflags.cmake
+          ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindGlog.cmake
+          ${THRIFT_FBCODE_BUILDER_DIR}/CMake/FindLibUnwind.cmake
+    DESTINATION ${THRIFT_INSTALL_CMAKEDIR})
+endif ()
 install(
   EXPORT fbthrift-exports
   FILE thrift-targets.cmake
@@ -173,10 +177,12 @@ install(
   FILES_MATCHING
   PATTERN *.thrift)
 
-install(
-  DIRECTORY annotation ${CMAKE_CURRENT_BINARY_DIR}/annotation
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/thrift
-  FILES_MATCHING
-  PATTERN *.h
-  PATTERN *.tcc
-  PATTERN CMakeFiles EXCLUDE)
+if (THRIFT_CPP)
+  install(
+    DIRECTORY annotation ${CMAKE_CURRENT_BINARY_DIR}/annotation
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/thrift
+    FILES_MATCHING
+    PATTERN *.h
+    PATTERN *.tcc
+    PATTERN CMakeFiles EXCLUDE)
+endif ()

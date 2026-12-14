@@ -39,14 +39,14 @@ add_library(
   ast/t_union.cc
   ast/scope_identifier.cc)
 thrift_configure_target(thrift_ast PUBLIC)
-target_link_libraries(thrift_ast fmt::fmt Folly::folly)
+target_link_libraries(thrift_ast fmt::fmt)
 
 # The base compiler infrastructure library
 add_library(
   thrift_compiler_base STATIC
   detail/hash.cc detail/system.cc detail/pluggable_functions.cc diagnostic.cc
   source_location.cc)
-target_link_libraries(thrift_compiler_base fmt::fmt Folly::folly thrift_common)
+target_link_libraries(thrift_compiler_base fmt::fmt thrift_common)
 
 # The base Thrift compiler library.
 add_library(
@@ -70,8 +70,7 @@ add_library(
   sema/standard_validator.cc
   sema/resolution_mismatch.cc)
 target_compile_definitions(thrift_frontend PRIVATE THRIFT_OSS)
-target_link_libraries(thrift_frontend thrift_compiler_base thrift_ast fmt::fmt
-                      Folly::folly)
+target_link_libraries(thrift_frontend thrift_compiler_base thrift_ast fmt::fmt)
 
 # The Thrift compiler library.
 add_library(
@@ -87,7 +86,7 @@ add_library(
   generate/rust/util.cc
   generate/swift/util.cc)
 target_link_libraries(thrift_generator_util thrift_ast thrift_compiler_base
-                      fmt::fmt Folly::folly)
+                      fmt::fmt)
 
 add_library(
   thrift_whisker STATIC
@@ -102,7 +101,7 @@ add_library(
   whisker/render.cc
   whisker/standard_library.cc
   whisker/token.cc)
-target_link_libraries(thrift_whisker fmt::fmt Folly::folly thrift_compiler_base)
+target_link_libraries(thrift_whisker fmt::fmt thrift_compiler_base)
 
 add_subdirectory(generate)
 
@@ -118,15 +117,19 @@ endif ()
 
 # Create the Thrift compiler binary.
 add_executable(thrift main.cc compiler.cc)
-target_link_libraries(thrift thrift_ast thrift_frontend Folly::folly
-                      ${GENERATE_LINKED})
+target_link_libraries(thrift thrift_ast thrift_frontend ${GENERATE_LINKED})
 # Force thrift_generators linking (compiler will optimize it out otherwise).
 if (MSVC)
   set_target_properties(thrift PROPERTIES LINK_FLAGS
                                           "/WHOLEARCHIVE:thrift_generators")
 endif ()
 
-thrift_install_targets(thrift thrift_common)
+# thrift_common is installed for the C++ library, which uses it.
+if (THRIFT_CPP)
+  thrift_install_targets(thrift thrift_common)
+else ()
+  thrift_install_targets(thrift)
+endif ()
 
 # Deprecated alias. The link is relative, so the install stays relocatable.
 # Windows has no dependable symlink support for an unprivileged install, so

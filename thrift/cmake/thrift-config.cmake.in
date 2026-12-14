@@ -3,7 +3,8 @@
 # CMake package configuration file for Thrift, found with find_package(thrift).
 #
 # Link against thrift::rpc to depend on Thrift, or against thrift::protocol if
-# Thrift is built without RPC. The compiler is thrift::compiler.
+# Thrift is built without RPC. The compiler is thrift::compiler. A Thrift built
+# with THRIFT_CPP=OFF provides only the compiler.
 #
 # Variables defined:
 #   THRIFT_INCLUDE_DIR   - The Thrift include directory
@@ -70,21 +71,27 @@ function(_thrift_find_deps)
   endforeach()
 endfunction()
 
-unset(${_thrift_package}_NOT_FOUND_MESSAGE)
-_thrift_find_deps()
-if (DEFINED ${_thrift_package}_NOT_FOUND_MESSAGE)
-  set(${_thrift_package}_FOUND FALSE)
-  return()
+# The compiler, an executable, needs none of the libraries' dependencies.
+set(_thrift_cpp "@THRIFT_CPP@")
+if (_thrift_cpp)
+  unset(${_thrift_package}_NOT_FOUND_MESSAGE)
+  _thrift_find_deps()
+  if (DEFINED ${_thrift_package}_NOT_FOUND_MESSAGE)
+    set(${_thrift_package}_FOUND FALSE)
+    return()
+  endif()
+
+  find_dependency(fmt CONFIG)
+  # core, concurrency and async link Boost::headers. The same lookup as
+  # thrift's build, so a Boost without a package config, found by FindBoost,
+  # also works.
+  find_dependency(Boost)
+  # transport, async and thrifttype carry OpenSSL::Crypto in their link
+  # interface.
+  find_dependency(OpenSSL)
 endif()
 
-find_dependency(fmt CONFIG)
-# core, concurrency and async link Boost::headers. The same lookup as thrift's
-# build, so a Boost without a package config, found by FindBoost, also works.
-find_dependency(Boost)
-# transport, async and thrifttype carry OpenSSL::Crypto in their link interface.
-find_dependency(OpenSSL)
-
-if (NOT TARGET thrift::protocol)
+if (NOT TARGET thrift::protocol AND NOT TARGET thrift::compiler)
   include("${CMAKE_CURRENT_LIST_DIR}/thrift-targets.cmake")
 endif()
 
@@ -107,8 +114,8 @@ if (NOT COMMAND thrift_generate)
 endif()
 
 # Components, checked with find_package(thrift COMPONENTS ...).
-# cpp2 is always built; py is the deprecated predecessor of python.
-set(${_thrift_package}_cpp2_FOUND True)
+# py is the deprecated predecessor of python.
+set(${_thrift_package}_cpp2_FOUND @THRIFT_CPP@)
 set(${_thrift_package}_py_FOUND @THRIFT_PY_DEPRECATED@)
 set(${_thrift_package}_python_FOUND @THRIFT_PYTHON@)
 
