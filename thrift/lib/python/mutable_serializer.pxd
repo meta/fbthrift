@@ -18,6 +18,7 @@ from libcpp.memory cimport unique_ptr
 
 from thrift.python.mutable_types cimport cDynamicStructInfo
 from thrift.python.protocol cimport Protocol as cProtocol
+from thrift.python.serializer cimport cJson5ProtocolWriterOptions
 
 
 cdef extern from "<thrift/lib/python/Serializer.h>" namespace "::apache::thrift::python":
@@ -32,4 +33,10 @@ cdef extern from "<thrift/lib/python/Serializer.h>" namespace "::apache::thrift:
         const folly.iobuf.cIOBuf* buf,
         obj,
         cProtocol proto
+    ) except +
+
+    cdef unique_ptr[folly.iobuf.cIOBuf] c_mutable_serialize_json5 "::apache::thrift::python::mutable_serializeJson5"(
+        const cDynamicStructInfo& structInfo,
+        obj,
+        const cJson5ProtocolWriterOptions& options
     ) except +

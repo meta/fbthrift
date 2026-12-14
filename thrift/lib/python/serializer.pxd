@@ -51,3 +51,7 @@ cdef extern from "<thrift/lib/python/Serializer.h>" namespace "::apache::thrift:
     cdef unique_ptr[folly.iobuf.cIOBuf] cserialize "::apache::thrift::python::serialize"(const cDynamicStructInfo& structInfo, obj, cProtocol proto) except +
     cdef uint32_t cdeserialize "::apache::thrift::python::deserialize"(const cDynamicStructInfo& structInfo, const folly.iobuf.cIOBuf* buf, obj, cProtocol proto) except +
     cdef unique_ptr[folly.iobuf.cIOBuf] cserializeJson5 "::apache::thrift::python::serializeJson5"(const cDynamicStructInfo& structInfo, obj, const cJson5ProtocolWriterOptions& options) except +
+
+
+# Takes a `Json5ProtocolWriterOptions`, or `None` for default options.
+cdef cJson5ProtocolWriterOptions to_c_json5_writer_options(object py_options) except *

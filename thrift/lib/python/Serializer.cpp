@@ -71,6 +71,14 @@ std::unique_ptr<folly::IOBuf> mutable_serialize(
   return serialize(dynamicStructInfo, getListObjectItemBase(object), protocol);
 }
 
+std::unique_ptr<folly::IOBuf> mutable_serializeJson5(
+    const DynamicStructInfo& dynamicStructInfo,
+    const void* object,
+    const json5::detail::Json5ProtocolWriter::Options& options) {
+  return serializeJson5(
+      dynamicStructInfo, getListObjectItemBase(object), options);
+}
+
 size_t deserialize(
     const DynamicStructInfo& dynamicStructInfo,
     const folly::IOBuf* buf,

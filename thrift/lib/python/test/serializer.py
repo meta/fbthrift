@@ -65,6 +65,7 @@ from test_thrift.thrift_types import (
     Reserved,
     SetI32,
     SetI32Lists,
+    SimpleError,
     SortedMaps,
     SortedSets,
     StrEasyMap,
@@ -222,6 +223,8 @@ class SerializerTests(unittest.TestCase):
             # pyrefly: ignore [missing-attribute]
             self.test_types.UnionWithEmptyStructField
         )
+        # pyrefly: ignore [missing-attribute]
+        self.SimpleError: Type[SimpleError] = self.test_types.SimpleError
 
     def to_list(self, list_data: list[ListT]) -> list[ListT] | _ThriftListWrapper:
         return to_thrift_list(list_data) if self.is_mutable_run else list_data
@@ -269,6 +272,26 @@ class SerializerTests(unittest.TestCase):
         iobuf = self.serializer.serialize_iobuf(control)
         decoded = self.serializer.deserialize(type(control), iobuf)
         self.assertEqual(control, decoded)
+
+    def test_serialize_json5_options(self) -> None:
+        options = immutable_serializer.Json5ProtocolWriterOptions(
+            writer=immutable_serializer.JsonWriterOptions(indent_width=0),
+            enum_as_integer=True,
+        )
+        for control, expected in [
+            (self.ColorGroups(), '{"color_list":[],"color_set":[],"color_map":{}}'),
+            (self.ComplexUnion(color=self.Color.green), '{"color":2}'),
+            (self.SimpleError(color=self.Color.blue), '{"color":1}'),
+        ]:
+            with self.subTest(control=control):
+                self.assertEqual(
+                    self.serializer.serialize(
+                        control, Protocol.JSON5, options=options
+                    ).decode(),
+                    expected,
+                )
+        with self.assertRaises(ValueError):
+            self.serializer.serialize(self.easy(), Protocol.COMPACT, options=options)
 
     def test_bad_deserialize(self) -> None:
         with self.assertRaises(Error):

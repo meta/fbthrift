@@ -20,6 +20,7 @@ from folly.iobuf import IOBuf
 from thrift.python.mutable_exceptions import MutableGeneratedError
 from thrift.python.mutable_types import MutableStructOrUnion
 from thrift.python.protocol import Protocol as _Protocol
+from thrift.python.serializer import Json5ProtocolWriterOptions
 
 sT = typing.TypeVar(
     "sT", bound=typing.Union[MutableStructOrUnion, MutableGeneratedError]
@@ -27,8 +28,16 @@ sT = typing.TypeVar(
 
 Protocol = _Protocol
 
-def serialize_iobuf(strct: sT, protocol: Protocol = Protocol.COMPACT) -> IOBuf: ...
-def serialize(struct: sT, protocol: Protocol = Protocol.COMPACT) -> bytes: ...
+def serialize_iobuf(
+    strct: sT,
+    protocol: Protocol = Protocol.COMPACT,
+    options: typing.Optional[Json5ProtocolWriterOptions] = None,
+) -> IOBuf: ...
+def serialize(
+    struct: sT,
+    protocol: Protocol = Protocol.COMPACT,
+    options: typing.Optional[Json5ProtocolWriterOptions] = None,
+) -> bytes: ...
 def deserialize_with_length(
     klass: typing.Type[sT],
     buf: typing.Union[bytes, bytearray, IOBuf, memoryview[int]],

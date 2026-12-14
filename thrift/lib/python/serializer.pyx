@@ -90,7 +90,10 @@ JSON5_MODE = Json5ProtocolWriterOptions(
 )
 
 
-cdef cJson5ProtocolWriterOptions _to_c_options(Json5ProtocolWriterOptions options):
+cdef cJson5ProtocolWriterOptions to_c_json5_writer_options(object py_options) except *:
+    cdef Json5ProtocolWriterOptions options = (
+        Json5ProtocolWriterOptions() if py_options is None else py_options
+    )
     cdef cJson5ProtocolWriterOptions c_options
     c_options.writer = options.writer._writer_options
     c_options.enumAsInteger = options.enum_as_integer
@@ -101,9 +104,7 @@ cdef cJson5ProtocolWriterOptions _to_c_options(Json5ProtocolWriterOptions option
 
 
 cdef _serialize_json5_iobuf(strct, Json5ProtocolWriterOptions options=None):
-    if options is None:
-        options = Json5ProtocolWriterOptions()
-    cdef cJson5ProtocolWriterOptions c_options = _to_c_options(options)
+    cdef cJson5ProtocolWriterOptions c_options = to_c_json5_writer_options(options)
     cdef StructInfo struct_info
     cdef UnionInfo union_info
     if isinstance(strct, Struct):

@@ -98,4 +98,13 @@ std::unique_ptr<folly::IOBuf> serializeJson5(
     const PyObject* object,
     const json5::detail::Json5ProtocolWriter::Options& options);
 
+/**
+ * Like `serializeJson5()`, but for a mutable struct list (see
+ * `mutable_serialize()`).
+ */
+std::unique_ptr<folly::IOBuf> mutable_serializeJson5(
+    const DynamicStructInfo& dynamicStructInfo,
+    const void* object,
+    const json5::detail::Json5ProtocolWriter::Options& options);
+
 } // namespace apache::thrift::python
