@@ -21,8 +21,6 @@
 #include <string_view>
 #include <utility>
 
-#include <boost/intrusive_ptr.hpp>
-
 #include <folly/Benchmark.h>
 #include <folly/CPortability.h>
 #include <folly/CppAttributes.h>

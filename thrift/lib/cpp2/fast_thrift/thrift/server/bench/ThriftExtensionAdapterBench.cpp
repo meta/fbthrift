@@ -24,7 +24,6 @@
 #include <type_traits>
 #include <utility>
 
-#include <boost/intrusive_ptr.hpp>
 #include <glog/logging.h>
 
 #include <folly/Benchmark.h>

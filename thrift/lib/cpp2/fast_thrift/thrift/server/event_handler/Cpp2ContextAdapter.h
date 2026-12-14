@@ -19,8 +19,6 @@
 #include <memory>
 #include <string>
 
-#include <boost/intrusive_ptr.hpp>
-
 #include <folly/SocketAddress.h>
 #include <folly/io/async/Request.h>
 

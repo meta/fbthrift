@@ -17,8 +17,6 @@
 #include <chrono>
 #include <memory>
 
-#include <boost/intrusive_ptr.hpp>
-
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GTest.h>
 

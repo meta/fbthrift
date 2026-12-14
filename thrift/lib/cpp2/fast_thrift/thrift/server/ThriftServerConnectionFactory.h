@@ -23,7 +23,6 @@
 #include <variant>
 #include <vector>
 
-#include <boost/intrusive_ptr.hpp>
 #include <folly/CppAttributes.h>
 #include <folly/Executor.h>
 #include <folly/SocketAddress.h>

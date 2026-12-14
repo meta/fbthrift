@@ -1259,7 +1259,7 @@ class ThriftRequestContextIntegrationTest
  protected:
   void SetUp() override {
     ThriftServerAppAdapterIntegrationTest::SetUp();
-    connContext_ = new ThriftConnContext();
+    connContext_.reset(new ThriftConnContext());
   }
 
   void setupPipelineWithContextHandlers() {

@@ -26,8 +26,6 @@
 #include <thread>
 #include <utility>
 
-#include <boost/intrusive_ptr.hpp>
-
 #include <folly/CancellationToken.h>
 #include <folly/container/F14Map.h>
 #include <folly/io/async/EventBase.h>

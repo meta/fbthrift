@@ -18,8 +18,6 @@
 
 #include <utility>
 
-#include <boost/intrusive_ptr.hpp>
-
 #include <folly/CPortability.h>
 #include <folly/CppAttributes.h>
 #include <folly/ExceptionWrapper.h>

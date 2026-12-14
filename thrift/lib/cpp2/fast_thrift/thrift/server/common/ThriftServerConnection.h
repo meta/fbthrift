@@ -22,7 +22,6 @@
 #include <variant>
 #include <vector>
 
-#include <boost/intrusive_ptr.hpp>
 #include <glog/logging.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>

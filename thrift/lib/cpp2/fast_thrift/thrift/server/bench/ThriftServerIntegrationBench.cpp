@@ -487,7 +487,7 @@ struct AppAdapterBenchFixture {
               .methodName = "benchMethod",
               .qualifiedMethodName = "BenchService.benchMethod",
           });
-      connContext = new thrift::ThriftConnContext();
+      connContext.reset(new thrift::ThriftConnContext());
       thriftPipeline =
           Builder(EvbExecutionDomain{evb})
               .setHead(transportAdapter.get())

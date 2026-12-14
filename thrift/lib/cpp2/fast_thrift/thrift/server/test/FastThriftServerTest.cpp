@@ -39,8 +39,6 @@
 #include <pthread.h>
 #include <sched.h>
 
-#include <boost/intrusive_ptr.hpp>
-
 #include <fizz/client/AsyncFizzClient.h>
 #include <fizz/client/FizzClientContext.h>
 #include <folly/ExceptionWrapper.h>
