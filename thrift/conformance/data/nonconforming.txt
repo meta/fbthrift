@@ -118,6 +118,8 @@ java2/CompatibilityTest/testset.string/ChangeContainerToSingular/*
 ###
 # Language: Hack
 ###
+# `path` is implemented with Thrift Path in Hack (T293740874).
+hack/PathTest/*
 hack/CompatibilityTest/testset.binary.string/ChangeFieldType/bad_utf8.*
 hack/CompatibilityTest/testset.binary/AddOptionalFieldWithCustomDefault.*
 hack/CompatibilityTest/testset.bool/AddOptionalFieldWithCustomDefault.*
