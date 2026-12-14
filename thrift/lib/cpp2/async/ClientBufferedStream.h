@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <array>
 #include <exception>
+#include <optional>
 #include <utility>
 #include <variant>
 
@@ -54,7 +55,7 @@ class ClientBufferedStream {
         bufferOptions_(bufferOptions) {}
 
   // Set the interceptor context for automatic stream interception.
-  // When set, toAsyncGenerator() passes the context to the generator
+  // When set, the coroutine generators pass this context to the consumer
   // functions which invoke interceptor callbacks inline.
   void setInterceptorContext(
       std::shared_ptr<ClientStreamInterceptorContext> ctx) {
@@ -194,7 +195,7 @@ class ClientBufferedStream {
         std::move(streamBridge_),
         bufferOptions_.chunkSize,
         decode_,
-        nullptr,
+        std::move(interceptorContext_),
         bufferOptions_.bufferReplenishThreshold);
   }
 #endif // FOLLY_HAS_COROUTINES
@@ -335,59 +336,67 @@ class ClientBufferedStream {
             payloadDataSize += payloadSize;
           }
         }
+        struct RichFields {
+          StreamPayloadMetadata metadata;
+          folly::SocketFds fds;
+        };
+        std::
+            conditional_t<WithHeader, std::optional<RichFields>, std::monostate>
+                rich;
         if constexpr (WithHeader) {
           if (payload.hasValue()) {
-            if (payloadSize) {
-              // The "else" is the normal, lightweight path -- no user
-              // metadata, no FDs.  In that case the user code gets plain
-              // `T` in the variant.  Otherwise -- if the payload had either
-              // custom metadata, or FDs, we pass back `RichPayloadReceived`.
-              if (payload->metadata.otherMetadata().has_value() ||
-                  !payload->fds.empty()) {
-                RichPayloadReceived ret;
-                ret.metadata = std::move(payload->metadata);
-                ret.fds = std::move(payload->fds.dcheckReceivedOrEmpty());
-                ret.payload = *decode(std::move(payload));
+            if (!payloadSize) {
+              if (payload->isOrderedHeader) {
+                OrderedHeader header{std::move(payload->metadata)};
                 queue.pop();
-                co_yield std::move(ret);
+                co_yield std::move(header);
+                updateCredits();
               } else {
-                T ret = *decode(std::move(payload));
+                UnorderedHeader header{std::move(payload->metadata)};
                 queue.pop();
-                co_yield std::move(ret);
+                co_yield std::move(header);
               }
-            } else if (payload->isOrderedHeader) {
-              OrderedHeader ret{std::move(payload->metadata)};
-              queue.pop();
-              co_yield std::move(ret);
-            } else {
-              UnorderedHeader ret{std::move(payload->metadata)};
-              queue.pop();
-              co_yield std::move(ret);
               continue;
             }
-          } else {
-            co_yield folly::coro::co_error(
-                decode(std::move(payload)).exception());
-          }
-        } else {
-          auto value = decode(std::move(payload));
-          queue.pop();
-          if (ctx) {
-            if (value.hasValue()) {
-              if (!interceptStreamPayload(
-                      *ctx,
-                      *value,
-                      co_await folly::coro::co_current_cancellation_token)) {
-                ctx->onStreamEnd(details::STREAM_ENDING_TYPES::CANCEL);
-                streamBridge.reset();
-                co_yield folly::coro::co_stopped_may_throw;
-              }
-            } else {
-              ctx->onStreamEnd(
-                  details::STREAM_ENDING_TYPES::ERROR,
-                  folly::exception_wrapper(value.exception()));
+            if (payload->metadata.otherMetadata().has_value() ||
+                !payload->fds.empty()) {
+              rich.emplace(
+                  RichFields{
+                      std::move(payload->metadata),
+                      std::move(payload->fds.dcheckReceivedOrEmpty())});
             }
           }
+        }
+        auto value = decode(std::move(payload));
+        queue.pop();
+        if (ctx) {
+          if (value.hasValue()) {
+            if (!interceptStreamPayload(
+                    *ctx,
+                    *value,
+                    co_await folly::coro::co_current_cancellation_token)) {
+              ctx->onStreamEnd(details::STREAM_ENDING_TYPES::CANCEL);
+              streamBridge.reset();
+              co_yield folly::coro::co_stopped_may_throw;
+            }
+          } else {
+            ctx->onStreamEnd(
+                details::STREAM_ENDING_TYPES::ERROR,
+                folly::exception_wrapper(value.exception()));
+          }
+        }
+        if constexpr (WithHeader) {
+          if (!value.hasValue()) {
+            co_yield folly::coro::co_error(std::move(value).exception());
+          } else if (rich) {
+            co_yield RichPayloadReceived{
+                std::move(*value),
+                std::move(rich->metadata),
+                std::move(rich->fds)};
+          } else {
+            co_yield std::move(*value);
+          }
+        } else {
           co_yield folly::coro::co_result(std::move(value));
         }
         updateCredits();

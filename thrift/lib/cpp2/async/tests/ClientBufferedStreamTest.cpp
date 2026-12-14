@@ -20,14 +20,17 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <variant>
 #include <vector>
 
 #include <gtest/gtest.h>
 #include <folly/CancellationToken.h>
+#include <folly/File.h>
 #include <folly/coro/Baton.h>
 #include <folly/coro/BlockingWait.h>
 #include <folly/coro/WithCancellation.h>
 #include <folly/io/async/ScopedEventBaseThread.h>
+#include <folly/io/async/fdsock/SocketFds.h>
 #include <thrift/lib/cpp/StreamEventHandler.h>
 #include <thrift/lib/cpp2/async/ClientInterceptor.h>
 #include <thrift/lib/cpp2/async/ClientInterceptorStorage.h>
@@ -102,6 +105,16 @@ struct ClientBufferedStreamTest : public Test {
   }
 };
 
+std::shared_ptr<ClientStreamInterceptorContext> makeTestStreamContext(
+    std::shared_ptr<ClientInterceptorBase> interceptor) {
+  auto interceptors =
+      std::make_shared<ClientStreamInterceptorContext::InterceptorList>();
+  interceptors->push_back(std::move(interceptor));
+  return std::make_shared<ClientStreamInterceptorContext>(
+      std::move(interceptors),
+      std::vector<detail::ClientInterceptorOnRequestStorage>(1));
+}
+
 class CancelOnPayloadInterceptor : public ClientInterceptor<int> {
  public:
   explicit CancelOnPayloadInterceptor(bool throwOnCancel)
@@ -141,17 +154,11 @@ class CancelOnPayloadInterceptor : public ClientInterceptor<int> {
 
 class ClientBufferedStreamCancellationTest : public ClientBufferedStreamTest {
  private:
+  template <bool WithHeader>
   auto makeGenerator(
       const std::shared_ptr<CancelOnPayloadInterceptor>& interceptor,
       int payload,
       size_t memSize) {
-    auto interceptors =
-        std::make_shared<ClientStreamInterceptorContext::InterceptorList>();
-    interceptors->push_back(interceptor);
-    auto context = std::make_shared<ClientStreamInterceptorContext>(
-        std::move(interceptors),
-        std::vector<detail::ClientInterceptorOnRequestStorage>(1));
-
     ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&] {
       std::ignore = client->onStreamNext(*encode(folly::Try(payload)));
       client->onStreamComplete();
@@ -160,21 +167,30 @@ class ClientBufferedStreamCancellationTest : public ClientBufferedStreamTest {
         std::move(firstResponseCb.ptr),
         decode,
         {.chunkSize = 2, .memSize = memSize});
-    stream.setInterceptorContext(std::move(context));
-    return std::move(stream).toAsyncGenerator();
+    stream.setInterceptorContext(makeTestStreamContext(interceptor));
+    if constexpr (WithHeader) {
+      return std::move(stream).toAsyncGeneratorWithHeader();
+    } else {
+      return std::move(stream).toAsyncGenerator();
+    }
   }
 
  protected:
+  template <bool WithHeader = false>
   void expectPayloadWhenCallbackReturns(size_t memSize) {
     const int payload = 42;
     auto interceptor = std::make_shared<CancelOnPayloadInterceptor>(false);
-    auto gen = makeGenerator(interceptor, payload, memSize);
+    auto gen = makeGenerator<WithHeader>(interceptor, payload, memSize);
 
     auto result = folly::coro::blockingWait(
         folly::coro::co_withCancellation(
             interceptor->source.getToken(), gen.next()));
     ASSERT_TRUE(result.has_value());
-    EXPECT_EQ(*result, payload);
+    if constexpr (WithHeader) {
+      EXPECT_EQ(std::get<int>(*result), payload);
+    } else {
+      EXPECT_EQ(*result, payload);
+    }
     EXPECT_FALSE(interceptor->endInfo.has_value());
 
     EXPECT_FALSE(folly::coro::blockingWait(gen.next()).has_value());
@@ -185,9 +201,10 @@ class ClientBufferedStreamCancellationTest : public ClientBufferedStreamTest {
     EXPECT_EQ(interceptor->endInfo->totalPayloads, 1);
   }
 
+  template <bool WithHeader = false>
   void expectStopWhenCallbackThrows(size_t memSize) {
     auto interceptor = std::make_shared<CancelOnPayloadInterceptor>(true);
-    auto gen = makeGenerator(interceptor, 42, memSize);
+    auto gen = makeGenerator<WithHeader>(interceptor, 42, memSize);
 
     EXPECT_THROW(
         (void)folly::coro::blockingWait(
@@ -206,7 +223,7 @@ class ClientBufferedStreamCancellationTest : public ClientBufferedStreamTest {
       size_t memSize, bool cancel, const Exception& exception) {
     auto interceptor = std::make_shared<CancelOnPayloadInterceptor>(
         cancel, std::make_exception_ptr(exception));
-    auto gen = makeGenerator(interceptor, 42, memSize);
+    auto gen = makeGenerator<false>(interceptor, 42, memSize);
 
     try {
       (void)folly::coro::blockingWait(
@@ -283,6 +300,116 @@ TEST_F(ClientBufferedStreamCancellationTest, CountBufferStopsOnThrow) {
 
 TEST_F(ClientBufferedStreamCancellationTest, MemoryBufferStopsOnThrow) {
   expectStopWhenCallbackThrows(64);
+}
+
+TEST_F(ClientBufferedStreamCancellationTest, HeaderGeneratorYieldsOnReturn) {
+  expectPayloadWhenCallbackReturns<true>(0);
+}
+
+TEST_F(ClientBufferedStreamCancellationTest, HeaderGeneratorStopsOnThrow) {
+  expectStopWhenCallbackThrows<true>(0);
+}
+
+class RecordingStreamInterceptor : public ClientInterceptor<int> {
+ public:
+  std::string getName() const override { return "RecordingStreamInterceptor"; }
+
+  void onStreamBegin(int*) override { ++begins; }
+
+  void onStreamPayload(int*, StreamPayloadInfo info) override {
+    payloadIndices.push_back(info.payloadIndex);
+  }
+
+  void onStreamEnd(int*, const StreamEndInfo& info) noexcept override {
+    end = info;
+  }
+
+  int begins{0};
+  std::vector<std::size_t> payloadIndices;
+  std::optional<StreamEndInfo> end;
+};
+
+TEST_F(ClientBufferedStreamTest, HeaderGeneratorInterceptsOnlyDecodedPayloads) {
+  using Stream = ClientBufferedStream<int>;
+  auto interceptor = std::make_shared<RecordingStreamInterceptor>();
+  Stream stream(std::move(firstResponseCb.ptr), decode, {.chunkSize = 3});
+  stream.setInterceptorContext(makeTestStreamContext(interceptor));
+  auto gen = std::move(stream).toAsyncGeneratorWithHeader();
+  auto file = folly::File::temporary();
+  const auto fd = file.fd();
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&] {
+    StreamPayloadMetadata ordered;
+    ordered.otherMetadata().emplace()["header"] = "ordered";
+    StreamPayloadMetadata unordered;
+    unordered.otherMetadata().emplace()["header"] = "unordered";
+    std::ignore = client->onStreamNext(*encode(folly::Try(12)));
+    std::ignore = client->onStreamNext({nullptr, std::move(ordered), true});
+    std::ignore = client->onStreamHeaders(HeadersPayload(std::move(unordered)));
+    auto rich = encode(folly::Try(34));
+    rich->metadata.otherMetadata().emplace()["header"] = "rich";
+    folly::SocketFds::Received fds;
+    fds.push_back(std::move(file));
+    rich->fds = folly::SocketFds(std::move(fds));
+    std::ignore = client->onStreamNext(std::move(*rich));
+    client->onStreamComplete();
+  });
+
+  auto plain = folly::coro::blockingWait(gen.next());
+  ASSERT_TRUE(plain.has_value());
+  EXPECT_EQ(std::get<int>(*plain), 12);
+  EXPECT_EQ(interceptor->begins, 1);
+  EXPECT_EQ(interceptor->payloadIndices, (std::vector<std::size_t>{0}));
+
+  auto ordered = folly::coro::blockingWait(gen.next());
+  ASSERT_TRUE(ordered.has_value());
+  EXPECT_EQ(
+      std::get<Stream::OrderedHeader>(*ordered).metadata.otherMetadata()->at(
+          "header"),
+      "ordered");
+  auto unordered = folly::coro::blockingWait(gen.next());
+  ASSERT_TRUE(unordered.has_value());
+  EXPECT_EQ(
+      std::get<Stream::UnorderedHeader>(*unordered)
+          .metadata.otherMetadata()
+          ->at("header"),
+      "unordered");
+  EXPECT_EQ(interceptor->payloadIndices, (std::vector<std::size_t>{0}));
+
+  auto rich = folly::coro::blockingWait(gen.next());
+  ASSERT_TRUE(rich.has_value());
+  auto received = std::get<Stream::RichPayloadReceived>(*rich);
+  EXPECT_EQ(received.payload, 34);
+  EXPECT_EQ(received.metadata.otherMetadata()->at("header"), "rich");
+  auto fds = received.fds.releaseReceived();
+  ASSERT_EQ(fds.size(), 1);
+  EXPECT_EQ(fds.front().fd(), fd);
+  EXPECT_EQ(interceptor->payloadIndices, (std::vector<std::size_t>{0, 1}));
+  EXPECT_FALSE(folly::coro::blockingWait(gen.next()).has_value());
+  ASSERT_TRUE(interceptor->end.has_value());
+  EXPECT_EQ(
+      interceptor->end->endReason, details::STREAM_ENDING_TYPES::COMPLETE);
+  EXPECT_EQ(interceptor->end->totalPayloads, 2);
+}
+
+TEST_F(ClientBufferedStreamTest, HeaderGeneratorReportsTerminalError) {
+  auto interceptor = std::make_shared<RecordingStreamInterceptor>();
+  ClientBufferedStream<int> stream(
+      std::move(firstResponseCb.ptr), decode, {.chunkSize = 2});
+  stream.setInterceptorContext(makeTestStreamContext(interceptor));
+  auto gen = std::move(stream).toAsyncGeneratorWithHeader();
+  ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&] {
+    std::ignore = client->onStreamNext(*encode(folly::Try(12)));
+    client->onStreamError(
+        folly::make_exception_wrapper<std::runtime_error>("terminal"));
+  });
+  auto plain = folly::coro::blockingWait(gen.next());
+  ASSERT_TRUE(plain.has_value());
+  EXPECT_EQ(std::get<int>(*plain), 12);
+  EXPECT_THROW((void)folly::coro::blockingWait(gen.next()), std::runtime_error);
+  ASSERT_TRUE(interceptor->end.has_value());
+  EXPECT_EQ(interceptor->end->endReason, details::STREAM_ENDING_TYPES::ERROR);
+  EXPECT_TRUE(interceptor->end->error.is_compatible_with<std::runtime_error>());
+  EXPECT_EQ(interceptor->end->totalPayloads, 1);
 }
 
 TEST_F(ClientBufferedStreamTest, Inline) {
