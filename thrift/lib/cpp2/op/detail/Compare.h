@@ -551,14 +551,6 @@ struct CompareThreeWay<type::set<VTag>, ComparePolicy> {
   }
 };
 
-template <typename VTag>
-struct CompareThreeWay<type::set<VTag>, DefaultComparePolicy> {
-  template <typename T = type::native_type<type::set<VTag>>>
-  std::partial_ordering operator()(const T& l, const T& r) const {
-    return compareSets<T, VTag>(l, r);
-  }
-};
-
 template <typename T, typename E, template <class...> class ComparePolicy>
 struct CompareThreeWay<type::cpp_type<T, type::set<E>>, ComparePolicy> {
   std::partial_ordering operator()(const T& l, const T& r) const {

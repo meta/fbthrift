@@ -18,6 +18,7 @@
 #include <compare>
 #include <cstdint>
 #include <limits>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -262,6 +263,15 @@ TEST(CompareTest, ListWithDouble) {
 
   EXPECT_TRUE(equal({-0.0, 2.0}, {+0.0, 2.0}));
   EXPECT_FALSE(identical({-0.0, 2.0}, {+0.0, 2.0}));
+}
+
+TEST(CompareTest, Set) {
+  using Tag = type::set<type::i32_t>;
+  using Set = std::set<int32_t>;
+  EXPECT_EQ(compare<Tag>(Set{1, 2}, Set{1, 3}), std::partial_ordering::less);
+  EXPECT_EQ(compare<Tag>(Set{1, 3}, Set{1, 2}), std::partial_ordering::greater);
+  EXPECT_EQ(
+      compare<Tag>(Set{1, 2}, Set{1, 2}), std::partial_ordering::equivalent);
 }
 
 TEST(CompareTest, SetWithDouble) {
