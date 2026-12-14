@@ -2339,8 +2339,7 @@ TEST(CompilerTest, object_key_field_type_for_hack_codegen) {
 
         3: map<float, i32> map_of_float_to_int;
       }
-      )",
-      {"--gen", "hack"});
+      )");
 }
 
 TEST(CompilerTest, object_key_return_type_for_hack_codegen) {
@@ -2350,8 +2349,7 @@ TEST(CompilerTest, object_key_return_type_for_hack_codegen) {
       service Foo {
         set<float> rpc_return();
       }
-      )",
-      {"--gen", "hack"});
+      )");
 }
 
 TEST(CompilerTest, object_key_param_type_for_hack_codegen) {
@@ -2361,8 +2359,7 @@ TEST(CompilerTest, object_key_param_type_for_hack_codegen) {
       service Foo {
         void rpc_param(1: set<float> arg1);
       }
-      )",
-      {"--gen", "hack"});
+      )");
 }
 
 TEST(CompilerTest, undefined_type_include) {
@@ -5664,4 +5661,20 @@ TEST(CompilerTest, java_exception_cause_field_name) {
     }
       )",
       {"--gen", "mstch_java"});
+}
+
+TEST(CompilerTest, unknown_generator) {
+  source_manager smgr;
+  smgr.add_virtual_file("test.thrift", R"(
+    package "facebook.com/thrift/test"
+    struct Foo { 1: i32 field }
+  )");
+  testing::internal::CaptureStderr();
+  const auto result = apache::thrift::compiler::compile(
+      {"thrift", "--gen", "no_such_generator", "test.thrift"}, smgr);
+  const std::string output = testing::internal::GetCapturedStderr();
+  EXPECT_EQ(result.retcode, apache::thrift::compiler::compile_retcode::failure);
+  EXPECT_NE(
+      output.find("Invalid generator name: no_such_generator"),
+      std::string::npos);
 }

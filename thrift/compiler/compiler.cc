@@ -547,6 +547,7 @@ bool generate_code_for_single_program(
     std::unique_ptr<t_generator> generator =
         create_generator(target, params, program, program_bundle, diags);
     if (generator == nullptr) {
+      all_targets_successful = false;
       continue;
     }
 
