@@ -2171,7 +2171,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "FootprintTestService.streamStructs",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -2356,7 +2358,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "FootprintTestService.streamWithSinkInitial",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -2541,7 +2545,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "FootprintTestService.streamWithSinkException",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }

@@ -208,7 +208,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.returnstream",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -441,7 +443,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.streamthrows",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -674,7 +678,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.servicethrows",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -907,7 +913,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.servicethrows2",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1140,7 +1148,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.boththrows",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1373,7 +1383,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.responseandstreamstreamthrows",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1606,7 +1618,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.responseandstreamservicethrows",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1839,7 +1853,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "PubSubStreamingService.responseandstreamboththrows",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }

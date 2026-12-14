@@ -99,7 +99,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_i32_from, p_i32_to);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -223,7 +223,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_foo);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -347,7 +347,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_foo);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -471,7 +471,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_foo);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -595,7 +595,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_foo);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -719,7 +719,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_foo);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -843,7 +843,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_foo);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -967,7 +967,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_foo);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }
@@ -1091,7 +1091,7 @@ class Client<::cpp2::PubSubStreamingService> : public apache::thrift::GeneratedA
       hasRpcOptions ? rpcOptions->getBufferOptions() : defaultRpcOptions->getBufferOptions());
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie(p_i32_from, p_i32_to);
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions, /*isCoroutineStream=*/true);
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }

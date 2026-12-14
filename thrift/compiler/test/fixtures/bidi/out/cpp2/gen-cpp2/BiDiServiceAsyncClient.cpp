@@ -113,7 +113,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "BiDiService.simple",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -239,7 +241,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "BiDiService.response",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -365,7 +369,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "BiDiService.canThrow",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }

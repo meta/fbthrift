@@ -67,6 +67,10 @@ class ClientInterceptorBase {
      * RpcOptions that were applied to this request
      */
     RpcOptions* rpcOptions = nullptr;
+    // This generated call transfers interceptor state to a coroutine stream.
+    bool isCoroutineStream = false;
+    // The IDL method returns a stream, independently of the caller's API.
+    bool hasStreamingResponse = false;
   };
   virtual void internal_onRequest(RequestInfo) = 0;
 

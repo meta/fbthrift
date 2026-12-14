@@ -124,7 +124,7 @@
     {{/if function.creates_interaction?}}
     if (ctx != nullptr) {
       auto argsAsRefs = std::tie({{#partial rpc.param_list function=function}});
-      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions);
+      auto interceptorTry = ctx->processClientInterceptorsOnRequest(apache::thrift::ClientInterceptorOnRequestArguments(argsAsRefs), header.get(), hasRpcOptions ? *rpcOptions : *defaultRpcOptions{{#if function.stream?}}, /*isCoroutineStream=*/true{{/if}});
       if (interceptorTry.hasException()) {
         co_yield folly::coro::co_error(std::move(interceptorTry.exception()));
       }

@@ -758,7 +758,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Perform.MyInteraction.truthify",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -926,7 +928,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Perform.MyInteraction.failstream",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1094,7 +1098,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Perform.MyInteraction.failstreaminit",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1430,7 +1436,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Perform.MyInteraction.streamWithArg",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1598,7 +1606,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Perform.MyInteraction.firstAndStream",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -2260,7 +2270,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Perform.MyInteractionFast.truthify",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }

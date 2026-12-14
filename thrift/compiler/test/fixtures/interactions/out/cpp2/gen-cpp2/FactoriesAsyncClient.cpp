@@ -834,7 +834,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.serialize",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1026,7 +1028,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.interactWithStream",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1218,7 +1222,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.interactWithStreamAndInitialResponse",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1656,7 +1662,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.interactWithBidi",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -1786,7 +1794,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.interactWithBidiAndInitialResponse",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -2399,7 +2409,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.MyInteraction.truthify",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -2567,7 +2579,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.MyInteraction.failstream",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -2735,7 +2749,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.MyInteraction.failstreaminit",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -3071,7 +3087,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.MyInteraction.streamWithArg",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -3239,7 +3257,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.MyInteraction.firstAndStream",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }
@@ -3901,7 +3921,9 @@ std::pair<::apache::thrift::ContextStack::UniquePtr, std::shared_ptr<::apache::t
       interceptors_,
       getServiceName(),
       "Factories.MyInteractionFast.truthify",
-      *header);
+      *header,
+      ::apache::thrift::ClientRuntime::Cpp,
+      /*hasStreamingResponse=*/true);
 
   return {std::move(ctx), std::move(header)};
 }

@@ -76,7 +76,8 @@ class ContextStack {
       std::string_view serviceName,
       std::string_view method,
       transport::THeader& header,
-      ClientRuntime clientRuntime = ClientRuntime::Cpp);
+      ClientRuntime clientRuntime = ClientRuntime::Cpp,
+      bool hasStreamingResponse = false);
 
   static ContextStack::UniquePtr createWithClientContextCopyNames(
       const std::shared_ptr<
@@ -166,7 +167,8 @@ class ContextStack {
   [[nodiscard]] folly::Try<void> processClientInterceptorsOnRequest(
       ClientInterceptorOnRequestArguments arguments,
       apache::thrift::transport::THeader* headers,
-      RpcOptions& options) noexcept;
+      RpcOptions& options,
+      bool isCoroutineStream = false) noexcept;
 
   template <typename T>
   using InterceptorResult =
@@ -260,6 +262,7 @@ class ContextStack {
   const std::string_view methodNamePrefixed_;
   // "{method_name}", without the service name prefix
   const std::string_view methodNameUnprefixed_;
+  const bool hasStreamingResponse_;
   void** serviceContexts_;
   InterceptorFrameworkMetadataStorage clientInterceptorFrameworkMetadata_;
   // While the server-side has a Cpp2RequestContext, the client-side "fakes"
@@ -282,7 +285,8 @@ class ContextStack {
       std::string_view serviceName,
       std::string_view method,
       void** serviceContexts,
-      TConnectionContext* connectionContext);
+      TConnectionContext* connectionContext,
+      bool hasStreamingResponse = false);
 
   ContextStack(
       const std::shared_ptr<
@@ -295,7 +299,8 @@ class ContextStack {
       void** serviceContexts,
       EmbeddedClientContextPtr embeddedClientContext,
       util::AllocationColocator<>::ArrayPtr<
-          detail::ClientInterceptorOnRequestStorage> clientInterceptorsStorage);
+          detail::ClientInterceptorOnRequestStorage> clientInterceptorsStorage,
+      bool hasStreamingResponse = false);
 
   void*& contextAt(size_t i);
 

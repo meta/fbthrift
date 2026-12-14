@@ -116,12 +116,14 @@ ContextStack::ContextStack(
     std::string_view serviceName,
     std::string_view method,
     void** serviceContexts,
-    TConnectionContext* connectionContext)
+    TConnectionContext* connectionContext,
+    bool hasStreamingResponse)
     : handlers_(handlers),
       serviceName_(serviceName),
       methodNamePrefixed_(method),
       methodNameUnprefixed_(
           stripServiceNamePrefix(methodNamePrefixed_, serviceName_)),
+      hasStreamingResponse_(hasStreamingResponse),
       serviceContexts_(serviceContexts),
       clientInterceptorFrameworkMetadata_{
           detail::initializeInterceptorFrameworkMetadataStorage()} {
@@ -146,13 +148,15 @@ ContextStack::ContextStack(
     void** serviceContexts,
     EmbeddedClientContextPtr embeddedClientContext,
     util::AllocationColocator<>::ArrayPtr<
-        detail::ClientInterceptorOnRequestStorage> clientInterceptorsStorage)
+        detail::ClientInterceptorOnRequestStorage> clientInterceptorsStorage,
+    bool hasStreamingResponse)
     : ContextStack(
           handlers,
           serviceName,
           method,
           serviceContexts,
-          embeddedClientContext.get()) {
+          embeddedClientContext.get(),
+          hasStreamingResponse) {
   clientInterceptors_ = clientInterceptors;
   embeddedClientContext_ = std::move(embeddedClientContext);
   clientInterceptorsStorage_ = std::move(clientInterceptorsStorage);
@@ -196,7 +200,8 @@ ContextStack::UniquePtr ContextStack::createWithClientContext(
     std::string_view serviceName,
     std::string_view method,
     transport::THeader& header,
-    ClientRuntime clientRuntime) {
+    ClientRuntime clientRuntime,
+    bool hasStreamingResponse) {
   if ((!handlers || handlers->empty()) &&
       (!clientInterceptors || clientInterceptors->empty())) {
     return nullptr;
@@ -226,9 +231,10 @@ ContextStack::UniquePtr ContextStack::createWithClientContext(
             make(std::move(contexts)),
             EmbeddedClientContextPtr(
                 make(std::move(embeddedClientContext), &header, clientRuntime)),
-            make(std::move(clientInterceptorsStorage), [] {
-              return detail::ClientInterceptorOnRequestStorage();
-            }));
+            make(
+                std::move(clientInterceptorsStorage),
+                [] { return detail::ClientInterceptorOnRequestStorage(); }),
+            hasStreamingResponse);
       });
 }
 
@@ -818,7 +824,8 @@ void ContextStack::resetClientRequestContextHeader() {
 folly::Try<void> ContextStack::processClientInterceptorsOnRequest(
     ClientInterceptorOnRequestArguments arguments,
     apache::thrift::transport::THeader* headers,
-    RpcOptions& options) noexcept {
+    RpcOptions& options,
+    bool isCoroutineStream) noexcept {
   if (clientInterceptors_ == nullptr) {
     return {};
   }
@@ -834,6 +841,9 @@ folly::Try<void> ContextStack::processClientInterceptorsOnRequest(
         &clientInterceptorFrameworkMetadata_,
         &options};
     try {
+      requestInfo.isCoroutineStream = isCoroutineStream;
+      requestInfo.hasStreamingResponse =
+          hasStreamingResponse_ || isCoroutineStream;
       clientInterceptor->internal_onRequest(std::move(requestInfo));
     } catch (...) {
       exceptions.emplace_back(

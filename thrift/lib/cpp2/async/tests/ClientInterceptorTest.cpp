@@ -1324,6 +1324,37 @@ CO_TEST_P(ClientInterceptorTestP, RpcOptions) {
   EXPECT_EQ(interceptor->readContextPropMask, 5);
 }
 
+CO_TEST_P(ClientInterceptorTestP, RequestInfoStreamingMarkers) {
+  class MarkerRecorder : public NamedClientInterceptor<folly::Unit> {
+   public:
+    using NamedClientInterceptor::NamedClientInterceptor;
+
+    std::optional<folly::Unit> onRequest(RequestInfo info) override {
+      markers.emplace_back(info.isCoroutineStream, info.hasStreamingResponse);
+      return std::nullopt;
+    }
+
+    std::vector<std::pair<bool, bool>> markers;
+  };
+
+  auto interceptor = std::make_shared<MarkerRecorder>("StreamingMarkers");
+  auto client = makeClient(makeInterceptorsList(interceptor));
+  co_await client->noop();
+  EXPECT_THAT(interceptor->markers, ElementsAre(Pair(false, false)));
+
+  if (transportType() != TransportType::ROCKET ||
+      clientCallbackType() == ClientCallbackKind::FUTURE) {
+    co_return;
+  }
+  auto stream = co_await client->iota(1);
+  EXPECT_THAT(
+      interceptor->markers,
+      ElementsAre(
+          Pair(false, false),
+          Pair(clientCallbackType() == ClientCallbackKind::CORO, true)));
+  EXPECT_EQ((co_await stream.next()).value(), 1);
+}
+
 CO_TEST_P(ClientInterceptorTestP, BasicStream) {
   if (transportType() != TransportType::ROCKET) {
     // only rocket supports streaming
