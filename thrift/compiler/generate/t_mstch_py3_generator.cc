@@ -480,10 +480,13 @@ std::string py3_generator_context::visit_type(
       extra = fmt::format(
           "Set__{}", visit_type(&set->elem_type().deref(), from_type_def));
     } else if (const t_map* map = trueType->try_as<t_map>()) {
-      extra = fmt::format(
-          "Map__{}_{}",
-          visit_type(&map->key_type().deref(), from_type_def),
-          visit_type(&map->val_type().deref(), from_type_def));
+      // Separate statements: the order of visits determines the output order,
+      // and the evaluation order of function arguments is unspecified.
+      const std::string key =
+          visit_type(&map->key_type().deref(), from_type_def);
+      const std::string val =
+          visit_type(&map->val_type().deref(), from_type_def);
+      extra = fmt::format("Map__{}_{}", key, val);
     } else if (trueType->is_binary()) {
       extra = "binary";
     } else {
