@@ -113,13 +113,6 @@ final class TypeWrapperTest
 
 <<Oncalls('thrift')>>
 final class WrapperTestServiceHandler implements WrapperTest\Service1AsyncIf {
-  public async function func(
-    string $arg1,
-    ?WrapperTest\TestMyStruct $arg2,
-  ): Awaitable<WrapperTest\TestMyStruct> {
-    throw new Exception("unimplemented method");
-  }
-
   public async function func1(
     string $arg1,
     ?WrapperTest\TestMyStruct $arg2,

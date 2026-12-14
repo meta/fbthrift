@@ -19,7 +19,6 @@
 <<Oncalls('thrift')>>
 final class ThriftProcessorStreamingEventHandlerTest extends WWWTest {
 
-  const string TEST_STREAMING_SERVICE_NAME = 'TestStreamingService';
   const string TEST_STREAMING_SERVICE_METHOD_NAME = 'testStream';
 
   private function mockServerStream(): TServerStream {
