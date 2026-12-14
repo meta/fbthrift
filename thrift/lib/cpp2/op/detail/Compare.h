@@ -235,20 +235,6 @@ struct CompareThreeWay<
     ComparePolicy> : CheckIOBufOp<UTag>,
                      IOBufCompareToStd {};
 
-template <class I1, class I2, class Cmp>
-auto lexicographicalCompareThreeWay(I1 f1, I1 l1, I2 f2, I2 l2, Cmp comp)
-    -> decltype(comp(*f1, *f2)) {
-  for (; f1 != l1 && f2 != l2; ++f1, ++f2) {
-    if (auto c = comp(*f1, *f2); c != std::partial_ordering::equivalent) {
-      return c;
-    }
-  }
-
-  return (f1 != l1) ? std::partial_ordering::greater
-      : (f2 != l2)  ? std::partial_ordering::less
-                    : std::partial_ordering::equivalent;
-}
-
 template <class T, class Comp>
 [[maybe_unused]] std::partial_ordering sortAndLexicographicalCompareThreeWay(
     const T& lhs, const T& rhs, Comp&& comp) {
@@ -267,7 +253,7 @@ template <class T, class Comp>
   };
   std::sort(l.begin(), l.end(), less);
   std::sort(r.begin(), r.end(), less);
-  return lexicographicalCompareThreeWay(
+  return std::lexicographical_compare_three_way(
       l.begin(), l.end(), r.begin(), r.end(), compare_three_way);
 }
 
@@ -276,7 +262,7 @@ template <
     class E,
     template <class...> class ComparePolicy = DefaultComparePolicy>
 std::partial_ordering compareLists(const T& lhs, const T& rhs) {
-  return lexicographicalCompareThreeWay(
+  return std::lexicographical_compare_three_way(
       lhs.begin(), lhs.end(), rhs.begin(), rhs.end(), ComparePolicy<E>{});
 }
 
