@@ -183,7 +183,7 @@ endfunction ()
 # gflags.
 if (THRIFT_CPP)
   find_package(Gflags)
-  set(thrift_gflags gflags)
+  set(thrift_gflags ${LIBGFLAGS_LIBRARY})
   if (NOT LIBGFLAGS_FOUND)
     thrift_build_local(gflags)
     thrift_fetch_gflags()
