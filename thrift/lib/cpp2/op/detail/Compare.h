@@ -56,7 +56,7 @@ struct EqualTo<type::void_t> {
 };
 
 // The 'identical to' operator.
-template <typename Tag, typename = void>
+template <typename Tag>
 struct IdenticalTo : EqualTo<Tag> {}; // Delegates to EqualTo, by default.
 template <>
 struct IdenticalTo<type::void_t> {
@@ -74,8 +74,7 @@ struct DefaultComparePolicy;
 
 template <
     typename Tag,
-    template <class...> class ComparePolicy = DefaultComparePolicy,
-    typename = void>
+    template <class...> class ComparePolicy = DefaultComparePolicy>
 struct CompareThreeWay;
 
 // The 'less than' operator.
@@ -113,7 +112,7 @@ inline constexpr bool less_than_comparable_v =
 // A CompareThreeWay implementation that delegates to native comparisons.
 // Thrift-aware behavior is supplied by concrete CompareThreeWay
 // specializations.
-template <typename Tag, typename T = type::native_type<Tag>, typename = void>
+template <typename Tag, typename T = type::native_type<Tag>>
 struct DefaultCompareThreeWay {
   static_assert(type::is_concrete_v<Tag>);
 
@@ -137,10 +136,7 @@ struct DefaultCompareThreeWay {
 };
 
 // The 'compare three way' operator.
-template <
-    typename Tag,
-    template <class...> class ComparePolicy,
-    typename Enable>
+template <typename Tag, template <class...> class ComparePolicy>
 struct CompareThreeWay : DefaultCompareThreeWay<Tag> {
 }; // Delegates by default.
 
