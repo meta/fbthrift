@@ -31,21 +31,6 @@ final class ThriftShapishStructTest extends WWWTest {
     );
   }
 
-  private async function genRoundTripAsync<
-    TStruct as IThriftShapishAsyncStruct,
-  >(
-    string $test_name,
-    TStruct $struct,
-    (function(TStruct, TStruct): bool) $eq,
-  ): Awaitable<void> {
-    $shape = await $struct->__genToShape();
-    $round_trip = await $struct::__genFromShape($shape);
-    expect($eq($struct, $round_trip))->toBeTrue(
-      "round trip failed: %s",
-      $test_name,
-    );
-  }
-
   public async function testPrimitiveFields(): Awaitable<void> {
     $this->roundTripSync(
       "bool struct field",
