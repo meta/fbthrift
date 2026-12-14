@@ -69,7 +69,47 @@ add_library(
   sema/schematizer.cc
   sema/standard_validator.cc
   sema/resolution_mismatch.cc)
-target_compile_definitions(thrift_frontend PRIVATE THRIFT_OSS)
+# Embed the standard .thrift files, as the Buck build does, so the compiler
+# works without a Thrift source tree or install on its include path.
+add_executable(thrift_generate_bundled_thrift
+               detail/generate_bundled_thrift.cc)
+thrift_configure_target(thrift_generate_bundled_thrift PRIVATE)
+target_link_libraries(thrift_generate_bundled_thrift fmt::fmt)
+
+# Adds <function>.cc, defining apache::thrift::detail::<function>(), to
+# thrift_frontend. The function maps "<dir>/<file>" to the file's contents.
+# generate_bundled_thrift reads a whole directory, so the files are copied
+# to one first.
+function (thrift_bundle_files function dir)
+  set(stage_dir "${CMAKE_CURRENT_BINARY_DIR}/bundled/${function}")
+  set(out "${CMAKE_CURRENT_BINARY_DIR}/bundled/${function}.cc")
+  list(TRANSFORM ARGN PREPEND "${PROJECT_SOURCE_DIR}/${dir}/" OUTPUT_VARIABLE
+                                                              files)
+  add_custom_command(
+    OUTPUT ${out}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${stage_dir}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${stage_dir}
+    COMMAND ${CMAKE_COMMAND} -E copy ${files} ${stage_dir}
+    COMMAND thrift_generate_bundled_thrift ${dir} ${function} ${stage_dir} >
+            ${out}
+    DEPENDS thrift_generate_bundled_thrift ${files}
+    VERBATIM)
+  target_sources(thrift_frontend PRIVATE ${out})
+endfunction ()
+
+# The same files as the Buck build bundles.
+file(GLOB annotation_files CONFIGURE_DEPENDS
+     RELATIVE ${PROJECT_SOURCE_DIR}/thrift/annotation
+     ${PROJECT_SOURCE_DIR}/thrift/annotation/*.thrift)
+file(GLOB lib_thrift_files CONFIGURE_DEPENDS
+     RELATIVE ${PROJECT_SOURCE_DIR}/thrift/lib/thrift
+     ${PROJECT_SOURCE_DIR}/thrift/lib/thrift/*.thrift)
+thrift_bundle_files(bundled_annotation_files thrift/annotation
+                    ${annotation_files})
+thrift_bundle_files(bundled_lib_thrift_files thrift/lib/thrift
+                    ${lib_thrift_files})
+thrift_bundle_files(bundled_conformance_if_files thrift/conformance/if
+                    any.thrift protocol.thrift type.thrift)
 target_link_libraries(thrift_frontend thrift_compiler_base thrift_ast fmt::fmt)
 
 # The Thrift compiler library.
