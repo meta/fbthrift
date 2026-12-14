@@ -425,6 +425,23 @@ foo = Foo()
 assert isinstance(foo.dt, datetime)
 assert foo.dt.timestamp() == 0
 ```
+
+### Updating adapted fields
+
+:::danger
+In immutable thrift-python types (`thrift_types`), adapted fields can give the
+*appearance* of mutability. In-place edits can appear in subsequent Python reads.
+Serialization still writes the original field value.
+:::
+
+Prefer adapted types with immutable state. To update an adapted field on an
+immutable struct, build a new adapted value and use `obj = obj(field=new_value)`.
+
+In mutable thrift-python types (`thrift_mutable_types`), in-place edits to an
+adapted field value can be lost when serializing. To persist an edit, assign the
+updated value directly to the field with `obj.field = new_value`. To replace an
+adapted list element or map value, assign it through the container.
+
 Please check thrift-python wiki page for more detail: https://www.internalfb.com/intern/wiki/Thrift-Python/User_Guide/Advanced_Usage/Adapter/.
 
 ## Java {#java}
