@@ -16,9 +16,22 @@
 
 #include <thrift/lib/cpp2/async/ClientBufferedStream.h>
 
+#include <exception>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <vector>
+
 #include <gtest/gtest.h>
+#include <folly/CancellationToken.h>
 #include <folly/coro/Baton.h>
+#include <folly/coro/BlockingWait.h>
+#include <folly/coro/WithCancellation.h>
 #include <folly/io/async/ScopedEventBaseThread.h>
+#include <thrift/lib/cpp/StreamEventHandler.h>
+#include <thrift/lib/cpp2/async/ClientInterceptor.h>
+#include <thrift/lib/cpp2/async/ClientInterceptorStorage.h>
+#include <thrift/lib/cpp2/async/ClientStreamInterceptorContext.h>
 #include <thrift/lib/cpp2/async/ServerStream.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 
@@ -88,6 +101,189 @@ struct ClientBufferedStreamTest : public Test {
         client->onFirstResponse({nullptr, {}}, ebt.getEventBase(), &serverCb);
   }
 };
+
+class CancelOnPayloadInterceptor : public ClientInterceptor<int> {
+ public:
+  explicit CancelOnPayloadInterceptor(bool throwOnCancel)
+      : CancelOnPayloadInterceptor(
+            true,
+            throwOnCancel ? std::make_exception_ptr(folly::OperationCancelled{})
+                          : std::exception_ptr{}) {}
+
+  CancelOnPayloadInterceptor(bool cancel, std::exception_ptr error)
+      : cancel_(cancel), error_(std::move(error)) {}
+
+  std::string getName() const override { return "CancelOnPayloadInterceptor"; }
+
+  void onStreamPayload(int*, StreamPayloadInfo info) override {
+    ASSERT_NE(info.cancellationToken, nullptr);
+    EXPECT_FALSE(info.cancellationToken->isCancellationRequested());
+    if (cancel_) {
+      source.requestCancellation();
+    }
+    EXPECT_EQ(info.cancellationToken->isCancellationRequested(), cancel_);
+    if (error_) {
+      std::rethrow_exception(error_);
+    }
+  }
+
+  void onStreamEnd(int*, const StreamEndInfo& info) noexcept override {
+    endInfo = info;
+  }
+
+  folly::CancellationSource source;
+  std::optional<StreamEndInfo> endInfo;
+
+ private:
+  const bool cancel_;
+  const std::exception_ptr error_;
+};
+
+class ClientBufferedStreamCancellationTest : public ClientBufferedStreamTest {
+ private:
+  auto makeGenerator(
+      const std::shared_ptr<CancelOnPayloadInterceptor>& interceptor,
+      int payload,
+      size_t memSize) {
+    auto interceptors =
+        std::make_shared<ClientStreamInterceptorContext::InterceptorList>();
+    interceptors->push_back(interceptor);
+    auto context = std::make_shared<ClientStreamInterceptorContext>(
+        std::move(interceptors),
+        std::vector<detail::ClientInterceptorOnRequestStorage>(1));
+
+    ebt.getEventBaseKeepAlive()->runInEventBaseThreadAndWait([&] {
+      std::ignore = client->onStreamNext(*encode(folly::Try(payload)));
+      client->onStreamComplete();
+    });
+    ClientBufferedStream<int> stream(
+        std::move(firstResponseCb.ptr),
+        decode,
+        {.chunkSize = 2, .memSize = memSize});
+    stream.setInterceptorContext(std::move(context));
+    return std::move(stream).toAsyncGenerator();
+  }
+
+ protected:
+  void expectPayloadWhenCallbackReturns(size_t memSize) {
+    const int payload = 42;
+    auto interceptor = std::make_shared<CancelOnPayloadInterceptor>(false);
+    auto gen = makeGenerator(interceptor, payload, memSize);
+
+    auto result = folly::coro::blockingWait(
+        folly::coro::co_withCancellation(
+            interceptor->source.getToken(), gen.next()));
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, payload);
+    EXPECT_FALSE(interceptor->endInfo.has_value());
+
+    EXPECT_FALSE(folly::coro::blockingWait(gen.next()).has_value());
+    ASSERT_TRUE(interceptor->endInfo.has_value());
+    EXPECT_EQ(
+        interceptor->endInfo->endReason,
+        details::STREAM_ENDING_TYPES::COMPLETE);
+    EXPECT_EQ(interceptor->endInfo->totalPayloads, 1);
+  }
+
+  void expectStopWhenCallbackThrows(size_t memSize) {
+    auto interceptor = std::make_shared<CancelOnPayloadInterceptor>(true);
+    auto gen = makeGenerator(interceptor, 42, memSize);
+
+    EXPECT_THROW(
+        (void)folly::coro::blockingWait(
+            folly::coro::co_withCancellation(
+                interceptor->source.getToken(), gen.next())),
+        folly::OperationCancelled);
+    ASSERT_TRUE(interceptor->endInfo.has_value());
+    EXPECT_EQ(
+        interceptor->endInfo->endReason, details::STREAM_ENDING_TYPES::CANCEL);
+    EXPECT_FALSE(interceptor->endInfo->error);
+    EXPECT_EQ(interceptor->endInfo->totalPayloads, 0);
+  }
+
+  template <typename Exception>
+  void expectErrorWhenCallbackThrows(
+      size_t memSize, bool cancel, const Exception& exception) {
+    auto interceptor = std::make_shared<CancelOnPayloadInterceptor>(
+        cancel, std::make_exception_ptr(exception));
+    auto gen = makeGenerator(interceptor, 42, memSize);
+
+    try {
+      (void)folly::coro::blockingWait(
+          folly::coro::co_withCancellation(
+              interceptor->source.getToken(), gen.next()));
+      ADD_FAILURE() << "Expected the interceptor exception";
+    } catch (const Exception& caught) {
+      EXPECT_STREQ(caught.what(), exception.what());
+    }
+
+    ASSERT_TRUE(interceptor->endInfo.has_value());
+    EXPECT_EQ(
+        interceptor->endInfo->endReason, details::STREAM_ENDING_TYPES::ERROR);
+    const auto* error =
+        interceptor->endInfo->error.template get_exception<Exception>();
+    ASSERT_NE(error, nullptr);
+    EXPECT_STREQ(error->what(), exception.what());
+    EXPECT_EQ(interceptor->endInfo->totalPayloads, 0);
+  }
+
+  void expectRuntimeErrorWhenCallbackThrows(size_t memSize, bool cancel) {
+    expectErrorWhenCallbackThrows(
+        memSize, cancel, std::runtime_error("payload interceptor failed"));
+  }
+};
+
+TEST_F(
+    ClientBufferedStreamCancellationTest,
+    CountBufferOperationCancelledWithLiveToken) {
+  expectErrorWhenCallbackThrows(0, false, folly::OperationCancelled{});
+}
+
+TEST_F(
+    ClientBufferedStreamCancellationTest,
+    MemoryBufferOperationCancelledWithLiveToken) {
+  expectErrorWhenCallbackThrows(64, false, folly::OperationCancelled{});
+}
+
+TEST_F(
+    ClientBufferedStreamCancellationTest,
+    CountBufferRuntimeErrorWithLiveToken) {
+  expectRuntimeErrorWhenCallbackThrows(0, false);
+}
+
+TEST_F(
+    ClientBufferedStreamCancellationTest,
+    MemoryBufferRuntimeErrorWithLiveToken) {
+  expectRuntimeErrorWhenCallbackThrows(64, false);
+}
+
+TEST_F(
+    ClientBufferedStreamCancellationTest,
+    CountBufferRuntimeErrorWithCancelledToken) {
+  expectRuntimeErrorWhenCallbackThrows(0, true);
+}
+
+TEST_F(
+    ClientBufferedStreamCancellationTest,
+    MemoryBufferRuntimeErrorWithCancelledToken) {
+  expectRuntimeErrorWhenCallbackThrows(64, true);
+}
+
+TEST_F(ClientBufferedStreamCancellationTest, CountBufferYieldsOnReturn) {
+  expectPayloadWhenCallbackReturns(0);
+}
+
+TEST_F(ClientBufferedStreamCancellationTest, MemoryBufferYieldsOnReturn) {
+  expectPayloadWhenCallbackReturns(64);
+}
+
+TEST_F(ClientBufferedStreamCancellationTest, CountBufferStopsOnThrow) {
+  expectStopWhenCallbackThrows(0);
+}
+
+TEST_F(ClientBufferedStreamCancellationTest, MemoryBufferStopsOnThrow) {
+  expectStopWhenCallbackThrows(64);
+}
 
 TEST_F(ClientBufferedStreamTest, Inline) {
   ClientBufferedStream<int> stream(

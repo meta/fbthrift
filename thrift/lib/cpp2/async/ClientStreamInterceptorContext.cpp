@@ -65,11 +65,14 @@ void ClientStreamInterceptorContext::onStreamBegin() {
 }
 
 void ClientStreamInterceptorContext::onStreamPayloadImpl(
-    util::TypeErasedRef payload) {
+    util::TypeErasedRef payload,
+    const folly::CancellationToken& cancellationToken) {
   const auto& interceptors = getInterceptors();
   for (std::size_t i = 0; i < interceptors.size(); ++i) {
     ClientInterceptorBase::StreamPayloadInfo info{
-        .payload = payload, .payloadIndex = payloadIndex_};
+        .payload = payload,
+        .payloadIndex = payloadIndex_,
+        .cancellationToken = &cancellationToken};
     interceptors[i]->internal_onStreamPayload(getRequestStorage(i), info);
   }
   ++payloadIndex_;

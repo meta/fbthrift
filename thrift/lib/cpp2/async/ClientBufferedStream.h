@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <array>
+#include <exception>
 #include <utility>
 #include <variant>
 
@@ -221,6 +222,27 @@ class ClientBufferedStream {
 
  private:
 #if FOLLY_HAS_COROUTINES
+  // An interceptor can throw while fetching a payload's sidecar. Only an
+  // OperationCancelled with this consumer's token cancelled is a clean stop;
+  // other exceptions must still reach the caller as stream errors.
+  static bool interceptStreamPayload(
+      ClientStreamInterceptorContext& ctx,
+      const T& payload,
+      const folly::CancellationToken& cancellationToken) {
+    try {
+      ctx.onStreamPayload(payload, cancellationToken);
+      return true;
+    } catch (...) {
+      auto error = folly::exception_wrapper(std::current_exception());
+      if (!cancellationToken.isCancellationRequested() ||
+          !error.is_compatible_with<folly::OperationCancelled>()) {
+        ctx.onStreamEnd(details::STREAM_ENDING_TYPES::ERROR, error);
+        throw;
+      }
+      return false;
+    }
+  }
+
   template <bool WithHeader>
   static folly::coro::AsyncGenerator<
       std::conditional_t<WithHeader, MessageVariant, T>&&>
@@ -352,7 +374,14 @@ class ClientBufferedStream {
           queue.pop();
           if (ctx) {
             if (value.hasValue()) {
-              ctx->onStreamPayload(*value);
+              if (!interceptStreamPayload(
+                      *ctx,
+                      *value,
+                      co_await folly::coro::co_current_cancellation_token)) {
+                ctx->onStreamEnd(details::STREAM_ENDING_TYPES::CANCEL);
+                streamBridge.reset();
+                co_yield folly::coro::co_stopped_may_throw;
+              }
             } else {
               ctx->onStreamEnd(
                   details::STREAM_ENDING_TYPES::ERROR,
@@ -518,7 +547,14 @@ class ClientBufferedStream {
         queue.pop();
         if (ctx) {
           if (value.hasValue()) {
-            ctx->onStreamPayload(*value);
+            if (!interceptStreamPayload(
+                    *ctx,
+                    *value,
+                    co_await folly::coro::co_current_cancellation_token)) {
+              ctx->onStreamEnd(details::STREAM_ENDING_TYPES::CANCEL);
+              streamBridge.reset();
+              co_yield folly::coro::co_stopped_may_throw;
+            }
           } else {
             ctx->onStreamEnd(
                 details::STREAM_ENDING_TYPES::ERROR,

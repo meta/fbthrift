@@ -71,8 +71,10 @@ class ClientStreamInterceptorContext {
   void onStreamBegin();
 
   template <typename T>
-  void onStreamPayload(const T& payload) {
-    onStreamPayloadImpl(util::TypeErasedRef::of<T>(payload));
+  void onStreamPayload(
+      const T& payload,
+      const folly::CancellationToken& cancellationToken = {}) {
+    onStreamPayloadImpl(util::TypeErasedRef::of<T>(payload), cancellationToken);
   }
 
   void onStreamEnd(
@@ -94,7 +96,9 @@ class ClientStreamInterceptorContext {
       ContextStack& ctx);
 
  private:
-  void onStreamPayloadImpl(util::TypeErasedRef payload);
+  void onStreamPayloadImpl(
+      util::TypeErasedRef payload,
+      const folly::CancellationToken& cancellationToken);
 
   const InterceptorList& getInterceptors() const;
   detail::ClientInterceptorOnRequestStorage* getRequestStorage(

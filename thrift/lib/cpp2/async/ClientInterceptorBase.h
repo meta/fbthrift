@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include <folly/CancellationToken.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/coro/Task.h>
 
@@ -94,6 +95,7 @@ class ClientInterceptorBase {
     apache::thrift::util::TypeErasedRef payload;
     // Zero-based index of this payload within the stream
     std::size_t payloadIndex = 0;
+    const folly::CancellationToken* cancellationToken = nullptr;
   };
 
   // Information provided when a stream ends
