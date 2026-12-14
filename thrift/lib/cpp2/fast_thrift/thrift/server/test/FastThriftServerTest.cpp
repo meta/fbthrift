@@ -24,6 +24,7 @@
 #include <cstddef>
 #include <functional>
 #include <future>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <set>
@@ -57,6 +58,7 @@
 
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp/Thrift.h>
+#include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
@@ -418,6 +420,9 @@ class FastThriftServerTest : public ::testing::Test {
     if (enableStreamMux_) {
       config.enableStreamMux = true;
     }
+    if (defragmentationMaxPendingBytes_) {
+      config.defragmentationMaxPendingBytes = *defragmentationMaxPendingBytes_;
+    }
 
     server_ = std::make_unique<ftt::FastThriftServer>(std::move(config));
     server_->setInterface(handler_);
@@ -565,6 +570,7 @@ class FastThriftServerTest : public ::testing::Test {
   std::unique_ptr<folly::ScopedEventBaseThread> clientThread_;
   bool enableChecksum_{false};
   bool enableStreamMux_{false};
+  std::optional<size_t> defragmentationMaxPendingBytes_;
 };
 
 // ---------------------------------------------------------------------------
@@ -746,6 +752,39 @@ TEST_F(FastThriftServerStreamMuxTest, UnaryTrafficRoundTripsWithStreamMux) {
   auto client = createClient();
   auto resp = syncCall([&] { return client->semifuture_echo("muxed"); });
   EXPECT_EQ(*resp.message(), "echoed:muxed");
+  destroyClientOnEvb(client);
+}
+
+// ---------------------------------------------------------------------------
+// Requests too large for one frame, which reach the server in fragments.
+// ---------------------------------------------------------------------------
+
+const std::string& messageLargerThanAFrame() {
+  static const std::string message(20 << 20, 'x');
+  return message;
+}
+
+TEST_F(FastThriftServerTest, RequestOverTheReassemblyCapClosesTheConnection) {
+  auto client = createClient();
+  syncCallExpectException<apache::thrift::transport::TTransportException>(
+      [&] { return client->semifuture_echo(messageLargerThanAFrame()); });
+  destroyClientOnEvb(client);
+}
+
+class FastThriftServerUncappedReassemblyTest : public FastThriftServerTest {
+ protected:
+  void SetUp() override {
+    defragmentationMaxPendingBytes_ = std::numeric_limits<size_t>::max();
+    FastThriftServerTest::SetUp();
+  }
+};
+
+TEST_F(
+    FastThriftServerUncappedReassemblyTest, RequestLargerThanAFrameSucceeds) {
+  auto client = createClient();
+  auto resp = syncCall(
+      [&] { return client->semifuture_echo(messageLargerThanAFrame()); });
+  EXPECT_EQ(*resp.message(), "echoed:" + messageLargerThanAFrame());
   destroyClientOnEvb(client);
 }
 

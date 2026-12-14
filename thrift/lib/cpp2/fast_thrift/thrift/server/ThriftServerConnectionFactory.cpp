@@ -991,7 +991,8 @@ PipelineOwner detail::ThriftServerConnectionFactoryT<Mode>::buildRocketPipeline(
                 frame_codec_handler_tag)
             .template addNextInbound<
                 frame::read::handler::FrameDefragmentationHandler>(
-                frame_defragmentation_handler_tag)
+                frame_defragmentation_handler_tag,
+                config_.defragmentationMaxPendingBytes)
             // The fragmenter records stream IDs before serialization. While
             // it splits a frame, only it can see fragments it has yet to
             // write and prevent a premature quiescence notification.

@@ -23,6 +23,7 @@
 
 #include <folly/SocketAddress.h>
 
+#include <thrift/lib/cpp2/fast_thrift/frame/read/handler/FrameDefragmentationHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/IntervalBatchingHandlerConfig.h>
 
 namespace apache::thrift::fast_thrift::thrift {
@@ -144,6 +145,15 @@ struct FastThriftServerConfig {
   // at end of each event loop iteration. Set batchingInterval > 0 to use
   // an HHWheelTimer-driven flush instead.
   frame::write::IntervalBatchingHandlerConfig batchingConfig{};
+
+  // The most bytes a connection holds while it reassembles fragmented
+  // requests, summed over the requests in progress. A request too large for
+  // one frame arrives in fragments, so this also bounds the largest request
+  // the server accepts. Going over closes the connection. Only takes effect on
+  // FastThriftServer.
+  size_t defragmentationMaxPendingBytes{
+      frame::read::handler::FrameDefragmentationHandler::
+          kDefaultMaxPendingBytes};
 
   // Per-connection terminal-phase deadlines. Consumed by
   // ThriftServerConnectionCloseHandler; defaults mirror its

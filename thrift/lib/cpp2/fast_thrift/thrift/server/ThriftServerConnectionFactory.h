@@ -131,6 +131,11 @@ struct ThriftServerConnectionFactoryConfig {
   // an HHWheelTimer-driven flush instead.
   frame::write::IntervalBatchingHandlerConfig batchingConfig{};
 
+  // See FastThriftServerConfig::defragmentationMaxPendingBytes.
+  size_t defragmentationMaxPendingBytes{
+      frame::read::handler::FrameDefragmentationHandler::
+          kDefaultMaxPendingBytes};
+
   // Per-connection terminal-phase deadlines passed to
   // ThriftServerConnectionCloseHandler. Defaults mirror that handler's
   // kDefaultDrainTimeout / kDefaultReapTimeout. See FastThriftServerConfig

@@ -160,7 +160,8 @@ channel_pipeline::PipelineOwner buildStaticRocketPipeline(
               frame_codec_handler_tag)
           .template addNextInbound<
               frame::read::handler::FrameDefragmentationHandler>(
-              frame_defragmentation_handler_tag)
+              frame_defragmentation_handler_tag,
+              config.defragmentationMaxPendingBytes)
           .template addNextOutbound<ServerFragmentationFrameHandler>(
               frame_fragmentation_handler_tag)
           .template addNextDuplex<

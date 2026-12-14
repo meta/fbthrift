@@ -712,6 +712,7 @@ void detail::FastThriftServerBase::start() {
       .concurrencyState = nullptr,
       .enableStreamMux = config_.enableStreamMux,
       .batchingConfig = config_.batchingConfig,
+      .defragmentationMaxPendingBytes = config_.defragmentationMaxPendingBytes,
       .drainTimeout = config_.drainTimeout,
       .reapTimeout = config_.reapTimeout,
       .thriftPipelineRegistrations = thriftPipelineRegistrations_,
