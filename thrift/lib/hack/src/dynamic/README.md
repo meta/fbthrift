@@ -63,7 +63,7 @@ generated object ──► existing serializer (reads SPEC) ──► value prot
 
 ### Coeffects
 
-Values are pure. The codec and bridges are `[write_props]`, as the protocols are. Unwrapping field wrappers is async.
+Values are `[write_props]`: they hold types, and a type lookup can return a shared primitive type, which Hack reads with `write_props`. The codec and bridges are `[write_props]` too, as the protocols are. Unwrapping field wrappers is async.
 
 ## Not provided
 
