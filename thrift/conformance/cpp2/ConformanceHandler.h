@@ -28,6 +28,8 @@ class ConformanceHandler
 
   void patch(
       PatchOpResponse& res, std::unique_ptr<PatchOpRequest> req) override;
+
+  void path(PathResponse& res, std::unique_ptr<PathRequest> req) override;
 };
 
 } // namespace apache::thrift::conformance

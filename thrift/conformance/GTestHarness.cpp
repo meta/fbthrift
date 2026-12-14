@@ -134,6 +134,28 @@ testing::AssertionResult runPatchTest(
   return testing::AssertionSuccess();
 }
 
+testing::AssertionResult runPathTest(
+    Client<ConformanceService>& client, const PathTestCase& pathTestCase) {
+  PathResponse actual;
+  try {
+    client.sync_path(actual, *pathTestCase.request());
+  } catch (const apache::thrift::TApplicationException& e) {
+    return testing::AssertionFailure() << e.what();
+  }
+  const auto& expected = *pathTestCase.response();
+  if (actual != expected) {
+    return testing::AssertionFailure()
+        << "\nParse: " << pathTestCase.request()->parse().value_or("")
+        << "\nExpected: " << *expected.path() << " ("
+        << util::enumNameSafe(*expected.error()) << ", "
+        << expected.steps()->size() << " steps)"
+        << "\nActual: " << *actual.path() << " ("
+        << util::enumNameSafe(*actual.error()) << ", " << actual.steps()->size()
+        << " steps)";
+  }
+  return testing::AssertionSuccess();
+}
+
 // =================== Request-Response ===================
 RequestResponseBasicClientTestResult runRequestResponseBasic(
     Client<RPCConformanceService>& client,

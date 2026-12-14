@@ -156,7 +156,7 @@ PathResponse runPathRequest(const PathRequest& request) {
   auto rootType = decodeType(*typeSystem, *request.rootType());
   PathResponse response;
   try {
-    if (const auto& parse = request.parse()) {
+    if (auto parse = request.parse()) {
       auto builder = PathBuilder::fromString(*typeSystem, rootType, *parse);
       response.path() = builder.toString();
       const auto path = builder.path();

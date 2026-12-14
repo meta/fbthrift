@@ -19,6 +19,7 @@
 #include <thrift/conformance/cpp2/Any.h>
 #include <thrift/conformance/cpp2/AnyRegistry.h>
 #include <thrift/conformance/cpp2/ConformanceHandler.h>
+#include <thrift/conformance/cpp2/PathRunner.h>
 #include <thrift/conformance/cpp2/Protocol.h>
 #include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/lib/cpp2/patch/DynamicPatch.h>
@@ -57,6 +58,11 @@ void ConformanceHandler::patch(
 
   res.result() = data::conformanceAnyRegistry().store(
       std::move(rvalue), getProtocol(*req->value()));
+}
+
+void ConformanceHandler::path(
+    PathResponse& res, std::unique_ptr<PathRequest> req) {
+  res = runPathRequest(*req);
 }
 
 } // namespace apache::thrift::conformance
