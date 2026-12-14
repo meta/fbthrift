@@ -43,6 +43,7 @@ fn main(fb: fbinit::FacebookInit) -> anyhow::Result<()> {
 
     let test_case = Arc::new(Mutex::new(RpcTestCase::default()));
     let test_result = Arc::new(Mutex::new(ServerTestResult::default()));
+    let sink_in_flight = Arc::new(AsyncMutex::new(()));
     let runtime = tokio::runtime::Runtime::new()?;
     let service = move |proto| {
         rpc_services::rpc::make_RPCConformanceService_server(
@@ -51,6 +52,7 @@ fn main(fb: fbinit::FacebookInit) -> anyhow::Result<()> {
                 fb,
                 test_case: Arc::clone(&test_case),
                 test_result: Arc::clone(&test_result),
+                sink_in_flight: Arc::clone(&sink_in_flight),
             },
         )
     };
@@ -181,6 +183,7 @@ use rpc::rpc::services::r_p_c_conformance_service::StreamUndeclaredExceptionExn;
 use rpc::rpc::services::r_p_c_conformance_service::StreamUndeclaredExceptionStreamExn;
 use rpc_services::rpc::BasicInteraction;
 use rpc_services::rpc::RPCConformanceService;
+use tokio::sync::Mutex as AsyncMutex;
 
 // ---
 
@@ -235,6 +238,9 @@ pub struct RPCConformanceServiceImpl {
     pub fb: fbinit::FacebookInit,
     pub test_case: Arc<Mutex<rpc::rpc::RpcTestCase>>,
     pub test_result: Arc<Mutex<rpc::rpc::ServerTestResult>>,
+    /// Held by the `sinkDeclaredException` handler until it has recorded its result. A client
+    /// whose sink throws does not wait for the final response before calling `getTestResult`.
+    pub sink_in_flight: Arc<AsyncMutex<()>>,
 }
 
 #[async_trait]
@@ -246,6 +252,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
     }
 
     async fn getTestResult(&self) -> Result<ServerTestResult, GetTestResultExn> {
+        let _sink_done = self.sink_in_flight.lock().await;
         let r = self.test_result.lock().unwrap();
         Ok(r.clone())
     }
@@ -790,6 +797,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         request: Request,
     ) -> Result<SinkDeclaredExceptionSinkResult, SinkDeclaredExceptionExn> {
         let self_clone = self.clone();
+        let in_flight = Arc::clone(&self.sink_in_flight).lock_owned().await;
         // extract test settings
         let r = self.test_case.lock().unwrap();
         let buffer_size = match &r.serverInstruction {
@@ -820,6 +828,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
                             ..Default::default()
                         },
                     );
+                    drop(in_flight);
 
                     Ok(Response::default())
                 })
