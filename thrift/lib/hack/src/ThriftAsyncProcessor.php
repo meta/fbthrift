@@ -379,20 +379,11 @@ abstract class ThriftAsyncProcessor
       ));
     }
     // Check for new-style method metadata first (controlled by JustKnobs)
-    $use_method_metadata = false;
-    try {
-      $use_method_metadata = JustKnobs::eval(
-        'thrift/hack:thrift_use_method_metadata_processor',
-        null,
-        nameof static,
-      );
-    } catch (Exception $ex) {
-      // Knob doesn't exist yet (propagation delay), default to false (use old code path)
-      Ope::markClownyControlFlowException(
-        $ex,
-        'because JustKnobs knob may not exist yet during rollout',
-      );
-    }
+    $use_method_metadata = JustKnobs::eval(
+      'thrift/hack:thrift_use_method_metadata_processor',
+      null,
+      nameof static,
+    );
 
     if ($use_method_metadata) {
       if ($fname === 'getThriftServiceMetadata') {
