@@ -32,7 +32,12 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
     private facebook\thrift\type_system\SerializableOpaqueAliasDefinition
       $definition,
   )[] {
-    parent::__construct(ThriftTypeRefKind::OPAQUE_ALIAS, $uri, $type_system);
+    parent::__construct(
+      ThriftTypeRefKind::OPAQUE_ALIAS,
+      $uri,
+      $type_system,
+      $definition->annotations,
+    );
   }
 
   public function targetType()[write_props]: ThriftTypeRef {

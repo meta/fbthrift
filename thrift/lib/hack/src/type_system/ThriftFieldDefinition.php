@@ -32,6 +32,9 @@ final class ThriftFieldDefinition {
     private string $name,
     private facebook\thrift\type_system\PresenceQualifier $presence,
     private ThriftTypeRef $type,
+    private ?facebook\thrift\type_system\SerializableRecord $customDefault,
+    private dict<string, facebook\thrift\type_system\SerializableRecord>
+      $annotations,
   )[] {}
 
   public function id()[]: int {
@@ -51,5 +54,21 @@ final class ThriftFieldDefinition {
 
   public function type()[]: ThriftTypeRef {
     return $this->type;
+  }
+
+  /**
+   * The IDL default, when the field declares one.
+   */
+  public function customDefault(
+  )[]: ?facebook\thrift\type_system\SerializableRecord {
+    return $this->customDefault;
+  }
+
+  /**
+   * Annotation values by annotation type URI.
+   */
+  public function annotations(
+  )[]: dict<string, facebook\thrift\type_system\SerializableRecord> {
+    return $this->annotations;
   }
 }

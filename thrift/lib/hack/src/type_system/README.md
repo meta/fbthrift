@@ -32,12 +32,13 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 | `ThriftTypeRef` | `TypeRef` | Sealed base of one class per kind: kind, name, identity. |
 | `ThriftPrimitiveTypeRef` | `TypeRef` of a primitive kind | `bool` to `binary`, and `any`. |
 | `ThriftListTypeRef`, `ThriftSetTypeRef`, `ThriftMapTypeRef` | `TypeRef::List`, `Set`, `Map` | Element, key and value types. |
-| `ThriftUserDefinedTypeRef` | `DefinitionRef` | Sealed base of the user-defined kinds: URI. |
-| `ThriftStructuredTypeRef` (`ThriftStructTypeRef`, `ThriftUnionTypeRef`) | `StructuredNode` (`StructNode`, `UnionNode`) | Fields. |
-| `ThriftEnumTypeRef` | `EnumNode` | An enum. |
+| `ThriftUserDefinedTypeRef` | `DefinitionRef` | Sealed base of the user-defined kinds: URI, annotations. |
+| `ThriftStructuredTypeRef` (`ThriftStructTypeRef`, `ThriftUnionTypeRef`) | `StructuredNode` (`StructNode`, `UnionNode`) | Fields, sealed. |
+| `ThriftEnumTypeRef` | `EnumNode` | Values. |
+| `ThriftEnumValueDefinition` | `EnumNode::Value` | An enum value: name, datum, annotations. |
 | `ThriftOpaqueAliasTypeRef` | `OpaqueAliasNode` | Target type. |
 | `ThriftTypeRefKind` | `TypeRef::Kind` | `BOOL BYTE I16 I32 I64 FLOAT DOUBLE STRING BINARY ANY LIST SET MAP STRUCT UNION ENUM OPAQUE_ALIAS`. |
-| `ThriftFieldDefinition` | `FieldDefinition` | A field: id, name, type, presence (the generated `PresenceQualifier` from `type_system.thrift`, as in C++). |
+| `ThriftFieldDefinition` | `FieldDefinition` | A field: id, name, type, presence (the generated `PresenceQualifier` from `type_system.thrift`, as in C++), custom default, annotations. |
 | `ThriftSourceIdentifier` | `SourceIdentifier` | The IDL file and name a type is defined at. |
 | `ThriftInvalidTypeException` | `InvalidTypeError` | Invalid definition, unknown URI, absent field. |
 
@@ -86,13 +87,17 @@ ThriftTypeRef (sealed)
 ThriftListTypeRef, ThriftSetTypeRef    elementType()
 ThriftMapTypeRef                       keyType(), valueType()
 
-ThriftUserDefinedTypeRef (sealed)      uri()
+ThriftUserDefinedTypeRef (sealed)      uri(), annotations()
 ThriftStructuredTypeRef (sealed)       fields() in definition order; atId(int), atName(string)
-                                       throw if absent; tryAtId(int), tryAtName(string) null if absent
+                                       throw if absent; tryAtId(int), tryAtName(string) null if absent;
+                                       isSealed()
+ThriftEnumTypeRef                      values() in definition order
 ThriftOpaqueAliasTypeRef               targetType()
 
 ThriftFieldDefinition
-  id(), name(), type(), presence()
+  id(), name(), type(), presence(), customDefault(), annotations()
+ThriftEnumValueDefinition
+  name(), datum(), annotations()
 ```
 
 ## How it works
@@ -122,7 +127,6 @@ ThriftFieldDefinition
 
 Not planned; each is added when a consumer needs it, without changing the API above.
 
-- **More facts on the kind classes:** enum values, custom defaults, annotations, sealed structs. The entries already carry them.
 - **`id()`,** returning the generated `facebook\thrift\type_system\TypeId` of a type.
 - **A SyntaxGraph source,** if Hack needs a runtime SyntaxGraph beyond types.
 

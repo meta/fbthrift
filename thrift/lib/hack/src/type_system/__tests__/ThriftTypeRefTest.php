@@ -198,6 +198,77 @@ final class ThriftTypeRefTest extends WWWTest {
     );
   }
 
+  public function testDefinitionFacts(): void {
+    $note = 'meta.com/thrift/test/Note';
+    $annotations = dict[
+      $note => facebook\thrift\type_system\SerializableRecord::fromShape(
+        shape('fieldSetDatum' => dict[]),
+      ),
+    ];
+    $default = facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('int32Datum' => 7),
+    );
+    $types = (new ThriftTypeSystemBuilder())
+      ->addType($note, ThriftTypeDefinitionHelper::struct(vec[]))
+      ->addType(
+        ThriftTypeSystemTestFixture::POINT,
+        ThriftTypeDefinitionHelper::struct(
+          vec[
+            ThriftTypeDefinitionHelper::field(
+              id=1,
+              name='x',
+              presence=facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
+              type_id=ThriftTypeIds::i32(),
+              custom_default=$default,
+              annotations=$annotations,
+            ),
+          ],
+          is_sealed=true,
+          annotations=$annotations,
+        ),
+      )
+      ->addType(
+        ThriftTypeSystemTestFixture::COLOR,
+        ThriftTypeDefinitionHelper::enum(
+          vec[
+            ThriftTypeDefinitionHelper::enumValue(
+              'RED',
+              1,
+              annotations=$annotations,
+            ),
+            ThriftTypeDefinitionHelper::enumValue('GREEN', 2),
+          ],
+          annotations=$annotations,
+        ),
+      )
+      ->build();
+
+    $point = $types->userDefined(ThriftTypeSystemTestFixture::POINT)
+      as ThriftStructTypeRef;
+    expect($point->isSealed())->toBeTrue();
+    expect($point->annotations())->toEqual($annotations);
+    $x = $point->atId(1);
+    expect($x->customDefault())->toEqual($default);
+    expect($x->annotations())->toEqual($annotations);
+
+    $color = $types->userDefined(ThriftTypeSystemTestFixture::COLOR)
+      as ThriftEnumTypeRef;
+    expect($color->annotations())->toEqual($annotations);
+    $values = $color->values();
+    expect(Vec\map($values, $v ==> tuple($v->name(), $v->datum())))
+      ->toEqual(vec[tuple('RED', 1), tuple('GREEN', 2)]);
+    expect($values[0]->annotations())->toEqual($annotations);
+    expect($values[1]->annotations())->toEqual(dict[]);
+  }
+
+  public function testDefinitionFactsWhenAbsent(): void {
+    $point = self::point();
+    expect($point->isSealed())->toBeFalse();
+    expect($point->annotations())->toEqual(dict[]);
+    expect($point->atId(1)->customDefault())->toBeNull();
+    expect($point->atId(1)->annotations())->toEqual(dict[]);
+  }
+
   public static function providerTypeNames(): dict<string, shape(
     'type' => ThriftTypeRef,
     'expected' => string,

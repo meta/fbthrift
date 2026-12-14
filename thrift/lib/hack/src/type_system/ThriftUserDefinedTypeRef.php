@@ -37,8 +37,18 @@ abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
     ThriftTypeRefKind $kind,
     private string $uri,
     private ThriftTypeSystem $typeSystem,
+    private dict<string, facebook\thrift\type_system\SerializableRecord>
+      $annotations,
   )[] {
     parent::__construct($kind);
+  }
+
+  /**
+   * Annotation values by annotation type URI.
+   */
+  final public function annotations(
+  )[]: dict<string, facebook\thrift\type_system\SerializableRecord> {
+    return $this->annotations;
   }
 
   final public function uri()[]: string {

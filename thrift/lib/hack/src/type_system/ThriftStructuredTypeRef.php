@@ -35,8 +35,14 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
     string $uri,
     private vec<facebook\thrift\type_system\SerializableFieldDefinition>
       $fieldDefinitions,
+    private bool $isSealed,
+    dict<string, facebook\thrift\type_system\SerializableRecord> $annotations,
   )[] {
-    parent::__construct($kind, $uri, $type_system);
+    parent::__construct($kind, $uri, $type_system, $annotations);
+  }
+
+  final public function isSealed()[]: bool {
+    return $this->isSealed;
   }
 
   /**
@@ -61,6 +67,8 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
           $field->presence ??
             facebook\thrift\type_system\PresenceQualifier::DEFAULT_INITIALIZED,
           $type_system->resolveTypeId($type),
+          $field->customDefaultPartialRecord,
+          $field->annotations,
         );
       },
     );

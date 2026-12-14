@@ -13,6 +13,7 @@ Task: T293740874. Design: [README.md](README.md). Prerequisite for dynamic value
 | `uri()`, `TypeId` name, `isEqualIdentityTo` | `uri()`, `typeName()`, `isEqualIdentityTo()` | 1 |
 | `TypeSystemBuilder`, `DefinitionHelper`, `TypeIds`: build, layer, prune | `ThriftTypeSystemBuilder`, `ThriftTypeDefinitionHelper`, `ThriftTypeIds` | 1 |
 | `TypeSystem` source-identifier lookups, `getKnownUris` | on `ThriftTypeSystem` | 1 |
+| Definition facts: annotations, `isSealed`, enum values, field custom defaults | on the kind classes; `ThriftEnumValueDefinition` | 1 |
 | `SchemaRegistry` | `ThriftLinkedTypeSystem` over generated definition constants | 2 |
 
 Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 makes generated types available and rolls out with codegen.
@@ -28,19 +29,20 @@ Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 
 | 5 | Builder | `ThriftTypeSystemBuilder` (`addType`, `addTypes`, `build`), producing entries; `ThriftTypeDefinitionHelper` with every C++ helper argument; `ThriftTypeIds`; test fixture on the builder. | Built and serialized types compare identity-equal; every `TypeId` kind; helpers keep every fact; duplicate URIs. |
 | 6 | Checks | Every check C++ `TypeSystemBuilder` makes when it adds a definition and builds a type system, with its messages, for built and serialized types. | One test per check and message. |
 | 7 | Layering and pruning | `buildLayeredOn`, `buildPrunedFrom`; source-identifier lookups and `getKnownUris` on `ThriftTypeSystem`. | Layered lookups, conflicts and references into the base; pruned type systems keep dependencies and annotation types, with and without source info. |
+| 8 | Definition facts | Annotations on user-defined types and fields; `isSealed`; enum values (`ThriftEnumValueDefinition`); field custom defaults, which dynamic struct values need. | Every fact read back from built types; absent facts. |
 
 ## Phase 2 commits
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
-| 8 | Converter | `SGSerializableTypeSystemExporter` handles custom defaults, or codegen converts directly. | Entries for the conformance fixture types byte-identical to C++ `SerializableTypeSystemBuilder` output. |
-| 9 | Definition constant | Codegen emits each type's compact entry on struct, union and exception classes and on `<Enum>_TEnumStaticMetadata`; gated per package for the rollout. | Generated fixtures; no change to `SPEC` or `ThriftTypeInfo`. |
-| 10 | Linked backing | `ThriftLinkedTypeSystem`: definition lookup on `ThriftTypeRegistry` (URI → class → constant), `forStruct`, `forStructClass`, `forEnum`, `getStructClass`, `getEnumClass`; source-identifier lookups from the entries. | Tests over generated fixtures, including adapted, wrapped and `@hack.Name`-renamed types. |
+| 9 | Converter | `SGSerializableTypeSystemExporter` handles custom defaults, or codegen converts directly. | Entries for the conformance fixture types byte-identical to C++ `SerializableTypeSystemBuilder` output. |
+| 10 | Definition constant | Codegen emits each type's compact entry on struct, union and exception classes and on `<Enum>_TEnumStaticMetadata`; gated per package for the rollout. | Generated fixtures; no change to `SPEC` or `ThriftTypeInfo`. |
+| 11 | Linked backing | `ThriftLinkedTypeSystem`: definition lookup on `ThriftTypeRegistry` (URI → class → constant), `forStruct`, `forStructClass`, `forEnum`, `getStructClass`, `getEnumClass`; source-identifier lookups from the entries. | Tests over generated fixtures, including adapted, wrapped and `@hack.Name`-renamed types. |
 
 ## Risks
 
 - **Converter fidelity.** The exporter refuses types with custom defaults or non-standard structured annotations today. Commit 8 fixes it; the byte-identity check keeps Hack from publishing definitions that differ from C++.
-- **Rollout.** Commit 9 regenerates every package in www and grows each generated file by one constant per type. It is gated per package; nothing in phase 1 or in Thrift Path waits for it.
+- **Rollout.** Commit 10 regenerates every package in www and grows each generated file by one constant per type. It is gated per package; nothing in phase 1 or in Thrift Path waits for it.
 - **Types without a URI** are common in www and get no `ThriftTypeRef`, as in C++. They need a package to be used with paths.
 - **First-use cost** of decoding a type's entry: once per class per request, memoized.
 

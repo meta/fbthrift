@@ -23,7 +23,31 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftEnumTypeRef extends ThriftUserDefinedTypeRef {
 
-  internal function __construct(ThriftTypeSystem $type_system, string $uri)[] {
-    parent::__construct(ThriftTypeRefKind::ENUM, $uri, $type_system);
+  internal function __construct(
+    ThriftTypeSystem $type_system,
+    string $uri,
+    private facebook\thrift\type_system\SerializableEnumDefinition $definition,
+  )[] {
+    parent::__construct(
+      ThriftTypeRefKind::ENUM,
+      $uri,
+      $type_system,
+      $definition->annotations,
+    );
+  }
+
+  /**
+   * The values, in definition order.
+   */
+  <<__Memoize>>
+  public function values()[]: vec<ThriftEnumValueDefinition> {
+    return Vec\map(
+      $this->definition->values,
+      $value ==> new ThriftEnumValueDefinition(
+        $value->name,
+        $value->datum,
+        $value->annotations,
+      ),
+    );
   }
 }

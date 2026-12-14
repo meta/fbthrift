@@ -33,6 +33,8 @@ final class ThriftStructTypeRef extends ThriftStructuredTypeRef {
       $type_system,
       $uri,
       $definition->fields,
+      $definition->isSealed,
+      $definition->annotations,
     );
   }
 }
