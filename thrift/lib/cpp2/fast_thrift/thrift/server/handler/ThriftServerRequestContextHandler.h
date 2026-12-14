@@ -62,7 +62,7 @@ template <typename Context>
 class ThriftServerRequestContextHandler {
  public:
   // `requestExtensionLayout` is the server's request-scope slot plan, or null
-  // on a server with no extensions. It outlives every connection.
+  // on a server with no extensions.
   explicit ThriftServerRequestContextHandler(
       const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout) noexcept
       : ThriftServerRequestContextHandler(
@@ -72,7 +72,9 @@ class ThriftServerRequestContextHandler {
       const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout,
       const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE
           methodMetadata) noexcept
-      : requestExtensionLayout_(requestExtensionLayout),
+      : requestExtensionLayout_(
+            requestExtensionLayout == nullptr ? ExtensionLayout{}
+                                              : *requestExtensionLayout),
         methodMetadata_(methodMetadata) {}
 
   ThriftServerRequestContextHandler(
@@ -80,7 +82,9 @@ class ThriftServerRequestContextHandler {
       const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE methodMetadata,
       ThriftConnContextPtr connContext,
       bool enableRequestHeaders) noexcept
-      : requestExtensionLayout_(requestExtensionLayout),
+      : requestExtensionLayout_(
+            requestExtensionLayout == nullptr ? ExtensionLayout{}
+                                              : *requestExtensionLayout),
         methodMetadata_(methodMetadata),
         connContext_(std::move(connContext)),
         enableRequestHeaders_(enableRequestHeaders) {}
@@ -121,8 +125,8 @@ class ThriftServerRequestContextHandler {
         *ctx.executionDomain().getExecutor(),
         folly::RequestContext::saveContextLocal());
     request.requestContext->setConnectionContext(connContext_);
-    if (requestExtensionLayout_ != nullptr) {
-      request.requestContext->installExtensions(*requestExtensionLayout_);
+    if (!requestExtensionLayout_.empty()) {
+      request.requestContext->installExtensions(requestExtensionLayout_);
     }
     bool unknownMethod = false;
     auto populateRequestMetadata = [&](auto& payload) {
@@ -206,7 +210,7 @@ class ThriftServerRequestContextHandler {
     return ctx.fireWrite(channel_pipeline::erase_and_box(std::move(response)));
   }
 
-  const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout_{nullptr};
+  ExtensionLayout requestExtensionLayout_;
   const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE methodMetadata_{
       nullptr};
   ThriftConnContextPtr connContext_;

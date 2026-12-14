@@ -378,6 +378,33 @@ TEST(ExtensionSlotsTest, MoreThanSixtyTwoDistinctIdsSucceedAcrossLayouts) {
   }
 }
 
+// A context reads the interned plan, not the handle that installed it.
+TEST(ExtensionSlotsTest, SlotsOutliveTheLayoutHandleThatInstalledThem) {
+  OwnedExtension::RequestState::destructionCount = 0;
+  {
+    ExtensionSlots slots;
+    {
+      ExtensionLayoutBuilder builder;
+      builder.addOwned<OwnedExtension::RequestState>(OwnedExtension::kId);
+      slots.install(std::move(builder).build());
+    }
+    slots.emplace<OwnedExtension::RequestState>(OwnedExtension::kId, 42);
+    EXPECT_NE(
+        slots.find<OwnedExtension::RequestState>(OwnedExtension::kId), nullptr);
+  }
+  EXPECT_EQ(OwnedExtension::RequestState::destructionCount, 1);
+}
+
+TEST(ExtensionSlotsTest, IdenticalLayoutsShareOnePlan) {
+  EXPECT_EQ(&ExtensionLayout{}.data(), &layoutOf({}).data());
+  EXPECT_EQ(
+      &layoutOf({AlphaExtension::kId, BetaExtension::kId}).data(),
+      &layoutOf({AlphaExtension::kId, BetaExtension::kId}).data());
+  EXPECT_NE(
+      &layoutOf({AlphaExtension::kId}).data(),
+      &layoutOf({BetaExtension::kId}).data());
+}
+
 // A default (unresolved) handle always reads absent and aborts on mutation.
 TEST(ExtensionSlotsDeathTest, DefaultSlotHandleIsNeverInstalled) {
   const ExtensionLayout layout = layoutOf({AlphaExtension::kId});

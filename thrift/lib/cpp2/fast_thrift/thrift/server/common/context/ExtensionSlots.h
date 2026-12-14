@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <utility>
 #include <vector>
 
@@ -88,33 +89,26 @@ struct ExtensionSlotEntry {
   ExtensionId id{0};
   std::uint8_t index{0};
   Deleter deleter{nullptr};
+
+  bool operator==(const ExtensionSlotEntry&) const = default;
 };
 
-} // namespace detail
-
 /**
- * The slot plan for one scope: which extensions installed, and which slot each
- * one owns.
+ * The immutable plan an `ExtensionLayout` refers to, and every context
+ * installed from it reads.
  *
- * Built while the server starts, once all extensions have registered, and
- * immutable after. Every connection and request on that server reads the same
- * instance without synchronization. Indices are assigned in registration order,
- * which is also the order owned state is destroyed in.
- *
- * An entry may additionally describe request state owned by its context. Its
- * destructor is stored once in this shared layout, not once per request.
+ * Kept process-immortal and interned by value: a server produces at most two
+ * distinct plans (connection and request), and a context whose handler or
+ * server has already shut down still reads valid metadata.
  */
-class ExtensionLayout {
- public:
-  ExtensionLayout() = default;
+struct ExtensionLayoutData {
+  std::uint64_t ownedMask_{0};
+  std::vector<ExtensionSlotEntry> entries_;
 
-  const detail::ExtensionSlotEntry* entries() const noexcept {
-    return entries_.data();
-  }
+  const ExtensionSlotEntry* entries() const noexcept { return entries_.data(); }
   std::size_t entryCount() const noexcept { return entries_.size(); }
   std::size_t slotCount() const noexcept { return entries_.size(); }
   bool empty() const noexcept { return entries_.empty(); }
-
   std::uint64_t ownedMask() const noexcept { return ownedMask_; }
 
   template <class State>
@@ -129,11 +123,74 @@ class ExtensionLayout {
     return {};
   }
 
+  bool operator==(const ExtensionLayoutData& other) const noexcept {
+    return ownedMask_ == other.ownedMask_ && entries_ == other.entries_;
+  }
+};
+
+inline const ExtensionLayoutData& emptyExtensionLayoutData() noexcept {
+  // Leaked: a context can outlive static destruction.
+  static const auto* const empty = new ExtensionLayoutData();
+  return *empty;
+}
+
+inline const ExtensionLayoutData& internExtensionLayout(
+    ExtensionLayoutData candidate) {
+  if (candidate.empty()) {
+    return emptyExtensionLayoutData();
+  }
+  struct Registry {
+    std::mutex mutex;
+    std::vector<std::unique_ptr<const ExtensionLayoutData>> layouts;
+  };
+  // Leaked: a context can outlive static destruction.
+  static auto* const registry = new Registry();
+  const std::lock_guard lock(registry->mutex);
+  for (const auto& existing : registry->layouts) {
+    if (*existing == candidate) {
+      return *existing;
+    }
+  }
+  registry->layouts.push_back(
+      std::make_unique<const ExtensionLayoutData>(std::move(candidate)));
+  return *registry->layouts.back();
+}
+
+} // namespace detail
+
+/**
+ * A lightweight handle to the immutable slot plan for one scope.
+ *
+ * Built while the server starts, once all extensions have registered, and
+ * immutable after. Copying or discarding the handle does not affect contexts
+ * installed from it: they point at the interned plan directly.
+ */
+class ExtensionLayout {
+ public:
+  ExtensionLayout() noexcept : data_(&detail::emptyExtensionLayoutData()) {}
+
+  const detail::ExtensionLayoutData& data() const noexcept { return *data_; }
+  const detail::ExtensionSlotEntry* entries() const noexcept {
+    return data_->entries();
+  }
+  std::size_t entryCount() const noexcept { return data_->entryCount(); }
+  std::size_t slotCount() const noexcept { return data_->slotCount(); }
+  bool empty() const noexcept { return data_->empty(); }
+
+  std::uint64_t ownedMask() const noexcept { return data_->ownedMask(); }
+
+  template <class State>
+  ExtensionSlotHandle<State> resolve(ExtensionId id) const noexcept {
+    return data_->template resolve<State>(id);
+  }
+
  private:
   friend class ExtensionLayoutBuilder;
 
-  std::uint64_t ownedMask_{0};
-  std::vector<detail::ExtensionSlotEntry> entries_;
+  explicit ExtensionLayout(const detail::ExtensionLayoutData& data) noexcept
+      : data_(&data) {}
+
+  const detail::ExtensionLayoutData* data_;
 };
 
 /**
@@ -157,19 +214,19 @@ class ExtensionLayoutBuilder {
   void add(ExtensionId id) { add(id, nullptr); }
 
   void add(ExtensionId id, detail::ExtensionSlotEntry::Deleter deleter) {
-    for (const auto& entry : layout_.entries_) {
+    for (const auto& entry : data_.entries_) {
       FOLLY_SAFE_CHECK(
           entry.id != id, "two fast_thrift extensions share one id");
     }
     FOLLY_SAFE_CHECK(
-        layout_.entries_.size() < detail::kMaxSlotsPerLayout,
+        data_.entries_.size() < detail::kMaxSlotsPerLayout,
         "too many fast_thrift extensions in one layout");
-    const auto index = static_cast<std::uint8_t>(layout_.entries_.size());
-    layout_.entries_.push_back(
+    const auto index = static_cast<std::uint8_t>(data_.entries_.size());
+    data_.entries_.push_back(
         detail::ExtensionSlotEntry{
             .id = id, .index = index, .deleter = deleter});
     if (deleter != nullptr) {
-      layout_.ownedMask_ |= detail::slotMask(index + 1);
+      data_.ownedMask_ |= detail::slotMask(index + 1);
     }
   }
 
@@ -178,10 +235,12 @@ class ExtensionLayoutBuilder {
     add(id, +[](void* state) noexcept { delete static_cast<State*>(state); });
   }
 
-  ExtensionLayout build() && { return std::move(layout_); }
+  ExtensionLayout build() && {
+    return ExtensionLayout(detail::internExtensionLayout(std::move(data_)));
+  }
 
  private:
-  ExtensionLayout layout_;
+  detail::ExtensionLayoutData data_;
 };
 
 /**
@@ -253,20 +312,16 @@ class ExtensionSlots {
     return present_ != 0 && (present_ & layout_->ownedMask()) != 0;
   }
 
-  // Rejected rather than bound: a layout that dies at the end of the install
-  // statement leaves every later lookup reading freed memory.
-  void install(ExtensionLayout&&) = delete;
-
   /**
-   * Points this context at `layout`. Called once, by whoever creates the
-   * context, before any handler sees it. `layout` must outlive the context.
+   * Points this context at `layout`'s interned plan. Called once, by whoever
+   * creates the context, before any handler sees it.
    */
   void install(const ExtensionLayout& layout) {
     FOLLY_SAFE_CHECK(layout_ == nullptr, "extension slots installed twice");
     if (layout.empty()) {
       return;
     }
-    layout_ = &layout;
+    layout_ = &layout.data();
     if (layout.slotCount() > kInlineSlots) {
       slots_ = new void*[layout.slotCount()];
     }
@@ -484,7 +539,7 @@ class ExtensionSlots {
   void publish(std::uint64_t bit) noexcept { present_ |= bit; }
   void retract(std::uint64_t bit) noexcept { present_ &= ~bit; }
 
-  const ExtensionLayout* FOLLY_NULLABLE layout_{nullptr};
+  const detail::ExtensionLayoutData* FOLLY_NULLABLE layout_{nullptr};
   std::uint64_t present_{0};
   void** slots_{inline_};
   void* inline_[kInlineSlots];

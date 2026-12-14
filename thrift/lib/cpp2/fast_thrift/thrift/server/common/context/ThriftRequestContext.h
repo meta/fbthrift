@@ -255,8 +255,8 @@ class ThriftRequestContext {
   }
 
   // Builds this request's extension storage from the server's request-scope
-  // layout, which must outlive the request. Called once, by whoever creates
-  // the context, before any handler sees it.
+  // layout. Called once, by whoever creates the context, before any handler
+  // sees it.
   void installExtensions(const ExtensionLayout& layout) {
     extensionSlots_.install(layout);
   }

@@ -190,8 +190,8 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   }
 
   // Builds this connection's extension storage from the server's conn-scope
-  // layout, which must outlive the connection. Called once, by whoever creates
-  // the context, before any handler sees it.
+  // layout. Called once, by whoever creates the context, before any handler
+  // sees it.
   void installExtensions(const ExtensionLayout& layout) {
     extensionSlots_.install(layout);
   }
@@ -201,7 +201,7 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   }
 
   void setRequestExtensionLayout(const ExtensionLayout& layout) noexcept {
-    requestExtensionLayout_ = &layout;
+    requestExtensionLayout_ = layout.empty() ? nullptr : &layout.data();
   }
 
   template <class Ext>
@@ -294,7 +294,8 @@ class ThriftConnContext : public boost::intrusive_ref_counter<
   void* peerIdentities_{nullptr};
   std::optional<PeerIdentitiesPtr> ownedPeerIdentities_;
   ExtensionSlots extensionSlots_;
-  const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout_{nullptr};
+  const detail::ExtensionLayoutData* FOLLY_NULLABLE requestExtensionLayout_{
+      nullptr};
   ReadBackpressureArbiter readBackpressureArbiter_;
 };
 
