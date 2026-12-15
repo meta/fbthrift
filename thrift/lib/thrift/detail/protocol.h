@@ -199,45 +199,6 @@ class ValueWrapper : public ::apache::thrift::type::detail::Wrap<Base> {
 
 #undef FBTHRIFT_THRIFT_VALUE_GEN_METHOD_FROM_TYPE
 
-#define FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(TYPE)                      \
-  [[deprecated("Prefer as_XYZ()")]] decltype(auto) get_##TYPE##Value() const { \
-    return ::apache::thrift::detail::union_field_storage(                      \
-        toThrift().TYPE##Value());                                             \
-  }                                                                            \
-  [[deprecated("Prefer as_XYZ()")]] decltype(auto) TYPE##Value_ref() {         \
-    return toThrift().TYPE##Value_ref();                                       \
-  }                                                                            \
-  [[deprecated("Prefer as_XYZ()")]] decltype(auto) TYPE##Value_ref() const {   \
-    return toThrift().TYPE##Value_ref();                                       \
-  }                                                                            \
-  template <typename... Args>                                                  \
-  [[deprecated("Prefer emplace_XYZ()")]] decltype(auto) set_##TYPE##Value(     \
-      Args&&... args) {                                                        \
-    return toThrift().set_##TYPE##Value(std::forward<Args>(args)...);          \
-  }                                                                            \
-  [[deprecated("Prefer move_XYZ()")]] decltype(auto) move_##TYPE##Value() {    \
-    return toThrift().move_##TYPE##Value();                                    \
-  }                                                                            \
-  [[deprecated("Prefer as_XYZ()")]] decltype(auto) mutable_##TYPE##Value() {   \
-    return toThrift().mutable_##TYPE##Value();                                 \
-  }                                                                            \
-  /* enforce semicolon after macro */ static_assert(true, "")
-
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(bool);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(byte);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(i16);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(i32);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(i64);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(float);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(double);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(string);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(binary);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(object);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(set);
-  FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE(map);
-
-#undef FBTHRIFT_THRIFT_DEPRECATED_METHOD_FROM_TYPE
-
   using ValueList = ::std::vector<::apache::thrift::protocol::detail::Value>;
   using BoxedValueList = ::std::unique_ptr<ValueList>;
 
@@ -251,24 +212,10 @@ class ValueWrapper : public ::apache::thrift::type::detail::Wrap<Base> {
       ::folly::F14VectorSet<::apache::thrift::protocol::detail::Value>;
   using BoxedValueSet = ::std::unique_ptr<ValueSet>;
 
-  [[deprecated("Prefer emplace_set()")]] BoxedValueSet& set_setValue(
-      BoxedValueSet t);
-  [[deprecated("Prefer emplace_set()")]] BoxedValueSet& set_setValue(
-      const ValueSet& t);
-  [[deprecated("Prefer emplace_set()")]] BoxedValueSet& set_setValue(
-      ValueSet&& t);
-
   using ValueMap = ::folly::F14FastMap<
       ::apache::thrift::protocol::detail::Value,
       ::apache::thrift::protocol::detail::Value>;
   using BoxedValueMap = ::std::unique_ptr<ValueMap>;
-
-  [[deprecated("Prefer emplace_map()")]] BoxedValueMap& set_mapValue(
-      BoxedValueMap t);
-  [[deprecated("Prefer emplace_map()")]] BoxedValueMap& set_mapValue(
-      const ValueMap& t);
-  [[deprecated("Prefer emplace_map()")]] BoxedValueMap& set_mapValue(
-      ValueMap&& t);
 
   template <class Protocol_>
   uint32_t write(Protocol_* prot_) const {

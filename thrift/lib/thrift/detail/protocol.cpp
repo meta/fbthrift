@@ -151,32 +151,6 @@ ValueList& Value::emplace_list(ValueList&& t) {
   return *toThrift().set_listValue(std::move(t));
 }
 
-template <>
-BoxedValueSet& Value::set_setValue(BoxedValueSet t) {
-  return toThrift().set_setValue(std::move(t));
-}
-template <>
-BoxedValueSet& Value::set_setValue(const ValueSet& t) {
-  return toThrift().set_setValue(t);
-}
-template <>
-BoxedValueSet& Value::set_setValue(ValueSet&& t) {
-  return toThrift().set_setValue(std::move(t));
-}
-
-template <>
-BoxedValueMap& Value::set_mapValue(BoxedValueMap t) {
-  return toThrift().set_mapValue(std::move(t));
-}
-template <>
-BoxedValueMap& Value::set_mapValue(const ValueMap& t) {
-  return toThrift().set_mapValue(t);
-}
-template <>
-BoxedValueMap& Value::set_mapValue(ValueMap&& t) {
-  return toThrift().set_mapValue(std::move(t));
-}
-
 static std::size_t hashVector(const std::vector<std::size_t>& a) {
   return XXH3_64bits(a.data(), a.size() * sizeof(a[0]));
 }
