@@ -21,6 +21,7 @@
 #include <thrift/conformance/cpp2/ConformanceHandler.h>
 #include <thrift/conformance/cpp2/PathRunner.h>
 #include <thrift/conformance/cpp2/Protocol.h>
+#include <thrift/conformance/cpp2/SchemaRunner.h>
 #include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/lib/cpp2/patch/DynamicPatch.h>
 
@@ -63,6 +64,11 @@ void ConformanceHandler::patch(
 void ConformanceHandler::path(
     PathResponse& res, std::unique_ptr<PathRequest> req) {
   res = runPathRequest(*req);
+}
+
+void ConformanceHandler::schema(
+    SchemaResponse& res, std::unique_ptr<SchemaRequest> req) {
+  res = runSchemaRequest(*req);
 }
 
 } // namespace apache::thrift::conformance

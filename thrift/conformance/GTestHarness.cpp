@@ -30,7 +30,9 @@
 #include <thrift/conformance/data/ConformanceAnyRegistry.h>
 #include <thrift/conformance/if/gen-cpp2/rpc_types.h>
 #include <thrift/lib/cpp2/async/BiDiStream.h>
+#include <thrift/lib/cpp2/protocol/DebugProtocol.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
+#include <thrift/lib/thrift/gen-cpp2/type_system_types.h>
 
 namespace apache::thrift::conformance {
 template <typename ClientType>
@@ -152,6 +154,37 @@ testing::AssertionResult runPathTest(
         << "\nActual: " << *actual.path() << " ("
         << util::enumNameSafe(*actual.error()) << ", " << actual.steps()->size()
         << " steps)";
+  }
+  return testing::AssertionSuccess();
+}
+
+namespace {
+
+std::string debugTypeSystem(const std::string& compact) {
+  try {
+    return debugString(
+        CompactSerializer::deserialize<type_system::SerializableTypeSystem>(
+            compact));
+  } catch (const std::exception& e) {
+    return fmt::format("<{} bytes: {}>", compact.size(), e.what());
+  }
+}
+
+} // namespace
+
+testing::AssertionResult runSchemaTest(
+    Client<ConformanceService>& client, const SchemaTestCase& schemaTestCase) {
+  SchemaResponse actual;
+  try {
+    client.sync_schema(actual, *schemaTestCase.request());
+  } catch (const apache::thrift::TApplicationException& e) {
+    return testing::AssertionFailure() << e.what();
+  }
+  const auto& expected = *schemaTestCase.response();
+  if (actual != expected) {
+    return testing::AssertionFailure()
+        << "\nExpected: " << debugTypeSystem(*expected.typeSystem())
+        << "\nActual: " << debugTypeSystem(*actual.typeSystem());
   }
   return testing::AssertionSuccess();
 }

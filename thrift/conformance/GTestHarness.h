@@ -186,6 +186,9 @@ testing::AssertionResult runPatchTest(
 testing::AssertionResult runPathTest(
     Client<ConformanceService>& client, const PathTestCase& pathTestCase);
 
+testing::AssertionResult runSchemaTest(
+    Client<ConformanceService>& client, const SchemaTestCase& schemaTestCase);
+
 testing::AssertionResult runRpcTest(
     Client<RPCConformanceService>& client, const RpcTestCase& rpc);
 
@@ -268,6 +271,13 @@ testing::AssertionResult runTestCase(Client& client, const TestCase& testCase) {
                         Client,
                         apache::thrift::Client<ConformanceService>>) {
         return runPathTest(client, *testCase.path());
+      }
+      return testing::AssertionFailure() << "Invalid test client.";
+    case TestCaseUnion::Type::schema:
+      if constexpr (std::is_same_v<
+                        Client,
+                        apache::thrift::Client<ConformanceService>>) {
+        return runSchemaTest(client, *testCase.schema());
       }
       return testing::AssertionFailure() << "Invalid test client.";
     default:
