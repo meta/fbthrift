@@ -17,6 +17,8 @@
 #include <thrift/conformance/cpp2/PathRunner.h>
 
 #include <functional>
+#include <stdexcept>
+#include <utility>
 
 #include <thrift/lib/cpp2/dynamic/AnnotationValue.h>
 #include <thrift/lib/cpp2/dynamic/Path.h>
@@ -46,11 +48,23 @@ TypeRef decodeType(
       type_system::TypeId(decode<type_system::TypeIdUnion>(bytes)));
 }
 
+// A record no Thrift value can hold (empty, NaN, a repeated set element or map
+// key), told apart from the runner's other `std::invalid_argument`s.
+struct InvalidRecordError : std::invalid_argument {
+  using std::invalid_argument::invalid_argument;
+};
+
+type_system::SerializableRecord decodeRecord(const std::string& bytes) {
+  auto record = decode<type_system::SerializableRecordUnion>(bytes);
+  try {
+    return type_system::SerializableRecord::fromThrift(std::move(record));
+  } catch (const std::invalid_argument& e) {
+    throw InvalidRecordError(e.what());
+  }
+}
+
 dynamic::DynamicValue decodeValue(const std::string& bytes, TypeRef type) {
-  return dynamic::fromSerializableRecord(
-      type_system::SerializableRecord::fromThrift(
-          decode<type_system::SerializableRecordUnion>(bytes)),
-      type);
+  return dynamic::fromSerializableRecord(decodeRecord(bytes), type);
 }
 
 std::string encodeValue(dynamic::DynamicConstRef value) {
@@ -181,6 +195,9 @@ PathResponse runPathRequest(const PathRequest& request) {
   } catch (const type_system::InvalidTypeError&) {
     response = PathResponse();
     response.error() = PathError::INVALID_TYPE;
+  } catch (const InvalidRecordError&) {
+    response = PathResponse();
+    response.error() = PathError::INVALID_RECORD;
   }
   return response;
 }

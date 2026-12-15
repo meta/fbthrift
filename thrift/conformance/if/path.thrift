@@ -64,6 +64,9 @@ enum PathError {
   INVALID_PATH_ACCESS = 1,
   // `InvalidTypeError`: a type id or URI doesn't resolve.
   INVALID_TYPE = 2,
+  // A key or value record no Thrift value can hold: empty, NaN, or a repeated
+  // set element or map key.
+  INVALID_RECORD = 3,
 }
 
 struct PathResponse {

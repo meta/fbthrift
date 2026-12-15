@@ -17,6 +17,7 @@
 #include <thrift/conformance/data/PathGenerator.h>
 
 #include <limits>
+#include <optional>
 #include <utility>
 
 #include <fmt/core.h>
@@ -115,6 +116,25 @@ std::string encodeType(const TypeId& type) {
 std::string encodeRecord(const SerializableRecord& record) {
   return CompactSerializer::serialize<std::string>(
       SerializableRecord::toThrift(record));
+}
+
+// A record as sent on the wire, unchecked, for records C++ rejects.
+std::string encodeUnchecked(
+    const type_system::SerializableRecordUnion& record) {
+  return CompactSerializer::serialize<std::string>(record);
+}
+
+type_system::SerializableRecordUnion i32Datum(int32_t value) {
+  type_system::SerializableRecordUnion record;
+  record.int32Datum_ref() = value;
+  return record;
+}
+
+type_system::SerializableRecordMapEntry i32Entry(int32_t key, int32_t value) {
+  type_system::SerializableRecordMapEntry entry;
+  entry.key() = i32Datum(key);
+  entry.value() = i32Datum(value);
+  return entry;
 }
 
 SerializableRecord i32(int32_t value) {
@@ -404,6 +424,40 @@ std::vector<std::pair<std::string, std::vector<PathStep>>> traverseCases() {
   };
 }
 
+struct InvalidRecordCase {
+  std::string name;
+  TypeId root;
+  std::vector<PathStep> steps;
+  std::optional<std::string> value;
+};
+
+// Records no Thrift value can hold, as a traversed value or a step's key.
+std::vector<InvalidRecordCase> invalidRecordCases() {
+  const auto i32Map = TypeIds::map(TypeIds::I32, TypeIds::I32);
+  type_system::SerializableRecordUnion repeatedElement;
+  repeatedElement.setDatum_ref() = {i32Datum(1), i32Datum(1)};
+  type_system::SerializableRecordUnion repeatedKey;
+  repeatedKey.mapDatum_ref() = {i32Entry(1, 2), i32Entry(1, 3)};
+  type_system::SerializableRecordUnion nan;
+  nan.float64Datum_ref() = std::numeric_limits<double>::quiet_NaN();
+  PathStep emptyKey;
+  emptyKey.mapValue_ref() =
+      encodeUnchecked(type_system::SerializableRecordUnion());
+  return {
+      {"record/repeated_set_element",
+       TypeIds::set(TypeIds::I32),
+       {},
+       encodeUnchecked(repeatedElement)},
+      {"record/repeated_map_key", i32Map, {}, encodeUnchecked(repeatedKey)},
+      {"record/nan", TypeIds::Double, {}, encodeUnchecked(nan)},
+      {"record/empty",
+       TypeIds::I32,
+       {},
+       encodeUnchecked(type_system::SerializableRecordUnion())},
+      {"record/empty_key", i32Map, {std::move(emptyKey)}, std::nullopt},
+  };
+}
+
 // Strings C++ rejects, from `PathTest`.
 std::vector<std::pair<TypeId, std::string>> invalidStrings() {
   const auto root = TypeIds::uri(kRoot);
@@ -491,6 +545,16 @@ TestSuite createPathSuite() {
     traverseRequest.value() = value;
     traverse.testCases()->push_back(
         makeCase(std::move(name), std::move(traverseRequest)));
+  }
+
+  for (auto& invalid : invalidRecordCases()) {
+    auto request = makeRequest(invalid.root);
+    request.steps() = std::move(invalid.steps);
+    if (invalid.value) {
+      request.value() = std::move(*invalid.value);
+    }
+    traverse.testCases()->push_back(
+        makeCase(std::move(invalid.name), std::move(request)));
   }
 
   TestSuite suite;
