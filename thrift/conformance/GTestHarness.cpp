@@ -21,6 +21,7 @@
 #include <stdexcept>
 
 #include <folly/ExceptionString.h>
+#include <folly/String.h>
 #include <folly/coro/AsyncGenerator.h>
 #include <folly/coro/BlockingWait.h>
 #include <folly/coro/Collect.h>
@@ -148,12 +149,8 @@ testing::AssertionResult runPathTest(
   if (actual != expected) {
     return testing::AssertionFailure()
         << "\nParse: " << pathTestCase.request()->parse().value_or("")
-        << "\nExpected: " << *expected.path() << " ("
-        << util::enumNameSafe(*expected.error()) << ", "
-        << expected.steps()->size() << " steps)"
-        << "\nActual: " << *actual.path() << " ("
-        << util::enumNameSafe(*actual.error()) << ", " << actual.steps()->size()
-        << " steps)";
+        << "\nExpected: " << debugString(expected)
+        << "\nActual: " << debugString(actual);
   }
   return testing::AssertionSuccess();
 }
@@ -182,9 +179,17 @@ testing::AssertionResult runSchemaTest(
   }
   const auto& expected = *schemaTestCase.response();
   if (actual != expected) {
-    return testing::AssertionFailure()
+    auto failure = testing::AssertionFailure()
         << "\nExpected: " << debugTypeSystem(*expected.typeSystem())
         << "\nActual: " << debugTypeSystem(*actual.typeSystem());
+    if (actual.digest() != expected.digest() ||
+        actual.structuralDigest() != expected.structuralDigest()) {
+      failure << "\nExpected digests: " << folly::hexlify(*expected.digest())
+              << ", structural " << folly::hexlify(*expected.structuralDigest())
+              << "\nActual digests: " << folly::hexlify(*actual.digest())
+              << ", structural " << folly::hexlify(*actual.structuralDigest());
+    }
+    return failure;
   }
   return testing::AssertionSuccess();
 }
