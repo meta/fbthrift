@@ -88,8 +88,10 @@ bool RocketBiDiClientCallback::onFirstResponse(
     handlePausedByConnection();
   }
 
-  if (initialTokens_ > 0) {
-    onStreamRequestN(initialTokens_);
+  // The client's initialRequestN includes one credit for the first response,
+  // as for REQUEST_STREAM. The stream gets the rest.
+  if (initialTokens_ > 1) {
+    onStreamRequestN(initialTokens_ - 1);
   }
 
   DCHECK(state_.isAlive());

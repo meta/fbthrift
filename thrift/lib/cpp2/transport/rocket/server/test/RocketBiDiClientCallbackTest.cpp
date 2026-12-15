@@ -59,9 +59,11 @@ class RocketBiDiClientCallbackTest : public ::testing::Test {
         &serverCallback_);
   }
 
+  // `tokens` is the stream credit left after the first response. The
+  // REQUEST_CHANNEL frame carries one more credit, for the first response.
   void makeReadyWithTokens(int32_t tokens) {
     callback_ = std::make_unique<RocketBiDiClientCallback>(
-        kStreamId, connection_, tokens);
+        kStreamId, connection_, tokens + 1);
     EXPECT_CALL(serverCallback_, onStreamRequestN(tokens))
         .WillOnce(Return(true));
     makeReady();
@@ -171,6 +173,24 @@ TEST_F(RocketBiDiClientCallbackTest, HandleRequestNPreReadyClosesConnection) {
 
   RequestNFrame frame(kStreamId, 5);
   callback_->handleFrame(std::move(frame));
+}
+
+TEST_F(RocketBiDiClientCallbackTest, FirstResponseSpendsOneInitialToken) {
+  callback_ = std::make_unique<RocketBiDiClientCallback>(
+      kStreamId, connection_, /*initialTokens=*/5);
+
+  EXPECT_CALL(serverCallback_, onStreamRequestN(4)).WillOnce(Return(true));
+  makeReady();
+}
+
+TEST_F(
+    RocketBiDiClientCallbackTest,
+    FirstResponseWithOneInitialTokenGrantsNoStreamCredit) {
+  callback_ = std::make_unique<RocketBiDiClientCallback>(
+      kStreamId, connection_, /*initialTokens=*/1);
+
+  EXPECT_CALL(serverCallback_, onStreamRequestN(_)).Times(0);
+  makeReady();
 }
 
 TEST_F(RocketBiDiClientCallbackTest, HandleCancelPostReady) {

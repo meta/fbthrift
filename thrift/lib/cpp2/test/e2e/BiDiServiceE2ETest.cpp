@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <atomic>
+
 #include <folly/coro/Collect.h>
 #include <folly/coro/GtestHelpers.h>
 #include <folly/coro/Sleep.h>
@@ -1078,6 +1080,125 @@ CO_TEST_F(BiDiServiceE2ETest, ClientStreamCustomBufferReplenishThreshold) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
           EXPECT_EQ(*next, i);
+        }
+        EXPECT_FALSE(co_await streamGen.next());
+      });
+
+  co_await folly::coro::collectAll(std::move(sinkTask), std::move(streamTask));
+}
+
+CO_TEST_F(BiDiServiceE2ETest, StreamGetsChunkBufferSizeCredits) {
+  // The client asks for one credit more than its chunk buffer size, for the
+  // first response, and counts only chunkBufferSize credits for the stream.
+  // So the server may send exactly chunkBufferSize items before the client
+  // reads one.
+  static constexpr int32_t kChunkBufferSize = 3;
+  constexpr int64_t kNumItems = 10;
+  static std::atomic<int64_t> produced{0};
+  produced.store(0, std::memory_order_relaxed);
+
+  struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
+    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
+        override {
+      co_return StreamTransformation<int64_t, int64_t>{
+          [](folly::coro::AsyncGenerator<int64_t&&> /*input*/)
+              -> folly::coro::AsyncGenerator<int64_t&&> {
+            for (int64_t i = 0; i < kNumItems; ++i) {
+              produced.fetch_add(1, std::memory_order_relaxed);
+              co_yield int64_t(i);
+            }
+          }};
+    }
+  };
+
+  testConfig({std::make_shared<Handler>()});
+  auto client = makeClient<detail::test::TestBiDiService>();
+
+  apache::thrift::RpcOptions rpcOptions;
+  rpcOptions.setChunkBufferSize(kChunkBufferSize);
+  auto bidi = co_await client->co_intStream(rpcOptions);
+
+  auto sinkTask = folly::coro::co_invoke(
+      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+        co_await std::move(clientSink)
+            .sink(
+                folly::coro::co_invoke(
+                    []() -> folly::coro::AsyncGenerator<int64_t&&> {
+                      co_return;
+                    }));
+      });
+
+  auto streamTask = folly::coro::co_invoke(
+      [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
+          -> folly::coro::Task<void> {
+        // The server produces an item only when it holds a credit. Read
+        // nothing until it has spent all of them.
+        for (int tries = 0; tries < 500 &&
+             produced.load(std::memory_order_relaxed) < kChunkBufferSize;
+             ++tries) {
+          co_await folly::coro::sleep(std::chrono::milliseconds(10));
+        }
+        co_await folly::coro::sleep(std::chrono::milliseconds(200));
+        EXPECT_EQ(produced.load(std::memory_order_relaxed), kChunkBufferSize);
+
+        for (int64_t i = 0; i < kNumItems; ++i) {
+          auto next = co_await streamGen.next();
+          EXPECT_TRUE(next.has_value());
+          EXPECT_EQ(*next, i);
+        }
+        EXPECT_FALSE(co_await streamGen.next());
+      });
+
+  co_await folly::coro::collectAll(std::move(sinkTask), std::move(streamTask));
+}
+
+CO_TEST_F(BiDiServiceE2ETest, MemoryBufferSizeStreamDeliversAllItems) {
+  // A byte target smaller than one item makes the client grant one credit at a
+  // time. It reads only after the server has spent every credit it holds, so a
+  // credit the client did not count arrives as an item the client did not
+  // expect.
+  constexpr int64_t kNumItems = 10;
+  static constexpr size_t kItemBytes = 1024;
+
+  struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
+    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
+        override {
+      co_return StreamTransformation<std::string, std::string>{
+          [](folly::coro::AsyncGenerator<std::string&&> /*input*/)
+              -> folly::coro::AsyncGenerator<std::string&&> {
+            for (int64_t i = 0; i < kNumItems; ++i) {
+              co_yield std::string(kItemBytes, 'x');
+            }
+          }};
+    }
+  };
+
+  testConfig({std::make_shared<Handler>()});
+  auto client = makeClient<detail::test::TestBiDiService>();
+
+  apache::thrift::RpcOptions rpcOptions;
+  rpcOptions.setMemoryBufferSize(
+      /*targetBytes=*/1, /*initialChunks=*/1, /*maxChunks=*/1);
+  auto bidi = co_await client->co_echo(rpcOptions);
+
+  auto sinkTask = folly::coro::co_invoke(
+      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+        co_await std::move(clientSink)
+            .sink(
+                folly::coro::co_invoke(
+                    []() -> folly::coro::AsyncGenerator<std::string&&> {
+                      co_return;
+                    }));
+      });
+
+  auto streamTask = folly::coro::co_invoke(
+      [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
+          -> folly::coro::Task<void> {
+        co_await folly::coro::sleep(std::chrono::milliseconds(200));
+        for (int64_t i = 0; i < kNumItems; ++i) {
+          auto next = co_await streamGen.next();
+          EXPECT_TRUE(next.has_value());
+          EXPECT_EQ(next->size(), kItemBytes);
         }
         EXPECT_FALSE(co_await streamGen.next());
       });
