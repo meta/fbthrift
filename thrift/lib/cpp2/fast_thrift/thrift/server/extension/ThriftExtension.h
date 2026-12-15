@@ -232,6 +232,13 @@ class ThriftRequestView {
         : request_.requestContext->getHeader(key);
   }
 
+  const std::string* header(
+      const folly::F14HashToken& token, std::string_view key) const noexcept {
+    return request_.requestContext == nullptr
+        ? nullptr
+        : request_.requestContext->getHeader(token, key);
+  }
+
   bool hasHeaders() const noexcept {
     return request_.requestContext != nullptr &&
         !request_.requestContext->getHeaders().empty();

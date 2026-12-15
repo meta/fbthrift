@@ -284,4 +284,37 @@ TEST(
       "not held in place");
 }
 
+TEST(ThriftRequestContextTest, PrehashedHeaderLookupMatchesKeyLookup) {
+  ThriftRequestContext rc;
+  const auto presentToken = ThriftRequestContext::prehashHeaderKey("k2");
+  const auto absentToken = ThriftRequestContext::prehashHeaderKey("missing");
+  EXPECT_EQ(rc.getHeader(presentToken, "k2"), nullptr);
+
+  rc.setHeader("k1", "v1");
+  EXPECT_EQ(rc.getHeader(presentToken, "k2"), nullptr);
+
+  rc.setHeader("k2", "v2");
+  rc.setHeader("k3", "v3");
+  ASSERT_NE(rc.getHeader(presentToken, "k2"), nullptr);
+  EXPECT_EQ(*rc.getHeader(presentToken, "k2"), "v2");
+  EXPECT_EQ(rc.getHeader(absentToken, "missing"), nullptr);
+}
+
+TEST(ThriftRequestContextTest, ResponseCompressionConfigIsLazyAndOverwritable) {
+  ThriftRequestContext rc;
+  EXPECT_EQ(rc.getResponseCompressionConfig(), nullptr);
+
+  apache::thrift::CompressionConfig first;
+  first.compressionSizeLimit() = 128;
+  rc.setResponseCompressionConfig(first);
+  ASSERT_NE(rc.getResponseCompressionConfig(), nullptr);
+  EXPECT_EQ(rc.getResponseCompressionConfig()->compressionSizeLimit(), 128);
+
+  apache::thrift::CompressionConfig second;
+  second.compressionSizeLimit() = 512;
+  rc.setResponseCompressionConfig(second);
+  ASSERT_NE(rc.getResponseCompressionConfig(), nullptr);
+  EXPECT_EQ(rc.getResponseCompressionConfig()->compressionSizeLimit(), 512);
+}
+
 } // namespace apache::thrift::fast_thrift::thrift

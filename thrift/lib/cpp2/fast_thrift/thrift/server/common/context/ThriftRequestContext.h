@@ -194,9 +194,22 @@ class ThriftRequestContext {
 
   const HeaderMap& getHeaders() const noexcept { return headers_; }
 
+  // Precomputes an F14 hash token for repeated lookups of a constant header
+  // key.
+  static folly::F14HashToken prehashHeaderKey(std::string_view key) noexcept {
+    static const HeaderMap empty;
+    return empty.prehash(key);
+  }
+
   // Returns a pointer to the header value for `key`, or nullptr if absent.
   const std::string* getHeader(std::string_view key) const noexcept {
     auto it = headers_.find(key);
+    return it == headers_.end() ? nullptr : &it->second;
+  }
+
+  const std::string* getHeader(
+      const folly::F14HashToken& token, std::string_view key) const noexcept {
+    auto it = headers_.find(token, key);
     return it == headers_.end() ? nullptr : &it->second;
   }
 
@@ -244,14 +257,19 @@ class ThriftRequestContext {
     return checksumAlgorithm_;
   }
 
-  void setResponseCompressionConfig(
-      apache::thrift::CompressionConfig config) noexcept {
-    responseCompressionConfig_ = std::move(config);
+  void setResponseCompressionConfig(apache::thrift::CompressionConfig config) {
+    if (responseCompressionConfig_) {
+      *responseCompressionConfig_ = std::move(config);
+    } else {
+      responseCompressionConfig_ =
+          std::make_unique<apache::thrift::CompressionConfig>(
+              std::move(config));
+    }
   }
 
   const apache::thrift::CompressionConfig* getResponseCompressionConfig()
       const noexcept {
-    return responseCompressionConfig_ ? &*responseCompressionConfig_ : nullptr;
+    return responseCompressionConfig_.get();
   }
 
   // Builds this request's extension storage from the server's request-scope
@@ -439,9 +457,12 @@ class ThriftRequestContext {
   HeaderMap writeHeaders_;
   apache::thrift::ChecksumAlgorithm checksumAlgorithm_{
       apache::thrift::ChecksumAlgorithm::NONE};
-  ExtensionSlots extensionSlots_;
-  std::optional<apache::thrift::CompressionConfig> responseCompressionConfig_;
   CompletionState completionState_{CompletionState::Active};
+  ExtensionSlots extensionSlots_;
+  // Allocated lazily: most requests do not carry a per-request response
+  // compression override, and storing CompressionConfig inline adds 72 bytes
+  // plus destructor overhead to every request context.
+  std::unique_ptr<apache::thrift::CompressionConfig> responseCompressionConfig_;
 };
 
 using ThriftRequestContextPtr =
