@@ -43,7 +43,6 @@ fn main(fb: fbinit::FacebookInit) -> anyhow::Result<()> {
 
     let test_case = Arc::new(Mutex::new(RpcTestCase::default()));
     let test_result = Arc::new(Mutex::new(ServerTestResult::default()));
-    let sink_in_flight = Arc::new(AsyncMutex::new(()));
     let runtime = tokio::runtime::Runtime::new()?;
     let service = move |proto| {
         rpc_services::rpc::make_RPCConformanceService_server(
@@ -52,7 +51,6 @@ fn main(fb: fbinit::FacebookInit) -> anyhow::Result<()> {
                 fb,
                 test_case: Arc::clone(&test_case),
                 test_result: Arc::clone(&test_result),
-                sink_in_flight: Arc::clone(&sink_in_flight),
             },
         )
     };
@@ -105,8 +103,6 @@ fn init_logging(directives: Vec<tracing_subscriber::filter::Directive>) {
         .with(fmt);
     tracing::subscriber::set_global_default(subscriber).expect("to set global subscriber");
 }
-
-use std::sync::Mutex;
 
 use async_trait::async_trait;
 use futures::stream::BoxStream;
@@ -183,7 +179,7 @@ use rpc::rpc::services::r_p_c_conformance_service::StreamUndeclaredExceptionExn;
 use rpc::rpc::services::r_p_c_conformance_service::StreamUndeclaredExceptionStreamExn;
 use rpc_services::rpc::BasicInteraction;
 use rpc_services::rpc::RPCConformanceService;
-use tokio::sync::Mutex as AsyncMutex;
+use tokio::sync::Mutex;
 
 // ---
 
@@ -200,7 +196,7 @@ impl BasicInteractionImpl {
         test_result: Arc<Mutex<rpc::rpc::ServerTestResult>>,
     ) -> Self {
         Self {
-            storage: std::sync::Mutex::new(init),
+            storage: Mutex::new(init),
             test_case,
             test_result,
         }
@@ -210,23 +206,25 @@ impl BasicInteractionImpl {
 #[async_trait::async_trait]
 impl rpc_services::rpc::BasicInteraction for BasicInteractionImpl {
     async fn init(&self) -> Result<(), InitExn> {
-        let mut cell = self.storage.lock().unwrap();
+        let mut cell = self.storage.lock().await;
         *cell = 0i32;
         Ok(())
     }
     async fn add(&self, i: i32) -> Result<i32, AddExn> {
-        let mut cell = self.storage.lock().unwrap();
+        let mut cell = self.storage.lock().await;
         *cell += i;
         Ok(*cell)
     }
     async fn on_termination(&self) {
-        let r = self.test_case.lock().unwrap();
-        if let ServerInstruction::interactionTermination(_instr) = &r.serverInstruction {
-            let mut w = self.test_result.lock().unwrap();
-            *w = ServerTestResult::interactionTermination(InteractionTerminationServerTestResult {
-                terminationReceived: true,
-                ..Default::default()
-            });
+        if matches!(
+            self.test_case.lock().await.serverInstruction,
+            ServerInstruction::interactionTermination(_)
+        ) {
+            *self.test_result.lock().await =
+                ServerTestResult::interactionTermination(InteractionTerminationServerTestResult {
+                    terminationReceived: true,
+                    ..Default::default()
+                });
         }
     }
 }
@@ -237,23 +235,21 @@ impl rpc_services::rpc::BasicInteraction for BasicInteractionImpl {
 pub struct RPCConformanceServiceImpl {
     pub fb: fbinit::FacebookInit,
     pub test_case: Arc<Mutex<rpc::rpc::RpcTestCase>>,
+    /// Client-thrown sinks reserve the result before returning their initial response:
+    /// the client can call `getTestResult` without waiting for a final response.
     pub test_result: Arc<Mutex<rpc::rpc::ServerTestResult>>,
-    /// Held by the `sinkDeclaredException` handler until it has recorded its result. A client
-    /// whose sink throws does not wait for the final response before calling `getTestResult`.
-    pub sink_in_flight: Arc<AsyncMutex<()>>,
 }
 
 #[async_trait]
 impl RPCConformanceService for RPCConformanceServiceImpl {
     async fn sendTestCase(&self, test_case: RpcTestCase) -> Result<(), SendTestCaseExn> {
-        let mut w = self.test_case.lock().unwrap();
+        let mut w = self.test_case.lock().await;
         *w = test_case;
         Ok(())
     }
 
     async fn getTestResult(&self) -> Result<ServerTestResult, GetTestResultExn> {
-        let _sink_done = self.sink_in_flight.lock().await;
-        let r = self.test_result.lock().unwrap();
+        let r = self.test_result.lock().await;
         Ok(r.clone())
     }
 
@@ -261,13 +257,13 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         &self,
         request: Request,
     ) -> Result<Response, RequestResponseBasicExn> {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::requestResponseBasic(RequestResponseBasicServerTestResult {
-            request,
-            ..Default::default()
-        });
+        *self.test_result.lock().await =
+            ServerTestResult::requestResponseBasic(RequestResponseBasicServerTestResult {
+                request,
+                ..Default::default()
+            });
 
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::requestResponseBasic(instr) => Ok(instr.response.clone()),
             _ => Err(RequestResponseBasicExn::ApplicationException(
@@ -280,15 +276,14 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         &self,
         request: Request,
     ) -> Result<(), RequestResponseDeclaredExceptionExn> {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::requestResponseDeclaredException(
+        *self.test_result.lock().await = ServerTestResult::requestResponseDeclaredException(
             RequestResponseDeclaredExceptionServerTestResult {
                 request,
                 ..Default::default()
             },
         );
 
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::requestResponseDeclaredException(instr) => {
                 match &instr.userException {
@@ -308,15 +303,14 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         &self,
         request: Request,
     ) -> Result<(), RequestResponseUndeclaredExceptionExn> {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::requestResponseUndeclaredException(
+        *self.test_result.lock().await = ServerTestResult::requestResponseUndeclaredException(
             RequestResponseUndeclaredExceptionServerTestResult {
                 request,
                 ..Default::default()
             },
         );
 
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::requestResponseUndeclaredException(instr) => {
                 Err(RequestResponseUndeclaredExceptionExn::ApplicationException(
@@ -332,8 +326,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
     async fn requestResponseNoArgVoidResponse(
         &self,
     ) -> Result<(), RequestResponseNoArgVoidResponseExn> {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::requestResponseNoArgVoidResponse(
+        *self.test_result.lock().await = ServerTestResult::requestResponseNoArgVoidResponse(
             RequestResponseNoArgVoidResponseServerTestResult {
                 ..Default::default()
             },
@@ -342,116 +335,89 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
     }
 
     fn createBasicInteraction(&self) -> ::anyhow::Result<Box<dyn BasicInteraction>> {
-        let r = self.test_case.lock().unwrap();
-        match &r.serverInstruction {
-            ServerInstruction::interactionConstructor(_instr) => {
-                let mut w = self.test_result.lock().unwrap();
-                *w = ServerTestResult::interactionConstructor(
-                    InteractionConstructorServerTestResult {
-                        constructorCalled: true,
-                        ..Default::default()
-                    },
-                );
-                Ok(Box::new(BasicInteractionImpl::new(
-                    0i32,
-                    Arc::clone(&self.test_case),
-                    Arc::clone(&self.test_result),
-                )))
+        // The harness sends the test case before creating the interaction and reads the
+        // result afterward. The generated constructor is synchronous, so it cannot wait.
+        let result = match &self
+            .test_case
+            .try_lock()
+            .context("test case is busy")?
+            .serverInstruction
+        {
+            ServerInstruction::interactionConstructor(_) => {
+                ServerTestResult::interactionConstructor(InteractionConstructorServerTestResult {
+                    constructorCalled: true,
+                    ..Default::default()
+                })
             }
-            ServerInstruction::interactionPersistsState(_instr) => {
-                let mut w = self.test_result.lock().unwrap();
-                *w = ServerTestResult::interactionPersistsState(
-                    InteractionPersistsStateServerTestResult {
-                        ..Default::default()
-                    },
-                );
-                Ok(Box::new(BasicInteractionImpl::new(
-                    0i32,
-                    Arc::clone(&self.test_case),
-                    Arc::clone(&self.test_result),
-                )))
+            ServerInstruction::interactionPersistsState(_) => {
+                ServerTestResult::interactionPersistsState(
+                    InteractionPersistsStateServerTestResult::default(),
+                )
             }
-            ServerInstruction::interactionTermination(_instr) => {
-                let mut w = self.test_result.lock().unwrap();
-                *w = ServerTestResult::interactionTermination(
-                    InteractionTerminationServerTestResult {
-                        terminationReceived: false,
-                        ..Default::default()
-                    },
-                );
-                Ok(Box::new(BasicInteractionImpl::new(
-                    0i32,
-                    Arc::clone(&self.test_case),
-                    Arc::clone(&self.test_result),
-                )))
+            ServerInstruction::interactionTermination(_) => {
+                ServerTestResult::interactionTermination(InteractionTerminationServerTestResult {
+                    terminationReceived: false,
+                    ..Default::default()
+                })
             }
-            _ => Err(instruction_match_error().into()),
-        }
+            _ => return Err(instruction_match_error().into()),
+        };
+        *self.test_result.try_lock().context("test result is busy")? = result;
+        Ok(Box::new(BasicInteractionImpl::new(
+            0,
+            Arc::clone(&self.test_case),
+            Arc::clone(&self.test_result),
+        )))
     }
 
     async fn basicInteractionFactoryFunction(
         &self,
         init: i32,
     ) -> Result<Box<dyn BasicInteraction>, BasicInteractionFactoryFunctionExn> {
-        let r = self.test_case.lock().unwrap();
-        match &r.serverInstruction {
-            ServerInstruction::interactionFactoryFunction(_instr) => {
-                let mut w = self.test_result.lock().unwrap();
-                *w = ServerTestResult::interactionFactoryFunction(
+        let result = match &self.test_case.lock().await.serverInstruction {
+            ServerInstruction::interactionFactoryFunction(_) => {
+                ServerTestResult::interactionFactoryFunction(
                     InteractionFactoryFunctionServerTestResult {
                         initialSum: init,
                         ..Default::default()
                     },
-                );
-                Ok(Box::new(BasicInteractionImpl::new(
-                    init,
-                    Arc::clone(&self.test_case),
-                    Arc::clone(&self.test_result),
-                )))
+                )
             }
-            ServerInstruction::interactionPersistsState(_instr) => {
-                let mut w = self.test_result.lock().unwrap();
-                *w = ServerTestResult::interactionPersistsState(
-                    InteractionPersistsStateServerTestResult {
-                        ..Default::default()
-                    },
-                );
-                Ok(Box::new(BasicInteractionImpl::new(
-                    init,
-                    Arc::clone(&self.test_case),
-                    Arc::clone(&self.test_result),
-                )))
+            ServerInstruction::interactionPersistsState(_) => {
+                ServerTestResult::interactionPersistsState(
+                    InteractionPersistsStateServerTestResult::default(),
+                )
             }
-            ServerInstruction::interactionTermination(_instr) => {
-                let mut w = self.test_result.lock().unwrap();
-                *w = ServerTestResult::interactionTermination(
-                    InteractionTerminationServerTestResult {
-                        terminationReceived: false,
-                        ..Default::default()
-                    },
-                );
-                Ok(Box::new(BasicInteractionImpl::new(
-                    init,
-                    Arc::clone(&self.test_case),
-                    Arc::clone(&self.test_result),
-                )))
+            ServerInstruction::interactionTermination(_) => {
+                ServerTestResult::interactionTermination(InteractionTerminationServerTestResult {
+                    terminationReceived: false,
+                    ..Default::default()
+                })
             }
-            _ => Err(BasicInteractionFactoryFunctionExn::ApplicationException(
-                instruction_match_error(),
-            )),
-        }
+            _ => {
+                return Err(BasicInteractionFactoryFunctionExn::ApplicationException(
+                    instruction_match_error(),
+                ));
+            }
+        };
+        *self.test_result.lock().await = result;
+        Ok(Box::new(BasicInteractionImpl::new(
+            init,
+            Arc::clone(&self.test_case),
+            Arc::clone(&self.test_result),
+        )))
     }
 
     async fn streamBasic(
         &self,
         request: Request,
     ) -> Result<BoxStream<'static, Result<Response, StreamBasicStreamExn>>, StreamBasicExn> {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::streamBasic(StreamBasicServerTestResult {
-            request,
-            ..Default::default()
-        });
-        let r = self.test_case.lock().unwrap();
+        *self.test_result.lock().await =
+            ServerTestResult::streamBasic(StreamBasicServerTestResult {
+                request,
+                ..Default::default()
+            });
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::streamBasic(instr) => Ok(Box::pin(
                 futures::stream::iter(instr.streamPayloads.clone()).map(Result::Ok),
@@ -472,12 +438,12 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         ),
         StreamInitialResponseExn,
     > {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::streamInitialResponse(StreamInitialResponseServerTestResult {
-            request,
-            ..Default::default()
-        });
-        let r = self.test_case.lock().unwrap();
+        *self.test_result.lock().await =
+            ServerTestResult::streamInitialResponse(StreamInitialResponseServerTestResult {
+                request,
+                ..Default::default()
+            });
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::streamInitialResponse(instr) => Ok((
                 instr.initialResponse.clone(),
@@ -496,12 +462,12 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         BoxStream<'static, Result<Response, StreamDeclaredExceptionStreamExn>>,
         StreamDeclaredExceptionExn,
     > {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::streamDeclaredException(StreamDeclaredExceptionServerTestResult {
-            request,
-            ..Default::default()
-        });
-        let r = self.test_case.lock().unwrap();
+        *self.test_result.lock().await =
+            ServerTestResult::streamDeclaredException(StreamDeclaredExceptionServerTestResult {
+                request,
+                ..Default::default()
+            });
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::streamDeclaredException(instr) => {
                 if let Some(exception) = &instr.userException {
@@ -527,14 +493,13 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         BoxStream<'static, Result<Response, StreamInitialDeclaredExceptionStreamExn>>,
         StreamInitialDeclaredExceptionExn,
     > {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::streamInitialDeclaredException(
+        *self.test_result.lock().await = ServerTestResult::streamInitialDeclaredException(
             StreamInitialDeclaredExceptionServerTestResult {
                 request,
                 ..Default::default()
             },
         );
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::streamInitialDeclaredException(instr) => {
                 if let Some(exception) = &instr.userException {
@@ -558,14 +523,13 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         BoxStream<'static, Result<Response, StreamUndeclaredExceptionStreamExn>>,
         StreamUndeclaredExceptionExn,
     > {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::streamUndeclaredException(
+        *self.test_result.lock().await = ServerTestResult::streamUndeclaredException(
             StreamUndeclaredExceptionServerTestResult {
                 request,
                 ..Default::default()
             },
         );
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::streamUndeclaredException(instr) => {
                 Ok(Box::pin(futures::stream::once(futures::future::ready(
@@ -587,14 +551,13 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         BoxStream<'static, Result<Response, StreamInitialUndeclaredExceptionStreamExn>>,
         StreamInitialUndeclaredExceptionExn,
     > {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::streamInitialUndeclaredException(
+        *self.test_result.lock().await = ServerTestResult::streamInitialUndeclaredException(
             StreamInitialUndeclaredExceptionServerTestResult {
                 request,
                 ..Default::default()
             },
         );
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::streamInitialUndeclaredException(instr) => {
                 Err(StreamInitialUndeclaredExceptionExn::ApplicationException(
@@ -610,7 +573,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
     async fn sinkBasic(&self, request: Request) -> Result<SinkBasicSinkResult, SinkBasicExn> {
         let self_clone = self.clone();
         // extract test settings
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         let (buffer_size, final_response) = match &r.serverInstruction {
             ServerInstruction::sinkBasic(instr) => {
                 (instr.bufferSize as u64, instr.finalResponse.clone())
@@ -628,7 +591,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
                         .try_collect::<Vec<Request>>()
                         .await
                         .unwrap_or_default();
-                    let mut w = self_clone.test_result.lock().unwrap();
+                    let mut w = self_clone.test_result.lock().await;
                     *w = ServerTestResult::sinkBasic(SinkBasicServerTestResult {
                         request,
                         sinkPayloads: stream_items,
@@ -648,7 +611,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
     ) -> Result<SinkChunkTimeoutSinkResult, SinkChunkTimeoutExn> {
         let self_clone = self.clone();
         // extract test settings
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         let (chunk_timeout, final_response) = match &r.serverInstruction {
             ServerInstruction::sinkChunkTimeout(instr) => (
                 Duration::from_millis(instr.chunkTimeoutMs as u64),
@@ -681,7 +644,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
                             }
                         }
                     }
-                    let mut w = self_clone.test_result.lock().unwrap();
+                    let mut w = self_clone.test_result.lock().await;
                     *w = ServerTestResult::sinkChunkTimeout(SinkChunkTimeoutServerTestResult {
                         request,
                         sinkPayloads: payloads,
@@ -702,7 +665,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
     ) -> Result<SinkInitialResponseSinkResult, SinkInitialResponseExn> {
         let self_clone = self.clone();
         // extract test settings
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         let (buffer_size, initial_response, final_response) = match &r.serverInstruction {
             ServerInstruction::sinkInitialResponse(instr) => (
                 instr.bufferSize as u64,
@@ -724,7 +687,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
                         .try_collect::<Vec<Request>>()
                         .await
                         .unwrap_or_default();
-                    let mut w = self_clone.test_result.lock().unwrap();
+                    let mut w = self_clone.test_result.lock().await;
                     *w = ServerTestResult::sinkInitialResponse(
                         SinkInitialResponseServerTestResult {
                             request,
@@ -747,9 +710,8 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         &self,
         request: Request,
     ) -> Result<SinkUndeclaredExceptionSinkResult, SinkUndeclaredExceptionExn> {
-        let self_clone = self.clone();
         // extract test settings
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         let buffer_size = match &r.serverInstruction {
             ServerInstruction::sinkUndeclaredException(instr) => instr.bufferSize as u64,
             _ => {
@@ -759,6 +721,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
             }
         };
         drop(r);
+        let mut result = Arc::clone(&self.test_result).lock_owned().await;
 
         let handler = Box::new(
             move |mut stream: BoxStream<
@@ -775,8 +738,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
                         None
                     };
 
-                    let mut w = self_clone.test_result.lock().unwrap();
-                    *w = ServerTestResult::sinkUndeclaredException(
+                    *result = ServerTestResult::sinkUndeclaredException(
                         SinkUndeclaredExceptionServerTestResult {
                             request,
                             exceptionMessage: message,
@@ -796,10 +758,8 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         &self,
         request: Request,
     ) -> Result<SinkDeclaredExceptionSinkResult, SinkDeclaredExceptionExn> {
-        let self_clone = self.clone();
-        let in_flight = Arc::clone(&self.sink_in_flight).lock_owned().await;
         // extract test settings
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         let buffer_size = match &r.serverInstruction {
             ServerInstruction::sinkDeclaredException(instr) => instr.bufferSize as u64,
             _ => {
@@ -809,6 +769,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
             }
         };
         drop(r);
+        let mut result = Arc::clone(&self.test_result).lock_owned().await;
 
         let handler = Box::new(
             move |mut stream: BoxStream<'static, Result<Request, SinkDeclaredExceptionSinkExn>>| {
@@ -820,15 +781,13 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
                         None
                     };
 
-                    let mut w = self_clone.test_result.lock().unwrap();
-                    *w = ServerTestResult::sinkDeclaredException(
+                    *result = ServerTestResult::sinkDeclaredException(
                         SinkDeclaredExceptionServerTestResult {
                             request,
                             userException: ex,
                             ..Default::default()
                         },
                     );
-                    drop(in_flight);
 
                     Ok(Response::default())
                 })
@@ -842,14 +801,13 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
         &self,
         request: Request,
     ) -> Result<SinkInitialDeclaredExceptionSinkResult, SinkInitialDeclaredExceptionExn> {
-        let mut w = self.test_result.lock().unwrap();
-        *w = ServerTestResult::sinkInitialDeclaredException(
+        *self.test_result.lock().await = ServerTestResult::sinkInitialDeclaredException(
             SinkInitialDeclaredExceptionServerTestResult {
                 request,
                 ..Default::default()
             },
         );
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         match &r.serverInstruction {
             ServerInstruction::sinkInitialDeclaredException(instr) => {
                 if let Some(exception) = &instr.userException {
@@ -872,7 +830,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
     ) -> Result<SinkServerDeclaredExceptionSinkResult, SinkServerDeclaredExceptionExn> {
         let self_clone = self.clone();
         // extract test settings
-        let r = self.test_case.lock().unwrap();
+        let r = self.test_case.lock().await;
         let (buffer_size, user_exception) = match &r.serverInstruction {
             ServerInstruction::sinkServerDeclaredException(instr) => match &instr.userException {
                 Some(exception) => (instr.bufferSize as u64, *exception.clone()),
@@ -900,7 +858,7 @@ impl RPCConformanceService for RPCConformanceServiceImpl {
                         .try_collect::<Vec<Request>>()
                         .await
                         .unwrap_or_default();
-                    let mut w = self_clone.test_result.lock().unwrap();
+                    let mut w = self_clone.test_result.lock().await;
                     *w = ServerTestResult::sinkServerDeclaredException(
                         SinkServerDeclaredExceptionServerTestResult {
                             request,
