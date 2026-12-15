@@ -52,13 +52,17 @@ struct PathRequest {
   3: list<PathStep> steps;
   // Parsed with `PathBuilder::fromString` when set.
   4: optional string parse;
+  // A `SerializableRecord` of the root type to follow the steps through
+  // (`DynamicConstRef::traverse`). Used only when `parse` is unset.
+  5: optional binary value;
 }
 
 enum PathError {
   NONE = 0,
-  // `InvalidPathAccessError`: a step doesn't apply to the current type.
+  // `InvalidPathAccessError`: a step doesn't apply to the current type, or the
+  // string doesn't parse.
   INVALID_PATH_ACCESS = 1,
-  // `InvalidTypeError`: the string doesn't parse.
+  // `InvalidTypeError`: a type id or URI doesn't resolve.
   INVALID_TYPE = 2,
 }
 
@@ -68,6 +72,9 @@ struct PathResponse {
   // The parsed steps, fields by id; empty unless `parse` was set.
   2: list<PathStep> steps;
   3: PathError error;
+  // The `SerializableRecord` of the value the path selects in `value`; unset
+  // when `value` is unset or the path selects nothing.
+  4: optional binary selected;
 }
 
 struct PathTestCase {

@@ -22,7 +22,7 @@ namespace apache::thrift::conformance {
 
 // Answers a `path` request with the C++ `PathBuilder`: applies the steps (or
 // parses `parse`) and returns the printed path, the parsed steps, or the
-// error kind.
+// error kind, and the value the steps select in `value`.
 PathResponse runPathRequest(const PathRequest& request);
 
 } // namespace apache::thrift::conformance

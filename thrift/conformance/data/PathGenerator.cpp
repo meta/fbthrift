@@ -16,7 +16,6 @@
 
 #include <thrift/conformance/data/PathGenerator.h>
 
-#include <cmath>
 #include <limits>
 #include <utility>
 

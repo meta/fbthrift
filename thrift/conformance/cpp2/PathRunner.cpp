@@ -167,6 +167,12 @@ PathResponse runPathRequest(const PathRequest& request) {
       PathBuilder builder(rootType);
       enterSteps(*typeSystem, builder, *request.steps(), 0, [&] {
         response.path() = builder.toString();
+        if (auto value = request.value()) {
+          const auto root = decodeValue(*value, rootType);
+          if (const auto selected = root.traverse(builder.path())) {
+            response.selected() = encodeValue(*selected);
+          }
+        }
       });
     }
   } catch (const InvalidPathAccessError&) {
