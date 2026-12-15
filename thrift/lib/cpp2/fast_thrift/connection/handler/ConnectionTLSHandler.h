@@ -157,7 +157,8 @@ inline channel_pipeline::PipelineOwner buildTLSConnectionPipeline(
  * among the classifier, handshake, and StopTLS stages.
  *
  * Lifecycle:
- *   - The pipeline and its endpoints are built once in the constructor.
+ *   - The pipeline and its endpoints are built once in the constructor and
+ *     torn down in handlerRemoved().
  *   - onPipelineActive / onPipelineInactive cascade activate() / deactivate()
  *     into the pipeline so handlers can drain in-flight peek/handshake/StopTLS
  *     helpers on shutdown.
@@ -229,6 +230,14 @@ class ConnectionTLSHandler {
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {
     outerCtx_ = nullptr;
+    // Tear the TLS pipeline down inside the outer pipeline's teardown, so the
+    // destructor only frees memory. outerCtx_ is already null, so a callback
+    // from the inner teardown is dropped.
+    //
+    // onRead(), onPipelineActive() and onPipelineInactive() must not run after
+    // this call. The closed outer pipeline refuses them at its entry points,
+    // but not when another handler calls them through its own context.
+    innerPipeline_.reset();
   }
 
   template <typename Context>

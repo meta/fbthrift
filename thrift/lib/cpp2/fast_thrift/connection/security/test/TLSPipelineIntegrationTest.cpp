@@ -31,6 +31,7 @@
 #include <utility>
 #include <vector>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <fizz/client/AsyncFizzClient.h>
@@ -46,6 +47,7 @@
 #include <folly/io/async/EventBase.h>
 #include <folly/io/async/ScopedEventBaseThread.h>
 #include <folly/net/NetworkSocket.h>
+#include <folly/observer/Observer.h>
 #include <folly/observer/SimpleObservable.h>
 #include <folly/synchronization/Baton.h>
 
@@ -277,6 +279,32 @@ struct EkmCaptureRecorder {
 };
 
 HANDLER_TAG(tls_test_handler);
+
+// Records, when the outer pipeline destroys it, whether the TLS pipeline that
+// its base owns is still alive. The TLS pipeline holds the only reference to
+// the TLSParams behind params, so they live exactly as long as it does.
+template <typename StaticContext>
+class TLSPipelineReleaseProbe
+    : public conn::handler::ConnectionTLSHandler<StaticContext> {
+ public:
+  template <typename... Args>
+  TLSPipelineReleaseProbe(
+      std::weak_ptr<const fts::TLSParams> params,
+      bool* tlsPipelineAliveAtDestruction,
+      Args&&... args)
+      : conn::handler::ConnectionTLSHandler<StaticContext>(
+            std::forward<Args>(args)...),
+        params_(std::move(params)),
+        tlsPipelineAliveAtDestruction_(tlsPipelineAliveAtDestruction) {}
+
+  ~TLSPipelineReleaseProbe() {
+    *tlsPipelineAliveAtDestruction_ = !params_.expired();
+  }
+
+ private:
+  std::weak_ptr<const fts::TLSParams> params_;
+  bool* tlsPipelineAliveAtDestruction_;
+};
 
 } // namespace
 
@@ -996,6 +1024,45 @@ TEST_F(TLSPipelineIntegrationTest, ZeroLimitLeavesAcceptsUnbounded) {
   for (auto& pair : pairs) {
     ::close(pair.client.toFd());
   }
+}
+
+// The outer pipeline's teardown tears the TLS pipeline down before it destroys
+// the handler that owns it, so the handler's destructor only frees memory.
+TEST_F(
+    TLSPipelineIntegrationTest,
+    OuterTeardownReleasesTLSPipelineBeforeHandlerDestructor) {
+  using namespace testing;
+  auto params = std::make_shared<const fts::TLSParams>();
+  const std::weak_ptr<const fts::TLSParams> weakParams = params;
+  auto observer = folly::observer::makeStaticObserver<
+      std::shared_ptr<const fts::TLSParams>>(std::move(params));
+  NoopHead head;
+  CapturingTail tail(nullptr);
+  bool tlsPipelineAliveAtDestruction = true;
+
+  evb_->runInEventBaseThreadAndWait([&] {
+    auto pipeline =
+        channel_pipeline::StaticPipelineBuilder<NoopHead, CapturingTail>(
+            channel_pipeline::EvbExecutionDomain{*evb_})
+            .setHead(&head)
+            .setTail(&tail)
+            .setAllocator(&allocator_)
+            .addNextDuplexTemplate<TLSPipelineReleaseProbe>(
+                tls_test_handler_tag,
+                weakParams,
+                &tlsPipelineAliveAtDestruction,
+                std::ref(*evb_),
+                fts::SSLPolicy::REQUIRED,
+                std::move(observer),
+                /*maxPendingConnectionsPerWorker=*/uint32_t{0},
+                &stats_,
+                conn::PreStopTLSEkmCapture{})
+            .build();
+    pipeline->activate();
+    pipeline->deactivate();
+  });
+
+  EXPECT_THAT(tlsPipelineAliveAtDestruction, IsFalse());
 }
 
 } // namespace apache::thrift::fast_thrift::connection::security::test
