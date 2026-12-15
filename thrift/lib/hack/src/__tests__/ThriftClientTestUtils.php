@@ -24,22 +24,4 @@ abstract final class ThriftClientTestUtils {
     WWWTest::mockFunctionStaticUNSAFE($cls.'::genAwaitResponse')
       ->mockYield(tuple($response, null));
   }
-
-  public static function mockRPCWithException(
-    Exception $ex,
-    bool $after_execution = false,
-    classname<ThriftClientBase> $cls = nameof ThriftClientBase,
-  ): void {
-
-    $mock_func = WWWTest::mockFunctionStaticUNSAFE($cls.'::genAwaitResponse');
-    if ($after_execution) {
-      $mock_func->mockYieldThenThrow(() ==> $ex);
-    } else {
-      $mock_func->mockImplementation(
-        () ==> {
-          throw $ex;
-        },
-      );
-    }
-  }
 }
