@@ -882,23 +882,23 @@ cdef object _fbthrift_compare_union_less(
 ):
     if type(lhs) != type(rhs):
         return NotImplemented
+    if lhs is rhs:
+        return return_if_same_value
 
     lhs_union = <MutableUnion>(lhs)
     rhs_union = <MutableUnion>(rhs)
 
-    lhs_tuple = (
-        _fbthrift_get_MutableUnion_type_int(lhs_union),
-        lhs_union.fbthrift_current_value,
-    )
-    rhs_tuple = (
-        _fbthrift_get_MutableUnion_type_int(rhs_union),
-        rhs_union.fbthrift_current_value,
-    )
+    cdef int lhs_id = _fbthrift_get_MutableUnion_type_int(lhs_union)
+    cdef int rhs_id = _fbthrift_get_MutableUnion_type_int(rhs_union)
+    if lhs_id != rhs_id:
+        return lhs_id < rhs_id
 
-    if return_if_same_value:
-        return lhs_tuple <= rhs_tuple
-    else:
-        return lhs_tuple < rhs_tuple
+    lhs_value = lhs_union._fbthrift_get_current_value()
+    rhs_value = rhs_union._fbthrift_get_current_value()
+    # Tuple comparison treats identical or equal values as a tie.
+    if lhs_value is rhs_value or lhs_value == rhs_value:
+        return return_if_same_value
+    return lhs_value <= rhs_value if return_if_same_value else lhs_value < rhs_value
 
 cdef inline int _fbthrift_get_MutableUnion_type_int(MutableUnion u):
         return u._fbthrift_data[0]
@@ -937,18 +937,17 @@ cdef class MutableUnion(MutableStructOrUnion):
         """
         Shallow-copies the content of `other` into this union.
 
-        WARNING: this is a SHALLOW copy. It assigns `other`'s internal data
-        directly, so `self` and `other` share a reference to the active field's
-        value. Mutating a nested struct/container through one is visible through
-        the other. This is fast but aliasing; prefer `copy.deepcopy` for an
-        independent copy. The explicit name is intentional: callers must
-        acknowledge the aliasing semantics.
+        WARNING: this is a SHALLOW copy. It reuses the active field's internal
+        data where possible. In-place edits on the active adapter are applied
+        before copying. The unions may still share nested structs or containers.
+        Prefer `copy.deepcopy` for an independent copy.
         """
         if type(self) is not type(other):
             raise TypeError(f"Cannot copy from {type(other)} to {type(self)}")
 
-        self._fbthrift_data[0] = (<MutableUnion>other)._fbthrift_data[0]
-        self._fbthrift_data[1] = (<MutableUnion>other)._fbthrift_data[1]
+        cdef list data = (<MutableUnion>other)._fbthrift_data_for_shallow_copy()
+        self._fbthrift_data[0] = data[0]
+        self._fbthrift_data[1] = data[1]
         self._fbthrift_update_current_field_attributes()
 
     cdef void _fbthrift_set_mutable_union_value(
@@ -1020,14 +1019,21 @@ cdef class MutableUnion(MutableStructOrUnion):
         )
 
         adapter_info = union_info.id_to_adapter_info[field_id]
+        cdef bint was_converting
         if adapter_info:
             adapter_class, transitive_annotation = adapter_info
-            field_python_value = adapter_class.to_thrift_field(
-                field_python_value,
-                field_id,
-                self,
-                transitive_annotation=transitive_annotation(),
-            )
+            # An adapter can inspect its owner's current value during conversion.
+            was_converting = self._fbthrift_converting_field
+            self._fbthrift_converting_field = True
+            try:
+                field_python_value = adapter_class.to_thrift_field(
+                    field_python_value,
+                    field_id,
+                    self,
+                    transitive_annotation=transitive_annotation(),
+                )
+            finally:
+                self._fbthrift_converting_field = was_converting
 
         cdef TypeInfoBase type_info = <TypeInfoBase>union_info.type_infos[field_id]
         return type_info.to_internal_data(field_python_value)
@@ -1041,8 +1047,8 @@ cdef class MutableUnion(MutableStructOrUnion):
         cdef int current_field_enum_value = self._fbthrift_data[0]
         self.py_fbthrift_current_field  = None
         self._fbthrift_adapted_value = None
-        self.fbthrift_current_value = self._fbthrift_get_current_field_python_value(
-            current_field_enum_value
+        self._fbthrift_current_value = self._fbthrift_get_current_field_python_value(
+            current_field_enum_value, self._fbthrift_data[1]
         )
 
     cdef object _fbthrift_current_field_enum(self):
@@ -1059,30 +1065,41 @@ cdef class MutableUnion(MutableStructOrUnion):
     def fbthrift_current_field(MutableUnion self not None):
         return self._fbthrift_current_field_enum()
 
+    @property
+    def fbthrift_current_value(MutableUnion self not None):
+        return self._fbthrift_get_current_value()
+
+    cdef object _fbthrift_get_current_value(self):
+        if self._fbthrift_adapted_value is None or self._fbthrift_converting_field:
+            return self._fbthrift_current_value
+
+        cdef int field_id = _fbthrift_get_MutableUnion_type_int(self)
+        internal = self._fbthrift_convert_field_python_value_to_internal_data(
+            field_id, self._fbthrift_adapted_value
+        )
+        if internal is self._fbthrift_data[1]:
+            return self._fbthrift_current_value
+        return self._fbthrift_get_current_field_python_value(field_id, internal)
+
     cdef object _fbthrift_get_current_field_python_value(
-        self, int current_field_enum_value
+        self, int current_field_enum_value, object field_internal_data
     ):
         """
         Returns the current value for this union, in "python" format (as opposed to
         "internal data", see `TypeInfoBase`), or None if this union is empty.
 
-        This method DOES NOT handle adapted fields, i.e. if the current field has an
-        adapter, the returned value will NOT be the adapted value, but rather that of
-        the underlying Thrift type.
+        Converts the field's internal data using its type info, without applying a
+        field-level adapter.
 
         Args:
             current_field_enum_value: the field ID of the current field, read from
                 `self._fbthrift_data[0]` and passed in to avoid unnecessarily reading it
                 again. This can be 0 (for an empty union).
+            field_internal_data: the current field's value in internal data format.
 
         Returns:
-            Python-value of the current field, or None if `current_field_enum_value` is
-            0 (i.e., empty union). In the latter case, also asserts that
-            `self._fbthrift_data[1]` (i.e., the current value in internal data
-            representation) is None.
+            Python value of the current field, or None if the union is empty.
         """
-        field_internal_data = self._fbthrift_data[1]
-
         if current_field_enum_value == 0:
             assert field_internal_data is None
 
@@ -1121,7 +1138,7 @@ cdef class MutableUnion(MutableStructOrUnion):
         """
         cdef int current_field_enum_value = _fbthrift_get_MutableUnion_type_int(self)
         if (current_field_enum_value == field_id):
-            return self.fbthrift_current_value
+            return self._fbthrift_current_value
 
         # ERROR: Requested field_id does not match current field.
         union_class = type(self)
@@ -1133,11 +1150,21 @@ cdef class MutableUnion(MutableStructOrUnion):
             f"'{current_field_enum.name}'."
         )
 
+    cdef list _fbthrift_data_for_shallow_copy(self):
+        cdef MutableUnionInfo info = self._fbthrift_mutable_struct_info
+        if not info.adapted_field_indices:
+            return self._fbthrift_data
+
+        cdef int field_id = _fbthrift_get_MutableUnion_type_int(self)
+        if field_id in info.adapted_field_indices:
+            return _refresh_union_field(self._fbthrift_data, info, field_id)
+        return self._fbthrift_data
+
     def __copy__(self):
         # When `copy` is called on an instance (`self`), the instance must
         # already be populated in `_fbthrift_data`.
         assert len(self._fbthrift_data) == 3
-        return self._fbthrift_from_internal_data(copy.copy(self._fbthrift_data[:-1]))
+        return self._fbthrift_from_internal_data(self._fbthrift_data_for_shallow_copy()[:2])
 
     def __deepcopy__(self, memo):
         # Use serialization-deserialization to create a truly fresh copy.
@@ -1189,7 +1216,7 @@ cdef class MutableUnion(MutableStructOrUnion):
         if _fbthrift_get_MutableUnion_type_int(other_union) != _fbthrift_get_MutableUnion_type_int(self):
             return False
 
-        return other_union.fbthrift_current_value == self.fbthrift_current_value
+        return other_union._fbthrift_get_current_value() == self._fbthrift_get_current_value()
 
     def __lt__(self, other):
         return _fbthrift_compare_union_less(
@@ -1225,7 +1252,7 @@ cdef class MutableUnion(MutableStructOrUnion):
         return self._fbthrift_current_field_enum()
 
     def __repr__(self):
-        return f"{type(self).__name__}({self._fbthrift_current_field_enum().name}={_repr_value_helper(self.fbthrift_current_value)})"
+        return f"{type(self).__name__}({self._fbthrift_current_field_enum().name}={_repr_value_helper(self._fbthrift_get_current_value())})"
 
 def _gen_mutable_union_field_enum_members(field_infos):
     yield ("EMPTY", 0)

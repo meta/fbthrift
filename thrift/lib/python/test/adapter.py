@@ -395,6 +395,41 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         union.field_wrapped_bool = Wrapped(True)
         self.assertTrue(_round_trip(union).field_wrapped_bool.value)
 
+    def test_union_comparison_and_repr_see_in_place_edit(self) -> None:
+        before = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+        after = AdaptedUnionEdits(field_wrapped_bool=Wrapped(False))
+        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+
+        union.field_wrapped_bool.value = False
+
+        self.assertIs(union.fbthrift_current_value, False)
+        self.assertEqual(union, after)
+        self.assertNotEqual(union, before)
+        self.assertLess(union, before)
+        self.assertLessEqual(union, after)
+        self.assertLessEqual(union, union)
+        self.assertFalse(union < after)
+        self.assertEqual(repr(union), repr(after))
+
+        union.field_wrapped_bool.value = True
+        self.assertEqual(union, before)
+
+    def test_copy_keeps_field_adapted_union_edit(self) -> None:
+        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+        union.field_wrapped_bool.value = False
+
+        self.assertFalse(copy.copy(union).field_wrapped_bool.value)
+
+        destination = AdaptedUnionEdits()
+        destination.fbthrift_shallow_copy_I_KNOW_WHAT_IM_DOING(union)
+        self.assertFalse(destination.field_wrapped_bool.value)
+
+    def test_copy_keeps_typedef_adapted_union_edit(self) -> None:
+        union = AdaptedUnionEdits(wrapped_bool=Wrapped(True))
+        union.wrapped_bool.value = False
+
+        self.assertFalse(copy.copy(union).wrapped_bool.value)
+
     def test_mutating_struct_decoded_by_adapter_is_serialized(self) -> None:
         edits = AdaptedFieldEdits(
             packed_baz=Packed(value=_fbthrift_unadapted_Baz_Mutable(name="before"))

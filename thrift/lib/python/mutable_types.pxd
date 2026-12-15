@@ -152,12 +152,16 @@ cdef class _MutableUnionFieldDescriptor:
 
 cdef class MutableUnion(MutableStructOrUnion):
     cdef object py_fbthrift_current_field
-    cdef readonly object fbthrift_current_value
+    cdef object _fbthrift_current_value
     cdef object _fbthrift_adapted_value
+    cdef bint _fbthrift_converting_field
     cdef void _fbthrift_update_current_field_attributes(self) except *
 
+    cdef object _fbthrift_get_current_value(self)
+    cdef list _fbthrift_data_for_shallow_copy(self)
+
     cdef object _fbthrift_get_current_field_python_value(
-        self, int current_field_enum_value
+        self, int current_field_enum_value, object field_internal_data
     )
 
     cdef void _fbthrift_set_mutable_union_value(

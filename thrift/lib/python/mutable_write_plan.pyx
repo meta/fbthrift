@@ -140,7 +140,7 @@ cdef list _refresh_union_field(list data, MutableUnionInfo info, int field_id):
     if info.id_to_adapter_info[field_id] is not None:
         value = owner._fbthrift_adapted_value
     else:
-        value = owner.fbthrift_current_value
+        value = owner._fbthrift_current_value
     if value is None:
         return data
 
