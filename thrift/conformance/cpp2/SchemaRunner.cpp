@@ -18,6 +18,7 @@
 
 #include <thrift/conformance/if/gen-cpp2/type_system_fixture_types.h>
 #include <thrift/lib/cpp2/dynamic/SerializableTypeSystemBuilder.h>
+#include <thrift/lib/cpp2/dynamic/TypeSystemDigest.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/cpp2/runtime/SchemaRegistry.h>
 
@@ -29,6 +30,11 @@ namespace {
 template <typename... T>
 void requireRegistered() {
   (SchemaRegistry::get().getTypeSystemDefinitionRef<T>(), ...);
+}
+
+std::string digestBytes(const type_system::TypeSystemDigest& digest) {
+  return std::string(
+      reinterpret_cast<const char*>(digest.data()), digest.size());
 }
 
 } // namespace
@@ -46,9 +52,13 @@ SchemaResponse runSchemaRequest(const SchemaRequest& request) {
   for (const auto& uri : *request.uris()) {
     builder.addDefinition(uri);
   }
+  const auto typeSystem = *std::move(builder).build();
   SchemaResponse response;
-  response.typeSystem() =
-      CompactSerializer::serialize<std::string>(*std::move(builder).build());
+  response.typeSystem() = CompactSerializer::serialize<std::string>(typeSystem);
+  response.digest() = digestBytes(type_system::TypeSystemHasher{}(typeSystem));
+  response.structuralDigest() = digestBytes(
+      type_system::TypeSystemHasher{
+          .mode = type_system::DigestMode::Structural}(typeSystem));
   return response;
 }
 

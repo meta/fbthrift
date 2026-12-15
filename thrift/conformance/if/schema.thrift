@@ -38,6 +38,10 @@ struct SchemaResponse {
   // `SerializableTypeSystem`, without source information: its locator names
   // the file a language was built from, which languages don't share.
   1: binary typeSystem;
+  // That type system's SHA-256 digests (C++ `TypeSystemHasher`), of the full
+  // definitions and of their wire structure only.
+  2: binary digest;
+  3: binary structuralDigest;
 }
 
 struct SchemaTestCase {
