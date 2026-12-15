@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -85,6 +86,38 @@ TEST(CompactProtocolTest, writeStringExceeds4GB) {
   w.setOutput(&q);
   std::string monster(((uint64_t)1 << 32) + 100, 'x');
   EXPECT_THROW(w.writeString(monster), TProtocolException);
+}
+
+TEST(CompactProtocolTest, writeListBeginExceedsInt32Max) {
+  auto w = CompactProtocolWriter();
+  auto q = folly::IOBufQueue();
+  w.setOutput(&q);
+  EXPECT_THROW(
+      w.writeListBegin(TType::T_BYTE, uint32_t{1} << 31), TProtocolException);
+}
+
+TEST(CompactProtocolTest, writeSetBeginExceedsInt32Max) {
+  auto w = CompactProtocolWriter();
+  auto q = folly::IOBufQueue();
+  w.setOutput(&q);
+  EXPECT_THROW(
+      w.writeSetBegin(TType::T_BYTE, uint32_t{1} << 31), TProtocolException);
+}
+
+TEST(CompactProtocolTest, writeListBeginInt32MaxRoundTrips) {
+  auto w = CompactProtocolWriter();
+  auto q = folly::IOBufQueue();
+  w.setOutput(&q);
+  const uint32_t size = std::numeric_limits<int32_t>::max();
+  w.writeListBegin(TType::T_BYTE, size);
+
+  auto buf = q.move();
+  auto r = CompactProtocolReader();
+  r.setInput(buf.get());
+  TType elemType{};
+  uint32_t readSize = 0;
+  r.readListBegin(elemType, readSize);
+  EXPECT_EQ(size, readSize);
 }
 
 // We make this a template so that we can use it both for OriginalStruct and

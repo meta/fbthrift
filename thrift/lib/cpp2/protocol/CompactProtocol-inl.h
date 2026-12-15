@@ -207,7 +207,12 @@ inline uint32_t CompactProtocolWriter::writeMapEnd() {
 }
 
 inline uint32_t CompactProtocolWriter::writeCollectionBegin(
-    int8_t elemType, int32_t size) {
+    int8_t elemType, uint32_t size) {
+  // Readers decode the size as int32_t and reject negative values.
+  constexpr uint32_t limit = std::numeric_limits<int32_t>::max();
+  if (size > limit) {
+    TProtocolException::throwExceededSizeLimit(size, limit);
+  }
   uint32_t wsize = 0;
   if (size <= 14) {
     wsize += writeByte(

@@ -218,7 +218,7 @@ class CompactProtocolWriter : public detail::ProtocolBase {
   std::stack<int16_t, folly::small_vector<int16_t, 10>> lastField_;
   int16_t lastFieldId_{-1};
 
-  uint32_t writeCollectionBegin(int8_t elemType, int32_t size);
+  uint32_t writeCollectionBegin(int8_t elemType, uint32_t size);
   static void checkBinarySize(uint64_t size);
   uint32_t serializedSizeBinaryImpl(size_t size) const;
   uint32_t serializedSizeZCBinaryImpl(size_t size) const;
