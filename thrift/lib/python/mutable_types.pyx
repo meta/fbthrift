@@ -54,6 +54,9 @@ from cython cimport (
     fused_type as _cython__fused_type,
 )
 
+include "thrift/python/mutable_write_plan.pyx"
+
+
 cdef extern from "<Python.h>":
     cdef const char * PyUnicode_AsUTF8(object unicode)
 
@@ -238,7 +241,7 @@ cdef void set_mutable_struct_field(list struct_list, int16_t index, value) excep
     struct_list[index] = value
 
 
-cdef object _adapt_mutable_field(
+cdef inline object _adapt_mutable_field(
     owner, FieldInfo field, TypeInfoBase type_info, value
 ):
     if field.adapter_info is not None:

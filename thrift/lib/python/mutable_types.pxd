@@ -15,6 +15,7 @@
 
 from libc.stdint cimport uint32_t, int16_t
 from libcpp.memory cimport unique_ptr
+from libcpp.vector cimport vector
 from folly.iobuf cimport IOBuf
 
 from thrift.python.protocol cimport Protocol
@@ -131,6 +132,8 @@ cdef class MutableStructInfo:
     cdef tuple type_infos
     cdef tuple fields
     cdef dict name_to_index
+    cdef vector[int16_t] adapted_field_indices
+    cdef object write_plan
     cdef void fill(self) except *
     cdef void _initialize_default_values(self) except *
 
@@ -138,6 +141,8 @@ cdef class MutableUnionInfo:
     cdef unique_ptr[cDynamicStructInfo] cpp_obj
     cdef dict type_infos
     cdef dict id_to_adapter_info
+    cdef tuple adapted_field_indices
+    cdef object write_plan
     cdef tuple fields
     cdef dict name_to_index
     cdef void _fill_mutable_union_info(self) except *
@@ -148,6 +153,7 @@ cdef class _MutableUnionFieldDescriptor:
 cdef class MutableUnion(MutableStructOrUnion):
     cdef object py_fbthrift_current_field
     cdef readonly object fbthrift_current_value
+    cdef object _fbthrift_adapted_value
     cdef void _fbthrift_update_current_field_attributes(self) except *
 
     cdef object _fbthrift_get_current_field_python_value(
@@ -169,3 +175,12 @@ cdef object _mutable_struct_meta_new(
     object cls, object cls_name, tuple bases, dict dct
 )
 cdef void set_mutable_struct_field(list struct_list, int16_t index, value) except *
+
+
+cdef list _snapshot_structured_data(list data, object plan)
+
+
+cdef inline list mutable_data_for_write(plan, list data):
+    if plan is None:
+        return data
+    return _snapshot_structured_data(data, plan)
