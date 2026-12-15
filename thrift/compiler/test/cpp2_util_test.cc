@@ -28,7 +28,6 @@
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <folly/Utility.h>
 
 #include <thrift/compiler/ast/t_exception.h>
 #include <thrift/compiler/ast/t_field.h>

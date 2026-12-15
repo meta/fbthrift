@@ -15,11 +15,10 @@
  */
 
 #include <thrift/compiler/test/compiler.h>
+#include <thrift/compiler/test/temp_dir.h>
 #include <thrift/compiler/test/test_utils.h>
 
 #include <algorithm>
-#include <filesystem>
-#include <random>
 #include <string>
 #include <vector>
 
@@ -52,29 +51,6 @@ bool operator<(const diagnostic& diag1, const diagnostic& diag2) {
 } // namespace apache::thrift::compiler
 
 namespace apache::thrift::compiler::test {
-
-struct temp_dir {
-  std::filesystem::path dir;
-
-  temp_dir() {
-    using res_t = std::random_device::result_type;
-    constexpr auto hex = "0123456789abcdef";
-    char buf[16] = {};
-    std::random_device rng;
-    for (size_t i = 0; i < sizeof(buf); i += 2 * sizeof(res_t)) {
-      const auto res = rng();
-      for (size_t j = 0; j < 2 * sizeof(res_t); ++j) {
-        buf[i + j] = hex[(res >> (4 * j)) & 0xf];
-      }
-    }
-    const auto unique = std::string_view(buf, sizeof(buf));
-    dir = std::filesystem::temp_directory_path() / unique;
-    std::filesystem::create_directory(dir);
-  }
-
-  ~temp_dir() { std::filesystem::remove_all(dir); }
-  std::string string() const { return dir.string(); }
-};
 
 std::vector<diagnostic> extract_expected_diagnostics(
     const std::string_view& source, const std::string& file_name) {

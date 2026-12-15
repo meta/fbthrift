@@ -19,15 +19,15 @@
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <folly/testing/TestUtil.h>
 #include <thrift/compiler/source_location.h>
+#include <thrift/compiler/test/temp_dir.h>
 
 using namespace apache::thrift::compiler;
 
 TEST(SourceLocationTest, get_file) {
   auto sm = source_manager();
   auto text = std::string("test");
-  folly::test::TemporaryDirectory dir;
+  test::temp_dir dir;
   const auto file_name = (dir.path() / "test.thrift").string();
   std::ofstream(file_name) << text;
   auto source = sm.get_file(file_name);
@@ -145,7 +145,7 @@ TEST(SourceLocationTest, get_cached_virtual_file) {
 
 TEST(SourceLocationTest, ignore_file_system) {
   auto text = std::string("test");
-  folly::test::TemporaryDirectory dir;
+  test::temp_dir dir;
   const auto file_name = (dir.path() / "test.thrift").string();
   std::ofstream(file_name) << text;
 

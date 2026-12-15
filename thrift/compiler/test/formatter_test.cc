@@ -28,12 +28,12 @@
 
 #include <gtest/gtest.h>
 
-#include <folly/testing/TestUtil.h>
 #include <thrift/compiler/diagnostic.h>
 #include <thrift/compiler/generate/formatter.h>
 #include <thrift/compiler/parse/lexer.h>
 #include <thrift/compiler/parse/parse_ast.h>
 #include <thrift/compiler/parse/token.h>
+#include <thrift/compiler/test/temp_dir.h>
 
 using apache::thrift::compiler::diagnostic;
 using apache::thrift::compiler::diagnostic_params;
@@ -46,6 +46,7 @@ using apache::thrift::compiler::source_manager;
 using apache::thrift::compiler::source_range;
 using apache::thrift::compiler::tok;
 using apache::thrift::compiler::trivia_kind;
+using apache::thrift::compiler::test::temp_dir;
 
 namespace {
 
@@ -1274,9 +1275,8 @@ struct S {
 }
 )";
 
-  folly::test::TemporaryDirectory dir;
-  const auto thrift_file =
-      std::filesystem::path(dir.path().string()) / "test.thrift";
+  temp_dir dir;
+  const auto thrift_file = dir.path() / "test.thrift";
   write_file(thrift_file, source);
   format_file_in_place(thrift_file);
 
@@ -1788,9 +1788,8 @@ struct S {
 }
 )";
 
-  folly::test::TemporaryDirectory dir;
-  const auto thrift_file =
-      std::filesystem::path(dir.path().string()) / "test.thrift";
+  temp_dir dir;
+  const auto thrift_file = dir.path() / "test.thrift";
   write_file(thrift_file, source);
   format_file_in_place(thrift_file);
 
@@ -1816,9 +1815,8 @@ TEST(FormatterTest, fixtureFilesRoundTrip) {
   for (const auto& fixture_file : fixture_files) {
     SCOPED_TRACE(fixture_file.string());
 
-    folly::test::TemporaryDirectory dir;
-    const auto scratch_file =
-        std::filesystem::path(dir.path().string()) / fixture_file.filename();
+    temp_dir dir;
+    const auto scratch_file = dir.path() / fixture_file.filename();
     const std::string source = read_file(fixture_file);
     write_file(scratch_file, source);
     const std::vector<std::string> source_comments = comment_texts(source);

@@ -15,25 +15,23 @@
  */
 
 #include <pthread.h>
-#include <folly/lang/Exception.h>
+#include <cstdio>
+#include <cstdlib>
 #include <thrift/compiler/test/fork_intercept.h>
 
 bool fork_intercept::intercept = []() {
-  bool installed = false;
-#if FOLLY_HAVE_PTHREAD_ATFORK
-
   pthread_atfork(
       []() {
         if (!fork_intercept::get_intercept()) {
           // Call the real fork
           return;
         }
-        folly::terminate_with<std::runtime_error>(
-            "INTERCEPTED: Direct fork() override - intercepted fork() call\n");
+        std::fputs(
+            "INTERCEPTED: Direct fork() override - intercepted fork() call\n",
+            stderr);
+        std::abort();
       },
       nullptr,
       nullptr);
-  installed = true;
-#endif
-  return installed;
+  return true;
 }();
