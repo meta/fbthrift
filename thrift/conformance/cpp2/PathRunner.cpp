@@ -21,6 +21,7 @@
 #include <utility>
 
 #include <thrift/lib/cpp2/dynamic/AnnotationValue.h>
+#include <thrift/lib/cpp2/dynamic/Any.h>
 #include <thrift/lib/cpp2/dynamic/Path.h>
 #include <thrift/lib/cpp2/dynamic/TypeSystemBuilder.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
@@ -185,6 +186,13 @@ PathResponse runPathRequest(const PathRequest& request) {
           const auto root = decodeValue(*value, rootType);
           if (const auto selected = root.traverse(builder.path())) {
             response.selected() = encodeValue(*selected);
+            if (auto storeAs = request.storeAs()) {
+              const auto any = dynamic::Any::store(
+                  selected->copy(),
+                  static_cast<type::StandardProtocol>(*storeAs));
+              response.any() = encode(any.toThrift());
+              response.loaded() = encodeValue(any.load(*typeSystem));
+            }
           }
         }
       });

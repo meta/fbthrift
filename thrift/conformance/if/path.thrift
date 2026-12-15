@@ -55,6 +55,9 @@ struct PathRequest {
   // A `SerializableRecord` of the root type to follow the steps through
   // (`DynamicConstRef::traverse`). Used only when `parse` is unset.
   5: optional binary value;
+  // A `StandardProtocol` (`thrift/lib/thrift/standard.thrift`) to store the
+  // selected value in an `any` with (`Any::store`). Used only with `value`.
+  6: optional i32 storeAs;
 }
 
 enum PathError {
@@ -78,6 +81,10 @@ struct PathResponse {
   // The `SerializableRecord` of the value the path selects in `value`; unset
   // when `value` is unset or the path selects nothing.
   4: optional binary selected;
+  // With `storeAs`: the compact `AnyStruct` holding the selected value, and
+  // the `SerializableRecord` of the value loaded back from it (`Any::load`).
+  5: optional binary any;
+  6: optional binary loaded;
 }
 
 struct PathTestCase {

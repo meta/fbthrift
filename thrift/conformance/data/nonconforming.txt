@@ -33,6 +33,11 @@ python/PathTest/root/alias.PathBuild
 # Python prints 1e7 as a float key in fixed notation; C++ built with fmt 12.2.0
 # switches to scientific notation from 1e7 for floats.
 python/PathTest/key/float_1e7.*
+# Python dynamic values can't store a value in an `any` or load one, so
+# `storeAs` is ignored.
+python/PathTest/any/binary/*
+python/PathTest/any/compact/*
+python/PathTest/any/simple_json/*
 # Python reports an empty record as an invalid type, not an invalid record.
 python/PathTest/record/empty.PathTraverse
 python/PathTest/record/empty_key.PathTraverse

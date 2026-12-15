@@ -16,6 +16,7 @@
 
 #include <thrift/conformance/data/PathGenerator.h>
 
+#include <algorithm>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -25,6 +26,7 @@
 #include <thrift/conformance/cpp2/PathRunner.h>
 #include <thrift/lib/cpp2/dynamic/TypeSystemBuilder.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
+#include <thrift/lib/thrift/gen-cpp2/standard_types.h>
 
 namespace apache::thrift::conformance::data {
 namespace {
@@ -545,6 +547,30 @@ TestSuite createPathSuite() {
     traverseRequest.value() = value;
     traverse.testCases()->push_back(
         makeCase(std::move(name), std::move(traverseRequest)));
+  }
+
+  // Selected values stored in an `any` and loaded back. Their sets and maps
+  // hold at most one entry, since C++ writes larger ones in hash order.
+  const std::vector<std::pair<std::string_view, type::StandardProtocol>>
+      protocols = {
+          {"binary", type::StandardProtocol::Binary},
+          {"compact", type::StandardProtocol::Compact},
+          {"simple_json", type::StandardProtocol::SimpleJson},
+      };
+  const std::vector<std::string_view> stored = {
+      "struct", "field", "list/element", "map/struct_key", "union/active"};
+  for (const auto& [protocolName, protocol] : protocols) {
+    for (auto& [name, steps] : traverseCases()) {
+      if (std::find(stored.begin(), stored.end(), name) == stored.end()) {
+        continue;
+      }
+      auto request = makeRequest(TypeIds::uri(kRoot));
+      request.steps() = std::move(steps);
+      request.value() = value;
+      request.storeAs() = static_cast<int32_t>(protocol);
+      traverse.testCases()->push_back(makeCase(
+          fmt::format("any/{}/{}", protocolName, name), std::move(request)));
+    }
   }
 
   for (auto& invalid : invalidRecordCases()) {
