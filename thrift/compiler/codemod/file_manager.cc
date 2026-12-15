@@ -15,6 +15,7 @@
  */
 
 #include <fstream>
+#include <stdexcept>
 #include <string>
 #include <fmt/core.h>
 #include <glog/logging.h>
@@ -95,10 +96,14 @@ void file_manager::apply_replacements() {
     return;
   }
 
-  // No need for catching nor throwing here since if file doesn't exist
-  // the constructor itself will throw an exception.
-  std::ofstream(program_->path(), std::ios::binary | std::ios::trunc)
-      << get_new_content();
+  const std::string new_content = get_new_content();
+  std::ofstream out(program_->path(), std::ios::binary | std::ios::trunc);
+  out << new_content;
+  out.close();
+  if (!out) {
+    throw std::runtime_error(
+        fmt::format("Failed to write {}", program_->path()));
+  }
 
   fmt::print("{} replacements\n", replacements_.size());
 }
