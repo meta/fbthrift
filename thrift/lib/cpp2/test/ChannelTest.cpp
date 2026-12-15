@@ -838,6 +838,68 @@ TEST(Channel, InOrderTestSSL) {
   InOrderTest(socketConfig).run();
 }
 
+// A legacy client that does not set HEADER_FLAG_SUPPORT_OUT_OF_ORDER gets its
+// replies in request order, so a reply that is ready before an earlier one is
+// parked on the channel with its SendCallback. If the earlier request is never
+// answered (for example it was cancelled when the client went away), the
+// parked callback must still be told the send failed when the channel is
+// destroyed: callbacks such as Cpp2Connection's TransportUpgradeSendCallback
+// own themselves and are freed only then.
+class InOrderParkedReplyDestroyTest
+    : public SocketPairTest<Cpp2Channel, HeaderServerChannel>,
+      public ResponseCallback {
+ public:
+  void preLoop() override {
+    channel1_->setCallback(this);
+    // Written straight to the fd, already framed, without the out-of-order
+    // flag that HeaderClientChannel always sets.
+    for (int32_t seqId : {1, 2}) {
+      THeader header;
+      header.setClientType(THRIFT_HEADER_CLIENT_TYPE);
+      header.forceClientType(true);
+      header.setProtocolId(protocol::T_COMPACT_PROTOCOL);
+      header.setSequenceNumber(seqId);
+      auto frame = header.addHeader(makeTestBuf(10), /* transform */ false);
+      frame->coalesce();
+      const auto len = frame->length();
+      ASSERT_EQ(len, folly::writeFull(getFd0(), frame->data(), len));
+    }
+  }
+
+  void requestReceived(
+      unique_ptr<HeaderServerChannel::HeaderRequest>&& req) override {
+    request_++;
+    if (!unanswered_) {
+      unanswered_ = std::move(req);
+      return;
+    }
+    // The first request has not been answered, so this reply is parked.
+    req->sendReply(ResponsePayload::create(req->extractBuf()), &sendCallback_);
+    eventBase_.terminateLoopSoon();
+  }
+
+  void postLoop() override {
+    ASSERT_EQ(request_, 2u);
+    EXPECT_EQ(sendCallback_.sent_, 0u);
+    EXPECT_EQ(sendCallback_.sendError_, 0u);
+
+    unanswered_.reset();
+    channel1_.reset();
+
+    EXPECT_TRUE(serverClosed_);
+    EXPECT_EQ(sendCallback_.sent_, 0u);
+    EXPECT_EQ(sendCallback_.sendError_, 1u);
+  }
+
+ private:
+  unique_ptr<HeaderServerChannel::HeaderRequest> unanswered_;
+  MessageCallback sendCallback_;
+};
+
+TEST(Channel, InOrderParkedReplyFailedOnDestroy) {
+  InOrderParkedReplyDestroyTest().run();
+}
+
 class BadSeqIdTest
     : public SocketPairTest<HeaderClientChannel, HeaderServerChannel>,
       public TestRequestCallback,

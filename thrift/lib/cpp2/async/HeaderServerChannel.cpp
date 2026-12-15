@@ -49,6 +49,30 @@ HeaderServerChannel::HeaderServerChannel(
       sampleRate_(0),
       cpp2Channel_(cpp2Channel) {}
 
+HeaderServerChannel::~HeaderServerChannel() {
+  // An in-order reply waits in inOrderRequests_ until every earlier reply is
+  // written. If an earlier request never replies (for example it was cancelled
+  // when the connection closed), the parked reply is never sent and its
+  // SendCallback, which owns itself and is freed only on completion, would
+  // leak. Fail every parked callback so it can clean up.
+  //
+  // This can run after the channel's owner (Cpp2Connection) is gone, and the
+  // channel itself is mid-destruction, so messageSendError() here must not
+  // touch either one: it may only release the callback's own state. The
+  // in-tree callbacks that can be parked (TransportUpgradeSendCallback,
+  // ResponseWriteTimeoutSendCallback, Cpp2Sample) only pass the error to a
+  // callback they wrap, if any, and delete themselves.
+  auto pending = std::move(inOrderRequests_);
+  inOrderRequests_.clear();
+  for (auto& entry : pending) {
+    if (auto* cb = std::get<0>(entry.second)) {
+      cb->messageSendError(
+          folly::make_exception_wrapper<TTransportException>(
+              "Channel destroyed before in-order reply was sent"));
+    }
+  }
+}
+
 void HeaderServerChannel::destroy() {
   DestructorGuard dg(this);
 

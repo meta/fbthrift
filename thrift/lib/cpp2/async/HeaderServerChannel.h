@@ -41,7 +41,7 @@ class HeaderServerChannel : public ServerChannel,
                             public MessageChannel::RecvCallback,
                             virtual public folly::DelayedDestruction {
  protected:
-  ~HeaderServerChannel() override {}
+  ~HeaderServerChannel() override;
 
  public:
   explicit HeaderServerChannel(
