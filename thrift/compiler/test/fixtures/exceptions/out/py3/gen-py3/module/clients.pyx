@@ -79,21 +79,21 @@ cdef void Raiser_doRaise_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cBanal]():
+    if result.hasExceptionOfType[_module_cbindings.cBanal]():
         try:
             exc = _module_types.Banal._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cBanal](result.exception()))
         except Exception as ex:
             pyfuture.set_exception(ex.with_traceback(None))
         else:
             pyfuture.set_exception(exc)
-    elif result.hasException[_module_cbindings.cFiery]():
+    elif result.hasExceptionOfType[_module_cbindings.cFiery]():
         try:
             exc = _module_types.Fiery._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cFiery](result.exception()))
         except Exception as ex:
             pyfuture.set_exception(ex.with_traceback(None))
         else:
             pyfuture.set_exception(exc)
-    elif result.hasException[_module_cbindings.cSerious]():
+    elif result.hasExceptionOfType[_module_cbindings.cSerious]():
         try:
             exc = _module_types.Serious._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cSerious](result.exception()))
         except Exception as ex:
@@ -126,21 +126,21 @@ cdef void Raiser_get500_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cFiery]():
+    if result.hasExceptionOfType[_module_cbindings.cFiery]():
         try:
             exc = _module_types.Fiery._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cFiery](result.exception()))
         except Exception as ex:
             pyfuture.set_exception(ex.with_traceback(None))
         else:
             pyfuture.set_exception(exc)
-    elif result.hasException[_module_cbindings.cBanal]():
+    elif result.hasExceptionOfType[_module_cbindings.cBanal]():
         try:
             exc = _module_types.Banal._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cBanal](result.exception()))
         except Exception as ex:
             pyfuture.set_exception(ex.with_traceback(None))
         else:
             pyfuture.set_exception(exc)
-    elif result.hasException[_module_cbindings.cSerious]():
+    elif result.hasExceptionOfType[_module_cbindings.cSerious]():
         try:
             exc = _module_types.Serious._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cSerious](result.exception()))
         except Exception as ex:

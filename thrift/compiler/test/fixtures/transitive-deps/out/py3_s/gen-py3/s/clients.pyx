@@ -72,7 +72,7 @@ cdef void TestService_test_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_c_cbindings.cE]():
+    if result.hasExceptionOfType[_c_cbindings.cE]():
         try:
             exc = _c_types.E._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_c_cbindings.cE](result.exception()))
         except Exception as ex:

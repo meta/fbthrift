@@ -17,7 +17,7 @@
 }}
 client, pyfuture, options = <object> userdata  {{! so client lives on until we exit }}
 if {{#each function.exceptions as |exc|}}{{!
-}}result.hasException[{{#partial types.cython_cpp_type type=exc.type}}]():
+}}result.hasExceptionOfType[{{#partial types.cython_cpp_type type=exc.type}}]():
     try:
         exc = {{#if root_program.inplace_migrate?}}{{!
         }}{{#partial types.python_type type=exc.type}}.from_python({{!

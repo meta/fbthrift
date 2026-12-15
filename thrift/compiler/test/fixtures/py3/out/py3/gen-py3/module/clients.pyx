@@ -198,7 +198,7 @@ cdef void SimpleService_expected_exception_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cSimpleException]():
+    if result.hasExceptionOfType[_module_cbindings.cSimpleException]():
         try:
             exc = _module_types.SimpleException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cSimpleException](result.exception()))
         except Exception as ex:

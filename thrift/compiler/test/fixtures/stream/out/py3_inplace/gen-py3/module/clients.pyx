@@ -94,7 +94,7 @@ cdef void PubSubStreamingService_servicethrows_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cFooEx]():
+    if result.hasExceptionOfType[_module_cbindings.cFooEx]():
         try:
             exc = _module_types.FooEx.from_python(_module_thrift_converter.FooEx_from_cpp(
                 unwrap_exception[_module_cbindings.cFooEx](result.exception())
@@ -116,7 +116,7 @@ cdef void PubSubStreamingService_servicethrows2_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cFooEx]():
+    if result.hasExceptionOfType[_module_cbindings.cFooEx]():
         try:
             exc = _module_types.FooEx.from_python(_module_thrift_converter.FooEx_from_cpp(
                 unwrap_exception[_module_cbindings.cFooEx](result.exception())
@@ -125,7 +125,7 @@ cdef void PubSubStreamingService_servicethrows2_callback(
             pyfuture.set_exception(ex.with_traceback(None))
         else:
             pyfuture.set_exception(exc)
-    elif result.hasException[_module_cbindings.cFooEx2]():
+    elif result.hasExceptionOfType[_module_cbindings.cFooEx2]():
         try:
             exc = _module_types.FooEx2.from_python(_module_thrift_converter.FooEx2_from_cpp(
                 unwrap_exception[_module_cbindings.cFooEx2](result.exception())
@@ -147,7 +147,7 @@ cdef void PubSubStreamingService_boththrows_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cFooEx]():
+    if result.hasExceptionOfType[_module_cbindings.cFooEx]():
         try:
             exc = _module_types.FooEx.from_python(_module_thrift_converter.FooEx_from_cpp(
                 unwrap_exception[_module_cbindings.cFooEx](result.exception())
@@ -182,7 +182,7 @@ cdef void PubSubStreamingService_responseandstreamservicethrows_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cFooEx]():
+    if result.hasExceptionOfType[_module_cbindings.cFooEx]():
         try:
             exc = _module_types.FooEx.from_python(_module_thrift_converter.FooEx_from_cpp(
                 unwrap_exception[_module_cbindings.cFooEx](result.exception())
@@ -204,7 +204,7 @@ cdef void PubSubStreamingService_responseandstreamboththrows_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cFooEx]():
+    if result.hasExceptionOfType[_module_cbindings.cFooEx]():
         try:
             exc = _module_types.FooEx.from_python(_module_thrift_converter.FooEx_from_cpp(
                 unwrap_exception[_module_cbindings.cFooEx](result.exception())

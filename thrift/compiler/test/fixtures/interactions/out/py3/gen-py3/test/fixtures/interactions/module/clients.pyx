@@ -136,7 +136,7 @@ cdef void MyService_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -195,7 +195,7 @@ cdef void MyService_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -215,7 +215,7 @@ cdef void MyService_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -235,7 +235,7 @@ cdef void MyService_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -398,7 +398,7 @@ cdef void Factories_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -457,7 +457,7 @@ cdef void Factories_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -477,7 +477,7 @@ cdef void Factories_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -497,7 +497,7 @@ cdef void Factories_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -595,7 +595,7 @@ cdef void Perform_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -654,7 +654,7 @@ cdef void Perform_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -674,7 +674,7 @@ cdef void Perform_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -694,7 +694,7 @@ cdef void Perform_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -792,7 +792,7 @@ cdef void InteractWithShared_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -851,7 +851,7 @@ cdef void InteractWithShared_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -871,7 +871,7 @@ cdef void InteractWithShared_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:
@@ -891,7 +891,7 @@ cdef void InteractWithShared_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception()))
         except Exception as ex:

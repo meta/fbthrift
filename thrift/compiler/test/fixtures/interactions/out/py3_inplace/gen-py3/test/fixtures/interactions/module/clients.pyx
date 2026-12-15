@@ -138,7 +138,7 @@ cdef void MyService_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -199,7 +199,7 @@ cdef void MyService_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -221,7 +221,7 @@ cdef void MyService_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -243,7 +243,7 @@ cdef void MyService_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -408,7 +408,7 @@ cdef void Factories_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -469,7 +469,7 @@ cdef void Factories_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -491,7 +491,7 @@ cdef void Factories_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -513,7 +513,7 @@ cdef void Factories_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -613,7 +613,7 @@ cdef void Perform_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -674,7 +674,7 @@ cdef void Perform_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -696,7 +696,7 @@ cdef void Perform_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -718,7 +718,7 @@ cdef void Perform_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -818,7 +818,7 @@ cdef void InteractWithShared_MyInteraction_frobnicate_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -879,7 +879,7 @@ cdef void InteractWithShared_MyInteraction_failstreaminit_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -901,7 +901,7 @@ cdef void InteractWithShared_MyInteraction_frobnicateWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())
@@ -923,7 +923,7 @@ cdef void InteractWithShared_MyInteraction_streamWithArg_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_test_fixtures_interactions_module_cbindings.cCustomException]():
+    if result.hasExceptionOfType[_test_fixtures_interactions_module_cbindings.cCustomException]():
         try:
             exc = _test_fixtures_interactions_module_types.CustomException.from_python(_test_fixtures_interactions_module_thrift_converter.CustomException_from_cpp(
                 unwrap_exception[_test_fixtures_interactions_module_cbindings.cCustomException](result.exception())

@@ -560,7 +560,7 @@ cdef class ClientBufferedStream__{{type.flat_name}}(ClientBufferedStream):
         cdef {{#partial types.cython_cpp_type type=type}} _value
         stream, pyfuture, rpc_options = <object> userdata
         if {{#each program.stream_exceptions as |type|}}{{!
-        }}result.hasException[{{#partial types.cython_cpp_type type=type}}]():
+        }}result.hasExceptionOfType[{{#partial types.cython_cpp_type type=type}}]():
             pyfuture.set_exception({{!
             }}{{#if program.inplace_migrate?}}{{#if type.structured?}}{{!
                 }}{{#partial types.python_type type=type}}.from_python({{!

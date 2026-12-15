@@ -71,7 +71,7 @@ cdef void MyService_ping_callback(
     PyObject* userdata
 ) noexcept:
     client, pyfuture, options = <object> userdata  
-    if result.hasException[_module_cbindings.cMyException]():
+    if result.hasExceptionOfType[_module_cbindings.cMyException]():
         try:
             exc = _module_types.MyException._create_FBTHRIFT_ONLY_DO_NOT_USE(try_make_shared_exception[_module_cbindings.cMyException](result.exception()))
         except Exception as ex:
