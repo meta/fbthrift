@@ -302,13 +302,13 @@ public final class SerializerUtil {
       ThriftSerializable writer, boolean urlSafe, SerializationProtocol protocol) {
     byte[] bytes = doToByteArray(writer::write0, protocol);
     Base64.Encoder encoder = urlSafe ? Base64.getUrlEncoder() : Base64.getEncoder();
-    return new String(encoder.encode(bytes), StandardCharsets.UTF_8);
+    return encoder.encodeToString(bytes);
   }
 
   public static <T> T fromBase64(
       Reader<T> reader, String base64String, boolean urlSafe, SerializationProtocol protocol) {
     Base64.Decoder decoder = urlSafe ? Base64.getUrlDecoder() : Base64.getDecoder();
-    byte[] bytes = decoder.decode(base64String.getBytes(StandardCharsets.UTF_8));
+    byte[] bytes = decoder.decode(base64String);
     return fromByteArray(reader, bytes, protocol);
   }
 }
