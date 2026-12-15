@@ -56,6 +56,10 @@ type serverConfig struct {
 	loadFn                func() uint32
 	interceptors          []ServiceInterceptor
 	frameworkMetadataHook FrameworkMetadataHook
+
+	// connectionEventHandler is invoked once per established connection;
+	// a nil handler disables connection-event callbacks.
+	connectionEventHandler ConnectionEventHandler
 }
 
 func newServerConfig(options ...ServerOption) *serverConfig {
@@ -76,6 +80,11 @@ func newServerConfig(options ...ServerOption) *serverConfig {
 // connContext returns a context enriched with connection info and any user-provided context modifications.
 func (c *serverConfig) connContext(ctx context.Context, conn net.Conn) context.Context {
 	ctx = withConnInfo(ctx, conn, c.clientIdentityHook)
+	if c.connectionEventHandler != nil {
+		if info, ok := connInfoFromContext(ctx); ok {
+			logConnectionEvent(c.log, c.connectionEventHandler, ctx, info)
+		}
+	}
 	if c.userConnContext != nil {
 		ctx = c.userConnContext(ctx, conn)
 	}
@@ -123,6 +132,19 @@ func WithLog(log func(format string, args ...any)) ServerOption {
 func WithServerObserver(serverObserver ServerObserver) ServerOption {
 	return func(config *serverConfig) {
 		config.serverObserver = serverObserver
+	}
+}
+
+// WithConnectionEventHandler installs a handler invoked once per established
+// connection with the connection metadata. This mirrors the C++
+// ConnectionEventHandler API; the runtime ships no implementation. A nil
+// handler is ignored.
+func WithConnectionEventHandler(handler ConnectionEventHandler) ServerOption {
+	return func(config *serverConfig) {
+		if handler == nil {
+			return
+		}
+		config.connectionEventHandler = handler
 	}
 }
 
