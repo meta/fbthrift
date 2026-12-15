@@ -205,8 +205,6 @@ JSON5 serializes Thrift values only; it is not an RPC protocol. C++, thrift-pyth
 | Hack (`TJson5Serializer`) | `TJson5Serializer::serialize($value)` | `TJson5Serializer::serialize($value, TJson5Mode::JSON5)` | `TJson5Serializer::deserialize($str, new T())` |
 | Rust (`fbthrift::json5_protocol`) | `serialize(value)` | `serialize_with_options(value, Json5WriterOptions::json5())` | `deserialize_slice::<T>(bytes)` |
 
-Rust writes on a single line by default. For the indentation in [Output Formatting](#output-formatting), pass `Json5WriterOptions::basic_json().with_indent_width(2)?` or `Json5WriterOptions::json5().with_indent_width(2)?` to `serialize_with_options`.
-
 #### Conventions
 
 * **Encoding:** Input must be UTF-8 encoded; strings (including object names) that are not well-formed UTF-8 are rejected.
