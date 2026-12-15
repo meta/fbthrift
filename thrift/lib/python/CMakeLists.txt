@@ -13,7 +13,6 @@
 # limitations under the License.
 
 find_package(Python3 COMPONENTS Interpreter Development REQUIRED)
-find_package(Boost REQUIRED)
 
 # Set FOLLY_PYTHON_SITE_PACKAGES for Cython .pxd files
 # (folly.pxd, iobuf.pxd, etc.)
@@ -235,17 +234,15 @@ add_custom_target(create_binding_symlink_py3 ALL)
 #####################################################################
 # Include Path Setup (must be done early, before API header generation)
 #####################################################################
-# fmt, folly and Boost can each be fetched rather than found. A fetched one
-# sets no FindBoost-style *_INCLUDE_DIRS variable, and its target's include
-# dirs are generator expressions, so read all three through $<TARGET_PROPERTY>
-# to get them evaluated rather than pasted in. wangle, glog and mvfst always
-# come from find_package, so get_target_property is enough for them.
+# fmt and folly can each be fetched rather than found. A fetched one sets no
+# *_INCLUDE_DIRS variable, and its target's include dirs are generator
+# expressions, so read both through $<TARGET_PROPERTY> to get them evaluated
+# rather than pasted in. wangle, glog and mvfst always come from find_package,
+# so get_target_property is enough for them.
 set(fmt_include_dirs
     "$<JOIN:$<TARGET_PROPERTY:fmt::fmt,INTERFACE_INCLUDE_DIRECTORIES>,:>")
 set(folly_incs
     "$<JOIN:$<TARGET_PROPERTY:Folly::folly,INTERFACE_INCLUDE_DIRECTORIES>,:>")
-set(boost_incs
-    "$<JOIN:$<TARGET_PROPERTY:Boost::headers,INTERFACE_INCLUDE_DIRECTORIES>,:>")
 # Unlike get_target_property(), these include the directories of the targets
 # that each one links, such as the one with the <wangle/wangle-config.h> that a
 # wangle built in this build generates.
@@ -276,8 +273,6 @@ set(_all_cython_includes
     ${CMAKE_BINARY_DIR}/thrift/lib/cybld
     # Folly's .pxd files
     ${FOLLY_PYTHON_SITE_PACKAGES}
-    # Boost
-    ${boost_incs}
     # Other dependencies
     ${fmt_include_dirs}
     ${wangle_incs}
@@ -597,7 +592,6 @@ add_library(
   ${_lib_dir}/py3/stream.cpp)
 add_dependencies(thrift_python_cpp create_cython_types_api_symlink)
 set_property(TARGET thrift_python_cpp PROPERTY VERSION ${PROJECT_VERSION})
-target_compile_definitions(thrift_python_cpp PRIVATE BOOST_NO_AUTO_PTR)
 target_compile_definitions(thrift_python_cpp
                            PRIVATE THRIFT_NO_HTTP_CLIENT_CHANNEL)
 # Workaround for https://github.com/cython/cython/issues/5973

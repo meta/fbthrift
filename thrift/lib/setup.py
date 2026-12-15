@@ -29,7 +29,8 @@ from setuptools import Extension, setup
 Options.fast_fail = True
 
 # Configure Cython include path from environment to find dependency .pxd files
-# CMake sets CYTHON_INCLUDE_PATH with paths to folly, boost, and build directories
+# CMake sets CYTHON_INCLUDE_PATH with paths to folly, the other dependencies and
+# the build directories
 # This is needed for both --api-only and build_ext phases
 cython_include_path = os.environ.get("CYTHON_INCLUDE_PATH", "")
 # "." goes last, after folly's headers: see _all_cython_includes in
