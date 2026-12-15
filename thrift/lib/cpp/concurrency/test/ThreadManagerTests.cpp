@@ -552,7 +552,7 @@ TEST_F(ThreadManagerTest, RequestContext) {
    public:
     explicit TestData(int data) : data(data) {}
 
-    bool hasCallback() override { return false; }
+    bool hasCallback() noexcept override { return false; }
 
     int data;
   };

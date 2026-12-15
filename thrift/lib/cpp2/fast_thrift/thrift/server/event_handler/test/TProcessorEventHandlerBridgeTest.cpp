@@ -115,7 +115,7 @@ struct CallLog {
 // publishes per-request state for whatever runs downstream of it.
 struct AmbientMarker : folly::RequestData {
   explicit AmbientMarker(std::string v) : value(std::move(v)) {}
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
   std::string value;
 };
 
@@ -127,7 +127,7 @@ const folly::RequestToken& markerToken() {
 
 struct AmbientDepth : folly::RequestData {
   explicit AmbientDepth(int value) : value(value) {}
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
   int value;
 };
 

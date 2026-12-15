@@ -102,7 +102,7 @@ using ::apache::thrift::fast_thrift::thrift::test::integration::
 namespace {
 
 struct FollyContextMarker : folly::RequestData {
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
 };
 
 const folly::RequestToken& follyContextMarkerToken() {

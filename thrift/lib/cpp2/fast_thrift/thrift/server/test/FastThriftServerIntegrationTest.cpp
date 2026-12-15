@@ -248,7 +248,7 @@ class TestHandler
 };
 
 struct RequestContextMarker : folly::RequestData {
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
 };
 
 const folly::RequestToken& requestContextMarkerToken() {

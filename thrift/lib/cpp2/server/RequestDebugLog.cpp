@@ -32,7 +32,7 @@ const folly::RequestToken& getToken() {
 
 class RequestDebugLog : public folly::RequestData {
  public:
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
 
   template <typename T>
   void appendEntry(T&& msg) {
