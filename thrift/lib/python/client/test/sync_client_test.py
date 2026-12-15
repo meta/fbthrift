@@ -28,7 +28,10 @@ from thrift.lib.python.client.test.event_handler_helper import (
     addEventHandler,
     client_handler_that_throws,
 )
-from thrift.lib.python.client.test.test_server import server_in_another_process
+from thrift.lib.python.client.test.test_server import (
+    server_in_another_process,
+    server_in_another_process_with_workers,
+)
 from thrift.python.client import ClientType, get_sync_client
 from thrift.python.common import RpcOptions
 from thrift.python.exceptions import (
@@ -207,12 +210,14 @@ class SyncClientTests(IsolatedAsyncioTestCase):
 
     @parameterized.expand(
         [
-            ("header", ClientType.THRIFT_HEADER_CLIENT_TYPE),
-            ("rocket", ClientType.THRIFT_ROCKET_CLIENT_TYPE),
+            ("header", ClientType.THRIFT_HEADER_CLIENT_TYPE, 1),
+            ("rocket", ClientType.THRIFT_ROCKET_CLIENT_TYPE, 1),
         ]
     )
-    def test_oneway(self, _name: str, client_type: ClientType) -> None:
-        with server_in_another_process() as path:
+    def test_oneway(
+        self, _name: str, client_type: ClientType, cpu_worker_threads: int
+    ) -> None:
+        with server_in_another_process_with_workers(cpu_worker_threads) as path:
             with get_sync_client(
                 TestService, path=path, client_type=client_type
             ) as client:

@@ -35,6 +35,7 @@ from thrift.lib.python.client.test.event_handler_helper import (
 from thrift.lib.python.client.test.test_server import (
     compression_server_in_event_loop,
     server_in_event_loop,
+    server_in_event_loop_with_workers,
 )
 from thrift.python.client import (
     ClientType,
@@ -293,12 +294,14 @@ class AsyncClientTests(IsolatedAsyncioTestCase):
 
     @parameterized.expand(
         [
-            ("header", ClientType.THRIFT_HEADER_CLIENT_TYPE),
-            ("rocket", ClientType.THRIFT_ROCKET_CLIENT_TYPE),
+            ("header", ClientType.THRIFT_HEADER_CLIENT_TYPE, 1),
+            ("rocket", ClientType.THRIFT_ROCKET_CLIENT_TYPE, 1),
         ]
     )
-    async def test_oneway(self, _name: str, client_type: ClientType) -> None:
-        async with server_in_event_loop() as addr:
+    async def test_oneway(
+        self, _name: str, client_type: ClientType, cpu_worker_threads: int
+    ) -> None:
+        async with server_in_event_loop_with_workers(cpu_worker_threads) as addr:
             async with get_client(
                 TestService,
                 host=addr.ip,

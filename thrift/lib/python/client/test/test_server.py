@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import tempfile
 import typing
 from multiprocessing import Event, Process, synchronize
@@ -126,13 +127,24 @@ class LeafServiceHandler(EchoServiceHandler, LeafServiceInterface):
         return list(reversed(input))
 
 
+def _leaf_server(path: str) -> ThriftServer:
+    # pyrefly: ignore [bad-specialization]
+    return ThriftServer(LeafServiceHandler(), path=path)
+
+
+def _leaf_server_with_workers(cpu_worker_threads: int, path: str) -> ThriftServer:
+    server = _leaf_server(path)
+    server.enable_cpu_worker_threads(cpu_worker_threads)
+    return server
+
+
 async def _start_server_async(
+    make_server: typing.Callable[[str], ThriftServer],
     path: str,
     server_ready_event: synchronize.Event,
     test_done_event: synchronize.Event,
 ) -> None:
-    # pyrefly: ignore [bad-specialization]
-    server = ThriftServer(LeafServiceHandler(), path=path)
+    server = make_server(path)
     task = asyncio.create_task(server.serve())
     await server.get_address()
     server_ready_event.set()
@@ -143,22 +155,27 @@ async def _start_server_async(
 
 
 def _start_server(
+    make_server: typing.Callable[[str], ThriftServer],
     path: str,
     server_ready_event: synchronize.Event,
     test_done_event: synchronize.Event,
 ) -> None:
-    asyncio.run(_start_server_async(path, server_ready_event, test_done_event))
+    asyncio.run(
+        _start_server_async(make_server, path, server_ready_event, test_done_event)
+    )
 
 
 @contextlib.contextmanager
-def server_in_another_process() -> typing.Generator[str, None, None]:
+def _server_process(
+    make_server: typing.Callable[[str], ThriftServer],
+) -> typing.Generator[str, None, None]:
     with tempfile.NamedTemporaryFile() as socket:
         socket.close()
         server_ready_event = Event()
         test_done_event = Event()
         process = Process(
             target=_start_server,
-            args=(socket.name, server_ready_event, test_done_event),
+            args=(make_server, socket.name, server_ready_event, test_done_event),
         )
         process.start()
         server_ready_event.wait()
@@ -169,11 +186,28 @@ def server_in_another_process() -> typing.Generator[str, None, None]:
             process.join()
 
 
+@contextlib.contextmanager
+def server_in_another_process() -> typing.Generator[str, None, None]:
+    with _server_process(_leaf_server) as path:
+        yield path
+
+
+@contextlib.contextmanager
+def server_in_another_process_with_workers(
+    cpu_worker_threads: int,
+) -> typing.Generator[str, None, None]:
+    # The server process builds its server from this callable, so it must be
+    # picklable: a partial of a module-level function, not a lambda.
+    with _server_process(
+        functools.partial(_leaf_server_with_workers, cpu_worker_threads)
+    ) as path:
+        yield path
+
+
 @contextlib.asynccontextmanager
 async def _server_in_event_loop(
-    handler: TestServiceInterface,
+    server: ThriftServer,
 ) -> typing.AsyncGenerator[SocketAddress, None]:
-    server = ThriftServer(handler, ip="::1")
     install_http2_routing_handler(server)
     serve_task = asyncio.get_running_loop().create_task(server.serve())
     addr = await server.get_address()
@@ -186,7 +220,19 @@ async def _server_in_event_loop(
 
 @contextlib.asynccontextmanager
 async def server_in_event_loop() -> typing.AsyncGenerator[SocketAddress, None]:
-    async with _server_in_event_loop(LeafServiceHandler()) as addr:
+    async with _server_in_event_loop(
+        ThriftServer(LeafServiceHandler(), ip="::1")
+    ) as addr:
+        yield addr
+
+
+@contextlib.asynccontextmanager
+async def server_in_event_loop_with_workers(
+    cpu_worker_threads: int,
+) -> typing.AsyncGenerator[SocketAddress, None]:
+    server = ThriftServer(LeafServiceHandler(), ip="::1")
+    server.enable_cpu_worker_threads(cpu_worker_threads)
+    async with _server_in_event_loop(server) as addr:
         yield addr
 
 
@@ -194,5 +240,7 @@ async def server_in_event_loop() -> typing.AsyncGenerator[SocketAddress, None]:
 async def compression_server_in_event_loop() -> typing.AsyncGenerator[
     SocketAddress, None
 ]:
-    async with _server_in_event_loop(CompressionTestServiceHandler()) as addr:
+    async with _server_in_event_loop(
+        ThriftServer(CompressionTestServiceHandler(), ip="::1")
+    ) as addr:
         yield addr
