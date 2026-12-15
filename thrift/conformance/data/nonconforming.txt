@@ -33,6 +33,17 @@ python/PathTest/root/alias.PathBuild
 # Python prints 1e7 as a float key in fixed notation; C++ built with fmt 12.2.0
 # switches to scientific notation from 1e7 for floats.
 python/PathTest/key/float_1e7.*
+# The Python server doesn't follow a path through a value yet, so it selects
+# nothing.
+python/PathTest/root.PathTraverse
+python/PathTest/struct.PathTraverse
+python/PathTest/field.PathTraverse
+python/PathTest/list/element.PathTraverse
+python/PathTest/list/struct_field.PathTraverse
+python/PathTest/set/element.PathTraverse
+python/PathTest/map/key.PathTraverse
+python/PathTest/map/struct_key.PathTraverse
+python/PathTest/union/active.PathTraverse
 
 ## Python client
 python/ThriftRPCClientTest/SinkBasic/Success.SinkBasicTest

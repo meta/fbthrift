@@ -136,6 +136,31 @@ SerializableRecord point(int32_t x, int32_t y) {
   return SerializableRecord(std::move(fields));
 }
 
+template <typename Container>
+SerializableRecord container(std::initializer_list<SerializableRecord> items) {
+  Container result;
+  for (const auto& item : items) {
+    result.insert(result.end(), item);
+  }
+  return SerializableRecord(std::move(result));
+}
+
+SerializableRecord entry(
+    const SerializableRecord& key, const SerializableRecord& value) {
+  SerializableRecord::Map map;
+  map.emplace(key, value);
+  return SerializableRecord(std::move(map));
+}
+
+SerializableRecord fields(
+    std::initializer_list<std::pair<int16_t, SerializableRecord>> values) {
+  SerializableRecord::FieldSet result;
+  for (const auto& [id, value] : values) {
+    result.emplace(type::FieldId{id}, value);
+  }
+  return SerializableRecord(std::move(result));
+}
+
 PathStep name(std::string_view value) {
   PathStep step;
   step.fieldName_ref() = std::string(value);
@@ -331,6 +356,54 @@ std::vector<BuildCase> buildCases() {
   return cases;
 }
 
+// Profile { name: "alice", scores: [10, 20], tags: {5} }
+SerializableRecord profileValue() {
+  return fields({
+      {1, text("alice")},
+      {2, container<SerializableRecord::List>({i32(10), i32(20)})},
+      {3, container<SerializableRecord::Set>({i32(5)})},
+  });
+}
+
+// Root { users: {"alice": profile}, counts: {7: "seven"},
+//        points: {Point{1, -2}: 3}, choice: {number: 3},
+//        profiles: [profile] }, other fields empty. Containers have at most
+// one entry, since C++ records keep them in hash order.
+SerializableRecord rootValue() {
+  return fields({
+      {1, entry(text("alice"), profileValue())},
+      {2, entry(i32(7), text("seven"))},
+      {11, entry(point(1, -2), i32(3))},
+      {16, fields({{1, i32(3)}})},
+      {17, container<SerializableRecord::List>({profileValue()})},
+  });
+}
+
+// Steps followed through `rootValue()`.
+std::vector<std::pair<std::string, std::vector<PathStep>>> traverseCases() {
+  const auto alice = [](std::vector<PathStep> steps) {
+    steps.insert(steps.begin(), {name("users"), mapValue(text("alice"))});
+    return steps;
+  };
+  return {
+      {"root", {}},
+      {"struct", alice({})},
+      {"field", alice({name("name")})},
+      {"field/optional_unset", alice({name("metadata")})},
+      {"list/element", alice({name("scores"), index(1)})},
+      {"list/past_end", alice({name("scores"), index(2)})},
+      {"set/element", alice({name("tags"), setElement(i32(5))})},
+      {"set/missing", alice({name("tags"), setElement(i32(6))})},
+      {"map/key", {name("counts"), mapKey(i32(7))}},
+      {"map/key_missing", {name("counts"), mapKey(i32(8))}},
+      {"map/value_missing", {name("users"), mapValue(text("bob"))}},
+      {"map/struct_key", {name("points"), mapValue(point(1, -2))}},
+      {"union/active", {name("choice"), name("number")}},
+      {"union/inactive", {name("choice"), name("point")}},
+      {"list/struct_field", {name("profiles"), index(0), name("name")}},
+  };
+}
+
 // Strings C++ rejects, from `PathTest`.
 std::vector<std::pair<TypeId, std::string>> invalidStrings() {
   const auto root = TypeIds::uri(kRoot);
@@ -409,10 +482,22 @@ TestSuite createPathSuite() {
         fmt::format("invalid/{}", invalid++), std::move(parseRequest)));
   }
 
+  Test traverse;
+  traverse.name() = "PathTraverse";
+  const auto value = encodeRecord(rootValue());
+  for (auto& [name, steps] : traverseCases()) {
+    auto traverseRequest = makeRequest(TypeIds::uri(kRoot));
+    traverseRequest.steps() = std::move(steps);
+    traverseRequest.value() = value;
+    traverse.testCases()->push_back(
+        makeCase(std::move(name), std::move(traverseRequest)));
+  }
+
   TestSuite suite;
   suite.name() = "PathTest";
   suite.tests()->push_back(std::move(build));
   suite.tests()->push_back(std::move(parse));
+  suite.tests()->push_back(std::move(traverse));
   return suite;
 }
 

@@ -20,9 +20,9 @@
 
 namespace apache::thrift::conformance::data {
 
-// Cases for `ConformanceService.path`: paths built step by step and parsed
-// from strings over a fixture type system, with the responses of the C++
-// `PathBuilder`.
+// Cases for `ConformanceService.path`: paths built step by step, parsed from
+// strings and followed through a value, over a fixture type system, with the
+// responses of the C++ `PathBuilder`.
 TestSuite createPathSuite();
 
 } // namespace apache::thrift::conformance::data
