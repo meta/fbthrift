@@ -13,6 +13,7 @@
 # limitations under the License.
 
 find_package(Python3 COMPONENTS Interpreter Development REQUIRED)
+find_package(Boost REQUIRED)
 
 # Set FOLLY_PYTHON_SITE_PACKAGES for Cython .pxd files
 # (folly.pxd, iobuf.pxd, etc.)

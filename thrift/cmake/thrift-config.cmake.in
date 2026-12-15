@@ -82,10 +82,6 @@ if (_thrift_cpp)
   endif()
 
   find_dependency(fmt CONFIG)
-  # core, concurrency and async link Boost::headers. The same lookup as
-  # thrift's build, so a Boost without a package config, found by FindBoost,
-  # also works.
-  find_dependency(Boost)
   # transport, async and thrifttype carry OpenSSL::Crypto in their link
   # interface.
   find_dependency(OpenSSL)

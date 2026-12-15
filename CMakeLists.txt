@@ -262,7 +262,7 @@ if (THRIFT_CPP)
       set(PYTHON_EXTENSIONS ON)
     endif ()
     # Boost is optional in folly, which fetches it on request when it is not
-    # installed. thrift's libraries need it.
+    # installed. mvfst's build and thrift-python need it.
     set(FOLLY_FETCH_BOOST ON)
     fb_fetch_from_manifest(folly folly)
     if (THRIFT_PYTHON)
