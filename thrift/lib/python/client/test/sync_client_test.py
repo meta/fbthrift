@@ -20,6 +20,7 @@ import threading
 import time
 from unittest import IsolatedAsyncioTestCase, mock
 
+from parameterized import parameterized
 from thrift.lib.python.client.test.client_event_handler.helper import (
     TestHelper as ClientEventHandlerTestHelper,
 )
@@ -204,16 +205,16 @@ class SyncClientTests(IsolatedAsyncioTestCase):
                 with self.assertRaises(EmptyException):
                     client.oops()
 
-    def test_oneway(self) -> None:
-        with server_in_another_process() as path:
-            with get_sync_client(TestService, path=path) as client:
-                self.assertIsNone(client.oneway())
-                time.sleep(1)  # wait for server to clear the queue
-
-    def test_oneway_with_rocket(self) -> None:
+    @parameterized.expand(
+        [
+            ("header", ClientType.THRIFT_HEADER_CLIENT_TYPE),
+            ("rocket", ClientType.THRIFT_ROCKET_CLIENT_TYPE),
+        ]
+    )
+    def test_oneway(self, _name: str, client_type: ClientType) -> None:
         with server_in_another_process() as path:
             with get_sync_client(
-                TestService, path=path, client_type=ClientType.THRIFT_ROCKET_CLIENT_TYPE
+                TestService, path=path, client_type=client_type
             ) as client:
                 self.assertIsNone(client.oneway())
                 time.sleep(1)  # wait for server to clear the queue

@@ -20,6 +20,7 @@ import socket
 import typing
 from unittest import IsolatedAsyncioTestCase, mock
 
+from parameterized import parameterized
 from thrift.lib.python.client.test.client_event_handler.helper import (
     TestHelper as ClientEventHandlerTestHelper,
 )
@@ -290,20 +291,19 @@ class AsyncClientTests(IsolatedAsyncioTestCase):
                 with self.assertRaises(EmptyException):
                     await client.oops()
 
-    async def test_oneway(self) -> None:
-        async with server_in_event_loop() as addr:
-            async with get_client(TestService, host=addr.ip, port=addr.port) as client:
-                res = await client.oneway()
-                self.assertIsNone(res)
-                await asyncio.sleep(1)  # wait for server to clear the queue
-
-    async def test_oneway_with_rocket(self) -> None:
+    @parameterized.expand(
+        [
+            ("header", ClientType.THRIFT_HEADER_CLIENT_TYPE),
+            ("rocket", ClientType.THRIFT_ROCKET_CLIENT_TYPE),
+        ]
+    )
+    async def test_oneway(self, _name: str, client_type: ClientType) -> None:
         async with server_in_event_loop() as addr:
             async with get_client(
                 TestService,
                 host=addr.ip,
                 port=addr.port,
-                client_type=ClientType.THRIFT_ROCKET_CLIENT_TYPE,
+                client_type=client_type,
             ) as client:
                 res = await client.oneway()
                 self.assertIsNone(res)
