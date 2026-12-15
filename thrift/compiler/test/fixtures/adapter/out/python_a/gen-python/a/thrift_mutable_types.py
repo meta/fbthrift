@@ -29,6 +29,11 @@ import two
 
 
 class MyStruct(metaclass=_fbthrift_python_mutable_types.MutableStructMeta):
+    _fbthrift_write_plan = (
+        1,
+        2,
+        3,
+    )
     _fbthrift_SPEC = (
         _fbthrift_python_types.FieldInfo(
             1,  # id
@@ -126,6 +131,9 @@ class _fbthrift_MyService_adapted_return_args(metaclass=_fbthrift_python_mutable
 
 
 class _fbthrift_MyService_adapted_return_result(metaclass=_fbthrift_python_mutable_types.MutableStructMeta):
+    _fbthrift_write_plan = (
+        0,
+    )
     _fbthrift_disable_field_cache_DO_NOT_USE = True
     _fbthrift_SPEC = (
         _fbthrift_python_types.FieldInfo(
@@ -142,6 +150,9 @@ class _fbthrift_MyService_adapted_return_result(metaclass=_fbthrift_python_mutab
 
 
 class _fbthrift_MyService_adapted_param_args(metaclass=_fbthrift_python_mutable_types.MutableStructMeta):
+    _fbthrift_write_plan = (
+        1,
+    )
     _fbthrift_disable_field_cache_DO_NOT_USE = True
     _fbthrift_SPEC = (
         _fbthrift_python_types.FieldInfo(

@@ -72,6 +72,35 @@ const t_const* find_structured_adapter_annotation(
   return t_typedef::get_first_structured_annotation_or_null(&type, uri);
 }
 
+bool type_reaches_adapted_field(
+    const t_type& type, std::unordered_set<const t_structured*>& visited);
+
+bool field_needs_write_plan(
+    const t_field& field, std::unordered_set<const t_structured*>& visited) {
+  return find_structured_adapter_annotation(field) ||
+      find_structured_adapter_annotation(*field.type()) ||
+      type_reaches_adapted_field(*field.type(), visited);
+}
+
+bool type_reaches_adapted_field(
+    const t_type& type, std::unordered_set<const t_structured*>& visited) {
+  const auto& true_type = *type.get_true_type();
+  if (const auto* list = true_type.try_as<t_list>()) {
+    return type_reaches_adapted_field(*list->elem_type(), visited);
+  }
+  if (const auto* map = true_type.try_as<t_map>()) {
+    return type_reaches_adapted_field(*map->val_type(), visited);
+  }
+  const auto* structured = true_type.try_as<t_structured>();
+  return structured && visited.insert(structured).second &&
+      std::any_of(
+             structured->fields().begin(),
+             structured->fields().end(),
+             [&](const auto& field) {
+               return field_needs_write_plan(field, visited);
+             });
+}
+
 std::string_view get_annotation_property(
     const t_const* annotation, const std::string& key) {
   if (annotation) {
@@ -762,6 +791,34 @@ class t_mstch_python_prototypes_generator : public t_whisker_generator {
           return whisker::make::string(
               python::to_python_string_literal(
                   ctx.argument<whisker::string>(0)));
+        });
+    globals["py_write_plan_fields"] = whisker::dsl::make_function(
+        "py_write_plan_fields",
+        [](whisker::dsl::function::context ctx) -> whisker::object {
+          ctx.declare_named_arguments({});
+          ctx.declare_arity(2);
+          whisker::array::raw result;
+          std::unordered_set<const t_structured*> visited;
+          if (!ctx.raw().positional_arguments()[1].is_null()) {
+            const auto type = ctx.argument<h_type>(1);
+            if (find_structured_adapter_annotation(*type) ||
+                type_reaches_adapted_field(*type, visited)) {
+              result.push_back(whisker::make::i64(0));
+            }
+          }
+          const auto fields = ctx.argument<whisker::array>(0);
+          for (std::size_t i = 0; i < fields->size(); ++i) {
+            const auto value = fields->at(i);
+            const auto field = value.as_native_handle().try_as<t_field>();
+            if (!field) {
+              throw ctx.make_error("Expected a Thrift field");
+            }
+            visited.clear();
+            if (field_needs_write_plan(**field, visited)) {
+              result.push_back(whisker::make::i64((*field)->id()));
+            }
+          }
+          return whisker::make::array(std::move(result));
         });
     return globals;
   }

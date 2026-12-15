@@ -92,6 +92,9 @@ AnnotationWithContainers = my.AdaptedType[_fbthrift_unadapted_AnnotationWithCont
 _fbthrift_AnnotationWithContainers = AnnotationWithContainers
 
 class _fbthrift_unadapted_MyStruct(metaclass=_fbthrift_python_mutable_types.MutableStructMeta):
+    _fbthrift_write_plan = (
+        1,
+    )
     _fbthrift_SPEC = (
         _fbthrift_python_types.FieldInfo(
             1,  # id

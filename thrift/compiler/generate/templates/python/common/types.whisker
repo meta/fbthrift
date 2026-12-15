@@ -52,6 +52,19 @@ Whisker partial equivalent to the macro `structs/unadapted_name`.
 {{#if python.generate_immutable_types?}}_fbthrift_python_types._fbthrift_SinkFinalResult{{/if}}
 {{/let partial}}
 
+{{#let export partial mutable_write_plan |fields result|}}
+{{#if python.generate_mutable_types?}}
+  {{#let ids = (py_write_plan_fields fields result)}}
+  {{#if (not (array.empty? ids))}}
+    _fbthrift_write_plan = (
+    {{#each ids as |id|}}
+        {{id}},
+    {{/each}}
+    )
+  {{/if (not (array.empty? ids))}}
+{{/if python.generate_mutable_types?}}
+{{/let partial}}
+
 {{! Metaclass for Thrift struct }}
 {{#let export partial struct_metaclass}}
 {{#pragma ignore-newlines}}

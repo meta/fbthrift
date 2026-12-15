@@ -53,6 +53,7 @@ _fbthrift_python_types.FieldInfo(
 
 
 class {{#partial m_functions.args_type service=service function=function}}(metaclass={{#partial m_types.struct_metaclass}}):
+{{#partial m_types.mutable_write_plan fields=function.params.fields result=null}}
     _fbthrift_disable_field_cache_DO_NOT_USE = True
     _fbthrift_SPEC = (
         {{#each function.params.fields as |param|}}
@@ -73,6 +74,7 @@ class {{#partial m_functions.args_type service=service function=function}}(metac
 
 
 class _fbthrift_{{service.name}}_{{function.name}}_result(metaclass={{#partial m_types.struct_metaclass}}):
+{{#partial m_types.mutable_write_plan fields=function.exceptions result=function.return_type}}
     _fbthrift_disable_field_cache_DO_NOT_USE = True
     _fbthrift_SPEC = (
         {{#let regular_response_type = function.return_type}}
@@ -88,6 +90,7 @@ class _fbthrift_{{service.name}}_{{function.name}}_result(metaclass={{#partial m
 
 
 class _fbthrift_{{service.name}}_{{function.name}}_result_stream_elem(metaclass={{#partial m_types.struct_metaclass}}):
+{{#partial m_types.mutable_write_plan fields=function.stream.exceptions result=function.stream.elem_type}}
     _fbthrift_disable_field_cache_DO_NOT_USE = True
     _fbthrift__rpc_kind = _fbthrift__RpcKind.{{#if function.bidirectional_stream?}}BIDIRECTIONAL_STREAM{{#else}}SINGLE_REQUEST_STREAMING_RESPONSE{{/if}}
     _fbthrift_SPEC = (
@@ -101,6 +104,7 @@ class _fbthrift_{{service.name}}_{{function.name}}_result_stream_elem(metaclass=
 
 
 class _fbthrift_{{service.name}}_{{function.name}}_result_sink_elem(metaclass={{#partial m_types.struct_metaclass}}):
+{{#partial m_types.mutable_write_plan fields=function.sink.exceptions result=function.sink.elem_type}}
     _fbthrift_disable_field_cache_DO_NOT_USE = True
     {{#if function.bidirectional_stream?}}
     _fbthrift__rpc_kind = _fbthrift__RpcKind.BIDIRECTIONAL_STREAM
@@ -133,6 +137,7 @@ class _fbthrift_{{service.name}}_{{function.name}}_result_sink_elem(metaclass={{
 
     {{#if (not function.bidirectional_stream?)}}
 class _fbthrift_{{service.name}}_{{function.name}}_result_sink_final(metaclass={{#partial m_types.struct_metaclass}}):
+{{#partial m_types.mutable_write_plan fields=function.sink.final_response_exceptions result=function.sink.final_response_type}}
     _fbthrift_disable_field_cache_DO_NOT_USE = True
     _fbthrift_SPEC = (
         {{#partial success_result_field_info type=function.sink.final_response_type}}

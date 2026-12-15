@@ -85,6 +85,7 @@ class {{#partial m_types.unadapted_name type=struct}}{{!
     {{#if (and python.generate_immutable_types? (not struct.union?))}}
     _fbthrift_internal_data_layout = {{struct.internal_data_layout}}  # InternalDataLayout.{{struct.internal_data_layout_name}}
     {{/if (and python.generate_immutable_types? (not struct.union?))}}
+{{#partial m_types.mutable_write_plan fields=struct.fields_ordered_by_id result=null}}
     _fbthrift_SPEC = (
         {{#each struct.fields_ordered_by_id as |field|}}
         _fbthrift_python_types.FieldInfo(

@@ -21,6 +21,7 @@ from thrift.python.mutable_serializer cimport c_mutable_serialize, c_mutable_des
 import thrift.python.mutable_serializer as mutable_serializer
 from thrift.python.mutable_types cimport (
     MutableStructInfo,
+    mutable_data_for_write,
     set_mutable_struct_field,
     _mutable_struct_meta_new,
 )
@@ -249,10 +250,9 @@ cdef class MutableGeneratedError(Error):
 
     cdef IOBuf _fbthrift_serialize(self, Protocol proto):
         cdef MutableStructInfo info = self._fbthrift_mutable_struct_info
+        data = mutable_data_for_write(info.write_plan, self._fbthrift_data)
         return from_unique_ptr(
-            std_move(
-                c_mutable_serialize(deref(info.cpp_obj), self._fbthrift_data, proto)
-            )
+            std_move(c_mutable_serialize(deref(info.cpp_obj), data, proto))
         )
 
     cdef uint32_t _fbthrift_deserialize(self, IOBuf buf, Protocol proto) except? 0:

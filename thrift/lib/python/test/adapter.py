@@ -340,7 +340,13 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         )
         self.assertEqual(decoded.baz.value.name, "after")
 
-    def test_mutating_wrapped_bool_requires_reassignment(self) -> None:
+    def test_replacing_value_inside_struct_adapter_is_serialized(self) -> None:
+        foo = FooMutable(baz=Wrapped(_fbthrift_unadapted_Baz_Mutable(name="before")))
+        foo.baz.value = _fbthrift_unadapted_Baz_Mutable(name="after")
+
+        self.assertEqual(_round_trip(foo).baz.value.name, "after")
+
+    def test_mutating_wrapped_bool_is_serialized(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         wrapped_bool = foo.wrapped_bool
         wrapped_bool.value = False
@@ -349,46 +355,47 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         decoded = mutable_serializer.deserialize(
             FooMutable, mutable_serializer.serialize(foo)
         )
-        self.assertTrue(decoded.wrapped_bool.value)
+        self.assertFalse(decoded.wrapped_bool.value)
 
-        foo.wrapped_bool = wrapped_bool
+        wrapped_bool.value = True
 
         decoded = mutable_serializer.deserialize(
             FooMutable, mutable_serializer.serialize(foo)
         )
-        self.assertFalse(decoded.wrapped_bool.value)
+        self.assertTrue(decoded.wrapped_bool.value)
 
-    def test_mutating_adapted_list_field_requires_reassignment(self) -> None:
+    def test_mutating_adapted_list_field_is_serialized(self) -> None:
         foo = FooMutable(adapted_list=["1", "2"])
         cast(list[str], foo.adapted_list).append("3")
 
         self.assertEqual(foo.adapted_list, ["1", "2", "3"])
-        self.assertEqual(_round_trip(foo).adapted_list, ["1", "2"])
+        self.assertEqual(_round_trip(foo).adapted_list, ["1", "2", "3"])
 
-    def test_mutating_field_wrapper_value_requires_reassignment(self) -> None:
+    def test_mutating_field_wrapper_value_is_serialized(self) -> None:
         edits = AdaptedFieldEdits(field_wrapped_bool=Wrapped(True))
         edits.field_wrapped_bool.value = False
 
         self.assertFalse(edits.field_wrapped_bool.value)
-        self.assertTrue(_round_trip(edits).field_wrapped_bool.value)
+        self.assertFalse(_round_trip(edits).field_wrapped_bool.value)
 
-    def test_mutating_typedef_adapted_union_field_requires_reassignment(
-        self,
-    ) -> None:
+    def test_mutating_typedef_adapted_union_field_is_serialized(self) -> None:
         union = AdaptedUnionEdits(wrapped_bool=Wrapped(True))
         union.wrapped_bool.value = False
 
         self.assertFalse(union.wrapped_bool.value)
-        self.assertTrue(_round_trip(union).wrapped_bool.value)
+        self.assertFalse(_round_trip(union).wrapped_bool.value)
 
-    def test_mutating_field_adapted_union_field_is_lost_on_read(self) -> None:
+    def test_mutating_field_adapted_union_field_is_serialized(self) -> None:
         union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
         union.field_wrapped_bool.value = False
 
-        self.assertTrue(union.field_wrapped_bool.value)
+        self.assertFalse(union.field_wrapped_bool.value)
+        self.assertFalse(_round_trip(union).field_wrapped_bool.value)
+
+        union.field_wrapped_bool = Wrapped(True)
         self.assertTrue(_round_trip(union).field_wrapped_bool.value)
 
-    def test_mutating_struct_decoded_by_adapter_requires_reassignment(self) -> None:
+    def test_mutating_struct_decoded_by_adapter_is_serialized(self) -> None:
         edits = AdaptedFieldEdits(
             packed_baz=Packed(value=_fbthrift_unadapted_Baz_Mutable(name="before"))
         )
@@ -396,20 +403,22 @@ class MutableAdapterSerializationTest(unittest.TestCase):
 
         decoded = _round_trip(edits)
         self.assertEqual(
-            decoded.packed_baz.get(_fbthrift_unadapted_Baz_Mutable).name, "before"
+            decoded.packed_baz.get(_fbthrift_unadapted_Baz_Mutable).name, "after"
         )
 
-    def test_invalid_in_place_edit_is_ignored_on_serialize(self) -> None:
+    def test_invalid_in_place_edit_raises_on_serialize(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         cast(Wrapped[object], foo.wrapped_bool).value = "not a bool"
 
-        self.assertTrue(_round_trip(foo).wrapped_bool.value)
+        with self.assertRaises(TypeError):
+            mutable_serializer.serialize(foo)
 
-    def test_adapter_error_is_ignored_on_serialize(self) -> None:
+    def test_adapter_error_raises_on_serialize(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         del foo.wrapped_bool.value
 
-        self.assertTrue(_round_trip(foo).wrapped_bool.value)
+        with self.assertRaises(AttributeError):
+            mutable_serializer.serialize(foo)
 
     def test_serialize_keeps_cached_field_values(self) -> None:
         foo = FooMutable(baz=Wrapped(_fbthrift_unadapted_Baz_Mutable(name="before")))
@@ -467,37 +476,36 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         self.assertEqual(union.field_1[1].value.name, "after")
         self.assertEqual(_round_trip(union).field_1[1].value.name, "after")
 
-    def test_deepcopy_drops_in_place_edit(self) -> None:
+    def test_deepcopy_keeps_in_place_edit(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         foo.wrapped_bool.value = False
 
-        self.assertTrue(copy.deepcopy(foo).wrapped_bool.value)
+        self.assertFalse(copy.deepcopy(foo).wrapped_bool.value)
 
-    def test_pickle_drops_in_place_edit(self) -> None:
+    def test_pickle_keeps_in_place_edit(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         foo.wrapped_bool.value = False
 
-        self.assertTrue(pickle.loads(pickle.dumps(foo)).wrapped_bool.value)
+        self.assertFalse(pickle.loads(pickle.dumps(foo)).wrapped_bool.value)
 
-    def test_mutating_adapted_field_in_nested_struct_is_dropped(self) -> None:
+    def test_mutating_adapted_field_in_nested_struct_is_serialized(self) -> None:
         holder = NestedAdapters(items=to_thrift_list([FooMutable()]))
         holder.items[0].double_wrapped_bool.value.value = False
 
         decoded = mutable_serializer.deserialize(
             NestedAdapters, mutable_serializer.serialize(holder)
         )
-        self.assertTrue(decoded.items[0].double_wrapped_bool.value.value)
+        self.assertFalse(decoded.items[0].double_wrapped_bool.value.value)
 
-    def test_reset_child_drops_in_place_edit(self) -> None:
+    def test_reset_child_edit_leaves_original_parent_data(self) -> None:
         child = FooMutable(wrapped_bool=Wrapped(True))
         holder = NestedAdapters(items=to_thrift_list([child]))
         child.fbthrift_reset()
         child.wrapped_bool.value = False
 
         self.assertTrue(_round_trip(holder).items[0].wrapped_bool.value)
-        self.assertTrue(_round_trip(child).wrapped_bool.value)
+        self.assertFalse(_round_trip(child).wrapped_bool.value)
 
-    @unittest.skip("Serializing cyclic data can overflow the stack before the fix.")
     def test_cyclic_adapted_data_raises_recursion_error(self) -> None:
         holder = RecursiveAdapterMap()
         holder.children["self"] = holder
@@ -507,7 +515,7 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         finally:
             del holder.children["self"]
 
-    def test_mutating_adapted_union_in_recursive_map_is_dropped(self) -> None:
+    def test_mutating_adapted_union_in_recursive_map_is_serialized(self) -> None:
         union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
         leaf = RecursiveAdapterMap(value=union)
         holder = RecursiveAdapterMap(children=to_thrift_map({"a": leaf, "b": leaf}))
@@ -517,23 +525,23 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         for key in ("a", "b"):
             value = decoded.children[key].value
             assert value is not None
-            self.assertTrue(value.field_wrapped_bool.value)
+            self.assertFalse(value.field_wrapped_bool.value)
             self.assertIs(holder.children[key].value, union)
 
-    def test_mutating_nested_adapter_from_an_include_is_dropped(self) -> None:
+    def test_mutating_nested_adapter_from_an_include_is_serialized(self) -> None:
         holder = IncludedAdapterHolder()
         holder.child.value.value = True
 
-        self.assertFalse(_round_trip(holder).child.value.value)
+        self.assertTrue(_round_trip(holder).child.value.value)
 
-    def test_mutating_adapted_exception_field_is_dropped(self) -> None:
+    def test_mutating_adapted_exception_field_is_serialized(self) -> None:
         error = AdapterError(wrapped_bool=Wrapped(True))
         error.wrapped_bool.value = False
 
         decoded = mutable_serializer.deserialize(
             AdapterError, mutable_serializer.serialize(error)
         )
-        self.assertTrue(decoded.wrapped_bool.value)
+        self.assertFalse(decoded.wrapped_bool.value)
 
 
 class ImmutableAdapterSerializationTest(unittest.TestCase):

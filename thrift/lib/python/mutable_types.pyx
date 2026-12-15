@@ -525,10 +525,9 @@ cdef class MutableStruct(MutableStructOrUnion):
 
     cdef IOBuf _fbthrift_serialize(self, Protocol proto):
         cdef MutableStructInfo info = self._fbthrift_mutable_struct_info
+        data = mutable_data_for_write(info.write_plan, self._fbthrift_data)
         return from_unique_ptr(
-            std_move(
-                c_mutable_serialize(deref(info.cpp_obj), self._fbthrift_data, proto)
-            )
+            std_move(c_mutable_serialize(deref(info.cpp_obj), data, proto))
         )
 
     cdef uint32_t _fbthrift_deserialize(self, IOBuf buf, Protocol proto) except? 0:
@@ -642,7 +641,7 @@ cdef class MutableStructInfo:
             Initialized by calling `fill()`.
     """
 
-    def __cinit__(self, name: str, fields: tuple[FieldInfo, ...]):
+    def __cinit__(self, name: str, fields: tuple[FieldInfo, ...], tuple write_fields=None):
         """
         Stores information for a Thrift Struct class with the given name.
 
@@ -660,6 +659,8 @@ cdef class MutableStructInfo:
         )
         self.type_infos = PyTuple_New(num_fields)
         self.name_to_index = {}
+        if write_fields is not None:
+            self.write_plan = _new_write_plan(_WriteKind.STRUCT, self, write_fields)
 
     cdef void fill(self) except *:
         """
@@ -702,6 +703,9 @@ cdef class MutableStructInfo:
                 getCTypeInfo(field_type_info),
             )
 
+        if self.write_plan is not None:
+            _link_write_plan(self.write_plan, self.fields)
+
     cdef void _initialize_default_values(self) except *:
         """
         Initializes the default values of fields in this Struct.
@@ -738,7 +742,9 @@ cdef object _mutable_struct_meta_new(cls, cls_name, tuple bases, dict dct):
     # Set[Tuple (field spec)]. See `MutableStructInfo` class docstring for the
     # contents of the field spec tuples.
     cdef tuple fields = dct.pop('_fbthrift_SPEC')
-    dct["_fbthrift_mutable_struct_info"] = MutableStructInfo(cls_name, fields)
+    dct["_fbthrift_mutable_struct_info"] = MutableStructInfo(
+        cls_name, fields, dct.get("_fbthrift_write_plan")
+    )
 
     # Field values live in `_fbthrift_data`, so field-name __slots__ would be
     # dead storage. Only `_fbthrift_field_cache` is a real slot.
@@ -835,7 +841,7 @@ class MutableStructMeta(type):
 
 @_cython__final
 cdef class MutableUnionInfo:
-    def __cinit__(self, union_name: str, field_infos: tuple[FieldInfo, ...]):
+    def __cinit__(self, union_name: str, field_infos: tuple[FieldInfo, ...], tuple write_fields=None):
         self.fields = field_infos
         self.cpp_obj = make_unique[cDynamicStructInfo](
             PyUnicode_AsUTF8(union_name),
@@ -846,6 +852,8 @@ cdef class MutableUnionInfo:
         self.type_infos = {}
         self.id_to_adapter_info = {}
         self.name_to_index = {}
+        if write_fields is not None:
+            self.write_plan = _new_write_plan(_WriteKind.UNION, self, write_fields)
 
     cdef void _fill_mutable_union_info(self) except *:
         cdef cDynamicStructInfo* dynamic_struct_info = self.cpp_obj.get()
@@ -863,6 +871,8 @@ cdef class MutableUnionInfo:
                 PyUnicode_AsUTF8(field_info.name),
                 getCTypeInfo(field_info.type_info)
             )
+        if self.write_plan is not None:
+            _link_write_plan(self.write_plan, self.fields)
 
 
 cdef object _fbthrift_compare_union_less(
@@ -1030,6 +1040,7 @@ cdef class MutableUnion(MutableStructOrUnion):
         """
         cdef int current_field_enum_value = self._fbthrift_data[0]
         self.py_fbthrift_current_field  = None
+        self._fbthrift_adapted_value = None
         self.fbthrift_current_value = self._fbthrift_get_current_field_python_value(
             current_field_enum_value
         )
@@ -1196,8 +1207,9 @@ cdef class MutableUnion(MutableStructOrUnion):
 
     cdef IOBuf _fbthrift_serialize(self, Protocol proto):
         cdef MutableUnionInfo info = self._fbthrift_mutable_struct_info
+        data = mutable_data_for_write(info.write_plan, self._fbthrift_data)
         return from_unique_ptr(
-            std_move(c_mutable_serialize(deref(info.cpp_obj), self._fbthrift_data, proto))
+            std_move(c_mutable_serialize(deref(info.cpp_obj), data, proto))
         )
 
     cdef uint32_t _fbthrift_deserialize(self, IOBuf buf, Protocol proto) except? 0:
@@ -1251,7 +1263,7 @@ cdef class _MutableUnionFieldDescriptor:
         if union_instance is None:
             return None
 
-        field_info = self._field_info
+        cdef FieldInfo field_info = self._field_info
         cdef int field_id = self._field_info.id
 
         field_python_value = (
@@ -1262,13 +1274,16 @@ cdef class _MutableUnionFieldDescriptor:
         if not adapter_info:
             return field_python_value
 
-        adapter_class, transitive_annotation = adapter_info
-        return adapter_class.from_thrift_field(
-            field_python_value,
-            field_id,
-            union_instance,
-            transitive_annotation=transitive_annotation(),
-        )
+        cdef MutableUnion owner = union_instance
+        if owner._fbthrift_adapted_value is None:
+            adapter_class, transitive_annotation = adapter_info
+            owner._fbthrift_adapted_value = adapter_class.from_thrift_field(
+                field_python_value,
+                field_id,
+                union_instance,
+                transitive_annotation=transitive_annotation(),
+            )
+        return owner._fbthrift_adapted_value
 
     def __set__(self, union_instance, field_python_value):
         """
@@ -1314,7 +1329,7 @@ class MutableUnionMeta(type):
         num_fields = len(field_infos)
 
         union_class_namespace["_fbthrift_mutable_struct_info"] = MutableUnionInfo(
-            union_name, field_infos
+            union_name, field_infos, union_class_namespace.get("_fbthrift_write_plan")
         )
 
         union_class_namespace["FbThriftUnionFieldEnum"] = (
