@@ -33,6 +33,7 @@ from thrift.conformance.path.thrift_types import (
     PathResponse,
     PathStep,
 )
+from thrift.conformance.schema.thrift_types import SchemaRequest, SchemaResponse
 from thrift.conformance.serialization.thrift_types import (
     RoundTripRequest,
     RoundTripResponse,
@@ -249,6 +250,9 @@ class Handler(ConformanceServiceInterface):
 
     async def path(self, request: PathRequest) -> PathResponse:
         return run_path_request(request)
+
+    async def schema(self, request: SchemaRequest) -> SchemaResponse:
+        raise NotImplementedError
 
     async def sendTestCase(self, testCase: TestCase):
         pass

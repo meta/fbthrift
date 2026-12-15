@@ -25,6 +25,7 @@ use clap::Parser;
 use conformance::services::conformance_service::PatchExn;
 use conformance::services::conformance_service::PathExn;
 use conformance::services::conformance_service::RoundTripExn;
+use conformance::services::conformance_service::SchemaExn;
 use conformance_server_utils::get_protocol;
 use conformance_server_utils::internal_error;
 use conformance_server_utils::unimplemented_method;
@@ -36,6 +37,8 @@ use patch_data::PatchOpResponse;
 use path::PathRequest;
 use path::PathResponse;
 use protocol_detail as protocol_detail_types; // fbcode//thrift:protocol_detail
+use schema::SchemaRequest;
+use schema::SchemaResponse;
 use serialization::RoundTripRequest;
 use serialization::RoundTripResponse;
 use terse as terse_types; // fbcode//thrift/test/testset:terse
@@ -170,5 +173,9 @@ impl ConformanceService for ConformanceServiceImpl {
 
     async fn path(&self, _request: PathRequest) -> Result<PathResponse, PathExn> {
         Err(unimplemented_method("ConformanceService", "path"))?
+    }
+
+    async fn schema(&self, _request: SchemaRequest) -> Result<SchemaResponse, SchemaExn> {
+        Err(unimplemented_method("ConformanceService", "schema"))?
     }
 }

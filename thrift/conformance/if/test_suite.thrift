@@ -26,6 +26,7 @@ include "thrift/conformance/if/serialization.thrift"
 include "thrift/conformance/if/rpc.thrift"
 include "thrift/conformance/if/patch_data.thrift"
 include "thrift/conformance/if/path.thrift"
+include "thrift/conformance/if/schema.thrift"
 include "thrift/annotation/thrift.thrift"
 
 @thrift.AllowLegacyMissingUris
@@ -83,6 +84,7 @@ union TestCaseUnion {
   2: rpc.RpcTestCase rpc;
   3: patch_data.PatchOpTestCase objectPatch;
   4: path.PathTestCase path;
+  5: schema.SchemaTestCase schema;
 }
 
 /**

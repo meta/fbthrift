@@ -28,6 +28,8 @@ import org.apache.thrift.conformance.PathRequest;
 import org.apache.thrift.conformance.PathResponse;
 import org.apache.thrift.conformance.RoundTripRequest;
 import org.apache.thrift.conformance.RoundTripResponse;
+import org.apache.thrift.conformance.SchemaRequest;
+import org.apache.thrift.conformance.SchemaResponse;
 import org.apache.thrift.conformance.StandardProtocol;
 
 public class ConformanceServiceImpl implements ConformanceService {
@@ -88,6 +90,16 @@ public class ConformanceServiceImpl implements ConformanceService {
   @Override
   public PathResponse path(PathRequest request, RpcOptions rpcOptions) throws TException {
     return path(request);
+  }
+
+  @Override
+  public SchemaResponse schema(SchemaRequest request) throws TException {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+
+  @Override
+  public SchemaResponse schema(SchemaRequest request, RpcOptions rpcOptions) throws TException {
+    return schema(request);
   }
 
   @Override
