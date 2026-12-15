@@ -60,6 +60,7 @@ void ThriftServerAppAdapter::setPipeline(
   CHECK(domain.getExecutor() != nullptr)
       << "ThriftServerAppAdapter requires a pipeline EventBase";
   pipeline_ = pipeline;
+  fusedWrite_ = channel_pipeline::PipelineFusor::fuseWrite(pipeline_);
   pipelineGuard_ = pipeline_.guard();
   pipelineActive_ = true;
   executionDomain_.emplace(domain);
@@ -68,6 +69,7 @@ void ThriftServerAppAdapter::setPipeline(
 void ThriftServerAppAdapter::resetPipeline() noexcept {
   folly::DelayedDestruction::DestructorGuard dg(this);
   pipelineActive_ = false;
+  fusedWrite_.reset();
   pipeline_.reset();
   pipelineGuard_.reset();
 }
@@ -79,6 +81,7 @@ void ThriftServerAppAdapter::onConnectionClosed() noexcept {
   // silently. The pipeline is free to die — its DG count from us
   // just dropped.
   pipelineActive_ = false;
+  fusedWrite_.reset();
   pipelineGuard_.reset();
   fireCloseCallback();
 }
@@ -266,7 +269,7 @@ void ThriftServerAppAdapter::writeResponseOnEventBase(
     return;
   }
   const auto result =
-      pipeline_.fireWrite(channel_pipeline::erase_and_box(std::move(message)));
+      fusedWrite_.fire(channel_pipeline::erase_and_box(std::move(message)));
   // A failed write means the response can't reach the wire — pipeline
   // is in a broken or torn-down state. Tear down immediately rather
   // than wait for a graceful drain. Idempotent at the pipeline level.

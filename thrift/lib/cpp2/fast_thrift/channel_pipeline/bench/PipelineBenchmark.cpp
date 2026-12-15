@@ -25,8 +25,12 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineBuilder.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineStorage.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/bench/PipelineBenchmarkHandlers.h>
+
+#include <unistd.h>
 
 #include <folly/Benchmark.h>
 #include <folly/io/IOBuf.h>
@@ -1427,10 +1431,236 @@ BENCHMARK_RELATIVE(Backpressure_Baseline_PassthroughRead, iters) {
 }
 
 // =============================================================================
+// PipelineRef vs FusedLink Seam Benchmarks (Single-Hot & 64K Cold Working Set)
+// =============================================================================
+
+BENCHMARK_DRAW_LINE();
+
+namespace {
+
+struct SeamPassthroughHandler {
+  uint64_t count{0};
+  template <typename Context>
+  Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
+    ++count;
+    return ctx.fireRead(std::move(msg));
+  }
+  template <typename Context>
+  Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
+    ++count;
+    return ctx.fireWrite(std::move(msg));
+  }
+  template <typename Context>
+  void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
+    ctx.fireException(std::move(e));
+  }
+  template <typename Context>
+  void handlerAdded(Context&) noexcept {}
+  template <typename Context>
+  void handlerRemoved(Context&) noexcept {}
+  template <typename Context>
+  void onPipelineActive(Context&) noexcept {}
+  template <typename Context>
+  void onPipelineInactive(Context&) noexcept {}
+  template <typename Context>
+  void onReadReady(Context&) noexcept {}
+  template <typename Context>
+  void onWriteReady(Context&) noexcept {}
+};
+
+struct SeamStage {
+  uint64_t reads{0};
+  uint64_t writes{0};
+  PipelineRef nextRef;
+  PipelineRef prevRef;
+  FusedReadLink nextFused;
+  FusedWriteLink prevFused;
+  bool useFused{false};
+
+  template <typename Context>
+  Result onRead(Context&, TypeErasedBox&& msg) noexcept {
+    ++reads;
+    if (useFused) {
+      return nextFused ? nextFused.fireWithinScope(std::move(msg))
+                       : Result::Success;
+    }
+    return nextRef ? nextRef.fireRead(std::move(msg)) : Result::Success;
+  }
+
+  template <typename Context>
+  Result onWrite(Context&, TypeErasedBox&& msg) noexcept {
+    ++writes;
+    if (useFused) {
+      return prevFused ? prevFused.fireWithinScope(std::move(msg))
+                       : Result::Success;
+    }
+    return prevRef ? prevRef.fireWrite(std::move(msg)) : Result::Success;
+  }
+
+  void onException(folly::exception_wrapper&&) noexcept {}
+  void onReadReady() noexcept {}
+  void onWriteReady() noexcept {}
+  void handlerAdded() noexcept {}
+  void handlerRemoved() noexcept {}
+  void onPipelineActive() noexcept {}
+  void onPipelineInactive() noexcept {}
+};
+
+struct ThreeStageConn {
+  SimpleBufferAllocator alloc;
+  SeamStage s0;
+  SeamStage s1;
+  SeamStage s2;
+  PipelineOwner p0;
+  PipelineOwner p1;
+  PipelineOwner p2;
+  FusedReadLink entryRead;
+  FusedWriteLink entryWrite;
+
+  ThreeStageConn(folly::EventBase& evb, bool fused) {
+    s0.useFused = fused;
+    s1.useFused = fused;
+    s2.useFused = fused;
+    p0 = PipelineOwner(
+        StaticPipelineBuilder<SeamStage, SeamStage>(EvbExecutionDomain(evb))
+            .setHead(&s0)
+            .setTail(&s0)
+            .setAllocator(&alloc)
+            .addNextDuplex<SeamPassthroughHandler>(bench_passthrough_tag)
+            .build());
+    p1 = PipelineOwner(
+        StaticPipelineBuilder<SeamStage, SeamStage>(EvbExecutionDomain(evb))
+            .setHead(&s1)
+            .setTail(&s1)
+            .setAllocator(&alloc)
+            .addNextDuplex<SeamPassthroughHandler>(bench_passthrough_tag)
+            .build());
+    p2 = PipelineOwner(
+        StaticPipelineBuilder<SeamStage, SeamStage>(EvbExecutionDomain(evb))
+            .setHead(&s2)
+            .setTail(&s2)
+            .setAllocator(&alloc)
+            .addNextDuplex<SeamPassthroughHandler>(bench_passthrough_tag)
+            .build());
+    if (fused) {
+      entryRead = PipelineFusor::fuseRead(p0.ref());
+      s0.nextFused = PipelineFusor::fuseRead(p0.ref(), p1.ref());
+      s1.nextFused = PipelineFusor::fuseRead(p1.ref(), p2.ref());
+      entryWrite = PipelineFusor::fuseWrite(p2.ref());
+      s2.prevFused = PipelineFusor::fuseWrite(p2.ref(), p1.ref());
+      s1.prevFused = PipelineFusor::fuseWrite(p1.ref(), p0.ref());
+    } else {
+      s0.nextRef = p1.ref();
+      s1.nextRef = p2.ref();
+      s2.prevRef = p1.ref();
+      s1.prevRef = p0.ref();
+    }
+  }
+
+  ~ThreeStageConn() {
+    entryRead.reset();
+    entryWrite.reset();
+    s0.nextFused.reset();
+    s1.nextFused.reset();
+    s1.prevFused.reset();
+    s2.prevFused.reset();
+    p2.reset();
+    p1.reset();
+    p0.reset();
+  }
+};
+
+} // namespace
+
+BENCHMARK(PipelineRef_3StageChain_Hot_RoundTrip, iters) {
+  folly::BenchmarkSuspender susp;
+  folly::EventBase evb;
+  ThreeStageConn conn(evb, /*fused=*/false);
+  susp.dismiss();
+
+  for (size_t i = 0; i < iters; ++i) {
+    auto r = conn.p0->fireRead(TypeErasedBox{static_cast<int>(i)});
+    auto w = conn.p2->fireWrite(TypeErasedBox{static_cast<int>(i)});
+    folly::doNotOptimizeAway(r);
+    folly::doNotOptimizeAway(w);
+  }
+  folly::doNotOptimizeAway(conn.s2.reads);
+  folly::doNotOptimizeAway(conn.s0.writes);
+}
+
+BENCHMARK_RELATIVE(FusedLink_3StageChain_Hot_RoundTrip, iters) {
+  folly::BenchmarkSuspender susp;
+  folly::EventBase evb;
+  ThreeStageConn conn(evb, /*fused=*/true);
+  susp.dismiss();
+
+  FusedDispatchScope scope;
+  for (size_t i = 0; i < iters; ++i) {
+    auto r = conn.entryRead.fireWithinScope(TypeErasedBox{static_cast<int>(i)});
+    auto w =
+        conn.entryWrite.fireWithinScope(TypeErasedBox{static_cast<int>(i)});
+    folly::doNotOptimizeAway(r);
+    folly::doNotOptimizeAway(w);
+  }
+  folly::doNotOptimizeAway(conn.s2.reads);
+  folly::doNotOptimizeAway(conn.s0.writes);
+}
+
+BENCHMARK(PipelineRef_3StageChain_Cold64K_RoundTrip, iters) {
+  static folly::EventBase evb;
+  static constexpr size_t kConns = 65536;
+  static auto* conns = [] {
+    auto* v = new std::vector<std::unique_ptr<ThreeStageConn>>();
+    v->reserve(kConns);
+    for (size_t i = 0; i < kConns; ++i) {
+      v->push_back(std::make_unique<ThreeStageConn>(evb, /*fused=*/false));
+    }
+    return v;
+  }();
+
+  size_t idx = 0;
+  for (size_t i = 0; i < iters; ++i) {
+    idx = (idx + 7919) & (kConns - 1);
+    auto& c = *(*conns)[idx];
+    auto r = c.p0->fireRead(TypeErasedBox{static_cast<int>(i)});
+    auto w = c.p2->fireWrite(TypeErasedBox{static_cast<int>(i)});
+    folly::doNotOptimizeAway(r);
+    folly::doNotOptimizeAway(w);
+  }
+  folly::doNotOptimizeAway((*conns)[idx]->s2.reads);
+}
+
+BENCHMARK_RELATIVE(FusedLink_3StageChain_Cold64K_RoundTrip, iters) {
+  static folly::EventBase evb;
+  static constexpr size_t kConns = 65536;
+  static auto* conns = [] {
+    auto* v = new std::vector<std::unique_ptr<ThreeStageConn>>();
+    v->reserve(kConns);
+    for (size_t i = 0; i < kConns; ++i) {
+      v->push_back(std::make_unique<ThreeStageConn>(evb, /*fused=*/true));
+    }
+    return v;
+  }();
+
+  FusedDispatchScope scope;
+  size_t idx = 0;
+  for (size_t i = 0; i < iters; ++i) {
+    idx = (idx + 7919) & (kConns - 1);
+    auto& c = *(*conns)[idx];
+    auto r = c.entryRead.fireWithinScope(TypeErasedBox{static_cast<int>(i)});
+    auto w = c.entryWrite.fireWithinScope(TypeErasedBox{static_cast<int>(i)});
+    folly::doNotOptimizeAway(r);
+    folly::doNotOptimizeAway(w);
+  }
+  folly::doNotOptimizeAway((*conns)[idx]->s2.reads);
+}
+
+// =============================================================================
 // Main
 // =============================================================================
 
 int main(int argc, char** argv) {
+  alarm(180);
   folly::gflags::ParseCommandLineFlags(&argc, &argv, true);
   folly::runBenchmarks();
   return 0;

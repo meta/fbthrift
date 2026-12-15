@@ -118,6 +118,7 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
       XLOG(FATAL) << "must reset pipeline before setting a new one";
     }
     pipeline_ = pipeline;
+    fusedWrite_ = channel_pipeline::PipelineFusor::fuseWrite(pipeline_);
     pipelineGuard_ = pipeline_.guard();
   }
 
@@ -127,6 +128,7 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
    * not be called.
    */
   void resetPipeline() noexcept {
+    fusedWrite_.reset();
     pipeline_.reset();
     pipelineGuard_.reset();
   }
@@ -188,7 +190,7 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
    * alive across calls to write().
    */
   channel_pipeline::Result write(RocketResponseMessage&& msg) noexcept {
-    return pipeline_.fireWrite(channel_pipeline::erase_and_box(std::move(msg)));
+    return fusedWrite_.fire(channel_pipeline::erase_and_box(std::move(msg)));
   }
 
   // === TailEndpointHandler interface ===
@@ -297,6 +299,7 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
   }
 
  private:
+  channel_pipeline::FusedWriteLink fusedWrite_;
   channel_pipeline::PipelineRef pipeline_;
   channel_pipeline::PipelineGuard pipelineGuard_;
   OnRequestFn onRequest_;

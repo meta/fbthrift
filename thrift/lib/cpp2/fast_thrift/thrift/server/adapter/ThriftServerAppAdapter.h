@@ -285,6 +285,7 @@ class ThriftServerAppAdapter : public folly::DelayedDestruction {
   void addMethodHandler(
       std::string_view name, RequestResponseProcessFn handler);
 
+  channel_pipeline::FusedWriteLink fusedWrite_;
   channel_pipeline::PipelineRef pipeline_;
   // Keeps pipeline_ alive while pipelineActive_ is true. Released on
   // ConnectionClosed (or in resetPipeline) so the pipeline can die

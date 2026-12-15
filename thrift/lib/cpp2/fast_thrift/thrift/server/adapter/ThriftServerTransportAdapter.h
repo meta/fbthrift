@@ -126,6 +126,9 @@ class ThriftServerTransportAdapter {
       XLOG(FATAL) << "must reset pipeline before setting a new one";
     }
     pipeline_ = pipeline;
+    fusedRead_ = channel_pipeline::PipelineFusor::fuseRead(pipeline_);
+    fusedWriteComplete_ = channel_pipeline::PipelineFusor::fuseEvent<
+        ThriftServerWriteCompleteEvent>(pipeline_);
     eventPublisher_ = pipeline_.bindEvents<PublishedEvents>();
     pipelineGuard_ = pipeline_.guard();
   }
@@ -136,6 +139,8 @@ class ThriftServerTransportAdapter {
    * defensive fallback.
    */
   void resetPipeline() noexcept {
+    fusedRead_.reset();
+    fusedWriteComplete_.reset();
     eventPublisher_ = {};
     pipeline_.reset();
     pipelineGuard_.reset();
@@ -185,7 +190,7 @@ class ThriftServerTransportAdapter {
     ThriftServerRequestMessage thriftMsg;
     thriftMsg.streamId = request.streamId;
     thriftMsg.payload = std::move(decoded.value());
-    return pipeline_.fireRead(
+    return fusedRead_.fire(
         channel_pipeline::erase_and_box(std::move(thriftMsg)));
   }
 
@@ -206,7 +211,7 @@ class ThriftServerTransportAdapter {
   // event delivery before resetPipeline() clears eventPublisher_.
   void onWriteComplete(
       const rocket::server::RocketWriteCompleteEvent& event) noexcept {
-    eventPublisher_.template fire<ThriftServerWriteCompleteEvent>(
+    fusedWriteComplete_.fire(
         ThriftServerWriteCompleteEvent{
             .streamId = event.streamId,
             .status = event.status,
@@ -322,12 +327,15 @@ class ThriftServerTransportAdapter {
       apache::thrift::fast_thrift::frame::FrameType streamType,
       const folly::exception_wrapper& error) noexcept;
 
-  channel_pipeline::PipelineRef pipeline_;
-  EventPublisher eventPublisher_;
-  channel_pipeline::PipelineGuard pipelineGuard_;
+  channel_pipeline::FusedReadLink fusedRead_;
   // Owned rocket connection — torn down by handlerRemoved /
   // onPipelineInactive when the thrift pipeline goes away.
   std::unique_ptr<rocket::server::RocketServerConnection> rocketConn_;
+  channel_pipeline::FusedEventLink<ThriftServerWriteCompleteEvent>
+      fusedWriteComplete_;
+  channel_pipeline::PipelineRef pipeline_;
+  EventPublisher eventPublisher_;
+  channel_pipeline::PipelineGuard pipelineGuard_;
   const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook_;
   rocket::server::MetadataProtocol metadataProtocol_{
       rocket::server::MetadataProtocol::BINARY};

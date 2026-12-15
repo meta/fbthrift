@@ -117,7 +117,11 @@ class StaticPipelineImpl final {
     ~Guard() {
       if (pipeline_ != nullptr && --pipeline_->guardCount_ == 0 &&
           pipeline_->destroyPending_) {
-        pipeline_->destroyNow();
+        if (detail::FusedDispatchEpoch::active()) [[unlikely]] {
+          pipeline_->scheduleDeferredDestroy();
+        } else {
+          pipeline_->destroyNow();
+        }
       }
     }
 
@@ -244,6 +248,26 @@ class StaticPipelineImpl final {
     }
     Guard guard(this);
     return fireWriteFrom<kHandlerCount>(std::move(msg));
+  }
+
+  // Unguarded hot entry points invoked through FusedReadLink / FusedWriteLink.
+  // Callers hold FusedDispatchScope (preventing synchronous delete on reentrant
+  // close) and close() swaps fused links to closedFn before teardown.
+  Result fireReadFused(TypeErasedBox&& msg) noexcept {
+    return fireReadFrom<0>(std::move(msg));
+  }
+
+  Result fireWriteFused(TypeErasedBox&& msg) noexcept {
+    return fireWriteFrom<kHandlerCount>(std::move(msg));
+  }
+
+  bool registerCloseLink(detail::FusedCloseNode* node) noexcept {
+    if (isClosed()) [[unlikely]] {
+      return false;
+    }
+    hasFusedCloseLinks_ = true;
+    detail::FusedCloseRegistry::registerLink(this, node);
+    return true;
   }
 
   void fireException(folly::exception_wrapper&& e) noexcept {
@@ -410,6 +434,7 @@ class StaticPipelineImpl final {
     Guard guard(this);
     const bool wasActive = state_ == State::Active;
     state_ = State::Closing;
+    invalidateFusedCloseLinks();
     if (wasActive || kUniformHandlers) {
       notifyReadAdapter<&AdapterStorage::onPipelineInactive>();
       if constexpr (kHasTailEndpoint) {
@@ -528,6 +553,20 @@ class StaticPipelineImpl final {
 
   BoundEventRoute bindEvent(EventKey key) noexcept {
     return BoundEventRoute{key};
+  }
+
+  void fireBoundEventFused(
+      BoundEventRoute route, const void* payload) noexcept {
+    const auto key = static_cast<EventKey>(route.value);
+    dispatchEvent(
+        key,
+        payload,
+        [key, payload](auto& endpoint) noexcept {
+          deliverEndpointEventByKey(endpoint, key, payload);
+        },
+        [key, payload](auto& slot) noexcept {
+          deliverHandlerEventByKey(slot, key, payload);
+        });
   }
 
   void fireBoundEvent(BoundEventRoute route, const void* payload) noexcept {
@@ -827,6 +866,7 @@ class StaticPipelineImpl final {
   enum class State : std::uint8_t { Inactive, Active, Closing, Closed };
 
   ~StaticPipelineImpl() {
+    invalidateFusedCloseLinks();
     if (state_ != State::Closed) {
       deactivateImpl(State::Closing);
       state_ = State::Closed;
@@ -865,9 +905,37 @@ class StaticPipelineImpl final {
     }
   }
 
+  void invalidateFusedCloseLinks() noexcept {
+    if (hasFusedCloseLinks_) [[unlikely]] {
+      hasFusedCloseLinks_ = false;
+      detail::FusedCloseRegistry::invalidateAll(this);
+    }
+  }
+
+  void scheduleDeferredDestroy() noexcept {
+    if (deferredDestroyScheduled_) {
+      return;
+    }
+    deferredDestroyScheduled_ = true;
+    detail::FusedDispatchEpoch::defer(
+        this, +[](void* p) noexcept {
+          auto* self = static_cast<Self*>(p);
+          self->deferredDestroyScheduled_ = false;
+          if (self->guardCount_ == 0 && self->destroyPending_) {
+            self->destroyNow();
+          }
+        });
+  }
+
   void destroy() noexcept {
+    invalidateFusedCloseLinks();
     if (guardCount_ != 0) {
       destroyPending_ = true;
+      return;
+    }
+    if (detail::FusedDispatchEpoch::active()) [[unlikely]] {
+      destroyPending_ = true;
+      scheduleDeferredDestroy();
       return;
     }
     destroyNow();
@@ -1116,7 +1184,9 @@ class StaticPipelineImpl final {
   State state_{State::Inactive};
   ReadyPassState writeReadyPass_;
   ReadyPassState readReadyPass_;
-  bool destroyPending_{false};
+  bool destroyPending_ : 1 {false};
+  bool hasFusedCloseLinks_ : 1 {false};
+  bool deferredDestroyScheduled_ : 1 {false};
   std::size_t guardCount_{0};
   // The write set has one more index, handlerCount(), for the head endpoint.
   Readiness writeReadyWaiters_;

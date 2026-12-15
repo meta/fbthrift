@@ -17,6 +17,7 @@
 #pragma once
 
 #include <glog/logging.h>
+#include <folly/CPortability.h>
 #include <folly/ExceptionWrapper.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
@@ -27,10 +28,12 @@
 #include <array>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <type_traits>
 #include <typeinfo>
 #include <utility>
+#include <vector>
 
 namespace apache::thrift::fast_thrift::channel_pipeline {
 class PipelineOwner;
@@ -51,7 +54,276 @@ concept NativePipelineDomain = ExecutionDomain<D> &&
       { pipeline.executionDomain() } noexcept -> std::same_as<D&>;
     };
 
+struct FusedDispatchHotState {
+  uint32_t depth{0};
+  bool hasDeferred{false};
+};
+
+// Thread-local dispatch epoch protecting fused unguarded pipeline hops against
+// reentrant destruction without dirtying per-connection guardCount_ lines.
+class FusedDispatchEpoch {
+ public:
+  struct DeferredTask {
+    void* obj;
+    void (*fn)(void*) noexcept;
+  };
+
+  static bool active() noexcept { return hot_.depth != 0; }
+
+  static void defer(void* obj, void (*fn)(void*) noexcept) noexcept {
+    hot_.hasDeferred = true;
+    queue().push_back(DeferredTask{obj, fn});
+  }
+
+  template <typename T>
+  static void deferDelete(std::unique_ptr<T> ptr) noexcept {
+    if (!ptr) {
+      return;
+    }
+    if (active()) [[unlikely]] {
+      defer(
+          ptr.release(), +[](void* p) noexcept { delete static_cast<T*>(p); });
+      return;
+    }
+    ptr.reset();
+  }
+
+  static void enter() noexcept { ++hot_.depth; }
+
+  static void exit() noexcept {
+    if (--hot_.depth == 0 && hot_.hasDeferred) [[unlikely]] {
+      drainDeferred();
+    }
+  }
+
+ private:
+  static std::vector<DeferredTask>& queue() noexcept {
+    static thread_local std::vector<DeferredTask> q;
+    return q;
+  }
+
+  FOLLY_NOINLINE static void drainDeferred() noexcept {
+    auto& q = queue();
+    while (!q.empty()) {
+      hot_.hasDeferred = false;
+      auto tasks = std::move(q);
+      q.clear();
+      for (const auto& task : tasks) {
+        task.fn(task.obj);
+      }
+    }
+    hot_.hasDeferred = false;
+  }
+
+  static inline thread_local FusedDispatchHotState hot_{};
+};
+
+struct FusedCloseNode {
+  void (*invalidate)(FusedCloseNode*) noexcept {nullptr};
+  FusedCloseNode* next{nullptr};
+};
+
+// Cold thread-local intrusive close-link registry indexed by pipeline pointer.
+// Keeps StaticPipelineImpl's byte layout completely unchanged (0 bytes added)
+// and incurs zero lookups for unfused pipelines.
+class FusedCloseRegistry {
+ public:
+  static void registerLink(const void* target, FusedCloseNode* node) noexcept {
+    DCHECK(target != nullptr);
+    DCHECK(node != nullptr);
+    DCHECK(node->invalidate != nullptr);
+    auto& reg = instance();
+    auto& head = reg.getOrInsert(target);
+    node->next = head;
+    head = node;
+  }
+
+  static void unregisterLink(
+      const void* target, FusedCloseNode* node) noexcept {
+    if (target == nullptr || node->invalidate == nullptr) {
+      return;
+    }
+    auto& reg = instance();
+    if (auto* slot = reg.findSlot(target)) {
+      FusedCloseNode** cur = &slot->head;
+      while (*cur != nullptr) {
+        if (*cur == node) {
+          *cur = node->next;
+          break;
+        }
+        cur = &(*cur)->next;
+      }
+      if (slot->head == nullptr) {
+        reg.eraseSlot(slot);
+      }
+    }
+    node->next = nullptr;
+    node->invalidate = nullptr;
+  }
+
+  static void relink(
+      const void* target,
+      FusedCloseNode* oldNode,
+      FusedCloseNode* newNode) noexcept {
+    if (target == nullptr || oldNode->invalidate == nullptr) {
+      newNode->next = nullptr;
+      newNode->invalidate = nullptr;
+      return;
+    }
+    auto& reg = instance();
+    if (auto* slot = reg.findSlot(target)) {
+      FusedCloseNode** cur = &slot->head;
+      while (*cur != nullptr) {
+        if (*cur == oldNode) {
+          *cur = newNode;
+          break;
+        }
+        cur = &(*cur)->next;
+      }
+    }
+    newNode->invalidate = std::exchange(oldNode->invalidate, nullptr);
+    newNode->next = std::exchange(oldNode->next, nullptr);
+  }
+
+  static void invalidateAll(const void* target) noexcept {
+    auto& reg = instance();
+    auto* slot = reg.findSlot(target);
+    if (slot == nullptr) {
+      return;
+    }
+    FusedCloseNode* cur = slot->head;
+    reg.eraseSlot(slot);
+    while (cur != nullptr) {
+      FusedCloseNode* next = cur->next;
+      auto* inv = cur->invalidate;
+      cur->next = nullptr;
+      cur->invalidate = nullptr;
+      if (inv != nullptr) {
+        inv(cur);
+      }
+      cur = next;
+    }
+  }
+
+ private:
+  struct Slot {
+    const void* key{nullptr};
+    FusedCloseNode* head{nullptr};
+  };
+
+  static const void* tombstone() noexcept {
+    return reinterpret_cast<const void*>(uintptr_t{1});
+  }
+
+  static std::size_t hashPtr(const void* p) noexcept {
+    auto v = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(p));
+    v ^= v >> 33;
+    v *= 0xff51afd7ed558ccdULL;
+    v ^= v >> 33;
+    return static_cast<std::size_t>(v);
+  }
+
+  static FusedCloseRegistry& instance() noexcept {
+    static thread_local FusedCloseRegistry reg;
+    return reg;
+  }
+
+  void rehash(std::size_t newCap) noexcept {
+    std::vector<Slot> next(newCap);
+    const std::size_t mask = newCap - 1;
+    std::size_t live = 0;
+    for (const auto& s : slots_) {
+      if (s.key == nullptr || s.key == tombstone()) {
+        continue;
+      }
+      std::size_t idx = hashPtr(s.key) & mask;
+      while (next[idx].key != nullptr) {
+        idx = (idx + 1) & mask;
+      }
+      next[idx] = s;
+      ++live;
+    }
+    slots_ = std::move(next);
+    size_ = live;
+    occupied_ = live;
+  }
+
+  Slot* findSlot(const void* key) noexcept {
+    if (slots_.empty()) {
+      return nullptr;
+    }
+    const std::size_t mask = slots_.size() - 1;
+    std::size_t idx = hashPtr(key) & mask;
+    while (true) {
+      auto& s = slots_[idx];
+      if (s.key == nullptr) {
+        return nullptr;
+      }
+      if (s.key == key) {
+        return &s;
+      }
+      idx = (idx + 1) & mask;
+    }
+  }
+
+  FusedCloseNode*& getOrInsert(const void* key) noexcept {
+    if (slots_.empty()) {
+      rehash(64);
+    } else if ((occupied_ + 1) * 10 >= slots_.size() * 7) {
+      const std::size_t targetCap =
+          (size_ * 2 >= slots_.size()) ? slots_.size() * 2 : slots_.size();
+      rehash(targetCap);
+    }
+    const std::size_t mask = slots_.size() - 1;
+    std::size_t idx = hashPtr(key) & mask;
+    Slot* firstTomb = nullptr;
+    while (true) {
+      auto& s = slots_[idx];
+      if (s.key == nullptr) {
+        Slot* dst = firstTomb != nullptr ? firstTomb : &s;
+        if (dst == &s) {
+          ++occupied_;
+        }
+        dst->key = key;
+        dst->head = nullptr;
+        ++size_;
+        return dst->head;
+      }
+      if (s.key == key) {
+        return s.head;
+      }
+      if (s.key == tombstone() && firstTomb == nullptr) {
+        firstTomb = &s;
+      }
+      idx = (idx + 1) & mask;
+    }
+  }
+
+  void eraseSlot(Slot* slot) noexcept {
+    slot->key = tombstone();
+    slot->head = nullptr;
+    if (size_ > 0) {
+      --size_;
+    }
+  }
+
+  std::vector<Slot> slots_;
+  std::size_t size_{0};
+  std::size_t occupied_{0};
+};
+
 } // namespace detail
+
+class FusedDispatchScope {
+ public:
+  FusedDispatchScope() noexcept { detail::FusedDispatchEpoch::enter(); }
+  ~FusedDispatchScope() noexcept { detail::FusedDispatchEpoch::exit(); }
+
+  FusedDispatchScope(const FusedDispatchScope&) = delete;
+  FusedDispatchScope& operator=(const FusedDispatchScope&) = delete;
+  FusedDispatchScope(FusedDispatchScope&&) = delete;
+  FusedDispatchScope& operator=(FusedDispatchScope&&) = delete;
+};
 
 template <typename P, typename D = void>
 concept PipelineRefTarget =
@@ -198,6 +470,10 @@ class PipelineRef {
   struct Ops {
     Result (*fireRead)(void*, TypeErasedBox&&) noexcept;
     Result (*fireWrite)(void*, TypeErasedBox&&) noexcept;
+    Result (*fireReadFused)(void*, TypeErasedBox&&) noexcept;
+    Result (*fireWriteFused)(void*, TypeErasedBox&&) noexcept;
+    void (*fireBoundEventFused)(void*, BoundEventRoute, const void*) noexcept;
+    bool (*registerCloseLink)(void*, detail::FusedCloseNode*) noexcept;
     bool (*adaptRead)(void*, detail::AdapterStorage) noexcept;
     bool (*adaptWrite)(void*, detail::AdapterStorage) noexcept;
     void (*fireException)(void*, folly::exception_wrapper&&) noexcept;
@@ -208,6 +484,11 @@ class PipelineRef {
     void (*onWriteReady)(void*) noexcept;
     BytesPtr (*allocate)(void*, std::size_t) noexcept;
     void* (*executionDomain)(void*, const std::type_info&) noexcept;
+    void* (*tryExecutionDomain)(void*, const std::type_info&) noexcept;
+    bool (*sameDomain)(
+        void*,
+        void*,
+        void* (*)(void*, const std::type_info&) noexcept) noexcept;
     bool (*inRunningDomainThread)(void*) noexcept;
     BoundEventRoute (*bindEvent)(void*, EventKey) noexcept;
     void (*fireBoundEvent)(void*, BoundEventRoute, const void*) noexcept;
@@ -230,6 +511,7 @@ class PipelineRef {
 
   friend class PipelineGuard;
   friend class PipelineOwner;
+  friend class PipelineFusor;
   template <typename>
   friend class PipelineEventPublisherRef;
 
@@ -238,6 +520,23 @@ class PipelineRef {
     using Guard = typename P::Guard;
     static_assert(sizeof(Guard) <= sizeof(void*));
     static_assert(alignof(Guard) <= alignof(void*));
+    constexpr bool kFuseable = requires(
+        P& pipeline,
+        TypeErasedBox&& message,
+        BoundEventRoute route,
+        const void* payload,
+        detail::FusedCloseNode* node) {
+      {
+        pipeline.fireReadFused(std::move(message))
+      } noexcept -> std::same_as<Result>;
+      {
+        pipeline.fireWriteFused(std::move(message))
+      } noexcept -> std::same_as<Result>;
+      {
+        pipeline.fireBoundEventFused(route, payload)
+      } noexcept -> std::same_as<void>;
+      { pipeline.registerCloseLink(node) } noexcept -> std::same_as<bool>;
+    };
     static const Ops ops{
         .fireRead =
             +[](void* p, TypeErasedBox&& message) noexcept {
@@ -247,6 +546,48 @@ class PipelineRef {
             +[](void* p, TypeErasedBox&& message) noexcept {
               return static_cast<P*>(p)->fireWrite(std::move(message));
             },
+        .fireReadFused = []() noexcept -> Result (*)(
+                                           void*, TypeErasedBox&&) noexcept {
+          if constexpr (kFuseable) {
+            return +[](void* p, TypeErasedBox&& message) noexcept {
+              return static_cast<P*>(p)->fireReadFused(std::move(message));
+            };
+          } else {
+            return nullptr;
+          }
+        }(),
+        .fireWriteFused = []() noexcept -> Result (*)(
+                                            void*, TypeErasedBox&&) noexcept {
+          if constexpr (kFuseable) {
+            return +[](void* p, TypeErasedBox&& message) noexcept {
+              return static_cast<P*>(p)->fireWriteFused(std::move(message));
+            };
+          } else {
+            return nullptr;
+          }
+        }(),
+        .fireBoundEventFused = []() noexcept
+            -> void (*)(void*, BoundEventRoute, const void*) noexcept {
+          if constexpr (kFuseable) {
+            return +[](void* p,
+                       BoundEventRoute route,
+                       const void* payload) noexcept {
+              static_cast<P*>(p)->fireBoundEventFused(route, payload);
+            };
+          } else {
+            return nullptr;
+          }
+        }(),
+        .registerCloseLink =
+            []() noexcept -> bool (*)(void*, detail::FusedCloseNode*) noexcept {
+          if constexpr (kFuseable) {
+            return +[](void* p, detail::FusedCloseNode* node) noexcept {
+              return static_cast<P*>(p)->registerCloseLink(node);
+            };
+          } else {
+            return nullptr;
+          }
+        }(),
         .adaptRead =
             +[](void* p, detail::AdapterStorage adapter) noexcept {
               if constexpr (requires(P& pipeline) {
@@ -304,6 +645,37 @@ class PipelineRef {
             CHECK(type == typeid(Domain))
                 << "Requested execution domain type does not match pipeline";
             return std::addressof(pipeline.executionDomain());
+          }
+        },
+        .tryExecutionDomain =
+            +[](void* p, const std::type_info& type) noexcept -> void* {
+          if constexpr (std::same_as<P, PipelineImpl>) {
+            (void)p;
+            (void)type;
+            return nullptr;
+          } else {
+            using Domain = detail::NativePipelineDomainType<P>;
+            return type == typeid(Domain)
+                ? std::addressof(static_cast<P*>(p)->executionDomain())
+                : nullptr;
+          }
+        },
+        .sameDomain =
+            +[](void* lhs,
+                void* rhs,
+                void* (*rhsTryDomain)(
+                    void*, const std::type_info&) noexcept) noexcept -> bool {
+          if constexpr (std::same_as<P, PipelineImpl>) {
+            (void)lhs;
+            (void)rhs;
+            (void)rhsTryDomain;
+            return false;
+          } else {
+            using Domain = detail::NativePipelineDomainType<P>;
+            const void* rhsDomain = rhsTryDomain(rhs, typeid(Domain));
+            return rhsDomain != nullptr &&
+                std::as_const(static_cast<P*>(lhs)->executionDomain()) ==
+                *static_cast<const Domain*>(rhsDomain);
           }
         },
         .inRunningDomainThread =
@@ -497,5 +869,389 @@ PipelineEventPublisherRef<EventSet> PipelineRef::bindEvents() const noexcept {
 
 static_assert(sizeof(PipelineGuard) == 2 * sizeof(void*));
 static_assert(sizeof(PipelineRef) == 2 * sizeof(void*));
+
+namespace detail {
+
+struct FusedHotPair {
+  using FireFn = Result (*)(void*, TypeErasedBox&&) noexcept;
+  void* instance{nullptr};
+  FireFn fn{nullptr};
+};
+
+} // namespace detail
+
+// Direct type-erased inbound dispatch link negotiated through PipelineRef::Ops.
+// Hot fields (instance, fn) sit at offset 0..15 with no Ops* indirection. When
+// fused, target's close() swaps fn to closedRead via the cold close registry
+// and skips per-hop isClosed() checks and per-pipeline guardCount_ RFO writes.
+class FusedReadLink : private detail::FusedHotPair,
+                      private detail::FusedCloseNode {
+ public:
+  using FireFn = detail::FusedHotPair::FireFn;
+
+  FusedReadLink() noexcept : detail::FusedHotPair{nullptr, &closedRead} {}
+  ~FusedReadLink() { reset(); }
+
+  FusedReadLink(const FusedReadLink&) = delete;
+  FusedReadLink& operator=(const FusedReadLink&) = delete;
+
+  FusedReadLink(FusedReadLink&& other) noexcept
+      : detail::FusedHotPair{
+            std::exchange(other.instance, nullptr),
+            std::exchange(other.fn, &closedRead)} {
+    detail::FusedCloseRegistry::relink(
+        instance,
+        static_cast<detail::FusedCloseNode*>(&other),
+        static_cast<detail::FusedCloseNode*>(this));
+  }
+
+  FusedReadLink& operator=(FusedReadLink&& other) noexcept {
+    if (this != &other) {
+      reset();
+      instance = std::exchange(other.instance, nullptr);
+      fn = std::exchange(other.fn, &closedRead);
+      detail::FusedCloseRegistry::relink(
+          instance,
+          static_cast<detail::FusedCloseNode*>(&other),
+          static_cast<detail::FusedCloseNode*>(this));
+    }
+    return *this;
+  }
+
+  explicit operator bool() const noexcept { return instance != nullptr; }
+  bool isFused() const noexcept { return this->invalidate != nullptr; }
+
+  Result fire(TypeErasedBox&& message) const noexcept {
+    FusedDispatchScope scope;
+    return fn(instance, std::move(message));
+  }
+
+  // Caller guarantees an enclosing FusedDispatchScope is active on this thread.
+  Result fireWithinScope(TypeErasedBox&& message) const noexcept {
+    DCHECK(!isFused() || detail::FusedDispatchEpoch::active());
+    return fn(instance, std::move(message));
+  }
+
+  void reset() noexcept {
+    detail::FusedCloseRegistry::unregisterLink(
+        instance, static_cast<detail::FusedCloseNode*>(this));
+    instance = nullptr;
+    fn = &closedRead;
+  }
+
+ private:
+  friend class PipelineFusor;
+
+  static Result closedRead(void*, TypeErasedBox&&) noexcept {
+    return Result::Error;
+  }
+
+  static void invalidateNode(detail::FusedCloseNode* node) noexcept {
+    auto* self = static_cast<FusedReadLink*>(node);
+    self->instance = nullptr;
+    self->fn = &closedRead;
+  }
+};
+
+static_assert(sizeof(FusedReadLink) == 4 * sizeof(void*));
+
+// Direct type-erased outbound dispatch link negotiated through
+// PipelineRef::Ops.
+class FusedWriteLink : private detail::FusedHotPair,
+                       private detail::FusedCloseNode {
+ public:
+  using FireFn = detail::FusedHotPair::FireFn;
+
+  FusedWriteLink() noexcept : detail::FusedHotPair{nullptr, &closedWrite} {}
+  ~FusedWriteLink() { reset(); }
+
+  FusedWriteLink(const FusedWriteLink&) = delete;
+  FusedWriteLink& operator=(const FusedWriteLink&) = delete;
+
+  FusedWriteLink(FusedWriteLink&& other) noexcept
+      : detail::FusedHotPair{
+            std::exchange(other.instance, nullptr),
+            std::exchange(other.fn, &closedWrite)} {
+    detail::FusedCloseRegistry::relink(
+        instance,
+        static_cast<detail::FusedCloseNode*>(&other),
+        static_cast<detail::FusedCloseNode*>(this));
+  }
+
+  FusedWriteLink& operator=(FusedWriteLink&& other) noexcept {
+    if (this != &other) {
+      reset();
+      instance = std::exchange(other.instance, nullptr);
+      fn = std::exchange(other.fn, &closedWrite);
+      detail::FusedCloseRegistry::relink(
+          instance,
+          static_cast<detail::FusedCloseNode*>(&other),
+          static_cast<detail::FusedCloseNode*>(this));
+    }
+    return *this;
+  }
+
+  explicit operator bool() const noexcept { return instance != nullptr; }
+  bool isFused() const noexcept { return this->invalidate != nullptr; }
+
+  Result fire(TypeErasedBox&& message) const noexcept {
+    FusedDispatchScope scope;
+    return fn(instance, std::move(message));
+  }
+
+  Result fireWithinScope(TypeErasedBox&& message) const noexcept {
+    DCHECK(!isFused() || detail::FusedDispatchEpoch::active());
+    return fn(instance, std::move(message));
+  }
+
+  void reset() noexcept {
+    detail::FusedCloseRegistry::unregisterLink(
+        instance, static_cast<detail::FusedCloseNode*>(this));
+    instance = nullptr;
+    fn = &closedWrite;
+  }
+
+ private:
+  friend class PipelineFusor;
+
+  static Result closedWrite(void*, TypeErasedBox&&) noexcept {
+    return Result::Error;
+  }
+
+  static void invalidateNode(detail::FusedCloseNode* node) noexcept {
+    auto* self = static_cast<FusedWriteLink*>(node);
+    self->instance = nullptr;
+    self->fn = &closedWrite;
+  }
+};
+
+static_assert(sizeof(FusedWriteLink) == 4 * sizeof(void*));
+
+namespace detail {
+
+struct FusedEventHotTriple {
+  using FireEventFn = void (*)(void*, BoundEventRoute, const void*) noexcept;
+  void* instance{nullptr};
+  FireEventFn fn{nullptr};
+  BoundEventRoute route{};
+};
+
+} // namespace detail
+
+// Direct type-erased bound event publisher link negotiated via
+// PipelineRef::Ops.
+template <PipelineEvent Event>
+class FusedEventLink : private detail::FusedEventHotTriple,
+                       private detail::FusedCloseNode {
+ public:
+  FusedEventLink() noexcept
+      : detail::FusedEventHotTriple{nullptr, &closedEvent, {}} {}
+  ~FusedEventLink() { reset(); }
+
+  FusedEventLink(const FusedEventLink&) = delete;
+  FusedEventLink& operator=(const FusedEventLink&) = delete;
+
+  FusedEventLink(FusedEventLink&& other) noexcept
+      : detail::FusedEventHotTriple{
+            std::exchange(other.instance, nullptr),
+            std::exchange(other.fn, &closedEvent),
+            std::exchange(other.route, {})} {
+    detail::FusedCloseRegistry::relink(
+        instance,
+        static_cast<detail::FusedCloseNode*>(&other),
+        static_cast<detail::FusedCloseNode*>(this));
+  }
+
+  FusedEventLink& operator=(FusedEventLink&& other) noexcept {
+    if (this != &other) {
+      reset();
+      instance = std::exchange(other.instance, nullptr);
+      fn = std::exchange(other.fn, &closedEvent);
+      route = std::exchange(other.route, {});
+      detail::FusedCloseRegistry::relink(
+          instance,
+          static_cast<detail::FusedCloseNode*>(&other),
+          static_cast<detail::FusedCloseNode*>(this));
+    }
+    return *this;
+  }
+
+  explicit operator bool() const noexcept { return instance != nullptr; }
+  bool isFused() const noexcept { return this->invalidate != nullptr; }
+
+  void fire() const noexcept
+    requires std::is_void_v<typename Event::Payload>
+  {
+    FusedDispatchScope scope;
+    fn(instance, route, nullptr);
+  }
+
+  void fire(const typename Event::Payload& payload) const noexcept
+    requires(!std::is_void_v<typename Event::Payload>)
+  {
+    FusedDispatchScope scope;
+    fn(instance, route, &payload);
+  }
+
+  void fireWithinScope() const noexcept
+    requires std::is_void_v<typename Event::Payload>
+  {
+    DCHECK(!isFused() || detail::FusedDispatchEpoch::active());
+    fn(instance, route, nullptr);
+  }
+
+  void fireWithinScope(const typename Event::Payload& payload) const noexcept
+    requires(!std::is_void_v<typename Event::Payload>)
+  {
+    DCHECK(!isFused() || detail::FusedDispatchEpoch::active());
+    fn(instance, route, &payload);
+  }
+
+  void reset() noexcept {
+    detail::FusedCloseRegistry::unregisterLink(
+        instance, static_cast<detail::FusedCloseNode*>(this));
+    instance = nullptr;
+    fn = &closedEvent;
+    route = {};
+  }
+
+ private:
+  friend class PipelineFusor;
+
+  static void closedEvent(void*, BoundEventRoute, const void*) noexcept {}
+
+  static void invalidateNode(detail::FusedCloseNode* node) noexcept {
+    auto* self = static_cast<FusedEventLink*>(node);
+    self->instance = nullptr;
+    self->fn = &closedEvent;
+    self->route = {};
+  }
+};
+
+// Negotiates direct fused dispatch across type-erased PipelineRef boundaries.
+class PipelineFusor {
+ public:
+  static bool canFuseSameDomain(
+      PipelineRef upstream, PipelineRef downstream) noexcept {
+    if (!upstream || !downstream) {
+      return false;
+    }
+    return upstream.ops_->sameDomain(
+        upstream.instance_,
+        downstream.instance_,
+        downstream.ops_->tryExecutionDomain);
+  }
+
+  static FusedReadLink fuseRead(PipelineRef target) noexcept {
+    FusedReadLink link;
+    if (!target) {
+      return link;
+    }
+    if (target.ops_->fireReadFused != nullptr &&
+        target.ops_->registerCloseLink != nullptr) {
+      link.invalidate = &FusedReadLink::invalidateNode;
+      if (target.ops_->registerCloseLink(
+              target.instance_, static_cast<detail::FusedCloseNode*>(&link))) {
+        link.instance = target.instance_;
+        link.fn = target.ops_->fireReadFused;
+      } else {
+        link.invalidate = nullptr;
+      }
+      return link;
+    }
+    link.instance = target.instance_;
+    link.fn = target.ops_->fireRead;
+    return link;
+  }
+
+  static FusedReadLink fuseRead(
+      PipelineRef upstream, PipelineRef downstream) noexcept {
+    if (canFuseSameDomain(upstream, downstream)) {
+      return fuseRead(downstream);
+    }
+    FusedReadLink link;
+    if (downstream) {
+      link.instance = downstream.instance_;
+      link.fn = downstream.ops_->fireRead;
+    }
+    return link;
+  }
+
+  static FusedWriteLink fuseWrite(PipelineRef target) noexcept {
+    FusedWriteLink link;
+    if (!target) {
+      return link;
+    }
+    if (target.ops_->fireWriteFused != nullptr &&
+        target.ops_->registerCloseLink != nullptr) {
+      link.invalidate = &FusedWriteLink::invalidateNode;
+      if (target.ops_->registerCloseLink(
+              target.instance_, static_cast<detail::FusedCloseNode*>(&link))) {
+        link.instance = target.instance_;
+        link.fn = target.ops_->fireWriteFused;
+      } else {
+        link.invalidate = nullptr;
+      }
+      return link;
+    }
+    link.instance = target.instance_;
+    link.fn = target.ops_->fireWrite;
+    return link;
+  }
+
+  static FusedWriteLink fuseWrite(
+      PipelineRef upstream, PipelineRef downstream) noexcept {
+    if (canFuseSameDomain(upstream, downstream)) {
+      return fuseWrite(downstream);
+    }
+    FusedWriteLink link;
+    if (downstream) {
+      link.instance = downstream.instance_;
+      link.fn = downstream.ops_->fireWrite;
+    }
+    return link;
+  }
+
+  template <PipelineEvent Event>
+  static FusedEventLink<Event> fuseEvent(PipelineRef target) noexcept {
+    FusedEventLink<Event> link;
+    if (!target) {
+      return link;
+    }
+    const BoundEventRoute bound = target.bindEvent(eventKey<Event>());
+    if (target.ops_->fireBoundEventFused != nullptr &&
+        target.ops_->registerCloseLink != nullptr) {
+      link.invalidate = &FusedEventLink<Event>::invalidateNode;
+      if (target.ops_->registerCloseLink(
+              target.instance_, static_cast<detail::FusedCloseNode*>(&link))) {
+        link.instance = target.instance_;
+        link.fn = target.ops_->fireBoundEventFused;
+        link.route = bound;
+      } else {
+        link.invalidate = nullptr;
+      }
+      return link;
+    }
+    link.instance = target.instance_;
+    link.fn = target.ops_->fireBoundEvent;
+    link.route = bound;
+    return link;
+  }
+
+  template <PipelineEvent Event>
+  static FusedEventLink<Event> fuseEvent(
+      PipelineRef upstream, PipelineRef downstream) noexcept {
+    if (canFuseSameDomain(upstream, downstream)) {
+      return fuseEvent<Event>(downstream);
+    }
+    FusedEventLink<Event> link;
+    if (downstream) {
+      link.instance = downstream.instance_;
+      link.fn = downstream.ops_->fireBoundEvent;
+      link.route = downstream.bindEvent(eventKey<Event>());
+    }
+    return link;
+  }
+};
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline
