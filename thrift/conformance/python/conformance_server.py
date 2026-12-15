@@ -39,7 +39,12 @@ from thrift.conformance.serialization.thrift_types import (
 )
 from thrift.conformance.test_suite.thrift_types import TestCase
 from thrift.facebook.python.conformance.omni_registry import OmniAnyRegistry
-from thrift.lib.python.schema._datum import resolved, true_type, value_from_record
+from thrift.lib.python.schema._datum import (
+    resolved,
+    true_type,
+    UNSET,
+    value_from_record,
+)
 from thrift.lib.python.schema._record import (
     BoolRecord,
     ByteArrayRecord,
@@ -62,6 +67,7 @@ from thrift.lib.python.schema._serializable import (
     to_wire_record,
 )
 from thrift.lib.python.schema._serializable_builder import from_serializable
+from thrift.lib.python.schema.dynamic_value import MutableDynamicValue
 from thrift.lib.python.schema.path import (
     AnyType,
     FieldAccess,
@@ -124,7 +130,7 @@ def _record(datum, type_ref):
                 {
                     f.identity.id: _record(v, f.type)
                     for f, v in zip(target.node.fields, datum)
-                    if v is not None
+                    if v is not UNSET
                 }
             )
         case UnionTypeRef():
@@ -214,7 +220,13 @@ def run_path_request(request: PathRequest) -> PathResponse:
         builder = PathBuilder(root)
         for step in request.steps:
             _enter(builder, types, step)
-        return PathResponse(path=builder.to_string())
+        selected = None
+        if request.value is not None:
+            value = MutableDynamicValue(root, _decode_value(request.value, root))
+            found = builder.path().traverse(value.read_only())
+            if found is not None:
+                selected = _encode_value(found)
+        return PathResponse(path=builder.to_string(), selected=selected)
     except InvalidPathAccessError:
         return PathResponse(error=PathError.INVALID_PATH_ACCESS)
     except InvalidTypeError:
