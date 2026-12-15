@@ -29,6 +29,8 @@ python/CompatibilityTest/testset.binary.string/ChangeFieldType/bad_utf8.*
 # C++ `PathBuilder` rejects list/set/map steps on an opaque alias of a container
 # (`fromString` accepts them); Python accepts both.
 python/PathTest/alias/list.PathBuild
+python/PathTest/alias/set.PathBuild
+python/PathTest/alias/map.PathBuild
 python/PathTest/root/alias.PathBuild
 # Python prints 1e7 as a float key in fixed notation; C++ built with fmt 12.2.0
 # switches to scientific notation from 1e7 for floats.

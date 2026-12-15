@@ -43,6 +43,10 @@ constexpr auto kPoint = "meta.com/thrift/conformance/path/Point";
 constexpr auto kProfile = "meta.com/thrift/conformance/path/Profile";
 constexpr auto kChoice = "meta.com/thrift/conformance/path/Choice";
 constexpr auto kIntList = "meta.com/thrift/conformance/path/IntList";
+constexpr auto kIntSet = "meta.com/thrift/conformance/path/IntSet";
+constexpr auto kIntMap = "meta.com/thrift/conformance/path/IntMap";
+// Its name starts with a primitive type name, as does its URI.
+constexpr auto kBoolRecord = "bool.example/thrift/conformance/path/boolRecord";
 constexpr auto kRoot = "meta.com/thrift/conformance/path/Root";
 
 type_system::SerializableFieldDefinition field(
@@ -61,7 +65,9 @@ type_system::SerializableFieldDefinition optionalField(
 // struct Profile { 1: string name; 2: list<i32> scores; 3: set<i32> tags;
 //                  4: optional any metadata; }
 // union Choice { 1: i32 number; 2: Point point; }
-// IntList: opaque alias of list<i32>
+// IntList, IntSet, IntMap: opaque aliases of list<i32>, set<i32> and
+//   map<i32, string>
+// struct boolRecord { 1: i32 value; }
 // struct Root { 1: map<string, Profile> users; 2: map<i32, string> counts;
 //               3..14: map<K, i32> for every key kind; 15: set<string> names;
 //               16: Choice choice; 17: list<Profile> profiles;
@@ -86,6 +92,12 @@ std::string fixtureTypeSystem() {
   });
   add(kIntList).opaqueAliasDef_ref() =
       def::OpaqueAlias(TypeIds::list(TypeIds::I32));
+  add(kIntSet).opaqueAliasDef_ref() =
+      def::OpaqueAlias(TypeIds::set(TypeIds::I32));
+  add(kIntMap).opaqueAliasDef_ref() =
+      def::OpaqueAlias(TypeIds::map(TypeIds::I32, TypeIds::String));
+  add(kBoolRecord).structDef_ref() =
+      def::Struct({field(1, "value", TypeIds::I32)});
   add(kRoot).structDef_ref() = def::Struct({
       field(1, "users", TypeIds::map(TypeIds::String, TypeIds::uri(kProfile))),
       field(2, "counts", TypeIds::map(TypeIds::I32, TypeIds::String)),
@@ -302,6 +314,30 @@ std::vector<BuildCase> buildCases() {
       {"union/field", root, {name("choice"), name("point"), name("y")}},
       {"list/struct", root, {name("profiles"), index(0), name("name")}},
       {"alias/list", root, {name("ints"), index(2)}},
+      {"alias/set", TypeIds::uri(kIntSet), {setElement(i32(3))}},
+      {"alias/map", TypeIds::uri(kIntMap), {mapValue(i32(4))}},
+      {"key/i32_min",
+       root,
+       {name("counts"), mapValue(i32(std::numeric_limits<int32_t>::min()))}},
+      {"key/i64_min",
+       root,
+       {name("longs"),
+        mapValue(
+            SerializableRecord::Int64{std::numeric_limits<int64_t>::min()})}},
+      {"key/i64_max",
+       root,
+       {name("longs"),
+        mapValue(
+            SerializableRecord::Int64{std::numeric_limits<int64_t>::max()})}},
+      {"key/byte_min",
+       root,
+       {name("bytes"), mapValue(SerializableRecord::Int8{-128})}},
+      {"key/byte_max",
+       root,
+       {name("bytes"), mapValue(SerializableRecord::Int8{127})}},
+      {"list/large_index",
+       TypeIds::list(TypeIds::I32),
+       {index(std::numeric_limits<int64_t>::max())}},
       {"root/primitive", TypeIds::I32, {}},
       {"root/list", TypeIds::list(TypeIds::I32), {index(1)}},
       {"root/set", TypeIds::set(TypeIds::String), {setElement(text("a"))}},
@@ -310,6 +346,19 @@ std::vector<BuildCase> buildCases() {
        {mapValue(text("a.b[0]{\"x\"}"))}},
       {"root/any", TypeIds::Any, {anyType(TypeIds::uri(kPoint)), name("x")}},
       {"root/alias", TypeIds::uri(kIntList), {index(0)}},
+      {"root/nested_containers",
+       TypeIds::map(TypeIds::String, TypeIds::list(TypeIds::set(TypeIds::I64))),
+       {mapValue(text("key")),
+        index(3),
+        setElement(SerializableRecord::Int64{-1})}},
+      {"root/name_starts_with_primitive",
+       TypeIds::uri(kBoolRecord),
+       {name("value")}},
+      {"any/uri_starts_with_primitive",
+       TypeIds::Any,
+       {anyType(TypeIds::uri(kBoolRecord)), name("value")}},
+      {"any/primitive", TypeIds::Any, {anyType(TypeIds::I32)}},
+      {"any/any", TypeIds::Any, {anyType(TypeIds::Any), anyType(TypeIds::I32)}},
       {"invalid/unknown_field_name", root, {name("nope")}},
       {"invalid/unknown_field_id", root, {id(99)}},
       {"invalid/list_on_struct", root, {index(0)}},
@@ -319,6 +368,9 @@ std::vector<BuildCase> buildCases() {
       {"invalid/negative_index", TypeIds::list(TypeIds::I32), {index(-1)}},
       {"invalid/field_on_primitive", TypeIds::I32, {name("x")}},
       {"invalid/field_on_any", TypeIds::Any, {name("x")}},
+      {"invalid/unresolved_any_type",
+       TypeIds::Any,
+       {anyType(TypeIds::uri("unknown.example/Type"))}},
   };
 
   const std::vector<std::pair<std::string, std::string>> strings = {
@@ -341,12 +393,27 @@ std::vector<BuildCase> buildCases() {
         {"key/binary_" + label,
          root,
          {name("binaries"), mapValue(bytes(value))}});
+    // `{}` steps print their key the same way as `[]` steps.
+    if (label != "non_utf8") {
+      cases.push_back(
+          {"map_key/string_" + label,
+           root,
+           {name("users"), mapKey(text(value))}});
+    }
+    cases.push_back(
+        {"map_key/binary_" + label,
+         root,
+         {name("binaries"), mapKey(bytes(value))}});
   }
 
   // Records can't hold -0.0 or NaN.
   const std::vector<std::pair<std::string, double>> doubles = {
       {"zero", 0.0},
       {"tenth", 0.1},
+      {"negative_tenth", -0.1},
+      {"1e_minus_7", 1e-7},
+      {"1e21", 1e21},
+      {"lowest", std::numeric_limits<double>::lowest()},
       {"small", 1e-5},
       {"fraction", 123456789.125},
       {"1e15", 1e15},
@@ -364,8 +431,12 @@ std::vector<BuildCase> buildCases() {
   }
 
   const std::vector<std::pair<std::string, float>> floats = {
+      {"zero", 0.0f},
       {"tenth", 0.1f},
+      {"negative_tenth", -0.1f},
       {"small", 1e-5f},
+      {"lowest", std::numeric_limits<float>::lowest()},
+      {"min_subnormal", std::numeric_limits<float>::denorm_min()},
       {"1e6", 1e6f},
       {"1e7", 1e7f},
       {"max", std::numeric_limits<float>::max()},
@@ -391,8 +462,8 @@ SerializableRecord profileValue() {
 
 // Root { users: {"alice": profile}, counts: {7: "seven"},
 //        points: {Point{1, -2}: 3}, choice: {number: 3},
-//        profiles: [profile] }, other fields empty. Containers have at most
-// one entry, since C++ records keep them in hash order.
+//        profiles: [profile] }, other fields empty. Maps and sets have at
+// most one entry, since C++ records keep them in hash order.
 SerializableRecord rootValue() {
   return fields({
       {1, entry(text("alice"), profileValue())},
@@ -489,35 +560,78 @@ std::vector<InvalidRecordCase> invalidRecordCases() {
   };
 }
 
+struct ParseCase {
+  std::string name;
+  TypeId root;
+  std::string string;
+};
+
 // Strings C++ rejects, from `PathTest`.
-std::vector<std::pair<TypeId, std::string>> invalidStrings() {
+std::vector<ParseCase> invalidStrings() {
   const auto root = TypeIds::uri(kRoot);
   const auto list = TypeIds::list(TypeIds::I32);
   const auto set = TypeIds::set(TypeIds::String);
   const auto map = TypeIds::map(TypeIds::I32, TypeIds::String);
+  const std::string point = kPoint;
   return {
-      {root, "Root."},
-      {root, "Root.unknown"},
-      {root, "Root.users."},
-      {root, "Root.users[\"alice\"]name"},
-      {root, "Root.users-name"},
-      {list, "list<i32>[]"},
-      {list, "list<i32>[-1]"},
-      {list, "list<i32>[abc]"},
-      {list, "list<i32>[1"},
-      {list, "list<i32>[1]trailing"},
-      {list, "list<i32>[184467440737095516160]"},
-      {list, "list<i32[0]"},
-      {set, "set<string>[\"value\"]"},
-      {set, "set<string>{not-json}"},
-      {set, "set<string>{\"value\"}trailing"},
-      {map, "map<i32, string>(42)"},
-      {map, "map<i32, string>{\"wrong type\"}"},
-      {map, "map<i32 string>[42]"},
-      {TypeIds::Any, "any[]"},
-      {TypeIds::Any, "any[unknown.example/Type]"},
-      {TypeIds::Any, "any[list<i32,junk>]"},
-      {TypeIds::I32, "i32[0]"},
+      {"trailing_dot", root, "Root."},
+      {"unknown_field", root, "Root.unknown"},
+      {"field_trailing_dot", root, "Root.users."},
+      {"missing_dot", root, "Root.users[\"alice\"]name"},
+      {"bad_separator", root, "Root.users-name"},
+      {"list/empty_index", list, "list<i32>[]"},
+      {"list/negative_index", list, "list<i32>[-1]"},
+      {"list/non_numeric_index", list, "list<i32>[abc]"},
+      {"list/unclosed_index", list, "list<i32>[1"},
+      {"list/trailing_text", list, "list<i32>[1]trailing"},
+      {"list/index_overflow", list, "list<i32>[184467440737095516160]"},
+      {"list/unclosed_type", list, "list<i32[0]"},
+      {"list/unclosed_nested_type", TypeIds::list(list), "list<list<i32>[0]"},
+      {"set/brackets", set, "set<string>[\"value\"]"},
+      {"set/not_json", set, "set<string>{not-json}"},
+      {"set/trailing_text", set, "set<string>{\"value\"}trailing"},
+      {"set/mismatched_close", set, "set<string>{\"value\"]"},
+      {"set/unclosed_quote", set, "set<string>{\"value"},
+      {"map/parens", map, "map<i32, string>(42)"},
+      {"map/key_wrong_type", map, "map<i32, string>{\"wrong type\"}"},
+      {"map/missing_comma", map, "map<i32 string>[42]"},
+      {"map/unclosed_value", map, "map<i32, string>[42"},
+      {"map/mismatched_close", map, "map<i32, string>{42]"},
+      {"map/trailing_text", map, "map<i32, string>[42]trailing"},
+      {"map/unclosed_type", map, "map<i32, string[42]"},
+      {"any/empty", TypeIds::Any, "any[]"},
+      {"any/unknown_type", TypeIds::Any, "any[unknown.example/Type]"},
+      {"any/bad_type", TypeIds::Any, "any[list<i32,junk>]"},
+      {"any/unclosed", TypeIds::Any, "any[" + point},
+      {"any/trailing_text", TypeIds::Any, "any[" + point + "]trailing"},
+      {"primitive/index", TypeIds::I32, "i32[0]"},
+      {"primitive/field", TypeIds::Bool, "bool.value"},
+      {"primitive/set_element", TypeIds::String, "string{\"value\"}"},
+  };
+}
+
+// Strings other than C++'s printed forms: other spellings of a path, and
+// forms the fixture's printed paths never contain. `PathBuilder` rejects steps
+// on an opaque alias, so only these strings reach one.
+std::vector<ParseCase> otherStrings() {
+  const auto root = TypeIds::uri(kRoot);
+  const std::string boolRecord = kBoolRecord;
+  return {
+      {"no_root_name", root, ".users[\"alice\"].name"},
+      {"other_root_name", root, "Other.users[\"alice\"].name"},
+      {"key_whitespace", root, "Root.users[ \"alice\" ].name"},
+      {"key_escape", root, "Root.users[\"\\u0061lice\"].name"},
+      {"map_key_whitespace", root, "Root.counts{ 7 }"},
+      {"double_exponent", root, "Root.doubles[1E0]"},
+      {"alias_list", TypeIds::uri(kIntList), "IntList[2]"},
+      {"alias_set", TypeIds::uri(kIntSet), "IntSet{3}"},
+      {"alias_map", TypeIds::uri(kIntMap), "IntMap[4]"},
+      {"name_starts_with_primitive",
+       TypeIds::uri(kBoolRecord),
+       "boolRecord.value"},
+      {"any_uri_starts_with_primitive",
+       TypeIds::Any,
+       "any[" + boolRecord + "].value"},
   };
 }
 
@@ -559,12 +673,17 @@ TestSuite createPathSuite() {
     }
     build.testCases()->push_back(std::move(testCase));
   }
-  int invalid = 0;
-  for (const auto& [root, string] : invalidStrings()) {
-    auto parseRequest = makeRequest(root);
-    parseRequest.parse() = string;
-    parse.testCases()->push_back(makeCase(
-        fmt::format("invalid/{}", invalid++), std::move(parseRequest)));
+  for (auto& invalid : invalidStrings()) {
+    auto parseRequest = makeRequest(invalid.root);
+    parseRequest.parse() = std::move(invalid.string);
+    parse.testCases()->push_back(
+        makeCase("invalid/" + invalid.name, std::move(parseRequest)));
+  }
+  for (auto& other : otherStrings()) {
+    auto parseRequest = makeRequest(other.root);
+    parseRequest.parse() = std::move(other.string);
+    parse.testCases()->push_back(
+        makeCase("string/" + other.name, std::move(parseRequest)));
   }
 
   Test traverse;
