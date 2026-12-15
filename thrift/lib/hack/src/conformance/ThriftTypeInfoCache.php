@@ -42,7 +42,7 @@ final class ThriftTypeInfoCache
       nameof ThriftTypeInfo,
       shape(
         'include_abstract' => true,
-        'include_test' => true,
+        'include_sandbox_only' => true,
         'include_intern' => !SandboxCacheEnvironment::isProdBuild(),
       ),
     );

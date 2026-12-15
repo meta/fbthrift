@@ -69,7 +69,7 @@ final class ThriftTypeUriHashInnerCache
   )[SBC]: SandboxCacheKeyConfigBuilder<this::TKey> {
     $facts = SandboxCachedPureDataFacts::get(shape(
       'include_abstract' => false,
-      'include_test' => false,
+      'include_sandbox_only' => false,
       'include_intern' => !SandboxCacheEnvironment::isProdBuild(),
     ));
 
