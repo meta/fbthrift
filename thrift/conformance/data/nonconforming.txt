@@ -49,15 +49,6 @@ python/PathTest/any_root/simple_json/*
 # Python reports an empty record as an invalid type, not an invalid record.
 python/PathTest/record/empty.PathTraverse
 python/PathTest/record/empty_key.PathTraverse
-# The Python server doesn't reject these records yet.
-python/PathTest/record/nan.PathTraverse
-python/PathTest/record/repeated_map_key.PathTraverse
-python/PathTest/record/repeated_set_element.PathTraverse
-# The Python server doesn't answer wrong-type set elements and map keys
-# with `INVALID_PATH_ACCESS` yet.
-python/PathTest/set/element_wrong_type.PathTraverse
-python/PathTest/map/key_wrong_type.PathTraverse
-python/PathTest/map/value_wrong_type.PathTraverse
 
 ## Python client
 python/ThriftRPCClientTest/SinkBasic/Success.SinkBasicTest

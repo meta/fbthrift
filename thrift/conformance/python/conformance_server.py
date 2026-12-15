@@ -56,6 +56,7 @@ from thrift.lib.python.schema._record import (
     Int32Record,
     Int64Record,
     Int8Record,
+    InvalidRecordError,
     ListRecord,
     MapRecord,
     SetRecord,
@@ -147,9 +148,22 @@ def _encode_value(value) -> bytes:
     return serialize(to_wire_record(record), Protocol.COMPACT)
 
 
+def _decode_record(data: bytes):
+    return from_wire_record(deserialize(WireRecord, data, Protocol.COMPACT))
+
+
 def _decode_value(data: bytes, type_ref):
-    wire = deserialize(WireRecord, data, Protocol.COMPACT)
-    return value_from_record(from_wire_record(wire), type_ref)
+    return value_from_record(_decode_record(data), type_ref)
+
+
+def _decode_key(data: bytes, type_ref):
+    """A step's key. One that doesn't fit the key or element type is a
+    selector of the wrong type, which C++ ``PathBuilder`` rejects."""
+    record = _decode_record(data)
+    try:
+        return value_from_record(record, type_ref)
+    except InvalidTypeError as e:
+        raise InvalidPathAccessError(str(e)) from e
 
 
 def _selector_type(builder: PathBuilder, kind, access: str):
@@ -171,13 +185,13 @@ def _enter(builder: PathBuilder, types, step: PathStep) -> None:
             builder.enter_list_element(step.listIndex)
         case PathStep.Type.setElement:
             element = _selector_type(builder, SetTypeRef, "set element")
-            builder.enter_set_element(_decode_value(step.setElement, element))
+            builder.enter_set_element(_decode_key(step.setElement, element))
         case PathStep.Type.mapKey:
             key = _selector_type(builder, MapTypeRef, "map key")
-            builder.enter_map_key(_decode_value(step.mapKey, key))
+            builder.enter_map_key(_decode_key(step.mapKey, key))
         case PathStep.Type.mapValue:
             key = _selector_type(builder, MapTypeRef, "map value")
-            builder.enter_map_value(_decode_value(step.mapValue, key))
+            builder.enter_map_value(_decode_key(step.mapValue, key))
         case PathStep.Type.anyType:
             type_id = deserialize(WireTypeId, step.anyType, Protocol.COMPACT)
             builder.enter_any_type(resolve_type_id(type_id, types))
@@ -232,6 +246,8 @@ def run_path_request(request: PathRequest) -> PathResponse:
         return PathResponse(error=PathError.INVALID_PATH_ACCESS)
     except InvalidTypeError:
         return PathResponse(error=PathError.INVALID_TYPE)
+    except InvalidRecordError:
+        return PathResponse(error=PathError.INVALID_RECORD)
 
 
 class Handler(ConformanceServiceInterface):
