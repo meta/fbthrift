@@ -24,6 +24,8 @@
 #include <fmt/core.h>
 #include <folly/io/IOBuf.h>
 #include <thrift/conformance/cpp2/PathRunner.h>
+#include <thrift/lib/cpp2/dynamic/AnnotationValue.h>
+#include <thrift/lib/cpp2/dynamic/Any.h>
 #include <thrift/lib/cpp2/dynamic/TypeSystemBuilder.h>
 #include <thrift/lib/cpp2/protocol/Serializer.h>
 #include <thrift/lib/thrift/gen-cpp2/standard_types.h>
@@ -423,6 +425,33 @@ std::vector<std::pair<std::string, std::vector<PathStep>>> traverseCases() {
       {"union/active", {name("choice"), name("number")}},
       {"union/inactive", {name("choice"), name("point")}},
       {"list/struct_field", {name("profiles"), index(0), name("name")}},
+      {"set/element_wrong_type", alice({name("tags"), setElement(text("5"))})},
+      {"map/key_wrong_type", {name("counts"), mapKey(text("7"))}},
+      {"map/value_wrong_type", {name("users"), mapValue(i32(1))}},
+  };
+}
+
+// `profileValue()` with `metadata` holding `Point{1, -2}`, in a compact `any`.
+std::string profileAny(const type_system::TypeSystem& typeSystem) {
+  auto profile = dynamic::fromSerializableRecord(
+      profileValue(), typeSystem.resolveTypeId(TypeIds::uri(kProfile)));
+  profile.asStruct().setField(
+      "metadata",
+      dynamic::DynamicValue::makeAny(
+          dynamic::fromSerializableRecord(
+              point(1, -2), typeSystem.resolveTypeId(TypeIds::uri(kPoint)))));
+  return CompactSerializer::serialize<std::string>(
+      dynamic::Any::store(profile).toThrift());
+}
+
+// Steps followed through `profileAny()`, rooted at `Profile`. Nothing selects
+// a value holding the `any`, which records can't hold.
+std::vector<std::pair<std::string, std::vector<PathStep>>> anyRootCases() {
+  return {
+      {"any_root/field", {name("scores")}},
+      {"any_root/list/element", {name("scores"), index(0)}},
+      {"any_root/any_field", {name("metadata")}},
+      {"any_root/any_type", {name("metadata"), anyType(TypeIds::uri(kPoint))}},
   };
 }
 
@@ -571,6 +600,25 @@ TestSuite createPathSuite() {
       traverse.testCases()->push_back(makeCase(
           fmt::format("any/{}/{}", protocolName, name), std::move(request)));
     }
+  }
+
+  const auto anyRoot = profileAny(*type_system::fromSerializable(
+      CompactSerializer::deserialize<type_system::SerializableTypeSystem>(
+          typeSystem)));
+  for (auto& [name, steps] : anyRootCases()) {
+    auto request = makeRequest(TypeIds::uri(kProfile));
+    request.steps() = std::move(steps);
+    request.valueAny() = anyRoot;
+    traverse.testCases()->push_back(
+        makeCase(std::move(name), std::move(request)));
+  }
+  for (const auto& [protocolName, protocol] : protocols) {
+    auto request = makeRequest(TypeIds::uri(kProfile));
+    request.steps() = {name("scores")};
+    request.valueAny() = anyRoot;
+    request.storeAs() = static_cast<int32_t>(protocol);
+    traverse.testCases()->push_back(makeCase(
+        fmt::format("any_root/{}/field", protocolName), std::move(request)));
   }
 
   for (auto& invalid : invalidRecordCases()) {

@@ -34,10 +34,16 @@ python/PathTest/root/alias.PathBuild
 # switches to scientific notation from 1e7 for floats.
 python/PathTest/key/float_1e7.*
 # Python dynamic values can't store a value in an `any` or load one, so
-# `storeAs` is ignored.
+# `storeAs` and `valueAny` are ignored.
 python/PathTest/any/binary/*
 python/PathTest/any/compact/*
 python/PathTest/any/simple_json/*
+python/PathTest/any_root/any_type.PathTraverse
+python/PathTest/any_root/field.PathTraverse
+python/PathTest/any_root/list/element.PathTraverse
+python/PathTest/any_root/binary/*
+python/PathTest/any_root/compact/*
+python/PathTest/any_root/simple_json/*
 # Python reports an empty record as an invalid type, not an invalid record.
 python/PathTest/record/empty.PathTraverse
 python/PathTest/record/empty_key.PathTraverse
@@ -45,6 +51,11 @@ python/PathTest/record/empty_key.PathTraverse
 python/PathTest/record/nan.PathTraverse
 python/PathTest/record/repeated_map_key.PathTraverse
 python/PathTest/record/repeated_set_element.PathTraverse
+# The Python server doesn't answer wrong-type set elements and map keys
+# with `INVALID_PATH_ACCESS` yet.
+python/PathTest/set/element_wrong_type.PathTraverse
+python/PathTest/map/key_wrong_type.PathTraverse
+python/PathTest/map/value_wrong_type.PathTraverse
 
 ## Python client
 python/ThriftRPCClientTest/SinkBasic/Success.SinkBasicTest

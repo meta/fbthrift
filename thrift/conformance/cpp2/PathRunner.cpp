@@ -68,10 +68,35 @@ dynamic::DynamicValue decodeValue(const std::string& bytes, TypeRef type) {
   return dynamic::fromSerializableRecord(decodeRecord(bytes), type);
 }
 
+// A step's key: a record that doesn't fit the container's key or element type
+// is a selector of the wrong type, which `PathBuilder` rejects with
+// `InvalidPathAccessError` when given as a `DynamicValue`.
+dynamic::DynamicValue decodeKey(const std::string& bytes, TypeRef type) {
+  auto record = decodeRecord(bytes);
+  try {
+    return dynamic::fromSerializableRecord(record, type);
+  } catch (const std::exception& e) {
+    throw InvalidPathAccessError(e.what());
+  }
+}
+
 std::string encodeValue(dynamic::DynamicConstRef value) {
   return encode(
       type_system::SerializableRecord::toThrift(
           dynamic::toSerializableRecord(value)));
+}
+
+// `traverse` rejects an `any` step with a plain `std::runtime_error`; it is
+// reported like any other step that doesn't fit the value.
+std::optional<dynamic::DynamicConstRef> traverse(
+    const dynamic::DynamicValue& root, const dynamic::Path& path) {
+  try {
+    return root.traverse(path);
+  } catch (const InvalidPathAccessError&) {
+    throw;
+  } catch (const std::runtime_error& e) {
+    throw InvalidPathAccessError(e.what());
+  }
 }
 
 TypeRef expectSet(const PathBuilder& builder) {
@@ -107,13 +132,13 @@ PathBuilder::ScopeGuard enterStep(
           static_cast<std::size_t>(*step.listIndex_ref()));
     case PathStep::Type::setElement:
       return builder.enterSetElement(
-          decodeValue(*step.setElement_ref(), expectSet(builder)));
+          decodeKey(*step.setElement_ref(), expectSet(builder)));
     case PathStep::Type::mapKey:
       return builder.enterMapKey(
-          decodeValue(*step.mapKey_ref(), expectMapKey(builder)));
+          decodeKey(*step.mapKey_ref(), expectMapKey(builder)));
     case PathStep::Type::mapValue:
       return builder.enterMapValue(
-          decodeValue(*step.mapValue_ref(), expectMapKey(builder)));
+          decodeKey(*step.mapValue_ref(), expectMapKey(builder)));
     case PathStep::Type::anyType:
       return builder.enterAnyType(decodeType(typeSystem, *step.anyType_ref()));
     case PathStep::Type::__EMPTY__:
@@ -182,9 +207,16 @@ PathResponse runPathRequest(const PathRequest& request) {
       PathBuilder builder(rootType);
       enterSteps(*typeSystem, builder, *request.steps(), 0, [&] {
         response.path() = builder.toString();
+        std::optional<dynamic::DynamicValue> root;
         if (auto value = request.value()) {
-          const auto root = decodeValue(*value, rootType);
-          if (const auto selected = root.traverse(builder.path())) {
+          root = decodeValue(*value, rootType);
+        } else if (auto valueAny = request.valueAny()) {
+          root = dynamic::Any(type::AnyData(decode<type::AnyStruct>(*valueAny)))
+                     .load(rootType);
+        }
+        if (root) {
+          const auto selected = traverse(*root, builder.path());
+          if (selected && !selected->type().isAny()) {
             response.selected() = encodeValue(*selected);
             if (auto storeAs = request.storeAs()) {
               const auto any = dynamic::Any::store(

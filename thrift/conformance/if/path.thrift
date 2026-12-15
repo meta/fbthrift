@@ -56,8 +56,13 @@ struct PathRequest {
   // (`DynamicConstRef::traverse`). Used only when `parse` is unset.
   5: optional binary value;
   // A `StandardProtocol` (`thrift/lib/thrift/standard.thrift`) to store the
-  // selected value in an `any` with (`Any::store`). Used only with `value`.
+  // selected value in an `any` with (`Any::store`). Used only with `value` or
+  // `valueAny`, and only when `selected` is set.
   6: optional i32 storeAs;
+  // The root value as a compact `AnyStruct` (`Any::load` of the root type),
+  // followed in place of `value`. It can hold what a record can't, such as an
+  // `any` field.
+  7: optional binary valueAny;
 }
 
 enum PathError {
@@ -78,8 +83,9 @@ struct PathResponse {
   // The parsed steps, fields by id; empty unless `parse` was set.
   2: list<PathStep> steps;
   3: PathError error;
-  // The `SerializableRecord` of the value the path selects in `value`; unset
-  // when `value` is unset or the path selects nothing.
+  // The `SerializableRecord` of the value the path selects in `value` or
+  // `valueAny`; unset when neither is set, the path selects nothing, or the
+  // selected value is an `any`, which records can't hold.
   4: optional binary selected;
   // With `storeAs`: the compact `AnyStruct` holding the selected value, and
   // the `SerializableRecord` of the value loaded back from it (`Any::load`).
