@@ -44,7 +44,14 @@ TestSuite createSchemaSuite() {
   test.name() = "Schema";
   std::vector<std::string> all;
   for (std::string_view name :
-       {"Color", "Everything", "Failure", "Note", "Point", "Shape"}) {
+       {"Color",
+        "Everything",
+        "Failure",
+        "Note",
+        "Point",
+        "Renamed",
+        "RenamedKind",
+        "Shape"}) {
     auto uri = std::string(kPackage) + std::string(name);
     all.push_back(uri);
     test.testCases()->push_back(makeCase(std::string(name), {std::move(uri)}));

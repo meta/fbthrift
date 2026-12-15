@@ -22,8 +22,13 @@ package "facebook.com/thrift/conformance/fixture"
 
 // Types whose `SerializableTypeDefinitionEntry` every language must produce
 // byte-identical to C++ `SerializableTypeSystemBuilder`. Together they hold
-// every fact an entry records.
+// most facts an entry records; there is no opaque alias.
 
+include "thrift/annotation/cpp.thrift"
+include "thrift/annotation/go.thrift"
+include "thrift/annotation/hack.thrift"
+include "thrift/annotation/python.thrift"
+include "thrift/annotation/rust.thrift"
 include "thrift/annotation/thrift.thrift"
 include "thrift/lib/thrift/any.thrift"
 
@@ -84,4 +89,33 @@ struct Everything {
   20: list<Everything> children;
   21: any.Any anyField;
   22: map<Color, list<Point>> nested;
+}
+
+// Renamed in each language that generates code for it. Entries keep the IDL
+// names.
+@cpp.Name{value = "CppRenamedKind"}
+@hack.Name{name = "HackRenamedKind"}
+@python.Name{name = "PyRenamedKind"}
+@rust.Name{name = "RustRenamedKind"}
+enum RenamedKind {
+  @cpp.Name{value = "CPP_FIRST"}
+  @hack.Name{name = "HACK_FIRST"}
+  @python.Name{name = "PY_FIRST"}
+  @rust.Name{name = "RustFirst"}
+  FIRST = 1,
+}
+
+@cpp.Name{value = "CppRenamed"}
+@go.Name{name = "GoRenamed"}
+@hack.Name{name = "HackRenamed"}
+@python.Name{name = "PyRenamed"}
+@rust.Name{name = "RustRenamed"}
+struct Renamed {
+  @cpp.Name{value = "cpp_count"}
+  @go.Name{name = "GoCount"}
+  @hack.Name{name = "hack_count"}
+  @python.Name{name = "py_count"}
+  @rust.Name{name = "rust_count"}
+  1: i32 count;
+  2: RenamedKind kind;
 }

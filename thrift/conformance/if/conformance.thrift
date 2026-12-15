@@ -40,6 +40,6 @@ service ConformanceService {
   // Builds or parses a `PathBuilder` path.
   path.PathResponse path(1: path.PathRequest request);
 
-  // Defines generated types the server links in.
+  // Returns definitions for requested generated types and their dependencies.
   schema.SchemaResponse schema(1: schema.SchemaRequest request);
 }
