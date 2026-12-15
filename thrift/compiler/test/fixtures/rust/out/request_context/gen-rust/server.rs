@@ -195,7 +195,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -1131,7 +1135,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.ping", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.ping", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.ping", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1204,7 +1212,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.getRandomData", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.getRandomData", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.getRandomData", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1278,7 +1290,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.hasDataById", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.hasDataById", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.hasDataById", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1352,7 +1368,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.getDataById", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.getDataById", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.getDataById", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1427,7 +1447,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.putDataById", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.putDataById", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.putDataById", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1502,7 +1526,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.lobDataById", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.lobDataById", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.lobDataById", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1931,7 +1959,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.startPingInteraction", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.startPingInteraction", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.startPingInteraction", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {

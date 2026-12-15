@@ -242,7 +242,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Foo.return", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Foo.return", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Foo.return", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -315,7 +319,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Foo.super", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Foo.super", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Foo.super", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {

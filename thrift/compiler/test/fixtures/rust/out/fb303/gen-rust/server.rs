@@ -221,7 +221,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "ExtendsFacebookService.do_facebook", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "ExtendsFacebookService.do_facebook", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "ExtendsFacebookService.do_facebook", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -653,7 +657,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "ExtendsBaseService.do_base", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "ExtendsBaseService.do_base", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "ExtendsBaseService.do_base", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1056,7 +1064,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyRoot.do_root", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyRoot.do_root", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyRoot.do_root", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1418,7 +1430,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "ExtendsMyRoot.do_child", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "ExtendsMyRoot.do_child", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "ExtendsMyRoot.do_child", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -1798,7 +1814,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "ExtendsExtendsBaseService.do_grandchild", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "ExtendsExtendsBaseService.do_grandchild", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "ExtendsExtendsBaseService.do_grandchild", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -2176,7 +2196,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "NoParent.do_standalone", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "NoParent.do_standalone", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "NoParent.do_standalone", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {

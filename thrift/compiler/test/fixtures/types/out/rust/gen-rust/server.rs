@@ -239,7 +239,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "SomeService.bounce_map", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "SomeService.bounce_map", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "SomeService.bounce_map", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -312,7 +316,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "SomeService.binary_keyed_map", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "SomeService.binary_keyed_map", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "SomeService.binary_keyed_map", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {

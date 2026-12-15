@@ -1023,7 +1023,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -1095,7 +1099,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -1509,7 +1517,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -1800,7 +1812,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -2165,7 +2181,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -2237,7 +2257,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -2418,7 +2442,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -2763,7 +2791,11 @@ pub mod my_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -3319,7 +3351,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.foo", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.foo", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.foo", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -3395,7 +3431,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.interact", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.interact", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.interact", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -3470,7 +3510,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "MyService.interactFast", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "MyService.interactFast", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "MyService.interactFast", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -4029,7 +4073,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -4101,7 +4149,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -4515,7 +4567,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -4806,7 +4862,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -5171,7 +5231,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -5243,7 +5307,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -5424,7 +5492,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -5769,7 +5841,11 @@ pub mod factories {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -6598,7 +6674,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Factories.foo", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Factories.foo", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Factories.foo", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -6674,7 +6754,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Factories.interact", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Factories.interact", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Factories.interact", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -6749,7 +6833,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Factories.interactFast", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Factories.interactFast", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Factories.interactFast", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -7160,7 +7248,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Factories.interactWithSink", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Factories.interactWithSink", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Factories.interactWithSink", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -7305,7 +7397,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Factories.interactWithSinkAndInitialResponse", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Factories.interactWithSinkAndInitialResponse", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Factories.interactWithSinkAndInitialResponse", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -8183,7 +8279,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -8255,7 +8355,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -8669,7 +8773,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -8960,7 +9068,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -9325,7 +9437,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -9397,7 +9513,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -9578,7 +9698,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteractionFast.encode", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -9923,7 +10047,11 @@ pub mod perform {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "SerialInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -10313,7 +10441,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "Perform.foo", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "Perform.foo", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "Perform.foo", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -10727,7 +10859,11 @@ pub mod interact_with_shared {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicate", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -10799,7 +10935,11 @@ pub mod interact_with_shared {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.ping", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -11213,7 +11353,11 @@ pub mod interact_with_shared {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.frobnicateWithArg", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -11504,7 +11648,11 @@ pub mod interact_with_shared {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "MyInteraction.encode", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -11869,7 +12017,11 @@ pub mod interact_with_shared {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "SharedInteraction.init", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "SharedInteraction.init", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "SharedInteraction.init", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -11941,7 +12093,11 @@ pub mod interact_with_shared {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "SharedInteraction.do_something", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "SharedInteraction.do_something", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "SharedInteraction.do_something", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -12013,7 +12169,11 @@ pub mod interact_with_shared {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "SharedInteraction.tear_down", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "SharedInteraction.tear_down", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "SharedInteraction.tear_down", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -12378,7 +12538,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "InteractWithShared.do_some_similar_things", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "InteractWithShared.do_some_similar_things", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "InteractWithShared.do_some_similar_things", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
@@ -12784,7 +12948,11 @@ pub mod box_service {
                     ::std::result::Result::Ok(res)
                 }
                 ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                    ::tracing::error!(method = "BoxedInteraction.getABox", exception = ?exn, error = exn.exn_value());
+                    if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                        ::tracing::warn!(method = "BoxedInteraction.getABox", exception = ?exn, error = exn.exn_value());
+                    } else {
+                        ::tracing::error!(method = "BoxedInteraction.getABox", exception = ?exn, error = exn.exn_value());
+                    }
                     ::std::result::Result::Err(exn)
                 }
                 ::std::result::Result::Err(exn) => {
@@ -13125,7 +13293,11 @@ where
                 ::std::result::Result::Ok(res)
             }
             ::std::result::Result::Ok(::std::result::Result::Err(exn)) => {
-                ::tracing::error!(method = "BoxService.getABoxSession", exception = ?exn, error = exn.exn_value());
+                if exn.exn_blame() == ::fbthrift::ExceptionBlame::Client {
+                    ::tracing::warn!(method = "BoxService.getABoxSession", exception = ?exn, error = exn.exn_value());
+                } else {
+                    ::tracing::error!(method = "BoxService.getABoxSession", exception = ?exn, error = exn.exn_value());
+                }
                 ::std::result::Result::Err(exn)
             }
             ::std::result::Result::Err(exn) => {
