@@ -47,6 +47,7 @@ constexpr auto kIntSet = "meta.com/thrift/conformance/path/IntSet";
 constexpr auto kIntMap = "meta.com/thrift/conformance/path/IntMap";
 // Its name starts with a primitive type name, as does its URI.
 constexpr auto kBoolRecord = "bool.example/thrift/conformance/path/boolRecord";
+constexpr auto kDefaults = "meta.com/thrift/conformance/path/Defaults";
 constexpr auto kRoot = "meta.com/thrift/conformance/path/Root";
 
 type_system::SerializableFieldDefinition field(
@@ -68,6 +69,7 @@ type_system::SerializableFieldDefinition optionalField(
 // IntList, IntSet, IntMap: opaque aliases of list<i32>, set<i32> and
 //   map<i32, string>
 // struct boolRecord { 1: i32 value; }
+// struct Defaults { 1: i32 count = 7; }
 // struct Root { 1: map<string, Profile> users; 2: map<i32, string> counts;
 //               3..14: map<K, i32> for every key kind; 15: set<string> names;
 //               16: Choice choice; 17: list<Profile> profiles;
@@ -98,6 +100,11 @@ std::string fixtureTypeSystem() {
       def::OpaqueAlias(TypeIds::map(TypeIds::I32, TypeIds::String));
   add(kBoolRecord).structDef_ref() =
       def::Struct({field(1, "value", TypeIds::I32)});
+  add(kDefaults).structDef_ref() = def::Struct({def::Field(
+      def::Identity(1, "count"),
+      def::AlwaysPresent,
+      TypeIds::I32,
+      SerializableRecord::Int32{7})});
   add(kRoot).structDef_ref() = def::Struct({
       field(1, "users", TypeIds::map(TypeIds::String, TypeIds::uri(kProfile))),
       field(2, "counts", TypeIds::map(TypeIds::I32, TypeIds::String)),
@@ -526,7 +533,7 @@ std::vector<std::pair<std::string, std::vector<PathStep>>> anyRootCases() {
   };
 }
 
-struct InvalidRecordCase {
+struct ValueCase {
   std::string name;
   TypeId root;
   std::vector<PathStep> steps;
@@ -534,7 +541,7 @@ struct InvalidRecordCase {
 };
 
 // Records no Thrift value can hold, as a traversed value or a step's key.
-std::vector<InvalidRecordCase> invalidRecordCases() {
+std::vector<ValueCase> invalidRecordCases() {
   const auto i32Map = TypeIds::map(TypeIds::I32, TypeIds::I32);
   type_system::SerializableRecordUnion repeatedElement;
   repeatedElement.setDatum_ref() = {i32Datum(1), i32Datum(1)};
@@ -557,6 +564,51 @@ std::vector<InvalidRecordCase> invalidRecordCases() {
        {},
        encodeUnchecked(type_system::SerializableRecordUnion())},
       {"record/empty_key", i32Map, {std::move(emptyKey)}, std::nullopt},
+  };
+}
+
+// Values other than `rootValue()`: an opaque alias value, a struct record with
+// a field its type doesn't define or leaves out, and keys no value can hold.
+std::vector<ValueCase> valueCases() {
+  const auto list = [](std::initializer_list<SerializableRecord> items) {
+    return container<SerializableRecord::List>(items);
+  };
+  type_system::SerializableRecordUnion negativeZero;
+  negativeZero.float64Datum_ref() = -0.0;
+  type_system::SerializableRecordUnion notUtf8;
+  notUtf8.textDatum_ref() = "\xff";
+  PathStep negativeZeroKey;
+  negativeZeroKey.mapValue_ref() = encodeUnchecked(negativeZero);
+  PathStep notUtf8Key;
+  notUtf8Key.mapValue_ref() = encodeUnchecked(notUtf8);
+  const auto pointWithExtra =
+      encodeRecord(fields({{1, i32(1)}, {2, i32(2)}, {3, i32(9)}}));
+  return {
+      {"alias/value",
+       TypeIds::uri(kIntList),
+       {},
+       encodeRecord(list({i32(1), i32(2)}))},
+      {"record/struct_unknown_field", TypeIds::uri(kPoint), {}, pointWithExtra},
+      {"record/struct_unknown_field/select",
+       TypeIds::uri(kPoint),
+       {name("y")},
+       pointWithExtra},
+      {"record/custom_default",
+       TypeIds::uri(kDefaults),
+       {name("count")},
+       encodeRecord(fields({}))},
+      {"record/custom_default/supplied",
+       TypeIds::uri(kDefaults),
+       {name("count")},
+       encodeRecord(fields({{1, i32(3)}}))},
+      {"record/negative_zero_key",
+       TypeIds::map(TypeIds::Double, TypeIds::I32),
+       {std::move(negativeZeroKey)},
+       std::nullopt},
+      {"record/not_utf8_key",
+       TypeIds::map(TypeIds::String, TypeIds::I32),
+       {std::move(notUtf8Key)},
+       std::nullopt},
   };
 }
 
@@ -740,14 +792,16 @@ TestSuite createPathSuite() {
         fmt::format("any_root/{}/field", protocolName), std::move(request)));
   }
 
-  for (auto& invalid : invalidRecordCases()) {
-    auto request = makeRequest(invalid.root);
-    request.steps() = std::move(invalid.steps);
-    if (invalid.value) {
-      request.value() = std::move(*invalid.value);
+  for (auto cases : {invalidRecordCases(), valueCases()}) {
+    for (auto& valueCase : cases) {
+      auto request = makeRequest(valueCase.root);
+      request.steps() = std::move(valueCase.steps);
+      if (valueCase.value) {
+        request.value() = std::move(*valueCase.value);
+      }
+      traverse.testCases()->push_back(
+          makeCase(std::move(valueCase.name), std::move(request)));
     }
-    traverse.testCases()->push_back(
-        makeCase(std::move(invalid.name), std::move(request)));
   }
 
   TestSuite suite;

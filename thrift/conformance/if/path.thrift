@@ -72,8 +72,9 @@ enum PathError {
   INVALID_PATH_ACCESS = 1,
   // `InvalidTypeError`: a type id or URI doesn't resolve.
   INVALID_TYPE = 2,
-  // A key or value record no Thrift value can hold: empty, NaN, or a repeated
-  // set element or map key.
+  // A key or value record no Thrift value can hold (empty, NaN, -0.0, text
+  // that isn't UTF-8, a repeated set element or map key), or a value record
+  // that doesn't fit the root type.
   INVALID_RECORD = 3,
 }
 

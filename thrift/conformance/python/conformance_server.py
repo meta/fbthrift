@@ -91,6 +91,7 @@ from thrift.lib.python.schema.type_system import (
     StructTypeRef,
     UnionTypeRef,
 )
+from thrift.python.exceptions import Error as ThriftError
 from thrift.python.serializer import deserialize, Protocol, serialize
 from thrift.python.server import ThriftServer
 
@@ -149,11 +150,21 @@ def _encode_value(value) -> bytes:
 
 
 def _decode_record(data: bytes):
-    return from_wire_record(deserialize(WireRecord, data, Protocol.COMPACT))
+    try:
+        wire = deserialize(WireRecord, data, Protocol.COMPACT)
+    except ThriftError as e:
+        raise InvalidRecordError(str(e)) from e
+    return from_wire_record(wire)
 
 
 def _decode_value(data: bytes, type_ref):
-    return value_from_record(_decode_record(data), type_ref)
+    """The root value. A record that doesn't fit the root type is an invalid
+    record, as in the C++ runner."""
+    record = _decode_record(data)
+    try:
+        return value_from_record(record, type_ref)
+    except InvalidTypeError as e:
+        raise InvalidRecordError(str(e)) from e
 
 
 def _decode_key(data: bytes, type_ref):

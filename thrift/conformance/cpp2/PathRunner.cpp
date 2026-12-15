@@ -50,7 +50,8 @@ TypeRef decodeType(
 }
 
 // A record no Thrift value can hold (empty, NaN, a repeated set element or map
-// key), told apart from the runner's other `std::invalid_argument`s.
+// key), or a value record that doesn't fit the root type, told apart from the
+// runner's other `std::invalid_argument`s.
 struct InvalidRecordError : std::invalid_argument {
   using std::invalid_argument::invalid_argument;
 };
@@ -65,7 +66,12 @@ type_system::SerializableRecord decodeRecord(const std::string& bytes) {
 }
 
 dynamic::DynamicValue decodeValue(const std::string& bytes, TypeRef type) {
-  return dynamic::fromSerializableRecord(decodeRecord(bytes), type);
+  auto record = decodeRecord(bytes);
+  try {
+    return dynamic::fromSerializableRecord(record, type);
+  } catch (const std::exception& e) {
+    throw InvalidRecordError(e.what());
+  }
 }
 
 // A step's key: a record that doesn't fit the container's key or element type
