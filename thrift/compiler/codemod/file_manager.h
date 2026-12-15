@@ -22,8 +22,6 @@
 #include <unordered_set>
 #include <fmt/core.h>
 
-#include <folly/FileUtil.h>
-
 #include <thrift/compiler/ast/t_program.h>
 
 namespace apache::thrift::compiler::codemod {

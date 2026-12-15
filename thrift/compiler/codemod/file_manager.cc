@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
+#include <fstream>
 #include <string>
 #include <fmt/core.h>
 #include <glog/logging.h>
-#include <folly/FileUtil.h>
 
 #include <thrift/compiler/codemod/file_manager.h>
 
@@ -97,7 +97,8 @@ void file_manager::apply_replacements() {
 
   // No need for catching nor throwing here since if file doesn't exist
   // the constructor itself will throw an exception.
-  folly::writeFile(get_new_content(), program_->path().c_str());
+  std::ofstream(program_->path(), std::ios::binary | std::ios::trunc)
+      << get_new_content();
 
   fmt::print("{} replacements\n", replacements_.size());
 }
