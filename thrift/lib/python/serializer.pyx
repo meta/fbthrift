@@ -16,7 +16,8 @@ from cython.operator cimport dereference as deref
 from cython.view cimport memoryview
 from folly.iobuf cimport IOBuf
 from libcpp.utility cimport move as cmove
-from thrift.python.exceptions cimport Error, GeneratedError
+from thrift.python.exceptions cimport Error, GeneratedError, ProtocolError
+from thrift.python.exceptions import ProtocolErrorType
 from thrift.python.types cimport Struct, StructOrUnion, StructInfo, Union, UnionInfo
 from thrift.python.protocol import Protocol
 from thrift.python.serializer cimport cJsonWriterOptions, cJson5ProtocolWriterOptions, KeyOrder
@@ -133,7 +134,10 @@ def serialize_iobuf(strct, cProtocol protocol=cProtocol.COMPACT, options=None):
     if not isinstance(strct, (StructOrUnion, GeneratedError)):
         raise TypeError("thrift-python serialization only supports thrift-python types")
     if protocol == cProtocol.JSON5:
-        return _serialize_json5_iobuf(strct, options)
+        try:
+            return _serialize_json5_iobuf(strct, options)
+        except RuntimeError as e:
+            raise ProtocolError(ProtocolErrorType.INVALID_DATA, str(e)) from None
     if isinstance(strct, StructOrUnion):
         return (<StructOrUnion>strct)._serialize(protocol)
     return (<GeneratedError>strct)._serialize(protocol)

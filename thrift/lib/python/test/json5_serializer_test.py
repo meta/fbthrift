@@ -20,8 +20,10 @@ import json
 import unittest
 
 import facebook.thrift.json5.json5_negative_test.thrift_types as negative_types
+import facebook.thrift.json5.json5_test.thrift_mutable_types as mutable_test_types
 import facebook.thrift.json5.json5_test.thrift_types as test_types
-from thrift.python.exceptions import Error
+import thrift.python.mutable_serializer as mutable_serializer
+from thrift.python.exceptions import Error, ProtocolError, ProtocolErrorType
 from thrift.python.serializer import (
     deserialize,
     JSON5_MODE,
@@ -255,3 +257,19 @@ class Json5WriterOptionsTest(unittest.TestCase):
         with self.assertRaises(AttributeError):
             # pyrefly: ignore [read-only]
             JSON5_MODE.enum_as_integer = True
+
+
+class Json5SerializeErrorTest(unittest.TestCase):
+    def test_invalid_utf8_string(self) -> None:
+        # Binary encoding of an `Example` whose `stringValue` is not UTF-8.
+        buf = b"\x0b\x00\x02\x00\x00\x00\x03\xfa\xf0\xef\x00"
+        immutable = deserialize(test_types.Example, buf, Protocol.BINARY)
+        mutable = mutable_serializer.deserialize(
+            mutable_test_types.Example, buf, Protocol.BINARY
+        )
+        with self.assertRaises(ProtocolError) as ctx:
+            serialize(immutable, Protocol.JSON5)
+        self.assertEqual(ctx.exception.type, ProtocolErrorType.INVALID_DATA)
+        with self.assertRaises(ProtocolError) as ctx:
+            mutable_serializer.serialize(mutable, Protocol.JSON5)
+        self.assertEqual(ctx.exception.type, ProtocolErrorType.INVALID_DATA)

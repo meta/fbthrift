@@ -16,7 +16,8 @@ from cython.operator cimport dereference as deref
 from cython.view cimport memoryview
 from folly.iobuf cimport IOBuf, from_unique_ptr
 from libcpp.utility cimport move as std_move
-from thrift.python.exceptions cimport Error
+from thrift.python.exceptions cimport Error, ProtocolError
+from thrift.python.exceptions import ProtocolErrorType
 from thrift.python.mutable_exceptions cimport MutableGeneratedError
 from thrift.python.mutable_types cimport (
     MutableStructInfo,
@@ -59,6 +60,8 @@ def serialize_iobuf(thrift_object, cProtocol protocol=cProtocol.COMPACT, options
     Raises:
       * `TypeError` if the given `thrift_object` is not a valid thrift-python object.
       * `ValueError` if `options` is given with a protocol other than `Protocol.JSON5`.
+      * `ProtocolError` if JSON5 serialization fails (e.g. a string field holds
+        invalid UTF-8).
 
     Returns (IOBuf) Serialized `thrift_object`, using the specified `protocol`.
     """
@@ -67,7 +70,10 @@ def serialize_iobuf(thrift_object, cProtocol protocol=cProtocol.COMPACT, options
     if not isinstance(thrift_object, (MutableStructOrUnion, MutableGeneratedError)):
         raise TypeError("thrift-python mutable serialization only supports mutable thrift-python types")
     if protocol == cProtocol.JSON5:
-        return _serialize_json5_iobuf(thrift_object, options)
+        try:
+            return _serialize_json5_iobuf(thrift_object, options)
+        except RuntimeError as e:
+            raise ProtocolError(ProtocolErrorType.INVALID_DATA, str(e)) from None
     if isinstance(thrift_object, MutableStructOrUnion):
         return (<MutableStructOrUnion>thrift_object)._fbthrift_serialize(protocol)
     return (<MutableGeneratedError>thrift_object)._fbthrift_serialize(protocol)
