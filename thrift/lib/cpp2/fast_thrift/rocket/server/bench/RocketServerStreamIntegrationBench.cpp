@@ -184,7 +184,8 @@ struct BenchmarkFixture {
             create(std::move(transport));
 
     appAdapter->setRequestHandlers(
-        [](TypeErasedBox&& /*msg*/) noexcept -> Result {
+        nullptr,
+        +[](void*, TypeErasedBox&& /*msg*/) noexcept -> Result {
           return Result::Success;
         },
         [](folly::exception_wrapper&& /*e*/) noexcept {});

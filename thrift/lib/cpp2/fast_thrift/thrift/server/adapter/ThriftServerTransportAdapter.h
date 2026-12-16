@@ -337,6 +337,7 @@ class ThriftServerTransportAdapter {
   EventPublisher eventPublisher_;
   channel_pipeline::PipelineGuard pipelineGuard_;
   const ClientIdentityHook* FOLLY_NULLABLE clientIdentityHook_;
+  ServerRequestMetadataPool* FOLLY_NULLABLE metadataPool_{nullptr};
   rocket::server::MetadataProtocol metadataProtocol_{
       rocket::server::MetadataProtocol::BINARY};
   bool connected_{false};

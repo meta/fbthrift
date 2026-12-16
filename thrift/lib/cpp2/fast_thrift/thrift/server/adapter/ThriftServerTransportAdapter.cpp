@@ -41,11 +41,14 @@ ThriftServerTransportAdapter::ThriftServerTransportAdapter(
     const ClientIdentityHook* clientIdentityHook,
     ServerRequestMetadataPool* metadataPool)
     : rocketConn_(std::move(rocketConn)),
-      clientIdentityHook_(clientIdentityHook) {
+      clientIdentityHook_(clientIdentityHook),
+      metadataPool_(metadataPool) {
   DCHECK(rocketConn_);
   rocketConn_->appAdapter->setRequestHandlers(
-      [this, metadataPool](channel_pipeline::TypeErasedBox&& msg) noexcept {
-        return onTransportRequest(std::move(msg), metadataPool);
+      this,
+      +[](void* ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
+        auto* self = static_cast<ThriftServerTransportAdapter*>(ctx);
+        return self->onTransportRequest(std::move(msg), self->metadataPool_);
       },
       [this](folly::exception_wrapper&& e) noexcept {
         onTransportError(std::move(e));
@@ -64,10 +67,12 @@ ThriftServerTransportAdapter::ThriftServerTransportAdapter(
     }
   });
   // Bridge rocket-pipeline write-completion notifications into the thrift
-  // pipeline.
+  // pipeline via a direct CL0 function pointer (no folly::Function overhead).
   rocketConn_->appAdapter->setOnWriteComplete(
-      [this](const rocket::server::RocketWriteCompleteEvent& e) noexcept {
-        onWriteComplete(e);
+      this,
+      +[](void* ctx,
+          const rocket::server::RocketWriteCompleteEvent& e) noexcept {
+        static_cast<ThriftServerTransportAdapter*>(ctx)->onWriteComplete(e);
       });
   // Bridge the rocket setup handler's "answer is on the wire" announcement
   // into the thrift pipeline, carrying any refusal back down to it.

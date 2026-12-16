@@ -70,8 +70,8 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
  public:
   using Ptr = std::unique_ptr<RocketServerAppAdapter, Destructor>;
 
-  using OnRequestFn = folly::Function<channel_pipeline::Result(
-      channel_pipeline::TypeErasedBox&&) noexcept>;
+  using OnRequestFn = channel_pipeline::Result (*)(
+      void*, channel_pipeline::TypeErasedBox&&) noexcept;
   using OnErrorFn = folly::Function<void(folly::exception_wrapper&&) noexcept>;
 
   // Lifecycle callbacks — relay channel_pipeline lifecycle transitions to
@@ -91,7 +91,7 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
   // Write-completion relay: invoked once per completed outbound rocket frame
   // with the RocketWriteCompleteEvent (streamId, status).
   using OnWriteCompleteFn =
-      folly::Function<void(const RocketWriteCompleteEvent&) noexcept>;
+      void (*)(void*, const RocketWriteCompleteEvent&) noexcept;
 
   // Setup relays let the Thrift layer interpret SETUP metadata and observe
   // when the response reaches the write path. Both events carry out-slots.
@@ -141,8 +141,9 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
   }
 
   void setRequestHandlers(
-      OnRequestFn reqHandler, OnErrorFn errHandler) noexcept {
-    onRequest_ = std::move(reqHandler);
+      void* reqContext, OnRequestFn reqFn, OnErrorFn errHandler) noexcept {
+    onRequest_ = reqFn;
+    onRequestCtx_ = reqFn != nullptr ? reqContext : nullptr;
     onError_ = std::move(errHandler);
   }
 
@@ -156,8 +157,9 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
     onWriteReady_ = std::move(fn);
   }
 
-  void setOnWriteComplete(OnWriteCompleteFn fn) noexcept {
-    onWriteComplete_ = std::move(fn);
+  void setOnWriteComplete(void* ctx, OnWriteCompleteFn fn) noexcept {
+    onWriteComplete_ = fn;
+    onWriteCompleteCtx_ = fn != nullptr ? ctx : nullptr;
   }
 
   void setOnSetupReceived(OnSetupReceivedFn fn) noexcept {
@@ -202,10 +204,10 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
   template <typename Context>
   channel_pipeline::Result onRead(
       Context&, channel_pipeline::TypeErasedBox&& msg) noexcept {
-    if (!onRequest_) [[unlikely]] {
+    if (onRequest_ == nullptr) [[unlikely]] {
       return channel_pipeline::Result::Error;
     }
-    return onRequest_(std::move(msg));
+    return onRequest_(onRequestCtx_, std::move(msg));
   }
 
   /**
@@ -228,12 +230,14 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
     // Drop callbacks so any post-detach use-after-detach (e.g. a queued
     // EventBase callback that still holds a stale captured `this`) sees
     // empty Functions and no-ops rather than firing into stale state.
-    onRequest_ = {};
+    onRequest_ = nullptr;
+    onRequestCtx_ = nullptr;
+    onWriteComplete_ = nullptr;
+    onWriteCompleteCtx_ = nullptr;
     onError_ = {};
     onConnect_ = {};
     onDisconnect_ = {};
     onWriteReady_ = {};
-    onWriteComplete_ = {};
     onSetupReceived_ = {};
     onSetupComplete_ = {};
   }
@@ -271,8 +275,8 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
   template <channel_pipeline::PipelineEvent E>
     requires std::same_as<E, RocketWriteCompleteEvent>
   void on(const RocketWriteCompleteEvent& event) noexcept {
-    if (static_cast<bool>(onWriteComplete_)) [[likely]] {
-      onWriteComplete_(event);
+    if (onWriteComplete_ != nullptr) [[likely]] {
+      onWriteComplete_(onWriteCompleteCtx_, event);
     }
   }
 
@@ -301,13 +305,15 @@ class RocketServerAppAdapter : public folly::DelayedDestruction {
  private:
   channel_pipeline::FusedWriteLink fusedWrite_;
   channel_pipeline::PipelineRef pipeline_;
+  OnRequestFn onRequest_{nullptr};
+  void* onRequestCtx_{nullptr};
+  OnWriteCompleteFn onWriteComplete_{nullptr};
+  void* onWriteCompleteCtx_{nullptr};
   channel_pipeline::PipelineGuard pipelineGuard_;
-  OnRequestFn onRequest_;
   OnErrorFn onError_;
   OnConnectFn onConnect_;
   OnDisconnectFn onDisconnect_;
   OnWriteReadyFn onWriteReady_;
-  OnWriteCompleteFn onWriteComplete_;
   OnSetupReceivedFn onSetupReceived_;
   OnSetupCompleteFn onSetupComplete_;
   bool disconnected_{true};

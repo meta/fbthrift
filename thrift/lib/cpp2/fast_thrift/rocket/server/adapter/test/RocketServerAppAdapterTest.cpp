@@ -73,8 +73,9 @@ TEST(RocketServerAppAdapterTest, OnReadDelegatesToCallback) {
   int requestCount = 0;
 
   adapter->setRequestHandlers(
-      [&](TypeErasedBox&& /*msg*/) noexcept -> Result {
-        requestCount++;
+      &requestCount,
+      +[](void* ctx, TypeErasedBox&& /*msg*/) noexcept -> Result {
+        (*static_cast<int*>(ctx))++;
         return Result::Success;
       },
       [](folly::exception_wrapper&&) noexcept {});
@@ -93,7 +94,10 @@ TEST(RocketServerAppAdapterTest, OnExceptionDelegatesToCallback) {
   int errorCount = 0;
 
   adapter->setRequestHandlers(
-      [](TypeErasedBox&&) noexcept -> Result { return Result::Success; },
+      nullptr,
+      +[](void*, TypeErasedBox&&) noexcept -> Result {
+        return Result::Success;
+      },
       [&](folly::exception_wrapper&& /*e*/) noexcept { errorCount++; });
 
   adapter->onException(
@@ -169,7 +173,10 @@ TEST(RocketServerAppAdapterTest, LifecycleAndErrorChannelsAreIndependent) {
   int inactiveCount = 0;
 
   adapter->setRequestHandlers(
-      [](TypeErasedBox&&) noexcept -> Result { return Result::Success; },
+      nullptr,
+      +[](void*, TypeErasedBox&&) noexcept -> Result {
+        return Result::Success;
+      },
       [&](folly::exception_wrapper&&) noexcept { errorCount++; });
   adapter->setLifecycleHandlers(
       []() noexcept {}, [&]() noexcept { inactiveCount++; });
@@ -206,14 +213,18 @@ TEST(RocketServerAppAdapterTest, OnWriteReadyNoOpWhenCallbackUnset) {
 
 TEST(RocketServerAppAdapterTest, OnEventInvokesOnWriteCompleteCallback) {
   RocketServerAppAdapter::Ptr adapter(new RocketServerAppAdapter());
-  int count = 0;
-  transport::WriteCompletionStatus status{};
-  uint32_t streamId = 0;
-  adapter->setOnWriteComplete([&](const RocketWriteCompleteEvent& e) noexcept {
-    count++;
-    status = e.status;
-    streamId = e.streamId;
-  });
+  struct State {
+    int count{0};
+    transport::WriteCompletionStatus status{};
+    uint32_t streamId{0};
+  } state;
+  adapter->setOnWriteComplete(
+      &state, +[](void* ctx, const RocketWriteCompleteEvent& e) noexcept {
+        auto* s = static_cast<State*>(ctx);
+        s->count++;
+        s->status = e.status;
+        s->streamId = e.streamId;
+      });
 
   adapter->on<RocketWriteCompleteEvent>(RocketWriteCompleteEvent{
       .streamId = 3,
@@ -221,9 +232,9 @@ TEST(RocketServerAppAdapterTest, OnEventInvokesOnWriteCompleteCallback) {
       .quiesced = false,
   });
 
-  EXPECT_EQ(count, 1);
-  EXPECT_EQ(status, transport::WriteCompletionStatus::Error);
-  EXPECT_EQ(streamId, 3u);
+  EXPECT_EQ(state.count, 1);
+  EXPECT_EQ(state.status, transport::WriteCompletionStatus::Error);
+  EXPECT_EQ(state.streamId, 3u);
 }
 
 TEST(RocketServerAppAdapterTest, OnEventNoOpWhenCallbackUnset) {
@@ -240,7 +251,9 @@ TEST(RocketServerAppAdapterTest, HandlerRemovedClearsOnWriteCompleteCallback) {
   RocketServerAppAdapter::Ptr adapter(new RocketServerAppAdapter());
   int count = 0;
   adapter->setOnWriteComplete(
-      [&](const RocketWriteCompleteEvent&) noexcept { count++; });
+      &count, +[](void* ctx, const RocketWriteCompleteEvent&) noexcept {
+        (*static_cast<int*>(ctx))++;
+      });
 
   adapter->handlerRemoved();
   adapter->on<RocketWriteCompleteEvent>(RocketWriteCompleteEvent{
@@ -331,12 +344,16 @@ TEST(RocketServerAppAdapterTest, RocketWriteCompleteDeliveredThroughPipeline) {
   TestAllocator allocator;
   RocketServerAppAdapter::Ptr adapter(new RocketServerAppAdapter());
 
-  int count = 0;
-  uint32_t streamId = 0;
-  adapter->setOnWriteComplete([&](const RocketWriteCompleteEvent& e) noexcept {
-    count++;
-    streamId = e.streamId;
-  });
+  struct WriteState {
+    int count{0};
+    uint32_t streamId{0};
+  } writeState;
+  adapter->setOnWriteComplete(
+      &writeState, +[](void* ctx, const RocketWriteCompleteEvent& e) noexcept {
+        auto* s = static_cast<WriteState*>(ctx);
+        s->count++;
+        s->streamId = e.streamId;
+      });
   auto pipeline = StaticPipelineBuilder<
                       StaticMockHeadHandler,
                       RocketServerAppAdapter,
@@ -352,8 +369,8 @@ TEST(RocketServerAppAdapterTest, RocketWriteCompleteDeliveredThroughPipeline) {
       .status = transport::WriteCompletionStatus::Success,
       .quiesced = false,
   });
-  EXPECT_EQ(count, 1);
-  EXPECT_EQ(streamId, 4u);
+  EXPECT_EQ(writeState.count, 1);
+  EXPECT_EQ(writeState.streamId, 4u);
 
   // The raw transport event is not delivered — the adapter subscribes only to
   // RocketWriteComplete.
@@ -361,9 +378,43 @@ TEST(RocketServerAppAdapterTest, RocketWriteCompleteDeliveredThroughPipeline) {
       .status = transport::WriteCompletionStatus::Success,
       .bytes = 256,
   });
-  EXPECT_EQ(count, 1);
+  EXPECT_EQ(writeState.count, 1);
 
   pipeline->close();
+}
+
+TEST(RocketServerAppAdapterTest, OnReadDirectHandlerDispatchesAndClears) {
+  RocketServerAppAdapter::Ptr adapter(new RocketServerAppAdapter());
+  int requestCount = 0;
+
+  adapter->setRequestHandlers(
+      &requestCount,
+      +[](void* ctx, TypeErasedBox&& /*msg*/) noexcept -> Result {
+        ++(*static_cast<int*>(ctx));
+        return Result::Success;
+      },
+      [](folly::exception_wrapper&&) noexcept {});
+
+  auto box = channel_pipeline::erase_and_box(
+      rocket::server::RocketRequestMessage{.frame = {}, .streamId = 7});
+  EXPECT_EQ(
+      adapter->onRead(
+          channel_pipeline::test::inertEndpointContext(), std::move(box)),
+      Result::Success);
+  EXPECT_EQ(requestCount, 1);
+
+  adapter->onPipelineActive();
+  adapter->onPipelineInactive();
+  adapter->handlerRemoved();
+
+  auto afterClose = channel_pipeline::erase_and_box(
+      rocket::server::RocketRequestMessage{.frame = {}, .streamId = 9});
+  EXPECT_EQ(
+      adapter->onRead(
+          channel_pipeline::test::inertEndpointContext(),
+          std::move(afterClose)),
+      Result::Error);
+  EXPECT_EQ(requestCount, 1);
 }
 
 } // namespace apache::thrift::fast_thrift::rocket::server::test

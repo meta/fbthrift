@@ -179,7 +179,9 @@ class RocketE2ETest : public ::testing::Test {
 
       // Wire server callbacks
       serverAppAdapter_->setRequestHandlers(
-          [this](TypeErasedBox&& msg) noexcept -> Result {
+          this,
+          +[](void* ctx, TypeErasedBox&& msg) noexcept -> Result {
+            auto* self = static_cast<RocketE2ETest*>(ctx);
             // Connection-level frames travel up to the application now. A
             // rocket-only server has no thrift layer to answer a SETUP, so
             // this adapter is where they stop; they are not requests.
@@ -187,12 +189,12 @@ class RocketE2ETest : public ::testing::Test {
                     .frame.isConnectionFrame()) {
               return Result::Success;
             }
-            serverRequestCount_++;
-            serverRequests_.push_back(std::move(msg));
+            self->serverRequestCount_++;
+            self->serverRequests_.push_back(std::move(msg));
 
             // Auto-respond if enabled
-            if (autoRespond_) {
-              auto& req = serverRequests_.back()
+            if (self->autoRespond_) {
+              auto& req = self->serverRequests_.back()
                               .get<rocket::server::RocketRequestMessage>();
               server::RocketResponseMessage response{
                   .frame =
@@ -205,11 +207,11 @@ class RocketE2ETest : public ::testing::Test {
                           .next = true,
                       },
               };
-              (void)serverAppAdapter_->write(std::move(response));
+              (void)self->serverAppAdapter_->write(std::move(response));
             }
 
-            if (serverRequestBaton_) {
-              serverRequestBaton_->post();
+            if (self->serverRequestBaton_) {
+              self->serverRequestBaton_->post();
             }
             return Result::Success;
           },

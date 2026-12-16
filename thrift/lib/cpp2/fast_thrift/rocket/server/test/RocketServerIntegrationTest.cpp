@@ -150,7 +150,9 @@ class RocketServerIntegrationTest : public ::testing::Test {
             create(std::move(transport));
 
     appAdapter_->setRequestHandlers(
-        [this](TypeErasedBox&& msg) noexcept -> Result {
+        this,
+        +[](void* ctx, TypeErasedBox&& msg) noexcept -> Result {
+          auto* self = static_cast<RocketServerIntegrationTest*>(ctx);
           // Connection-level frames travel up to the application now. A
           // rocket-only server has no thrift layer to answer a SETUP, so this
           // adapter is where they stop; they are not requests.
@@ -158,8 +160,8 @@ class RocketServerIntegrationTest : public ::testing::Test {
                   .frame.isConnectionFrame()) {
             return Result::Success;
           }
-          requestCount_++;
-          requests_.push_back(std::move(msg));
+          self->requestCount_++;
+          self->requests_.push_back(std::move(msg));
           return Result::Success;
         },
         [this](folly::exception_wrapper&& e) noexcept {
