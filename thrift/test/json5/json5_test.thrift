@@ -1968,7 +1968,9 @@ const list<TestCase> testCases = [
   ],
 }",
   },
-  // Non-ASCII characters are written as raw UTF-8, never as escapes.
+  // Non-ASCII characters are written as raw UTF-8, never as escapes. Escapes
+  // are read as code points: `\u00e9` is é, not the byte 0xE9 that Hack's
+  // SimpleJSON readers make of it.
   TestCase{
     name = "NonBmpString",
     example = Example{stringValue = "😀 café"},
@@ -1978,6 +1980,7 @@ const list<TestCase> testCases = [
     json5 = "{
   \"stringValue\": \"😀 café\",
 }",
+    additionalInputs = ["{\"stringValue\": \"\\ud83d\\ude00 caf\\u00e9\"}"],
   },
   TestCase{
     name = "FloatingPointKeys",
