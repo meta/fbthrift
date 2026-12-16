@@ -437,10 +437,10 @@ Serialization still writes the original field value.
 Prefer adapted types with immutable state. To update an adapted field on an
 immutable struct, build a new adapted value and use `obj = obj(field=new_value)`.
 
-In mutable thrift-python types (`thrift_mutable_types`), in-place edits to an
-adapted field value can be lost when serializing. To persist an edit, assign the
-updated value directly to the field with `obj.field = new_value`. To replace an
-adapted list element or map value, assign it through the container.
+Serialization of mutable thrift-python types (`thrift_mutable_types`) includes
+in-place edits to adapted field values, including fields of structs stored in
+containers. To persist edits to a value produced by a list element or map value
+adapter, assign the edited value back to the same list index or map key.
 
 Please check thrift-python wiki page for more detail: https://www.internalfb.com/intern/wiki/Thrift-Python/User_Guide/Advanced_Usage/Adapter/.
 
