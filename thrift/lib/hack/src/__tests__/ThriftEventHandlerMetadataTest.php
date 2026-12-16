@@ -15,10 +15,7 @@
  * limitations under the License.
  */
 
-<<
-  Oncalls('thrift_hack'),
-  JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor'),
->>
+<<Oncalls('thrift_hack')>>
 final class ThriftEventHandlerMetadataTest extends WWWTest {
   public async function testMetadataBackwardCompatibility(): Awaitable<void> {
     $handler = mock(nameof ExampleRootServiceAsyncIf);

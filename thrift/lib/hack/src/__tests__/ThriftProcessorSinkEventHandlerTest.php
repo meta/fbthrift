@@ -84,13 +84,11 @@ final class ThriftProcessorSinkEventHandlerTest extends WWWTest {
   }
 
   /**
-   * Test sink processAsync with both JK enabled and disabled.
-   * Uses JKBoolDataProvider to run with both old (process_) and new (getMethodMetadata) paths.
-
+   * Test sink processAsync.
+   *
    * Note: genExecuteSink does NOT call any event handler hooks because
    * TProcessorEventHandler has no sink-specific hooks defined.
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testSinkProcessAsync(): Awaitable<void> {
     $mock_server_sink = $this->mockServerSink();
     $protocols = $this->mockSinkProtocols($mock_server_sink);
@@ -120,13 +118,11 @@ final class ThriftProcessorSinkEventHandlerTest extends WWWTest {
 
   /**
    * Test sink processAsync with client exception.
-   * Uses JKBoolDataProvider to run with both old and new code paths.
    *
    * When a client exception occurs during sink processing:
    * - Basic event hooks are still called (preRead, postRead, preExec, postExec, preWrite, postWrite)
    * - sendFinalResponse should NOT be called (handled by genExecuteSink)
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testSinkProcessAsyncWithClientException(
   ): Awaitable<void> {
     $mock_server_sink = $this->mockServerSinkWithClientException();
@@ -157,13 +153,11 @@ final class ThriftProcessorSinkEventHandlerTest extends WWWTest {
 
   /**
    * Test sink processAsync when sink is cancelled by client.
-   * Uses JKBoolDataProvider to run with both old and new code paths.
    *
    * When sink is cancelled by client (gen_start_thrift_sink returns null):
    * - Basic event hooks are still called (preRead, postRead, preExec, postExec, preWrite, postWrite)
    * - genExecuteSink returns early without error
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testSinkProcessAsyncCancelledByClient(
   ): Awaitable<void> {
     // Mock gen_start_thrift_sink to return null (client cancelled)

@@ -21,15 +21,9 @@
  *
  * Inheritance: ExampleChildService -> ExampleMiddleService -> ExampleService
  * Methods: sendChildRequest, sendMiddleRequest, sendRequest (respectively)
- *
- * Uses JKBoolDataProvider to run all tests with both old (process_) and new
- * (getMethodMetadata) code paths.
  */
 
-<<
-  Oncalls('thrift'),
-  JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor'),
->>
+<<Oncalls('thrift')>>
 final class ThriftAsyncProcessorMethodMetadataTest extends WWWTest {
 
   public async function testExampleServiceOwnMethod(): Awaitable<void> {

@@ -18,7 +18,6 @@
 <<Oncalls('thrift')>>
 final class ThriftProcessorSinkStartOptionsTest extends WWWTest {
 
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testASinkStartsWithItsHandlersLongChunkTimeout(
   ): Awaitable<void> {
     $start_sink = self::mockFunction(gen_start_thrift_sink<>)
@@ -32,7 +31,6 @@ final class ThriftProcessorSinkStartOptionsTest extends WWWTest {
     expect($start_sink)->wasCalledOnceWith('', 100, 900000);
   }
 
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testASinkStartsWithItsHandlersOptionsBelowTheDefaults(
   ): Awaitable<void> {
     $start_sink = self::mockFunction(gen_start_thrift_sink<>)
@@ -46,7 +44,6 @@ final class ThriftProcessorSinkStartOptionsTest extends WWWTest {
     expect($start_sink)->wasCalledOnceWith('', 7, 250);
   }
 
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testASinkWithoutOptionsStartsWithTheDefaults(
   ): Awaitable<void> {
     $start_sink = self::mockFunction(gen_start_thrift_sink<>)

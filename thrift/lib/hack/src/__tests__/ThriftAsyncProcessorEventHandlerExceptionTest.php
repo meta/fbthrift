@@ -32,10 +32,7 @@ final class ThriftAsyncProcessorEventHandlerExceptionTest extends WWWTest {
     ];
   }
 
-  <<
-    DataProvider('provideThrowingHooks'),
-    JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor'),
-  >>
+  <<DataProvider('provideThrowingHooks')>>
   public async function testUndeclaredHookExceptionIsSentAsApplicationException(
     string $hook,
   ): Awaitable<void> {
@@ -69,7 +66,6 @@ final class ThriftAsyncProcessorEventHandlerExceptionTest extends WWWTest {
     expect(Str\starts_with($app_ex->getMessage(), 'hook failed'))->toBeTrue();
   }
 
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testDeclaredPreExecExceptionIsSentInResult(
   ): Awaitable<void> {
     $ex = new example_WhisperException('declared');

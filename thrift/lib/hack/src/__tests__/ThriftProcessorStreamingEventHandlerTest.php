@@ -70,10 +70,8 @@ final class ThriftProcessorStreamingEventHandlerTest extends WWWTest {
   }
 
   /**
-   * Test streaming event handler hooks with both JK enabled and disabled.
-   * Uses JKBoolDataProvider to run with both old (process_) and new (getMethodMetadata) paths.
+   * Test streaming event handler hooks.
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testStreamingEventHandlerHooks(): Awaitable<void> {
     $mock_server_stream = $this->mockServerStream();
     $protocols = $this->mockProtocols($mock_server_stream);
@@ -99,9 +97,7 @@ final class ThriftProcessorStreamingEventHandlerTest extends WWWTest {
 
   /**
    * Test streaming event handler hooks with undeclared exception.
-   * Uses JKBoolDataProvider to run with both old and new code paths.
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testStreamingEventHandlerHooksWithUndeclaredException(
   ): Awaitable<void> {
     $mock_server_stream = $this->mockServerStream();
@@ -126,9 +122,7 @@ final class ThriftProcessorStreamingEventHandlerTest extends WWWTest {
 
   /**
    * Test streaming event handler hooks with defined exception.
-   * Uses JKBoolDataProvider to run with both old and new code paths.
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testStreamingEventHandlerHooksWithDefinedException(
   ): Awaitable<void> {
     $mock_server_stream = $this->mockServerStream();
@@ -158,7 +152,6 @@ final class ThriftProcessorStreamingEventHandlerTest extends WWWTest {
    * the wait is pending. Without one, the wall time profiler logs
    * `UnattributedIOTimeException` for every streamed request.
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testNativeStreamWaitsRunInsideWallTimeOperation(
   ): Awaitable<void> {
     $open_while_pending = new Ref(dict<string, bool>[]);
@@ -213,7 +206,6 @@ final class ThriftProcessorStreamingEventHandlerTest extends WWWTest {
    * stream's I/O thread. Each must run inside a WallTimeOperation, or the wall
    * time profiler logs `UnattributedIOTimeException` for every sink request.
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testNativeSinkWaitsRunInsideWallTimeOperation(
   ): Awaitable<void> {
     $open_while_pending = new Ref(dict<string, bool>[]);
@@ -272,7 +264,6 @@ final class ThriftProcessorStreamingEventHandlerTest extends WWWTest {
    * `TServerSink::genIsSinkReady()` returns null instead of an Awaitable. The
    * sink must end on it, as it does on false.
    */
-  <<JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor')>>
   public async function testASinkEndsWhenTheReadyWaitIsNull(): Awaitable<void> {
     $ready_calls = new Ref(0);
     $server_sink = mock(TServerSink::class);

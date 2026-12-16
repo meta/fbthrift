@@ -20,10 +20,7 @@
  * must still send a REPLY with an unset `success`, so the client reports its
  * usual missing-result error.
  */
-<<
-  Oncalls('thrift'),
-  JKBoolDataProvider('thrift/hack:thrift_use_method_metadata_processor'),
->>
+<<Oncalls('thrift')>>
 final class ThriftAsyncProcessorNullFirstResponseTest extends WWWTest {
 
   public async function testStreamWithNullFirstResponseRepliesWithUnsetSuccess(
