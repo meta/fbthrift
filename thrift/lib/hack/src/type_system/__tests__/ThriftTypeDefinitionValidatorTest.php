@@ -301,7 +301,7 @@ final class ThriftTypeDefinitionValidatorTest extends WWWTest {
       ),
     ]));
     expect(() ==> $builder->build())->toThrow(
-      nameof ThriftInvalidTypeException,
+      nameof ThriftInvalidRecordException,
       $message,
     );
   }
@@ -326,7 +326,7 @@ final class ThriftTypeDefinitionValidatorTest extends WWWTest {
         ),
       );
     expect(() ==> $builder->build())->toThrow(
-      nameof ThriftInvalidTypeException,
+      nameof ThriftInvalidRecordException,
       $message,
     );
   }

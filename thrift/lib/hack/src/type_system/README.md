@@ -40,6 +40,8 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 | `ThriftTypeRefKind` | `TypeRef::Kind` | `BOOL BYTE I16 I32 I64 FLOAT DOUBLE STRING BINARY ANY LIST SET MAP STRUCT UNION ENUM OPAQUE_ALIAS`. |
 | `ThriftFieldDefinition` | `FieldDefinition` | A field: id, name, type, presence (the generated `PresenceQualifier` from `type_system.thrift`, as in C++), custom default, annotations. |
 | `ThriftSourceIdentifier` | `SourceIdentifier` | The IDL file and name a type is defined at. |
+| `ThriftSerializableRecordValidator` | `SerializableRecord::fromThrift` checks | Rejects records no value can hold: empty, NaN, `-0.0`, text that isn't UTF-8, a repeated set element or map key. |
+| `ThriftInvalidRecordException` | `std::invalid_argument` from `SerializableRecord` | Such a record. |
 | `ThriftInvalidTypeException` | `InvalidTypeError` | Invalid definition, unknown URI, absent field. |
 
 ## API
