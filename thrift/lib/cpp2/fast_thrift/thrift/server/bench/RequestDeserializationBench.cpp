@@ -30,18 +30,28 @@
  * isolates the cost of the heap allocation and indirection.
  */
 
+#include <array>
+#include <atomic>
+#include <condition_variable>
+#include <cstdint>
 #include <cstring>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <vector>
 
 #include <folly/Benchmark.h>
+#include <folly/CPortability.h>
 #include <folly/init/Init.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
+#include <folly/lang/Align.h>
+#include <folly/portability/Asm.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
-#include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/FrameParser.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/FrameWriter.h>
-#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/PayloadVariants.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ServerRequestMetadataPool.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/RequestMetadata.h>
 #include <thrift/lib/cpp2/op/Clear.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
@@ -53,6 +63,8 @@ using namespace apache::thrift::fast_thrift::frame::read;
 using namespace apache::thrift::fast_thrift::frame::write;
 
 namespace {
+
+using apache::thrift::fast_thrift::thrift::ServerRequestMetadataPool;
 
 // =============================================================================
 // Helpers
@@ -163,6 +175,8 @@ void benchHeapAlloc(
     doNotOptimizeAway(heapMeta->kind());
     doNotOptimizeAway(heapMeta->protocol());
   }
+
+  suspender.rehire();
 }
 
 /**
@@ -195,18 +209,30 @@ void benchStackOnly(
     doNotOptimizeAway(metadata.kind());
     doNotOptimizeAway(metadata.protocol());
   }
+
+  suspender.rehire();
 }
 
-/**
- * Server decode path: metadata from makeServerRequestMetadata(), read, consumed
- * and dropped, with the per-thread recycler off (fresh object each request) or
- * on (recycleServerRequestMetadata() after use).
- */
+template <bool Pooled>
+FOLLY_ALWAYS_INLINE void decodeAndRecycleServerMetadata(
+    const ParsedFrame& frame, ServerRequestMetadataPool* pool) {
+  using namespace apache::thrift::fast_thrift;
+  auto metadata = thrift::makeServerRequestMetadata(Pooled ? pool : nullptr);
+  apache::thrift::BinaryProtocolReader reader;
+  reader.setInput(frame.metadataCursor());
+  metadata->read(&reader);
+  doNotOptimizeAway(metadata->name());
+  doNotOptimizeAway(metadata->kind());
+  doNotOptimizeAway(metadata->protocol());
+  if constexpr (Pooled) {
+    pool->give(metadata);
+  }
+}
+
 void benchServerMetadata(
     size_t iters,
     const apache::thrift::RequestRpcMetadata& metadataTemplate,
     uint32_t poolLimit) {
-  using namespace apache::thrift::fast_thrift::thrift;
   BenchmarkSuspender suspender;
 
   std::vector<ParsedFrame> frames;
@@ -214,23 +240,217 @@ void benchServerMetadata(
   for (size_t i = 0; i < iters; ++i) {
     frames.push_back(createRequestFrame(metadataTemplate));
   }
-  setServerRequestMetadataPoolLimit(poolLimit);
+  auto pool = poolLimit != 0
+      ? std::make_unique<ServerRequestMetadataPool>(poolLimit)
+      : nullptr;
+  auto* const metadataPool = pool.get();
 
   suspender.dismiss();
 
-  for (size_t i = 0; i < iters; ++i) {
-    auto metadata = makeServerRequestMetadata();
-    apache::thrift::BinaryProtocolReader reader;
-    reader.setInput(frames[i].metadataCursor());
-    metadata->read(&reader);
-    doNotOptimizeAway(metadata->name());
-    doNotOptimizeAway(metadata->kind());
-    doNotOptimizeAway(metadata->protocol());
-    recycleServerRequestMetadata(metadata);
+  if (metadataPool != nullptr) {
+    for (const auto& frame : frames) {
+      decodeAndRecycleServerMetadata<true>(frame, metadataPool);
+    }
+  } else {
+    for (const auto& frame : frames) {
+      decodeAndRecycleServerMetadata<false>(frame, nullptr);
+    }
   }
 
   suspender.rehire();
-  setServerRequestMetadataPoolLimit(0);
+}
+
+// Shared worker pool with three-phase synchronization so interleaved
+// --bm_mode adaptive benchmarks never contend with idle workers or time
+// futex wakeups:
+//   1. Untimed: wake only the first activeWorkers threads via condition
+//      variable and wait until all activeWorkers reach the start line.
+//   2. Timed: dismiss BenchmarkSuspender, release goGen_, and wait for
+//      doneCount_ == activeWorkers, then rehire BenchmarkSuspender.
+//   3. Untimed: wait until all activeWorkers have re-parked on the condition
+//      variable so 0 worker threads remain runnable for the next benchmark.
+class ServerMetadataWorkers {
+ public:
+  static constexpr unsigned kMaxWorkers = 180;
+
+  explicit ServerMetadataWorkers(unsigned maxWorkers)
+      : maxWorkers_(maxWorkers) {
+    workers_.reserve(maxWorkers);
+    const auto minimal = createMinimalMetadata();
+    const auto typical = createTypicalMetadata();
+    for (unsigned id = 0; id < maxWorkers; ++id) {
+      workers_.emplace_back([this,
+                             id,
+                             minFrame = createRequestFrame(minimal),
+                             typFrame = createRequestFrame(typical)] {
+        runWorker(id, minFrame, typFrame);
+      });
+    }
+    std::unique_lock<std::mutex> lk(mu_);
+    parkedCv_.wait(lk, [&] { return parkedCount_ == maxWorkers_; });
+  }
+
+  ServerMetadataWorkers(const ServerMetadataWorkers&) = delete;
+  ServerMetadataWorkers& operator=(const ServerMetadataWorkers&) = delete;
+  ServerMetadataWorkers(ServerMetadataWorkers&&) = delete;
+  ServerMetadataWorkers& operator=(ServerMetadataWorkers&&) = delete;
+
+  ~ServerMetadataWorkers() {
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      stop_ = true;
+      ++wakeGen_;
+    }
+    for (auto& cv : wakeCvs_) {
+      cv.notify_all();
+    }
+    workers_.clear();
+  }
+
+  void run(
+      unsigned activeWorkers,
+      unsigned iterations,
+      uint32_t poolLimit,
+      bool typical,
+      BenchmarkSuspender& suspender) {
+    uint64_t nextGen = 0;
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      activeWorkers_ = activeWorkers;
+      iterations_ = iterations;
+      poolLimit_ = poolLimit;
+      typical_ = typical;
+      readyCount_.store(0, std::memory_order_relaxed);
+      doneCount_.store(0, std::memory_order_relaxed);
+      parkedCount_ -= activeWorkers;
+      nextGen = ++wakeGen_;
+    }
+    wakeCvs_[0].notify_all();
+    if (activeWorkers > 1) {
+      wakeCvs_[1].notify_all();
+    }
+    if (activeWorkers > 32) {
+      wakeCvs_[2].notify_all();
+    }
+
+    // Phase 1 (untimed): wait for active workers to reach the start line.
+    // Acquire pairs with workers' release fetch_add on readyCount_.
+    while (readyCount_.load(std::memory_order_acquire) != activeWorkers) {
+      folly::asm_volatile_pause();
+    }
+
+    // Phase 2 (timed): launch all ready workers together and wait for finish.
+    suspender.dismiss();
+    // Release pairs with workers' acquire load on goGen_.
+    goGen_.store(nextGen, std::memory_order_release);
+    // Acquire pairs with workers' release fetch_add on doneCount_.
+    while (doneCount_.load(std::memory_order_acquire) != activeWorkers) {
+      folly::asm_volatile_pause();
+    }
+    suspender.rehire();
+
+    // Phase 3 (untimed): ensure all active workers are parked before returning.
+    std::unique_lock<std::mutex> lk(mu_);
+    parkedCv_.wait(lk, [&] { return parkedCount_ == maxWorkers_; });
+  }
+
+ private:
+  static size_t bucketFor(unsigned workerId) noexcept {
+    if (workerId == 0) {
+      return 0;
+    }
+    return workerId < 32 ? 1 : 2;
+  }
+
+  void runWorker(
+      unsigned workerId,
+      const ParsedFrame& minFrame,
+      const ParsedFrame& typFrame) {
+    auto& wakeCv = wakeCvs_[bucketFor(workerId)];
+    std::unique_ptr<ServerRequestMetadataPool> pool;
+    uint32_t currentLimit = 0;
+    uint64_t seenGen = 0;
+    while (true) {
+      unsigned iterations = 0;
+      uint32_t poolLimit = 0;
+      bool typical = false;
+      {
+        std::unique_lock<std::mutex> lk(mu_);
+        ++parkedCount_;
+        if (parkedCount_ == maxWorkers_) {
+          parkedCv_.notify_one();
+        }
+        wakeCv.wait(lk, [&] {
+          return stop_ || (wakeGen_ != seenGen && workerId < activeWorkers_);
+        });
+        if (stop_) {
+          return;
+        }
+        seenGen = wakeGen_;
+        iterations = iterations_;
+        poolLimit = poolLimit_;
+        typical = typical_;
+      }
+
+      const auto& frame = typical ? typFrame : minFrame;
+      if (poolLimit != 0 && poolLimit != currentLimit) {
+        currentLimit = poolLimit;
+        pool = std::make_unique<ServerRequestMetadataPool>(currentLimit);
+      }
+      auto* const metadataPool = poolLimit != 0 ? pool.get() : nullptr;
+      if (metadataPool != nullptr) {
+        decodeAndRecycleServerMetadata<true>(frame, metadataPool);
+      }
+
+      // Release pairs with run()'s acquire load of readyCount_.
+      readyCount_.fetch_add(1, std::memory_order_release);
+      // Acquire pairs with run()'s release store on goGen_.
+      while (goGen_.load(std::memory_order_acquire) != seenGen) {
+        folly::asm_volatile_pause();
+      }
+
+      if (metadataPool != nullptr) {
+        for (unsigned i = 0; i < iterations; ++i) {
+          decodeAndRecycleServerMetadata<true>(frame, metadataPool);
+        }
+      } else {
+        for (unsigned i = 0; i < iterations; ++i) {
+          decodeAndRecycleServerMetadata<false>(frame, nullptr);
+        }
+      }
+      // Pairs with run()'s acquire load of doneCount_.
+      doneCount_.fetch_add(1, std::memory_order_release);
+    }
+  }
+
+  const unsigned maxWorkers_;
+  std::mutex mu_;
+  std::array<std::condition_variable, 3> wakeCvs_;
+  std::condition_variable parkedCv_;
+  uint64_t wakeGen_{0};
+  unsigned activeWorkers_{0};
+  unsigned parkedCount_{0};
+  unsigned iterations_{0};
+  uint32_t poolLimit_{0};
+  bool typical_{false};
+  bool stop_{false};
+  alignas(folly::hardware_destructive_interference_size)
+      std::atomic<unsigned> readyCount_{0};
+  alignas(folly::hardware_destructive_interference_size)
+      std::atomic<uint64_t> goGen_{0};
+  alignas(folly::hardware_destructive_interference_size)
+      std::atomic<unsigned> doneCount_{0};
+  std::vector<std::jthread> workers_;
+};
+
+// Reports per-worker ns/iter across activeWorkers concurrent workers. Using
+// BENCHMARK (rather than BENCHMARK_MULTI scaling niter by activeWorkers) keeps
+// folly's single-thread baseline subtraction valid at high worker counts.
+void benchServerMetadataWorkers(
+    unsigned activeWorkers, unsigned iters, uint32_t poolLimit, bool typical) {
+  BenchmarkSuspender suspender;
+  static ServerMetadataWorkers workers(ServerMetadataWorkers::kMaxWorkers);
+  workers.run(activeWorkers, iters, poolLimit, typical, suspender);
 }
 
 enum class Clear { SetFields, OpClear };
@@ -267,6 +487,8 @@ void benchReset(
           metadata);
     }
   }
+
+  suspender.rehire();
 }
 
 BENCHMARK(ResetSetFields_Minimal, iters) {
@@ -309,6 +531,56 @@ BENCHMARK(ServerFresh_Typical, iters) {
 
 BENCHMARK_RELATIVE(ServerRecycled_Typical, iters) {
   benchServerMetadata(iters, createTypicalMetadata(), 16);
+}
+
+BENCHMARK_DRAW_LINE();
+
+BENCHMARK(ServerWorkers_1_Minimal_Fresh, iters) {
+  benchServerMetadataWorkers(1, iters, 0, false);
+}
+
+BENCHMARK_RELATIVE(ServerWorkers_1_Minimal_Pooled, iters) {
+  benchServerMetadataWorkers(1, iters, 16, false);
+}
+
+BENCHMARK(ServerWorkers_1_Fresh, iters) {
+  benchServerMetadataWorkers(1, iters, 0, true);
+}
+
+BENCHMARK_RELATIVE(ServerWorkers_1_Pooled, iters) {
+  benchServerMetadataWorkers(1, iters, 16, true);
+}
+
+BENCHMARK(ServerWorkers_32_Minimal_Fresh, iters) {
+  benchServerMetadataWorkers(32, iters, 0, false);
+}
+
+BENCHMARK_RELATIVE(ServerWorkers_32_Minimal_Pooled, iters) {
+  benchServerMetadataWorkers(32, iters, 16, false);
+}
+
+BENCHMARK(ServerWorkers_32_Fresh, iters) {
+  benchServerMetadataWorkers(32, iters, 0, true);
+}
+
+BENCHMARK_RELATIVE(ServerWorkers_32_Pooled, iters) {
+  benchServerMetadataWorkers(32, iters, 16, true);
+}
+
+BENCHMARK(ServerWorkers_180_Minimal_Fresh, iters) {
+  benchServerMetadataWorkers(180, iters, 0, false);
+}
+
+BENCHMARK_RELATIVE(ServerWorkers_180_Minimal_Pooled, iters) {
+  benchServerMetadataWorkers(180, iters, 16, false);
+}
+
+BENCHMARK(ServerWorkers_180_Fresh, iters) {
+  benchServerMetadataWorkers(180, iters, 0, true);
+}
+
+BENCHMARK_RELATIVE(ServerWorkers_180_Pooled, iters) {
+  benchServerMetadataWorkers(180, iters, 16, true);
 }
 
 BENCHMARK_DRAW_LINE();

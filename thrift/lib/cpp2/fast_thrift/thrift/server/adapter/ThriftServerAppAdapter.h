@@ -379,7 +379,6 @@ ThriftServerAppAdapter::dispatchRequestResponse(
     if (metadataPool != nullptr) {
       metadataPool->give(requestResponse.metadata);
     } else {
-      recycleServerRequestMetadata(requestResponse.metadata);
       requestResponse.metadata.reset();
     }
   } else if (inbound.is<ThriftRequestStreamPayload>()) {

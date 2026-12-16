@@ -16,7 +16,6 @@
 
 #pragma once
 
-#include <atomic>
 #include <exception>
 #include <memory>
 #include <string_view>
@@ -37,22 +36,11 @@
 namespace apache::thrift::fast_thrift::thrift {
 
 inline std::unique_ptr<apache::thrift::RequestRpcMetadata>
-makeServerRequestMetadata() {
-  if (serverRequestMetadataPoolLimit().load(std::memory_order_relaxed) != 0) {
-    if (auto metadata = detail::ServerRequestMetadataPool::get().take()) {
+makeServerRequestMetadata(ServerRequestMetadataPool* pool) {
+  if (pool != nullptr) {
+    if (auto metadata = pool->take()) {
       return metadata;
     }
-  }
-  return std::make_unique<apache::thrift::RequestRpcMetadata>();
-}
-
-inline std::unique_ptr<apache::thrift::RequestRpcMetadata>
-makeServerRequestMetadata(ServerRequestMetadataPool* pool) {
-  if (pool == nullptr) {
-    return makeServerRequestMetadata();
-  }
-  if (auto metadata = pool->take()) {
-    return metadata;
   }
   return std::make_unique<apache::thrift::RequestRpcMetadata>();
 }
