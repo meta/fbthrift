@@ -407,6 +407,13 @@ final class TJson5Reader {
   // can't exhaust PCRE's limits. An unterminated `/*` stays at the cursor,
   // where the next read rejects it.
   private function skipWhitespaceAndComments()[write_props]: void {
+    // The `u` regex below checks that the whole input is UTF-8 on every match,
+    // so ASCII whitespace followed by an ASCII character skips it.
+    $this->pos += PHP\strspn($this->input, " \t\n\x0B\x0C\r", $this->pos);
+    $next = Str\slice($this->input, $this->pos, 1);
+    if ($next !== '/' && PHP\ord($next) < 0x80) {
+      return;
+    }
     $skipped = $this->peekMatch(
       re"~\G(?:
           [\t\n\x0B\x0C\r\p{Zs}\x{2028}\x{2029}\x{FEFF}]++  # whitespace
