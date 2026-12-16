@@ -70,4 +70,24 @@ final class ThriftDynamicList extends IThriftDynamicValue implements Countable {
     return new self($type as ThriftListTypeRef, vec[]);
   }
 
+  <<__Override>>
+  internal static function dataFromRecord(
+    ThriftTypeRef $type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[write_props]: ThriftDynamicList {
+    $type = $type as ThriftListTypeRef;
+    ThriftDynamicData::expectRecord(
+      $record,
+      facebook\thrift\type_system\SerializableRecordEnum::listDatum,
+    );
+    $element_type = $type->elementType();
+    return new self(
+      $type,
+      Vec\map(
+        $record->getx_listDatum(),
+        $element ==> ThriftDynamicData::fromRecord($element_type, $element),
+      ),
+    );
+  }
+
 }

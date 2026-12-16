@@ -1,0 +1,98 @@
+<?hh
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+use namespace FlibSL\C; // @oss-enable
+
+module thrift.dynamic;
+
+/**
+ * A struct value. Every non-optional field holds a value; optional fields
+ * may be unset.
+ */
+// @oss-disable: <<Oncalls('thrift')>>
+final class ThriftDynamicStruct extends IThriftDynamicStructured {
+  <<__Override>>
+  final public function asStruct()[]: ThriftDynamicStruct {
+    return $this;
+  }
+
+  /**
+   * `$fields`: the set fields' stored data by id, in field order.
+   */
+  internal function __construct(
+    ThriftStructTypeRef $structType,
+    private dict<int, mixed> $fields,
+  )[] {
+    parent::__construct($structType);
+  }
+
+  <<__Override>>
+  protected function fieldValue(
+    ThriftFieldDefinition $field,
+  )[write_props]: ?IThriftDynamicValue {
+    $id = $field->id();
+    return C\contains_key($this->fields, $id)
+      ? ThriftDynamicData::wrap($field->type(), $this->fields[$id])
+      : null;
+  }
+
+  <<__Override>>
+  protected function fieldIsSet(
+    ThriftFieldDefinition $field,
+  )[write_props]: bool {
+    return C\contains_key($this->fields, $field->id());
+  }
+
+  <<__Override>>
+  internal static function defaultData(
+    ThriftTypeRef $type,
+  )[write_props]: ThriftDynamicStruct {
+    $type = $type as ThriftStructTypeRef;
+    return new self($type, ThriftDynamicValue::structDefaults($type));
+  }
+
+  /**
+   * Ids the struct doesn't define are skipped, as in C++ `fromRecord` for
+   * structs (`Struct.h`). Unlike C++, a field the record supplies doesn't
+   * build its custom default, so a custom default that doesn't fit its field
+   * throws only when the record leaves that field out.
+   */
+  <<__Override>>
+  internal static function dataFromRecord(
+    ThriftTypeRef $type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[write_props]: ThriftDynamicStruct {
+    $type = $type as ThriftStructTypeRef;
+    ThriftDynamicData::expectRecord(
+      $record,
+      facebook\thrift\type_system\SerializableRecordEnum::fieldSetDatum,
+    );
+    $records = $record->getx_fieldSetDatum();
+    $supplied = dict[];
+    foreach ($type->fields() as $field) {
+      $field_record = $records[$field->id()] ?? null;
+      if ($field_record is nonnull) {
+        $supplied[$field->id()] =
+          ThriftDynamicData::fromRecord($field->type(), $field_record);
+      }
+    }
+    return
+      new self($type, ThriftDynamicValue::structDefaults($type, $supplied));
+  }
+
+}

@@ -43,6 +43,18 @@ final class ThriftDynamicI32 extends ThriftDynamicInteger {
   }
 
   <<__Override>>
+  internal static function dataFromRecord(
+    ThriftTypeRef $_type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[]: int {
+    ThriftDynamicData::expectRecord(
+      $record,
+      facebook\thrift\type_system\SerializableRecordEnum::int32Datum,
+    );
+    return self::inRange($record->getx_int32Datum(), self::BITS, self::NAME);
+  }
+
+  <<__Override>>
   internal static function wrap(
     ThriftTypeRef $type,
     mixed $data,

@@ -29,6 +29,18 @@ final class ThriftDynamicString extends ThriftDynamicByteString {
   }
 
   <<__Override>>
+  internal static function dataFromRecord(
+    ThriftTypeRef $_type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[]: string {
+    ThriftDynamicData::expectRecord(
+      $record,
+      facebook\thrift\type_system\SerializableRecordEnum::textDatum,
+    );
+    return $record->getx_textDatum();
+  }
+
+  <<__Override>>
   internal static function wrap(
     ThriftTypeRef $type,
     mixed $data,

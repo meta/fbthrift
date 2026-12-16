@@ -43,6 +43,18 @@ final class ThriftDynamicByte extends ThriftDynamicInteger {
   }
 
   <<__Override>>
+  internal static function dataFromRecord(
+    ThriftTypeRef $_type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[]: int {
+    ThriftDynamicData::expectRecord(
+      $record,
+      facebook\thrift\type_system\SerializableRecordEnum::int8Datum,
+    );
+    return self::inRange($record->getx_int8Datum(), self::BITS, self::NAME);
+  }
+
+  <<__Override>>
   internal static function wrap(
     ThriftTypeRef $type,
     mixed $data,

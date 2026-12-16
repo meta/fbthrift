@@ -21,9 +21,10 @@ use namespace FlibSL\{C, Vec}; // @oss-enable
 module thrift.dynamic;
 
 /**
- * Makes `IThriftDynamicValue`s. A list takes its elements as values of the element type or, where that type is primitive, as raw Hack data:
- * `makeList($list_of_i32, vec[1, 2])` is the same list as one made from
- * `makeI32` values.
+ * Makes `IThriftDynamicValue`s. Lists, structs and unions take their
+ * elements and fields as values of the element or field type or, where that
+ * type is primitive, as raw Hack data: `makeList($list_of_i32, vec[1, 2])` is
+ * the same list as one made from `makeI32` values.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 abstract final class ThriftDynamicValue {
@@ -119,8 +120,50 @@ abstract final class ThriftDynamicValue {
   }
 
   /**
+   * Fields not in `$fields` take their defaults; optional fields stay unset.
+   */
+  public static function makeStruct(
+    ThriftStructTypeRef $type,
+    dict<string, mixed> $fields = dict[],
+  )[write_props]: ThriftDynamicStruct {
+    $supplied = dict[];
+    foreach ($fields as $name => $value) {
+      $field = $type->tryAtName($name);
+      if ($field is null) {
+        throw new ThriftInvalidValueException(
+          "Field '".$name."' not found in struct",
+        );
+      }
+      $supplied[$field->id()] =
+        ThriftDynamicData::accept($field->type(), $value);
+    }
+    return
+      new ThriftDynamicStruct($type, self::structDefaults($type, $supplied));
+  }
+
+  /**
+   * A union with `$name` active. `makeDefault` gives an empty union.
+   */
+  public static function makeUnion(
+    ThriftUnionTypeRef $type,
+    string $name,
+    mixed $value,
+  )[write_props]: ThriftDynamicUnion {
+    $field = $type->tryAtName($name);
+    if ($field is null) {
+      throw
+        new ThriftInvalidValueException("Field '".$name."' not found in union");
+    }
+    return new ThriftDynamicUnion(
+      $type,
+      tuple($field->id(), ThriftDynamicData::accept($field->type(), $value)),
+    );
+  }
+
+  /**
    * The zero or empty value of a type, as a field holds it when nothing sets
-   * it: 0 for an enum, an empty list. Throws for types not supported yet.
+   * it: 0 for an enum, an empty list, a struct of defaults, an empty union.
+   * Throws for types not supported yet.
    */
   public static function makeDefault(
     ThriftTypeRef $type,
@@ -128,4 +171,32 @@ abstract final class ThriftDynamicValue {
     return ThriftDynamicData::wrap($type, ThriftDynamicData::defaultOf($type));
   }
 
+  /**
+   * `$supplied` field data by id, with every other non-optional field at its
+   * custom or intrinsic default, in field order.
+   */
+  internal static function structDefaults(
+    ThriftStructTypeRef $type,
+    dict<int, mixed> $supplied = dict[],
+  )[write_props]: dict<int, mixed> {
+    $data = dict[];
+    foreach ($type->fields() as $field) {
+      $id = $field->id();
+      if (C\contains_key($supplied, $id)) {
+        $data[$id] = $supplied[$id];
+        continue;
+      }
+      if (
+        $field->presence() ===
+          facebook\thrift\type_system\PresenceQualifier::OPTIONAL
+      ) {
+        continue;
+      }
+      $default = $field->customDefault();
+      $data[$id] = $default is null
+        ? ThriftDynamicData::defaultOf($field->type())
+        : ThriftDynamicData::fromRecord($field->type(), $default);
+    }
+    return $data;
+  }
 }

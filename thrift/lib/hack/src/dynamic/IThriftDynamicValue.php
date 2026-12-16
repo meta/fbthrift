@@ -21,8 +21,9 @@ module thrift.dynamic;
 /**
  * An immutable Thrift value with its type, equivalent to C++ `DynamicValue`.
  * A primitive is a `ThriftDynamicPrimitive` of its kind's class
- * (`ThriftDynamicI32`, ...) and a list a `ThriftDynamicList`. Inside a list, primitives are stored as raw Hack values
- * and other elements as their value objects, so reading a nested value back
+ * (`ThriftDynamicI32`, ...); lists, structs and unions have a class each.
+ * Inside a container, primitives are stored as raw Hack values and
+ * everything else as its value object, so reading a nested value back
  * doesn't copy or rewrap it. Values are checked against their type when
  * built and never change after.
  *
@@ -31,7 +32,11 @@ module thrift.dynamic;
  */
 <<
   // @oss-disable: Oncalls('thrift'),
-  __Sealed(ThriftDynamicPrimitive::class, ThriftDynamicList::class),
+  __Sealed(
+    ThriftDynamicPrimitive::class,
+    ThriftDynamicList::class,
+    IThriftDynamicStructured::class,
+  ),
 >>
 abstract class IThriftDynamicValue {
 
@@ -85,12 +90,35 @@ abstract class IThriftDynamicValue {
     throw new ThriftInvalidValueException('Value is not a list');
   }
 
+  public function asStruct()[write_props]: ThriftDynamicStruct {
+    throw new ThriftInvalidValueException('Value is not a struct');
+  }
+
+  public function asUnion()[write_props]: ThriftDynamicUnion {
+    throw new ThriftInvalidValueException('Value is not a union');
+  }
+
+  /**
+   * A struct or union, for code that reads fields of either.
+   */
+  public function asStructured()[write_props]: IThriftDynamicStructured {
+    throw new ThriftInvalidValueException('Value is not a struct or union');
+  }
+
   /**
    * The stored data of `$type`'s default, for a `$type` of this class's
    * kind: raw data for a primitive or enum, a value otherwise.
    */
   abstract internal static function defaultData(
     ThriftTypeRef $type,
+  )[write_props]: mixed;
+
+  /**
+   * The stored data `$record` holds for a `$type` of this class's kind.
+   */
+  abstract internal static function dataFromRecord(
+    ThriftTypeRef $type,
+    facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: mixed;
 
 }

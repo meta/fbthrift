@@ -102,6 +102,8 @@ internal abstract final class ThriftDynamicData {
    */
   const dict<ThriftTypeRefKind, class<IThriftDynamicValue>> COMPOSITES = dict[
     ThriftTypeRefKind::LIST => ThriftDynamicList::class,
+    ThriftTypeRefKind::STRUCT => ThriftDynamicStruct::class,
+    ThriftTypeRefKind::UNION => ThriftDynamicUnion::class,
   ];
 
   /**
@@ -142,6 +144,30 @@ internal abstract final class ThriftDynamicData {
   public static function defaultOf(ThriftTypeRef $type)[write_props]: mixed {
     $class = self::classOf($type);
     return $class::defaultData($type);
+  }
+
+  /**
+   * The stored data `$record` holds for `$type`.
+   */
+  public static function fromRecord(
+    ThriftTypeRef $type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[write_props]: mixed {
+    $class = self::classOf($type);
+    return $class::dataFromRecord($type, $record);
+  }
+
+  public static function expectRecord(
+    facebook\thrift\type_system\SerializableRecord $record,
+    facebook\thrift\type_system\SerializableRecordEnum $kind,
+  )[]: void {
+    $actual = $record->getType();
+    if ($actual !== $kind) {
+      throw new ThriftInvalidValueException(
+        'tried to access SerializableRecord with inactive kind, actual kind was: '.
+        facebook\thrift\type_system\SerializableRecordEnum::getNames()[$actual],
+      );
+    }
   }
 
 }

@@ -39,6 +39,18 @@ final class ThriftDynamicFloat extends ThriftDynamicFloatingPoint {
     throw self::mismatch($type);
   }
 
+  <<__Override>>
+  internal static function dataFromRecord(
+    ThriftTypeRef $_type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[]: float {
+    ThriftDynamicData::expectRecord(
+      $record,
+      facebook\thrift\type_system\SerializableRecordEnum::float32Datum,
+    );
+    return self::toFloat32($record->getx_float32Datum());
+  }
+
   internal static function toFloat32(float $value)[]: float {
     $unpacked = PHP\unpack('g', PHP\pack('g', $value));
     invariant(

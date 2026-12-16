@@ -1,0 +1,119 @@
+<?hh
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+use namespace FlibSL\C; // @oss-enable
+
+module thrift.dynamic;
+
+/**
+ * A union value: empty, or one active field.
+ */
+// @oss-disable: <<Oncalls('thrift')>>
+final class ThriftDynamicUnion extends IThriftDynamicStructured {
+  <<__Override>>
+  final public function asUnion()[]: ThriftDynamicUnion {
+    return $this;
+  }
+
+  /**
+   * `$active`: the active field's id and stored data, or null when empty.
+   */
+  internal function __construct(
+    private ThriftUnionTypeRef $unionType,
+    private ?(int, mixed) $active,
+  )[] {
+    parent::__construct($unionType);
+  }
+
+  public function isEmpty()[]: bool {
+    return $this->active is null;
+  }
+
+  /**
+   * The active field, or null when empty.
+   */
+  public function activeField()[write_props]: ?ThriftFieldDefinition {
+    $active = $this->active;
+    return $active is null ? null : $this->unionType->atId($active[0]);
+  }
+
+  <<__Override>>
+  protected function fieldValue(
+    ThriftFieldDefinition $field,
+  )[write_props]: ?IThriftDynamicValue {
+    $active = $this->active;
+    if ($active is null || $active[0] !== $field->id()) {
+      throw new ThriftInvalidValueException(
+        "Field '".$field->name()."' is not the active field in union",
+      );
+    }
+    return ThriftDynamicData::wrap($field->type(), $active[1]);
+  }
+
+  <<__Override>>
+  protected function fieldIsSet(
+    ThriftFieldDefinition $field,
+  )[write_props]: bool {
+    $active = $this->active;
+    return $active is nonnull && $active[0] === $field->id();
+  }
+
+  <<__Override>>
+  internal static function defaultData(
+    ThriftTypeRef $type,
+  )[]: ThriftDynamicUnion {
+    return new self($type as ThriftUnionTypeRef, null);
+  }
+
+  /**
+   * Unlike a struct, an id the union doesn't define is rejected, equivalent
+   * to C++ `fromRecord` for unions (`Union.h`).
+   */
+  <<__Override>>
+  internal static function dataFromRecord(
+    ThriftTypeRef $type,
+    facebook\thrift\type_system\SerializableRecord $record,
+  )[write_props]: ThriftDynamicUnion {
+    $type = $type as ThriftUnionTypeRef;
+    ThriftDynamicData::expectRecord(
+      $record,
+      facebook\thrift\type_system\SerializableRecordEnum::fieldSetDatum,
+    );
+    $records = $record->getx_fieldSetDatum();
+    if (C\is_empty($records)) {
+      return new self($type, null);
+    }
+    if (C\count($records) > 1) {
+      throw new ThriftInvalidValueException(
+        'Union cannot have more than one active field in record',
+      );
+    }
+    $id = C\first_keyx($records);
+    $field = $type->tryAtId($id);
+    if ($field is null) {
+      throw new ThriftInvalidValueException(
+        'Unknown field id '.$id.' in union record',
+      );
+    }
+    return new self(
+      $type,
+      tuple($id, ThriftDynamicData::fromRecord($field->type(), $records[$id])),
+    );
+  }
+
+}

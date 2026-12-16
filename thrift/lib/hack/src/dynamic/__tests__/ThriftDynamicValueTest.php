@@ -166,7 +166,7 @@ final class ThriftDynamicValueTest extends WWWTest {
 
   public function testWrongKind(): void {
     expect(() ==> ThriftDynamicValue::makeI32(1)->asI64())
-      ->toThrow(ThriftInvalidValueException::class, 'Value is not an i64');
+      ->toThrow(nameof ThriftInvalidValueException, 'Value is not an i64');
   }
 
   public function testEnumKeepsUnknownValues(): void {
@@ -196,7 +196,7 @@ final class ThriftDynamicValueTest extends WWWTest {
         vec[ThriftDynamicValue::makeI64(1)],
       ),
     )->toThrow(
-      ThriftInvalidValueException::class,
+      nameof ThriftInvalidValueException,
       "Value of type 'i64' doesn't match type 'i32'",
     );
   }
@@ -222,9 +222,321 @@ final class ThriftDynamicValueTest extends WWWTest {
         ThriftTypeSystem::setOf(ThriftTypeSystem::i32()),
       ),
     )->toThrow(
-      ThriftInvalidValueException::class,
+      nameof ThriftInvalidValueException,
       "Values of type 'set<i32>' aren't supported yet",
     );
+  }
+
+  public function testStructDefaults(): void {
+    $point = ThriftDynamicValue::makeDefault(self::point());
+    expect($point->asStructured()->getField('x')?->asI32())->toEqual(0);
+    expect($point->asStructured()->getField('tags')?->asList()?->elements())
+      ->toEqual(vec[]);
+    expect($point->asStructured()->getFieldById(5)?->asEnum())->toEqual(0);
+    expect($point->asStructured()->hasField('x'))->toBeTrue();
+    expect($point->asStructured()->hasField('label'))->toBeFalse();
+    expect($point->asStructured()->getField('label'))->toBeNull();
+    expect($point->asStructured()->getField('next'))->toBeNull();
+  }
+
+  public function testMakeStruct(): void {
+    $point = self::point();
+    $value = ThriftDynamicValue::makeStruct($point, dict[
+      'label' => ThriftDynamicValue::makeString('origin'),
+      'next' => ThriftDynamicValue::makeStruct($point, dict[
+        'x' => ThriftDynamicValue::makeI32(3),
+      ]),
+    ]);
+    expect($value->hasFieldById(2))->toBeTrue();
+    expect($value->getField('label')?->asString())->toEqual('origin');
+    expect($value->getField('next')?->asStructured()?->getField('x')?->asI32())
+      ->toEqual(3);
+    expect($value->getField('x')?->asI32())->toEqual(0);
+  }
+
+  public function testStructFieldErrors(): void {
+    $point = self::point();
+    expect(
+      () ==> ThriftDynamicValue::makeStruct($point, dict[
+        'y' => ThriftDynamicValue::makeI32(1),
+      ]),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Field 'y' not found in struct",
+    );
+    expect(
+      () ==> ThriftDynamicValue::makeStruct($point, dict[
+        'x' => ThriftDynamicValue::makeI64(1),
+      ]),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Value of type 'i64' doesn't match type 'i32'",
+    );
+    expect(
+      () ==> ThriftDynamicValue::makeDefault($point)->asStructured()
+        ->getFieldById(9),
+    )
+      ->toThrow(
+        nameof ThriftInvalidValueException,
+        'Field with id 9 not found in struct',
+      );
+    expect(
+      () ==> ThriftDynamicValue::makeDefault($point)->asStructured()
+        ->getField('z'),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Field 'z' not found in struct",
+    );
+    expect(() ==> ThriftDynamicValue::makeI32(1)->asStructured()->getField('x'))
+      ->toThrow(
+        nameof ThriftInvalidValueException,
+        'Value is not a struct or union',
+      );
+  }
+
+  /**
+   * struct Config {
+   *   1: i32 n = 7;
+   *   2: list<string> names = ["a"];
+   *   3: Point origin = {"x": 3};
+   *   4: Shape shape = {"radius": 1.5};
+   *   5: optional i32 maybe = 5;
+   * }
+   */
+  public function testCustomDefaults(): void {
+    $config = self::config(dict[
+      'n' => shape('int32Datum' => 7),
+      'names' => shape(
+        'listDatum' => vec[
+          facebook\thrift\type_system\SerializableRecord::fromShape(
+            shape('textDatum' => 'a'),
+          ),
+        ],
+      ),
+      'origin' => shape(
+        'fieldSetDatum' => dict[
+          1 => facebook\thrift\type_system\SerializableRecord::fromShape(
+            shape('int32Datum' => 3),
+          ),
+        ],
+      ),
+      'shape' => shape(
+        'fieldSetDatum' => dict[
+          2 => facebook\thrift\type_system\SerializableRecord::fromShape(
+            shape('float64Datum' => 1.5),
+          ),
+        ],
+      ),
+      'maybe' => shape('int32Datum' => 5),
+    ]);
+    $value = ThriftDynamicValue::makeDefault($config);
+    expect($value->asStructured()->getField('n')?->asI32())->toEqual(7);
+    expect(
+      Vec\map(
+        $value->asStructured()->getField('names')?->asList()?->elements() ??
+          vec[],
+        $name ==> $name->asString(),
+      ),
+    )->toEqual(vec['a']);
+    $origin = $value->asStructured()->getField('origin');
+    expect($origin?->asStructured()?->getField('x')?->asI32())->toEqual(3);
+    expect($origin?->asStructured()?->getField('tags')?->asList()?->elements())
+      ->toEqual(vec[]);
+    expect($value->asStructured()
+      ->getField('shape')
+      ?->asStructured()
+      ?->getField('radius')
+      ?->asDouble())
+      ->toEqual(1.5);
+    expect($value->asStructured()->getField('maybe'))->toBeNull();
+  }
+
+  public static function providerBadCustomDefaults(): dict<string, shape(
+    'default' =>
+      facebook\thrift\type_system\SerializableRecord::TConstructorShape,
+    'field' => string,
+    'message' => string,
+  )> {
+    $double = facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('float64Datum' => 1.5),
+    );
+    return dict[
+      'wrong kind' => shape(
+        'default' => shape('textDatum' => '7'),
+        'field' => 'n',
+        'message' =>
+          'tried to access SerializableRecord with inactive kind, actual kind was: textDatum',
+      ),
+      'two union fields' => shape(
+        'default' => shape('fieldSetDatum' => dict[1 => $double, 2 => $double]),
+        'field' => 'shape',
+        'message' => 'Union cannot have more than one active field in record',
+      ),
+      'unknown union field' => shape(
+        'default' => shape('fieldSetDatum' => dict[9 => $double]),
+        'field' => 'shape',
+        'message' => 'Unknown field id 9 in union record',
+      ),
+      'i32 out of range' => shape(
+        'default' => shape('int32Datum' => 1 << 40),
+        'field' => 'n',
+        'message' => 'Value 1099511627776 is out of range for i32',
+      ),
+    ];
+  }
+
+  <<DataProvider('providerBadCustomDefaults')>>
+  public function testBadCustomDefaults(
+    facebook\thrift\type_system\SerializableRecord::TConstructorShape $default,
+    string $field,
+    string $message,
+  ): void {
+    $config = self::config(dict[$field => $default]);
+    expect(() ==> ThriftDynamicValue::makeDefault($config))
+      ->toThrow(nameof ThriftInvalidValueException, $message);
+  }
+
+  public function testSuppliedFieldSkipsItsCustomDefault(): void {
+    $config = self::config(dict['n' => shape('textDatum' => '7')]);
+    $value = ThriftDynamicValue::makeStruct($config, dict[
+      'n' => ThriftDynamicValue::makeI32(3),
+    ]);
+    expect($value->getField('n')?->asI32())->toEqual(3);
+  }
+
+  public function testStructCustomDefaultSkipsUnknownIds(): void {
+    $config = self::config(dict[
+      'origin' => shape(
+        'fieldSetDatum' => dict[
+          1 => facebook\thrift\type_system\SerializableRecord::fromShape(
+            shape('int32Datum' => 3),
+          ),
+          9 => facebook\thrift\type_system\SerializableRecord::fromShape(
+            shape('int32Datum' => 5),
+          ),
+        ],
+      ),
+    ]);
+    expect(
+      ThriftDynamicValue::makeDefault($config)->asStructured()
+        ->getField('origin')
+        ?->asStructured()
+        ?->getField('x')
+        ?->asI32(),
+    )->toEqual(3);
+  }
+
+  public function testEmptyUnionCustomDefault(): void {
+    $config = self::config(dict['shape' => shape('fieldSetDatum' => dict[])]);
+    $value = ThriftDynamicValue::makeDefault($config);
+    expect($value->asStructured()->getField('shape')?->asUnion()?->isEmpty())
+      ->toBeTrue();
+  }
+
+  public function testUnion(): void {
+    $shape = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::SHAPE) as ThriftUnionTypeRef;
+    $empty = ThriftDynamicValue::makeDefault($shape);
+    expect($empty->asUnion()->isEmpty())->toBeTrue();
+    expect($empty->asUnion()->activeField())->toBeNull();
+
+    $value = ThriftDynamicValue::makeUnion(
+      $shape,
+      'radius',
+      ThriftDynamicValue::makeDouble(2.0),
+    );
+    expect($value->isEmpty())->toBeFalse();
+    expect($value->activeField()?->name())->toEqual('radius');
+    expect($value->getFieldById(2)?->asDouble())->toEqual(2.0);
+    expect($value->hasField('radius'))->toBeTrue();
+    expect($value->hasField('point'))->toBeFalse();
+    expect(() ==> $value->getField('point'))->toThrow(
+      nameof ThriftInvalidValueException,
+      "Field 'point' is not the active field in union",
+    );
+    expect(() ==> $value->getField('z'))->toThrow(
+      nameof ThriftInvalidValueException,
+      "Field 'z' not found in union",
+    );
+    expect(() ==> $value->getFieldById(99))->toThrow(
+      nameof ThriftInvalidValueException,
+      'Field with id 99 not found in union',
+    );
+    expect(
+      () ==> ThriftDynamicValue::makeUnion(
+        $shape,
+        'z',
+        ThriftDynamicValue::makeDouble(2.0),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Field 'z' not found in union",
+    );
+  }
+
+  private static function point(): ThriftStructTypeRef {
+    return ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::POINT) as ThriftStructTypeRef;
+  }
+
+  private static function config(
+    dict<
+      string,
+      facebook\thrift\type_system\SerializableRecord::TConstructorShape,
+    > $defaults,
+  ): ThriftStructTypeRef {
+    $uri = 'meta.com/thrift/test/Config';
+    $unqualified = facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED;
+    $fields = vec[
+      tuple(1, 'n', $unqualified, ThriftTypeIds::i32()),
+      tuple(
+        2,
+        'names',
+        $unqualified,
+        ThriftTypeIds::list(ThriftTypeIds::string()),
+      ),
+      tuple(
+        3,
+        'origin',
+        $unqualified,
+        ThriftTypeIds::uri(ThriftTypeSystemTestFixture::POINT),
+      ),
+      tuple(
+        4,
+        'shape',
+        $unqualified,
+        ThriftTypeIds::uri(ThriftTypeSystemTestFixture::SHAPE),
+      ),
+      tuple(
+        5,
+        'maybe',
+        facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+        ThriftTypeIds::i32(),
+      ),
+    ];
+    return (new ThriftTypeSystemBuilder())
+      ->addType(
+        $uri,
+        ThriftTypeDefinitionHelper::struct(Vec\map(
+          $fields,
+          $f ==> {
+            $default = $defaults[$f[1]] ?? null;
+            return ThriftTypeDefinitionHelper::field(
+              id=$f[0],
+              name=$f[1],
+              presence=$f[2],
+              type_id=$f[3],
+              custom_default=$default is null
+                ? null
+                : facebook\thrift\type_system\SerializableRecord::fromShape(
+                    $default,
+                  ),
+            );
+          },
+        )),
+      )
+      ->buildLayeredOn(ThriftTypeSystemTestFixture::typeSystem())
+      ->userDefined($uri) as ThriftStructTypeRef;
   }
 
   private static function color(): ThriftEnumTypeRef {

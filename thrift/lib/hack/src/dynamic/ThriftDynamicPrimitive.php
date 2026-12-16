@@ -47,7 +47,7 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
 
   /**
    * Raw data of this kind as a value of `$type`. `$data` came from this
-   * class (checking, a default, a record or the codec), so it is already
+   * class (`acceptData`, `defaultData` or `dataFromRecord`), so it is already
    * range-checked and rounded.
    */
   abstract internal static function wrap(
