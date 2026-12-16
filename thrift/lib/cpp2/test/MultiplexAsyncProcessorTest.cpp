@@ -16,7 +16,7 @@
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <folly/test/TestUtils.h>
+#include <folly/testing/TestUtils.h>
 
 #include <folly/Conv.h>
 #include <folly/Overload.h>

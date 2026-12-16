@@ -16,7 +16,7 @@
 
 #include <gtest/gtest.h>
 #include <folly/portability/GFlags.h>
-#include <folly/test/TestUtils.h>
+#include <folly/testing/TestUtils.h>
 
 #include <thrift/lib/cpp2/transport/core/testutil/MockCallback.h>
 #include <thrift/lib/cpp2/transport/core/testutil/TransportCompatibilityTest.h>

@@ -51,8 +51,8 @@
 #include <folly/lang/Cast.h>
 #include <folly/observer/SimpleObservable.h>
 #include <folly/system/ThreadName.h>
-#include <folly/test/TestUtils.h>
 #include <folly/testing/TestUtil.h>
+#include <folly/testing/TestUtils.h>
 #include <proxygen/httpserver/HTTPServerOptions.h>
 #include <quic/client/QuicClientAsyncTransport.h>
 #include <quic/common/events/FollyQuicEventBase.h>

@@ -24,7 +24,7 @@
 #include <folly/futures/Promise.h>
 #include <folly/io/IOBufQueue.h>
 #include <folly/io/async/AsyncSocket.h>
-#include <folly/test/TestUtils.h>
+#include <folly/testing/TestUtils.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/async/ClientCompressionFlags.h>
 #include <thrift/lib/cpp2/async/RequestCallback.h>

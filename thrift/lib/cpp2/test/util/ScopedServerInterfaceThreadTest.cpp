@@ -30,7 +30,7 @@
 #include <folly/io/async/EventBase.h>
 #include <folly/io/async/testing/TestSSLServer.h>
 #include <folly/stop_watch.h>
-#include <folly/test/TestUtils.h>
+#include <folly/testing/TestUtils.h>
 #include <thrift/lib/cpp2/async/HeaderClientChannel.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
 #include <thrift/lib/cpp2/server/ThriftServer.h>

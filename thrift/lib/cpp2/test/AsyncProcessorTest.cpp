@@ -21,7 +21,7 @@
 #include <gtest/gtest.h>
 #include <folly/Portability.h>
 #include <folly/executors/GlobalExecutor.h>
-#include <folly/test/TestUtils.h>
+#include <folly/testing/TestUtils.h>
 
 #include <thrift/lib/cpp2/FieldRef.h>
 #include <thrift/lib/cpp2/GeneratedCodeHelper.h>

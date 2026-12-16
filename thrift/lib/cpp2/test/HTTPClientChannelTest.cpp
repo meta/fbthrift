@@ -19,7 +19,7 @@
 #include <gtest/gtest.h>
 
 #include <folly/io/async/AsyncSocket.h>
-#include <folly/test/TestUtils.h>
+#include <folly/testing/TestUtils.h>
 #include <proxygen/httpserver/ScopedHTTPServer.h>
 #include <thrift/lib/cpp2/server/ThriftServer.h>
 #include <thrift/lib/cpp2/test/gen-cpp2/TestService.h>
