@@ -19,6 +19,16 @@ endif ()
 add_library(thrift_core Thrift.cpp ../cpp2/FieldRef.cpp)
 thrift_configure_target(thrift_core PUBLIC)
 target_link_libraries(thrift_core PUBLIC fmt::fmt Folly::folly)
+# Only Buck targets can opt in to the legacy `is_set()`/`has_value()` methods of
+# non-optional field refs, so CMake builds of fbthrift and its users all keep
+# them. MSVC ignores `-include`; FieldRef.h opts MSVC builds in itself.
+if (NOT MSVC)
+  target_compile_options(
+    thrift_core
+    PUBLIC
+      $<$<COMPILE_LANGUAGE:CXX>:-includethrift/lib/cpp2/EnableLegacyNonOptionalHasValueMethod.h>
+  )
+endif ()
 
 add_library(
   thrift_concurrency
