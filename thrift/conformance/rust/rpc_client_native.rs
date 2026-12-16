@@ -246,6 +246,7 @@ impl Peer {
                             ca_path: tls.ca_path.clone(),
                         })
                         .peer_identity(Check::Observe)
+                        .server_name(Check::Observe)
                         .build(),
                 ),
                 None => nativeclient::Security::Plaintext,
