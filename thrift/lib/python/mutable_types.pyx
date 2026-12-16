@@ -16,7 +16,7 @@ from libcpp.memory cimport make_unique
 from libcpp.utility cimport move as std_move
 from folly.iobuf cimport from_unique_ptr
 
-from cpython.object cimport PyCallable_Check
+from cpython.object cimport PyCallable_Check, Py_TYPE, PyTypeObject
 from cpython.ref cimport Py_INCREF, Py_DECREF
 from cpython.tuple cimport PyTuple_New, PyTuple_SET_ITEM
 from cpython.unicode cimport PyUnicode_AsUTF8String
@@ -875,10 +875,27 @@ cdef class MutableUnionInfo:
             _link_write_plan(self.write_plan, self.fields)
 
 
+@_cython__final
+cdef class _MutableUnionAdapterState:
+    pass
+
+
+cdef inline _MutableUnionAdapterState _fbthrift_get_or_create_union_adapter_state(
+    _FieldAdaptedMutableUnion union
+):
+    if union._fbthrift_adapter_state is None:
+        union._fbthrift_adapter_state = _MutableUnionAdapterState()
+    return union._fbthrift_adapter_state
+
+
+cdef inline bint _fbthrift_has_union_adapter_state(MutableUnion union):
+    return Py_TYPE(union).tp_base == <PyTypeObject*>_FieldAdaptedMutableUnion
+
+
 cdef inline object _fbthrift_union_current_value(MutableUnion union):
-    if union._fbthrift_adapted_value is None:
-        return union._fbthrift_current_value
-    return union._fbthrift_get_current_value()
+    if _fbthrift_has_union_adapter_state(union):
+        return (<_FieldAdaptedMutableUnion>union)._fbthrift_get_adapted_current_value()
+    return union._fbthrift_current_value
 
 
 cdef object _fbthrift_compare_union_less(
@@ -899,8 +916,12 @@ cdef object _fbthrift_compare_union_less(
     if lhs_id != rhs_id:
         return lhs_id < rhs_id
 
-    lhs_value = _fbthrift_union_current_value(lhs_union)
-    rhs_value = _fbthrift_union_current_value(rhs_union)
+    if _fbthrift_has_union_adapter_state(lhs_union):
+        lhs_value = (<_FieldAdaptedMutableUnion>lhs_union)._fbthrift_get_adapted_current_value()
+        rhs_value = (<_FieldAdaptedMutableUnion>rhs_union)._fbthrift_get_adapted_current_value()
+    else:
+        lhs_value = lhs_union._fbthrift_current_value
+        rhs_value = rhs_union._fbthrift_current_value
     # Tuple comparison treats identical or equal values as a tie.
     if lhs_value is rhs_value or lhs_value == rhs_value:
         return return_if_same_value
@@ -1025,12 +1046,14 @@ cdef class MutableUnion(MutableStructOrUnion):
         )
 
         adapter_info = union_info.id_to_adapter_info[field_id]
+        cdef _MutableUnionAdapterState state
         cdef bint was_converting
         if adapter_info:
             adapter_class, transitive_annotation = adapter_info
             # An adapter can inspect its owner's current value during conversion.
-            was_converting = self._fbthrift_converting_field
-            self._fbthrift_converting_field = True
+            state = _fbthrift_get_or_create_union_adapter_state(<_FieldAdaptedMutableUnion>self)
+            was_converting = state.converting
+            state.converting = True
             try:
                 field_python_value = adapter_class.to_thrift_field(
                     field_python_value,
@@ -1039,7 +1062,7 @@ cdef class MutableUnion(MutableStructOrUnion):
                     transitive_annotation=transitive_annotation(),
                 )
             finally:
-                self._fbthrift_converting_field = was_converting
+                state.converting = was_converting
 
         cdef TypeInfoBase type_info = <TypeInfoBase>union_info.type_infos[field_id]
         return type_info.to_internal_data(field_python_value)
@@ -1052,7 +1075,11 @@ cdef class MutableUnion(MutableStructOrUnion):
         """
         cdef int current_field_enum_value = self._fbthrift_data[0]
         self.py_fbthrift_current_field  = None
-        self._fbthrift_adapted_value = None
+        cdef _MutableUnionAdapterState state
+        if _fbthrift_has_union_adapter_state(self):
+            state = (<_FieldAdaptedMutableUnion>self)._fbthrift_adapter_state
+            if state is not None:
+                state.value = None
         self._fbthrift_current_value = self._fbthrift_get_current_field_python_value(
             current_field_enum_value, self._fbthrift_data[1]
         )
@@ -1078,18 +1105,6 @@ cdef class MutableUnion(MutableStructOrUnion):
         access, so mutate the adapted value rather than this one.
         """
         return _fbthrift_union_current_value(self)
-
-    cdef object _fbthrift_get_current_value(self):
-        if self._fbthrift_adapted_value is None or self._fbthrift_converting_field:
-            return self._fbthrift_current_value
-
-        cdef int field_id = _fbthrift_get_MutableUnion_type_int(self)
-        internal = self._fbthrift_convert_field_python_value_to_internal_data(
-            field_id, self._fbthrift_adapted_value
-        )
-        if internal is self._fbthrift_data[1]:
-            return self._fbthrift_current_value
-        return self._fbthrift_get_current_field_python_value(field_id, internal)
 
     cdef object _fbthrift_get_current_field_python_value(
         self, int current_field_enum_value, object field_internal_data
@@ -1162,8 +1177,11 @@ cdef class MutableUnion(MutableStructOrUnion):
 
     cdef list _fbthrift_data_for_shallow_copy(self):
         cdef MutableUnionInfo info = self._fbthrift_mutable_struct_info
+        if not info.adapted_field_indices:
+            return self._fbthrift_data
+
         cdef int field_id = _fbthrift_get_MutableUnion_type_int(self)
-        if info.adapted_field_indices and field_id in info.adapted_field_indices:
+        if field_id in info.adapted_field_indices:
             return _refresh_union_field(self._fbthrift_data, info, field_id)
         return self._fbthrift_data
 
@@ -1223,7 +1241,12 @@ cdef class MutableUnion(MutableStructOrUnion):
         if _fbthrift_get_MutableUnion_type_int(other_union) != _fbthrift_get_MutableUnion_type_int(self):
             return False
 
-        return _fbthrift_union_current_value(other_union) == _fbthrift_union_current_value(self)
+        if _fbthrift_has_union_adapter_state(self):
+            return (
+                (<_FieldAdaptedMutableUnion>other_union)._fbthrift_get_adapted_current_value()
+                == (<_FieldAdaptedMutableUnion>self)._fbthrift_get_adapted_current_value()
+            )
+        return other_union._fbthrift_current_value == self._fbthrift_current_value
 
     def __lt__(self, other):
         return _fbthrift_compare_union_less(
@@ -1266,89 +1289,75 @@ cdef class MutableUnion(MutableStructOrUnion):
             value = self._fbthrift_current_value
         return f"{type(self).__name__}({self._fbthrift_current_field_enum().name}={_repr_value_helper(value)})"
 
+cdef class _FieldAdaptedMutableUnion(MutableUnion):
+    cdef object _fbthrift_get_adapted_current_value(self):
+        cdef _MutableUnionAdapterState state = self._fbthrift_adapter_state
+        if state is None or state.value is None or state.converting:
+            return self._fbthrift_current_value
+
+        cdef int field_id = _fbthrift_get_MutableUnion_type_int(self)
+        internal = self._fbthrift_convert_field_python_value_to_internal_data(
+            field_id, state.value
+        )
+        if internal is self._fbthrift_data[1]:
+            return self._fbthrift_current_value
+        return self._fbthrift_get_current_field_python_value(field_id, internal)
+
+
 def _gen_mutable_union_field_enum_members(field_infos):
     yield ("EMPTY", 0)
     for f in field_infos:
         yield (f.py_name, f.id)
 
 
-@_cython__final
 cdef class _MutableUnionFieldDescriptor:
-    """Descriptor for a field of a (mutable) Thrift Union. """
-
     def __cinit__(self, FieldInfo field_info):
-        """
-        Args:
-            field_info (FieldInfo): of the target field in the Thrift union that will be
-                exposed by this descriptor.
-        """
-        self._field_info = field_info
+        self._field_id = field_info.id
 
+    def __set__(self, union_instance, field_python_value):
+        if union_instance is None:
+            return
+
+        (<MutableUnion>union_instance)._fbthrift_set_mutable_union_value(
+            self._field_id, field_python_value
+        )
+
+
+@_cython__final
+cdef class _MutableUnionFieldValueDescriptor(_MutableUnionFieldDescriptor):
     def __get__(self, union_instance, unused_union_class):
-        """
-        Returns the value of the Thrift union field corresponding to this descriptor,
-        for the given `union_instance`, iff it is currently set.
-
-        On success, the returned value will be the adapted (if needed) value of this
-        field in "python value" format (as opposed to "internal data", see
-        `TypeInfoBase`).
-
-        Args:
-            union_instance (MutableUnion): the Thrift union instance whose field
-                (corresponding to `self._field_info`) is being retrieved.
-
-        Raises error if this field is not currently set on the given `union_instance`.
-        """
         if union_instance is None:
             return None
 
-        cdef FieldInfo field_info = self._field_info
-        cdef int field_id = self._field_info.id
-
-        field_python_value = (
-            (<MutableUnion>union_instance)._fbthrift_get_field_value(field_id)
+        return (<MutableUnion>union_instance)._fbthrift_get_field_value(
+            self._field_id
         )
 
-        adapter_info = field_info.adapter_info
-        if not adapter_info:
-            return field_python_value
 
-        cdef MutableUnion owner = union_instance
-        if owner._fbthrift_adapted_value is None:
-            adapter_class, transitive_annotation = adapter_info
-            owner._fbthrift_adapted_value = adapter_class.from_thrift_field(
+@_cython__final
+cdef class _MutableUnionFieldAdapterDescriptor(_MutableUnionFieldDescriptor):
+    cdef object _adapter_info
+
+    def __cinit__(self, FieldInfo field_info):
+        self._adapter_info = field_info.adapter_info
+
+    def __get__(self, union_instance, unused_union_class):
+        if union_instance is None:
+            return None
+
+        cdef _FieldAdaptedMutableUnion owner = <_FieldAdaptedMutableUnion>union_instance
+        cdef int field_id = self._field_id
+        field_python_value = owner._fbthrift_get_field_value(field_id)
+        cdef _MutableUnionAdapterState state = _fbthrift_get_or_create_union_adapter_state(owner)
+        if state.value is None:
+            adapter_class, transitive_annotation = self._adapter_info
+            state.value = adapter_class.from_thrift_field(
                 field_python_value,
                 field_id,
                 union_instance,
                 transitive_annotation=transitive_annotation(),
             )
-        return owner._fbthrift_adapted_value
-
-    def __set__(self, union_instance, field_python_value):
-        """
-        Sets the field corresponding to this descriptor on the given `union_instance`,
-        with the given value.
-
-        Args:
-            union_instance (MutableUnion): the Thrift union instance on which to set the
-                field (corresponding to `self._field_info`).
-            field_python_value (object): The value to set for this field, given in
-                "python value" format (as opposed to "internal data", see
-                `TypeInfoBase`). If this field is adapted, this value should be in the
-                adapted type (as opposed to the underlying Thrift type).
-        """
-        if union_instance is None:
-            return
-
-        field_info = self._field_info
-        cdef int field_id = self._field_info.id
-
-        # NOTE: ._fbthrift_set_mutable_union_value() handles adapted fields, i.e. it
-        # takes care of "adapting back" `field_python_value` from the adapted type to
-        # the underlying Thrift type if needed.
-        (<MutableUnion>union_instance)._fbthrift_set_mutable_union_value(
-            field_id, field_python_value
-        )
+        return state.value
 
 
 class MutableUnionMeta(type):
@@ -1384,10 +1393,17 @@ class MutableUnionMeta(type):
 
         # Descriptors don't reference the class, so install them pre-creation to
         # avoid a `type.__setattr__` per field.
+        base = MutableUnion
+        cdef FieldInfo field_info
         for field_info in field_infos:
-            union_class_namespace[field_info.py_name] = _MutableUnionFieldDescriptor(field_info)
+            if field_info.adapter_info is None:
+                descriptor = _MutableUnionFieldValueDescriptor(field_info)
+            else:
+                descriptor = _MutableUnionFieldAdapterDescriptor(field_info)
+                base = _FieldAdaptedMutableUnion
+            union_class_namespace[field_info.py_name] = descriptor
 
-        type_obj = super().__new__(cls, union_name, (MutableUnion,), union_class_namespace)
+        type_obj = super().__new__(cls, union_name, (base,), union_class_namespace)
 
         return type_obj
 

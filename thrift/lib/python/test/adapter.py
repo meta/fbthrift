@@ -21,7 +21,7 @@ import time
 import unittest
 from datetime import datetime
 from typing import cast, Type, TypeVar
-from unittest.mock import call, MagicMock
+from unittest.mock import call, MagicMock, patch
 
 import thrift.python.mutable_serializer as mutable_serializer
 import thrift.python.serializer as immutable_serializer
@@ -67,7 +67,7 @@ from python_test.adapter.thrift_types import (
     Foo,
     NINETEEN_EIGHTY_FOUR,
 )
-from thrift.python.test.adapters.noop import Wrapped
+from thrift.python.test.adapters.noop import Wrapped, Wrapper
 from thrift.python.test.adapters.packed import Packed
 
 # @manual=//thrift/lib/python/test:adapter_thrift-python-types
@@ -423,6 +423,25 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         destination = AdaptedUnionMutations()
         destination.fbthrift_shallow_copy_I_KNOW_WHAT_IM_DOING(union)
         self.assertFalse(destination.field_wrapped_bool.value)
+
+    def test_union_adapter_can_read_owner_during_conversion(self) -> None:
+        union = _round_trip(AdaptedUnionMutations(field_wrapped_bool=Wrapped(True)))
+
+        def convert(
+            value: Wrapped[bool],
+            _field_id: int,
+            owner: AdaptedUnionMutations,
+            **_kwargs: object,
+        ) -> bool:
+            self.assertTrue(owner.field_wrapped_bool.value)
+            self.assertIs(owner.fbthrift_current_value, True)
+            return value.value
+
+        with patch.object(Wrapper, "to_thrift_field", side_effect=convert):
+            union.field_wrapped_bool = Wrapped(False)
+
+        self.assertIs(union.fbthrift_current_value, False)
+        self.assertFalse(union.field_wrapped_bool.value)
 
     def test_copy_keeps_typedef_adapted_union_mutation(self) -> None:
         union = AdaptedUnionMutations(wrapped_bool=Wrapped(True))
