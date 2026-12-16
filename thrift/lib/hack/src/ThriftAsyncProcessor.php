@@ -372,48 +372,36 @@ abstract class ThriftAsyncProcessor
     if (!$this->isSubRequest()) {
       RelativeScript::setMinorPath($fname);
     }
+    // Buenopath consumers such as `MessengerVideoTranscodeClippyIrisCaller`
+    // match on this `process_`-prefixed name.
     $methodname = 'process_'.$fname;
     if (JustKnobs::eval('www/mas_buenopath:enable_mbp_thrift')) {
       self::setBuenopath(ThriftMasBuenopath::newBuilder(
         shape("class_name" => nameof static, "method_name" => $methodname),
       ));
     }
-    // Check for new-style method metadata first (controlled by JustKnobs)
-    $use_method_metadata = JustKnobs::eval(
-      'thrift/hack:thrift_use_method_metadata_processor',
-      null,
-      nameof static,
-    );
 
-    if ($use_method_metadata) {
-      if ($fname === 'getThriftServiceMetadata') {
-        // getThriftServiceMetadata is a special introspection method not in
-        // getMethodMetadata. Handle it directly using the trait helper.
-        $this->process_getThriftServiceMetadataHelper(
-          $rseqid,
-          $input,
-          $output,
-          static::SERVICE_METADATA_CLASS,
-        );
-        return true;
-      }
+    if ($fname === 'getThriftServiceMetadata') {
+      // getThriftServiceMetadata is a special introspection method not in
+      // getMethodMetadata. Handle it directly using the trait helper.
+      $this->process_getThriftServiceMetadataHelper(
+        $rseqid,
+        $input,
+        $output,
+        static::SERVICE_METADATA_CLASS,
+      );
+      return true;
+    }
 
-      $method_metadata = static::getMethodMetadata($fname);
-      if ($method_metadata is nonnull) {
-        await $this->genProcessMethod(
-          $method_metadata,
-          $fname,
-          $rseqid,
-          $input,
-          $output,
-        );
-        return true;
-      }
-    } else if ($this->isSupportedMethod($methodname)) {
-      // Fall back to old-style process_ method for backward compatibility
-
-      // @lint-ignore DYNAMICALLY_INVOKING_TARGETS_CONSIDERED_HARMFUL
-      await HH\FIXME\UNSAFE_CAST<mixed, dynamic>($this)->$methodname($rseqid, $input, $output);
+    $method_metadata = static::getMethodMetadata($fname);
+    if ($method_metadata is nonnull) {
+      await $this->genProcessMethod(
+        $method_metadata,
+        $fname,
+        $rseqid,
+        $input,
+        $output,
+      );
       return true;
     }
 
