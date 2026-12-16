@@ -19,6 +19,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/RefCounted.h>
 
 #include <concepts>
 #include <memory>
@@ -49,8 +50,18 @@ concept WriteAdapter = requires(A& adapter, TypeErasedBox&& message) {
 // once per pipeline. Adapters do not forward events automatically.
 namespace detail {
 
-// Adapter operations are shared per type. Borrowed objects are left untouched;
-// moving storage preserves the adapter's address.
+// A type with a count base, also an ambiguous or an inaccessible one. The
+// borrowing binds refuse it, because a borrowing storage holds no reference.
+// Only a RefCountedObject among such types binds, through a Ptr.
+template <typename A>
+concept HasCountBase = std::is_base_of_v<RefCountTag, std::remove_cv_t<A>>;
+
+// Adapter operations are shared per type, and moving storage preserves the
+// adapter's address.
+//
+// A counted adapter is a RefCountedObject, and a storage holds it only as its
+// owner. Its count holds one reference for each storage or Ptr that owns it,
+// and the last reference destroys the adapter.
 class AdapterStorage {
  public:
   AdapterStorage() noexcept = default;
@@ -77,29 +88,27 @@ class AdapterStorage {
   explicit operator bool() const noexcept { return object_ != nullptr; }
 
   template <ReadAdapter A>
+    requires(!HasCountBase<A>)
   static AdapterStorage forRead(A& adapter) noexcept {
     return AdapterStorage(std::addressof(adapter), &opsFor<A, true, false>());
   }
 
   template <ReadAdapter A>
-  static AdapterStorage forRead(std::unique_ptr<A> adapter) noexcept {
-    if (!adapter) {
-      return {};
-    }
-    return AdapterStorage(adapter.release(), &opsFor<A, true, true>());
+    requires RefCountedObject<A>
+  static AdapterStorage forRead(Ptr<A> adapter) noexcept {
+    return owned<A, true>(std::move(adapter));
   }
 
   template <WriteAdapter A>
+    requires(!HasCountBase<A>)
   static AdapterStorage forWrite(A& adapter) noexcept {
     return AdapterStorage(std::addressof(adapter), &opsFor<A, false, false>());
   }
 
   template <WriteAdapter A>
-  static AdapterStorage forWrite(std::unique_ptr<A> adapter) noexcept {
-    if (!adapter) {
-      return {};
-    }
-    return AdapterStorage(adapter.release(), &opsFor<A, false, true>());
+    requires RefCountedObject<A>
+  static AdapterStorage forWrite(Ptr<A> adapter) noexcept {
+    return owned<A, false>(std::move(adapter));
   }
 
   bool sameObject(const AdapterStorage& other) const noexcept {
@@ -135,6 +144,8 @@ class AdapterStorage {
 
   struct Ops {
     Result (*invoke)(const void*, TypeErasedBox&&) noexcept;
+
+    // Set only for a storage that owns the adapter: ends its reference.
     void (*destroy)(const void*) noexcept;
     void (*fireEvent)(const void*, EventKey, const void*) noexcept;
     void (*onException)(const void*, folly::exception_wrapper&&) noexcept;
@@ -155,6 +166,19 @@ class AdapterStorage {
     }
   }
 
+  // Takes over the reference that `adapter` holds, and returns a storage that
+  // owns the adapter, or an empty storage for a null Ptr.
+  template <typename A, bool Read>
+  static AdapterStorage owned(Ptr<A> adapter) noexcept {
+    A* const object = adapter.detach();
+    if (object == nullptr) {
+      return {};
+    }
+    return AdapterStorage(object, &opsFor<A, Read, true>());
+  }
+
+  // Returns the adapter with the type A, and the constness, that its bind
+  // passed; the storage itself keeps only a const pointer.
   template <typename A>
   static A& get(const void* object) noexcept {
     return *const_cast<A*>(static_cast<const A*>(object));
@@ -195,7 +219,7 @@ class AdapterStorage {
       };
       if constexpr (Owned) {
         result.destroy = +[](const void* object) noexcept {
-          delete static_cast<const A*>(object);
+          Ptr<A>::adopt(&get<A>(object));
         };
       }
       if constexpr (requires { typename A::SubscribedEvents; }) {

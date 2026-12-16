@@ -74,8 +74,8 @@ class StaticPipelineBinding<true> {
   // empty and bind() returns false. Else the new adapter gets handlerAdded();
   // an object bound to both sides gets neither hook.
   //
-  // An owned old adapter that a bind takes off its side is destroyed, whether
-  // the side then holds the new adapter or is left empty.
+  // A bind that takes an owned old adapter off its side ends the side's
+  // reference to it when bind() returns, also when the side stays empty.
   template <bool Read, typename Recheck>
   bool bind(AdapterStorage&& adapter, const Recheck& recheck) noexcept {
     AdapterStorage& binding = Read ? readAdapter_ : writeAdapter_;

@@ -19,12 +19,21 @@
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/RefCounted.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ContextImpl.h>
 
 #include <functional>
+#include <type_traits>
 #include <vector>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
+
+// The base of a test adapter that tests bind both ways: RefCounted<Self> for
+// the form that the owning binds take, else an empty base for the form that
+// the borrowing binds take.
+struct NoCountBase {};
+template <typename Self, bool kCounted>
+using CountBase = std::conditional_t<kCounted, RefCounted<Self>, NoCountBase>;
 
 // Only use for callbacks that do not access the null pipeline or retain
 // mutable context state; this instance is shared across all callers.

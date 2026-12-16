@@ -22,15 +22,19 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/StaticPipelineBindTestAdapters.h>
 
 #include <memory>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include <folly/Utility.h>
 #include <folly/io/async/EventBase.h>
+#include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
 
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
 namespace {
+
+using namespace testing;
 
 class PrivateEventBaseDomain {
  public:
@@ -55,8 +59,9 @@ class PrivateEventBaseDomain {
 static_assert(ExecutionDomain<PrivateEventBaseDomain>);
 static_assert(!std::same_as<PrivateEventBaseDomain, EvbExecutionDomain>);
 
-template <typename Domain>
-class DomainRestrictedAdapter {
+template <typename Domain, bool kCounted = false>
+class DomainRestrictedAdapter
+    : public CountBase<DomainRestrictedAdapter<Domain, kCounted>, kCounted> {
  public:
   using ExecutionDomainType = Domain;
 
@@ -121,12 +126,16 @@ struct ExternalAdapterState {
   std::unique_ptr<int> received;
 };
 
-struct ExternalAdapter : folly::NonCopyableNonMovable {
-  ExternalAdapter(ExternalAdapterState& state, std::unique_ptr<int> resource)
+template <bool kCounted>
+struct ExternalAdapterT : std::conditional_t<
+                              kCounted,
+                              RefCounted<ExternalAdapterT<kCounted>>,
+                              folly::NonCopyableNonMovable> {
+  ExternalAdapterT(ExternalAdapterState& state, std::unique_ptr<int> resource)
       : state(state), resource(std::move(resource)) {
     ++state.constructed;
   }
-  ~ExternalAdapter() { ++state.destroyed; }
+  ~ExternalAdapterT() { ++state.destroyed; }
 
   Result adaptRead(TypeErasedBox&& msg) noexcept {
     ++state.calls;
@@ -140,6 +149,9 @@ struct ExternalAdapter : folly::NonCopyableNonMovable {
   ExternalAdapterState& state;
   std::unique_ptr<int> resource;
 };
+
+using ExternalAdapter = ExternalAdapterT<false>;
+using CountedExternalAdapter = ExternalAdapterT<true>;
 
 static_assert(ReadAdapter<ExternalAdapter>);
 static_assert(WriteAdapter<ExternalAdapter>);
@@ -185,30 +197,89 @@ concept AcceptsBorrowedReadAdapter =
     requires(P& pipeline, A& adapter) { pipeline.adaptRead(adapter); };
 
 template <typename P, typename A>
-concept AcceptsOwnedReadAdapter =
-    requires(P& pipeline, std::unique_ptr<A> adapter) {
-      pipeline.adaptRead(std::move(adapter));
-    };
+concept AcceptsPtrReadAdapter = requires(P& pipeline, Ptr<A> adapter) {
+  pipeline.adaptRead(std::move(adapter));
+};
 
 template <typename P, typename A>
 concept AcceptsBorrowedWriteAdapter =
     requires(P& pipeline, A& adapter) { pipeline.adaptWrite(adapter); };
 
 template <typename P, typename A>
-concept AcceptsOwnedWriteAdapter =
-    requires(P& pipeline, std::unique_ptr<A> adapter) {
-      pipeline.adaptWrite(std::move(adapter));
-    };
+concept AcceptsPtrWriteAdapter = requires(P& pipeline, Ptr<A> adapter) {
+  pipeline.adaptWrite(std::move(adapter));
+};
 
-template <typename P, typename A>
+// The owning binds take only a type with one count base, and the borrowing
+// binds refuse every type with a count base. So the two concepts below check
+// the owning binds with CountedA, a counted adapter in the execution domain
+// of A.
+template <typename P, typename A, typename CountedA>
 concept AcceptsAdapterBindings =
-    AcceptsBorrowedReadAdapter<P, A> && AcceptsOwnedReadAdapter<P, A> &&
-    AcceptsBorrowedWriteAdapter<P, A> && AcceptsOwnedWriteAdapter<P, A>;
+    AcceptsBorrowedReadAdapter<P, A> && AcceptsPtrReadAdapter<P, CountedA> &&
+    AcceptsBorrowedWriteAdapter<P, A> && AcceptsPtrWriteAdapter<P, CountedA> &&
+    !AcceptsBorrowedReadAdapter<P, CountedA> &&
+    !AcceptsBorrowedWriteAdapter<P, CountedA>;
 
-template <typename P, typename A>
+template <typename P, typename A, typename CountedA>
 concept RejectsAdapterBindings =
-    !AcceptsBorrowedReadAdapter<P, A> && !AcceptsOwnedReadAdapter<P, A> &&
-    !AcceptsBorrowedWriteAdapter<P, A> && !AcceptsOwnedWriteAdapter<P, A>;
+    !AcceptsBorrowedReadAdapter<P, A> && !AcceptsPtrReadAdapter<P, CountedA> &&
+    !AcceptsBorrowedWriteAdapter<P, A> && !AcceptsPtrWriteAdapter<P, CountedA>;
+
+// An owning bind needs a type that RefCounted counts.
+static_assert(!AcceptsPtrReadAdapter<PipelineRef, ExternalAdapter>);
+static_assert(!AcceptsPtrWriteAdapter<PipelineRef, ExternalAdapter>);
+
+// An adapter whose calls are const, so that a const one is an adapter too.
+template <bool kCounted>
+struct ConstCallAdapterT : CountBase<ConstCallAdapterT<kCounted>, kCounted> {
+  Result adaptRead(TypeErasedBox&&) const noexcept { return Result::Success; }
+  Result adaptWrite(TypeErasedBox&&) const noexcept { return Result::Success; }
+};
+
+using ConstCallAdapter = ConstCallAdapterT<false>;
+using CountedConstCallAdapter = ConstCallAdapterT<true>;
+
+struct DerivedCountedAdapter : CountedConstCallAdapter {};
+
+// Has the count base of its counted base, and a second one of its own.
+struct TwoCountAdapter : CountedConstCallAdapter,
+                         RefCounted<TwoCountAdapter> {};
+
+// A borrowing bind refuses every type with a count base: a counted adapter,
+// also when it is const, a type derived from one, and a type with two count
+// bases. It takes a const adapter without a count.
+static_assert(
+    !AcceptsBorrowedReadAdapter<PipelineRef, const CountedConstCallAdapter>);
+static_assert(
+    !AcceptsBorrowedWriteAdapter<PipelineRef, const CountedConstCallAdapter>);
+static_assert(!AcceptsBorrowedReadAdapter<PipelineRef, DerivedCountedAdapter>);
+static_assert(!AcceptsBorrowedWriteAdapter<PipelineRef, DerivedCountedAdapter>);
+static_assert(!AcceptsBorrowedReadAdapter<PipelineRef, TwoCountAdapter>);
+static_assert(!AcceptsBorrowedWriteAdapter<PipelineRef, TwoCountAdapter>);
+static_assert(AcceptsBorrowedReadAdapter<PipelineRef, const ConstCallAdapter>);
+
+// An owning bind takes the counted form of that adapter.
+static_assert(AcceptsPtrReadAdapter<PipelineRef, CountedConstCallAdapter>);
+static_assert(AcceptsPtrWriteAdapter<PipelineRef, CountedConstCallAdapter>);
+
+template <typename A>
+concept StorageBorrowsRead =
+    requires(A& adapter) { detail::AdapterStorage::forRead(adapter); };
+
+template <typename A>
+concept StorageBorrowsWrite =
+    requires(A& adapter) { detail::AdapterStorage::forWrite(adapter); };
+
+// The adapter storage refuses the same types for a borrowed adapter.
+static_assert(!StorageBorrowsRead<const CountedConstCallAdapter>);
+static_assert(!StorageBorrowsWrite<const CountedConstCallAdapter>);
+static_assert(!StorageBorrowsRead<DerivedCountedAdapter>);
+static_assert(!StorageBorrowsWrite<DerivedCountedAdapter>);
+static_assert(!StorageBorrowsRead<TwoCountAdapter>);
+static_assert(!StorageBorrowsWrite<TwoCountAdapter>);
+static_assert(StorageBorrowsRead<ConstCallAdapter>);
+static_assert(StorageBorrowsWrite<ConstCallAdapter>);
 
 template <typename P>
 concept AcceptsRawAdapterBindings =
@@ -359,10 +430,11 @@ TYPED_TEST(PipelineAdapterReferenceTest, RejectsAndReplacesReferencesSafely) {
   EXPECT_EQ(candidate.destroyed, 0);
 }
 
-template <typename Owner>
-struct ReleasingExternalAdapter {
-  Owner& owner;
-  ExternalAdapterState& state;
+template <typename Owner, bool kCounted = false>
+struct ReleasingExternalAdapter
+    : CountBase<ReleasingExternalAdapter<Owner, kCounted>, kCounted> {
+  ReleasingExternalAdapter(Owner& owner, ExternalAdapterState& state) noexcept
+      : owner(owner), state(state) {}
   ~ReleasingExternalAdapter() { ++state.destroyed; }
   Result adaptRead(TypeErasedBox&&) noexcept {
     owner.reset();
@@ -370,6 +442,9 @@ struct ReleasingExternalAdapter {
     ++state.calls;
     return Result::Backpressure;
   }
+
+  Owner& owner;
+  ExternalAdapterState& state;
 };
 
 TYPED_TEST(
@@ -449,10 +524,10 @@ TYPED_TEST(
   ExternalAdapterState writes;
   auto source = this->build();
   auto ref = TypeParam::ref(source);
-  ASSERT_TRUE(source->template adaptRead<ExternalAdapter>(
-      std::make_unique<ExternalAdapter>(reads, std::make_unique<int>(1))));
+  ASSERT_TRUE(source->template adaptRead<CountedExternalAdapter>(
+      makePtr<CountedExternalAdapter>(reads, std::make_unique<int>(1))));
   ASSERT_TRUE(ref.adaptWrite(
-      std::make_unique<ExternalAdapter>(writes, std::make_unique<int>(2))));
+      makePtr<CountedExternalAdapter>(writes, std::make_unique<int>(2))));
   auto guard = ref.guard();
   source.reset();
   for (auto result : {Result::Success, Result::Backpressure, Result::Error}) {
@@ -483,18 +558,16 @@ TYPED_TEST(PipelineAdapterReferenceTest, RejectsOwnedCandidatesSafely) {
   auto source = this->build();
   auto ref = TypeParam::ref(source);
   ASSERT_TRUE(ref.adaptRead(
-      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(1))));
+      makePtr<CountedExternalAdapter>(original, std::make_unique<int>(1))));
   ASSERT_TRUE(source->adaptWrite(
-      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(2))));
-  EXPECT_FALSE(ref.template adaptRead<ExternalAdapter>(nullptr));
-  EXPECT_FALSE(source->template adaptWrite<ExternalAdapter>(nullptr));
+      makePtr<CountedExternalAdapter>(original, std::make_unique<int>(2))));
+  EXPECT_FALSE(ref.adaptRead(Ptr<CountedExternalAdapter>()));
+  EXPECT_FALSE(source->adaptWrite(Ptr<CountedExternalAdapter>()));
   auto rejectCandidates = [&] {
     EXPECT_FALSE(source->adaptRead(
-        std::make_unique<ExternalAdapter>(
-            candidate, std::make_unique<int>(3))));
+        makePtr<CountedExternalAdapter>(candidate, std::make_unique<int>(3))));
     EXPECT_FALSE(ref.adaptWrite(
-        std::make_unique<ExternalAdapter>(
-            candidate, std::make_unique<int>(4))));
+        makePtr<CountedExternalAdapter>(candidate, std::make_unique<int>(4))));
   };
   auto guard = ref.guard();
   rejectCandidates();
@@ -517,6 +590,24 @@ TYPED_TEST(PipelineAdapterReferenceTest, RejectsOwnedCandidatesSafely) {
   EXPECT_EQ(original.destroyed, 2);
 }
 
+TYPED_TEST(PipelineAdapterReferenceTest, PtrKeepsAReplacedAdapterAlive) {
+  ExternalAdapterState original;
+  ExternalAdapterState replacement;
+  auto source = this->build();
+  auto ref = TypeParam::ref(source);
+  auto kept = makePtr<CountedExternalAdapter>(original, nullptr);
+  ASSERT_TRUE(ref.adaptRead(kept));
+
+  ASSERT_TRUE(
+      ref.adaptRead(makePtr<CountedExternalAdapter>(replacement, nullptr)));
+  const int destroyedWhileKept = original.destroyed;
+  kept.reset();
+
+  EXPECT_THAT(
+      std::tuple(destroyedWhileKept, original.destroyed, replacement.destroyed),
+      Eq(std::tuple(0, 1, 0)));
+}
+
 TYPED_TEST(PipelineAdapterReferenceTest, ReplacesOwnedAndBorrowedAdapters) {
   ExternalAdapterState original;
   ExternalAdapterState replacement;
@@ -525,20 +616,18 @@ TYPED_TEST(PipelineAdapterReferenceTest, ReplacesOwnedAndBorrowedAdapters) {
   auto source = this->build();
   auto ref = TypeParam::ref(source);
   ASSERT_TRUE(source->adaptRead(
-      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(2))));
+      makePtr<CountedExternalAdapter>(original, std::make_unique<int>(2))));
   ASSERT_TRUE(ref.adaptWrite(
-      std::make_unique<ExternalAdapter>(original, std::make_unique<int>(3))));
+      makePtr<CountedExternalAdapter>(original, std::make_unique<int>(3))));
   ASSERT_TRUE(ref.adaptRead(adapter));
   EXPECT_EQ(original.destroyed, 1);
   EXPECT_EQ(
       ref.fireRead(erase_and_box(std::make_unique<int>(4))), Result::Success);
   EXPECT_EQ(borrowed.calls, 1);
   ASSERT_TRUE(ref.adaptRead(
-      std::make_unique<ExternalAdapter>(
-          replacement, std::make_unique<int>(5))));
+      makePtr<CountedExternalAdapter>(replacement, std::make_unique<int>(5))));
   ASSERT_TRUE(source->adaptWrite(
-      std::make_unique<ExternalAdapter>(
-          replacement, std::make_unique<int>(6))));
+      makePtr<CountedExternalAdapter>(replacement, std::make_unique<int>(6))));
   EXPECT_EQ(original.destroyed, 2);
   EXPECT_EQ(borrowed.destroyed, 0);
   EXPECT_EQ(
@@ -555,9 +644,8 @@ TYPED_TEST(
     PipelineAdapterReferenceTest, OwnedAdapterSurvivesOwnerReleaseInDispatch) {
   ExternalAdapterState state;
   auto source = this->build();
-  using Adapter = ReleasingExternalAdapter<decltype(source)>;
-  ASSERT_TRUE(
-      source->adaptRead(std::unique_ptr<Adapter>(new Adapter{source, state})));
+  using Adapter = ReleasingExternalAdapter<decltype(source), true>;
+  ASSERT_TRUE(source->adaptRead(makePtr<Adapter>(source, state)));
   auto ref = TypeParam::ref(source);
   EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Backpressure);
   EXPECT_FALSE(source);
@@ -566,14 +654,18 @@ TYPED_TEST(
 }
 
 template <typename Owner>
-struct ReleasingAdapterDestructor {
-  Owner& owner;
-  ExternalAdapterState& state;
+struct ReleasingAdapterDestructor
+    : RefCounted<ReleasingAdapterDestructor<Owner>> {
+  ReleasingAdapterDestructor(Owner& owner, ExternalAdapterState& state) noexcept
+      : owner(owner), state(state) {}
   ~ReleasingAdapterDestructor() {
     owner.reset();
     ++state.destroyed;
   }
   Result adaptRead(TypeErasedBox&&) noexcept { return Result::Error; }
+
+  Owner& owner;
+  ExternalAdapterState& state;
 };
 
 TYPED_TEST(
@@ -582,27 +674,35 @@ TYPED_TEST(
   ExternalAdapterState replacement;
   auto source = this->build();
   using Adapter = ReleasingAdapterDestructor<decltype(source)>;
-  ASSERT_TRUE(source->adaptRead(
-      std::unique_ptr<Adapter>(new Adapter{source, original})));
+  ASSERT_TRUE(source->adaptRead(makePtr<Adapter>(source, original)));
   auto ref = TypeParam::ref(source);
   EXPECT_TRUE(ref.adaptRead(
-      std::make_unique<ExternalAdapter>(
-          replacement, std::make_unique<int>(1))));
+      makePtr<CountedExternalAdapter>(replacement, std::make_unique<int>(1))));
   EXPECT_FALSE(source);
   EXPECT_EQ(original.destroyed, 1);
   EXPECT_EQ(replacement.destroyed, 1);
 }
 
-struct OwnedBidirectionalAdapter : BidirectionalAdapter {
+struct OwnedBidirectionalAdapter : RefCounted<OwnedBidirectionalAdapter> {
   explicit OwnedBidirectionalAdapter(
       PipelineRef source, PipelineRef destination, int& destroyed)
-      : BidirectionalAdapter{source, destination}, destroyed(&destroyed) {}
+      : inner{source, destination}, destroyed(&destroyed) {}
   ~OwnedBidirectionalAdapter() { ++*destroyed; }
+
+  Result adaptRead(TypeErasedBox&& message) noexcept {
+    return inner.adaptRead(std::move(message));
+  }
+  Result adaptWrite(TypeErasedBox&& message) noexcept {
+    return inner.adaptWrite(std::move(message));
+  }
+
+  BidirectionalAdapter inner;
   int* destroyed;
 };
 
 TYPED_TEST(
-    PipelineAdapterReferenceTest, OnePipelineOwnsAdapterAndAnotherBorrowsIt) {
+    PipelineAdapterReferenceTest,
+    OnePipelineOwnsAdapterAndAnotherBorrowsItsMember) {
   ExternalAdapterState requests;
   ExternalAdapterState replies;
   ExternalAdapter requestSink(requests, std::make_unique<int>(1));
@@ -614,9 +714,11 @@ TYPED_TEST(
   auto source = this->build();
   auto sourceRef = TypeParam::ref(source);
   int destroyed{0};
-  auto adapter = std::make_unique<OwnedBidirectionalAdapter>(
+  auto adapter = makePtr<OwnedBidirectionalAdapter>(
       sourceRef, destination.ref(), destroyed);
-  auto* borrowed = adapter.get();
+
+  // The source borrows a member of the adapter, which has no count.
+  BidirectionalAdapter* const borrowed = &adapter->inner;
   ASSERT_TRUE(destination->adaptWrite(std::move(adapter)));
   ASSERT_TRUE(sourceRef.adaptRead(*borrowed));
   ASSERT_TRUE(destination->adaptRead(requestSink));
@@ -656,9 +758,9 @@ TEST(StaticPipelineBindTest, UnboundPipelineRejectsAndDestroysOwnedAdapter) {
   ExternalAdapterState state;
   PipelineRef ref(*pipeline);
   EXPECT_FALSE(ref.adaptRead(
-      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(1))));
+      makePtr<CountedExternalAdapter>(state, std::make_unique<int>(1))));
   EXPECT_FALSE(ref.adaptWrite(
-      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(2))));
+      makePtr<CountedExternalAdapter>(state, std::make_unique<int>(2))));
   EXPECT_EQ(state.destroyed, 2);
 }
 
@@ -696,9 +798,9 @@ TEST(
                       .emplaceAllocator(&state)
                       .build();
   ASSERT_TRUE(pipeline->adaptRead(
-      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(1))));
+      makePtr<CountedExternalAdapter>(state, std::make_unique<int>(1))));
   ASSERT_TRUE(pipeline->adaptWrite(
-      std::make_unique<ExternalAdapter>(state, std::make_unique<int>(2))));
+      makePtr<CountedExternalAdapter>(state, std::make_unique<int>(2))));
   pipeline.reset();
   EXPECT_EQ(state.destroyed, 2);
 }
@@ -849,9 +951,22 @@ TYPED_TEST(PipelineAdapterReferenceTest, BorrowedAdapterHasPartialHooks) {
   exercisePartialHooks(ref, state);
 }
 
-struct OwnedPartialHookAdapter : PartialHookAdapter {
-  int& destroyed;
+struct OwnedPartialHookAdapter : RefCounted<OwnedPartialHookAdapter> {
+  OwnedPartialHookAdapter(AdapterNotifications& state, int& destroyed) noexcept
+      : inner{state}, destroyed(destroyed) {}
   ~OwnedPartialHookAdapter() { ++destroyed; }
+
+  Result adaptRead(TypeErasedBox&& message) noexcept {
+    return inner.adaptRead(std::move(message));
+  }
+  Result adaptWrite(TypeErasedBox&& message) noexcept {
+    return inner.adaptWrite(std::move(message));
+  }
+  void handlerAdded() noexcept { inner.handlerAdded(); }
+  void onReadReady() noexcept { inner.onReadReady(); }
+
+  PartialHookAdapter inner;
+  int& destroyed;
 };
 
 TYPED_TEST(PipelineAdapterReferenceTest, OwnedAdapterHasPartialHooks) {
@@ -859,21 +974,38 @@ TYPED_TEST(PipelineAdapterReferenceTest, OwnedAdapterHasPartialHooks) {
   int destroyed = 0;
   auto pipeline = this->build();
   auto ref = TypeParam::ref(pipeline);
-  auto adapter = std::unique_ptr<OwnedPartialHookAdapter>(
-      new OwnedPartialHookAdapter{{state}, destroyed});
-  auto* borrowed = adapter.get();
-  ASSERT_TRUE(ref.adaptRead(std::move(adapter)));
-  ASSERT_TRUE(ref.adaptWrite(*borrowed));
+  auto adapter = makePtr<OwnedPartialHookAdapter>(state, destroyed);
+  ASSERT_TRUE(ref.adaptRead(adapter));
+  ASSERT_TRUE(ref.adaptWrite(std::move(adapter)));
   exercisePartialHooks(ref, state);
   EXPECT_EQ(destroyed, 0);
   pipeline.reset();
   EXPECT_EQ(destroyed, 1);
 }
 
+// The read side owns a counted object, and the write side borrows a member of
+// it, which has no count. They are two objects, so each gets its own
+// handlerAdded().
+TYPED_TEST(
+    PipelineAdapterReferenceTest,
+    OwnedObjectAndItsBorrowedMemberAreTwoObjects) {
+  AdapterNotifications state;
+  int destroyed = 0;
+  auto pipeline = this->build();
+  auto ref = TypeParam::ref(pipeline);
+  auto adapter = makePtr<OwnedPartialHookAdapter>(state, destroyed);
+  PartialHookAdapter& member = adapter->inner;
+
+  ASSERT_TRUE(ref.adaptRead(std::move(adapter)));
+  ASSERT_TRUE(ref.adaptWrite(member));
+
+  EXPECT_THAT(state.added, Eq(2));
+}
+
 template <typename Owner>
-struct ReleasingActiveAdapter {
-  Owner& owner;
-  std::vector<int>& order;
+struct ReleasingActiveAdapter : RefCounted<ReleasingActiveAdapter<Owner>> {
+  ReleasingActiveAdapter(Owner& owner, std::vector<int>& order) noexcept
+      : owner(owner), order(order) {}
   Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
   void onPipelineActive() noexcept {
     order.push_back(1);
@@ -883,6 +1015,9 @@ struct ReleasingActiveAdapter {
   void onPipelineInactive() noexcept { order.push_back(3); }
   void handlerRemoved() noexcept { order.push_back(4); }
   ~ReleasingActiveAdapter() { order.push_back(5); }
+
+  Owner& owner;
+  std::vector<int>& order;
 };
 
 TYPED_TEST(PipelineAdapterReferenceTest, OwnedActiveHookSurvivesOwnerRelease) {
@@ -890,8 +1025,7 @@ TYPED_TEST(PipelineAdapterReferenceTest, OwnedActiveHookSurvivesOwnerRelease) {
   auto pipeline = this->build();
   auto ref = TypeParam::ref(pipeline);
   using Adapter = ReleasingActiveAdapter<decltype(pipeline)>;
-  ASSERT_TRUE(
-      ref.adaptRead(std::unique_ptr<Adapter>(new Adapter{pipeline, order})));
+  ASSERT_TRUE(ref.adaptRead(makePtr<Adapter>(pipeline, order)));
   ref.activate();
   EXPECT_FALSE(pipeline);
   EXPECT_EQ(order, (std::vector<int>{1, 2, 3, 4, 5}));
@@ -938,10 +1072,10 @@ TYPED_TEST(PipelineAdapterReferenceTest, ReplacementKeepsOtherSideSubscribed) {
 }
 
 template <typename Owner>
-struct ReleasingEventAdapter {
+struct ReleasingEventAdapter : RefCounted<ReleasingEventAdapter<Owner>> {
   using SubscribedEvents = Events<AdapterSignal>;
-  Owner& owner;
-  std::vector<int>& order;
+  ReleasingEventAdapter(Owner& owner, std::vector<int>& order) noexcept
+      : owner(owner), order(order) {}
   Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
   template <typename E>
   void on() noexcept {
@@ -951,14 +1085,16 @@ struct ReleasingEventAdapter {
   }
   void handlerRemoved() noexcept { order.push_back(3); }
   ~ReleasingEventAdapter() { order.push_back(4); }
+
+  Owner& owner;
+  std::vector<int>& order;
 };
 
 TYPED_TEST(PipelineAdapterReferenceTest, OwnedSubscriberSurvivesOwnerRelease) {
   std::vector<int> order;
   auto pipeline = this->build();
   using Adapter = ReleasingEventAdapter<decltype(pipeline)>;
-  ASSERT_TRUE(pipeline->adaptRead(
-      std::unique_ptr<Adapter>(new Adapter{pipeline, order})));
+  ASSERT_TRUE(pipeline->adaptRead(makePtr<Adapter>(pipeline, order)));
   if constexpr (std::same_as<TypeParam, StaticAdapterSource>) {
     pipeline->template fireEvent<AdapterSignal>();
   } else {
@@ -1082,6 +1218,18 @@ TEST(StaticPipelineBindTest, ExternalTailKeepsTypedTransportEndpoint) {
   EXPECT_EQ(state.removed, 1);
 }
 
+// A counted adapter in the execution domain of PeerForwardingAdapter.
+struct CountedPeerForwardingAdapter : RefCounted<CountedPeerForwardingAdapter> {
+  Result adaptRead(TypeErasedBox&& msg) noexcept {
+    return inner.adaptRead(std::move(msg));
+  }
+  Result adaptWrite(TypeErasedBox&& msg) noexcept {
+    return inner.adaptWrite(std::move(msg));
+  }
+
+  PeerForwardingAdapter inner;
+};
+
 TEST(StaticPipelineBindTest, RestrictedAdaptersRequireTypedMatchingDomains) {
   folly::EventBase eventBase;
   auto native = StaticPipelineBuilder<NoPipelineEndpoint, NoPipelineEndpoint>(
@@ -1097,14 +1245,47 @@ TEST(StaticPipelineBindTest, RestrictedAdaptersRequireTypedMatchingDomains) {
   using NativePipeline = std::remove_reference_t<decltype(*native)>;
   using OtherPipeline = std::remove_reference_t<decltype(*other)>;
   using NativeAdapter = DomainRestrictedAdapter<EvbExecutionDomain>;
+  using CountedNativeAdapter =
+      DomainRestrictedAdapter<EvbExecutionDomain, true>;
   using OtherAdapter = DomainRestrictedAdapter<PrivateEventBaseDomain>;
-  static_assert(AcceptsAdapterBindings<NativePipeline, NativeAdapter>);
-  static_assert(AcceptsAdapterBindings<OtherPipeline, OtherAdapter>);
-  static_assert(RejectsAdapterBindings<NativePipeline, OtherAdapter>);
-  static_assert(RejectsAdapterBindings<OtherPipeline, NativeAdapter>);
-  static_assert(RejectsAdapterBindings<PipelineRef, NativeAdapter>);
-  static_assert(RejectsAdapterBindings<PipelineRef, OtherAdapter>);
-  static_assert(AcceptsAdapterBindings<PipelineRef, PeerForwardingAdapter>);
+  using CountedOtherAdapter =
+      DomainRestrictedAdapter<PrivateEventBaseDomain, true>;
+  static_assert(AcceptsAdapterBindings<
+                NativePipeline,
+                NativeAdapter,
+                CountedNativeAdapter>);
+  static_assert(!AcceptsBorrowedReadAdapter<
+                NativePipeline,
+                const CountedConstCallAdapter>);
+  static_assert(!AcceptsBorrowedWriteAdapter<
+                NativePipeline,
+                const CountedConstCallAdapter>);
+  static_assert(
+      !AcceptsBorrowedReadAdapter<NativePipeline, DerivedCountedAdapter>);
+  static_assert(
+      !AcceptsBorrowedWriteAdapter<NativePipeline, DerivedCountedAdapter>);
+  static_assert(!AcceptsBorrowedReadAdapter<NativePipeline, TwoCountAdapter>);
+  static_assert(!AcceptsBorrowedWriteAdapter<NativePipeline, TwoCountAdapter>);
+  static_assert(
+      AcceptsBorrowedReadAdapter<NativePipeline, const ConstCallAdapter>);
+  static_assert(
+      AcceptsAdapterBindings<OtherPipeline, OtherAdapter, CountedOtherAdapter>);
+  static_assert(RejectsAdapterBindings<
+                NativePipeline,
+                OtherAdapter,
+                CountedOtherAdapter>);
+  static_assert(RejectsAdapterBindings<
+                OtherPipeline,
+                NativeAdapter,
+                CountedNativeAdapter>);
+  static_assert(
+      RejectsAdapterBindings<PipelineRef, NativeAdapter, CountedNativeAdapter>);
+  static_assert(
+      RejectsAdapterBindings<PipelineRef, OtherAdapter, CountedOtherAdapter>);
+  static_assert(AcceptsAdapterBindings<
+                PipelineRef,
+                PeerForwardingAdapter,
+                CountedPeerForwardingAdapter>);
   static_assert(!AcceptsRawAdapterBindings<NativePipeline>);
   static_assert(!AcceptsRawAdapterBindings<OtherPipeline>);
 

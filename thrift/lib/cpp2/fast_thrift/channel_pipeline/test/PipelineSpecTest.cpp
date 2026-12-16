@@ -19,6 +19,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 
 #include <concepts>
 #include <cstddef>
@@ -654,10 +655,19 @@ struct OwnedBufferAllocator : SimpleBufferAllocator {
   std::unique_ptr<AllocatorResource> resource;
 };
 
-struct LifetimeReadAdapter {
-  std::unique_ptr<AdapterResource> resource;
+template <bool kCounted>
+struct LifetimeReadAdapterT
+    : test::CountBase<LifetimeReadAdapterT<kCounted>, kCounted> {
+  explicit LifetimeReadAdapterT(
+      std::unique_ptr<AdapterResource> resource) noexcept
+      : resource(std::move(resource)) {}
   Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
+
+  std::unique_ptr<AdapterResource> resource;
 };
+
+using LifetimeReadAdapter = LifetimeReadAdapterT<false>;
+using CountedLifetimeReadAdapter = LifetimeReadAdapterT<true>;
 
 TEST(
     PipelineSpecTest,
@@ -674,8 +684,8 @@ TEST(
                       .add<ResourceLifetimeHandler>(head_tag)
                       .build();
   ASSERT_TRUE(pipeline->adaptRead(
-      std::unique_ptr<LifetimeReadAdapter>(new LifetimeReadAdapter{
-          std::make_unique<AdapterResource>(lifetime)})));
+      makePtr<CountedLifetimeReadAdapter>(
+          std::make_unique<AdapterResource>(lifetime))));
   auto guard = pipeline->guard();
   pipeline.reset();
   EXPECT_TRUE(lifetime.empty());

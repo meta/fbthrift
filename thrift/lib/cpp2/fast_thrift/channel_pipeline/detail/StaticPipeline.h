@@ -766,43 +766,42 @@ class StaticPipelineImpl final {
 
   // === Pipeline composition (binding) ===
 
-  // Registration requires an inactive, unguarded pipeline built from
-  // PipelineSpec or withBinding(). The adapter must outlive every invocation,
-  // including dispatch after owner release while a guard retains the pipeline.
-  // Guards do not retain external adapters.
+  // Binds a borrowed adapter to the read side, or with adaptWrite() to the
+  // write side, and returns whether it is bound. The pipeline must be built
+  // from PipelineSpec or withBinding(), and the rules of
+  // PipelineRef::adaptRead(A&) apply.
   template <ReadAdapter A>
     requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
+        !HasCountBase<A>)
   bool adaptRead(A& adapter) noexcept {
     return bindReadAdapter(detail::AdapterStorage::forRead(adapter));
   }
 
-  // Owning overloads keep the adapter until the pipeline is destroyed, after
-  // handler teardown. A rejected candidate is destroyed. An owned old adapter
-  // that a bind takes off its side is destroyed, whether the side then holds
-  // the new adapter or is left empty.
-  //
-  // A pipeline that is not inactive or is guarded keeps its binding. If the old
-  // adapter's handlerRemoved() makes the pipeline leave the inactive state, the
-  // bind is rejected and the side is left empty.
+  // Binds an owned adapter to the read side, or with adaptWrite() to the write
+  // side, and returns whether it is bound, with the rules of
+  // PipelineRef::adaptRead() and adaptRead(Ptr).
   template <ReadAdapter A>
     requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
-  bool adaptRead(std::unique_ptr<A> adapter) noexcept {
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
+        RefCountedObject<A>)
+  bool adaptRead(channel_pipeline::Ptr<A> adapter) noexcept {
     return bindReadAdapter(detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
   template <WriteAdapter A>
     requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
+        !HasCountBase<A>)
   bool adaptWrite(A& adapter) noexcept {
     return bindWriteAdapter(detail::AdapterStorage::forWrite(adapter));
   }
 
   template <WriteAdapter A>
     requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext>)
-  bool adaptWrite(std::unique_ptr<A> adapter) noexcept {
+        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
+        RefCountedObject<A>)
+  bool adaptWrite(channel_pipeline::Ptr<A> adapter) noexcept {
     return bindWriteAdapter(
         detail::AdapterStorage::forWrite(std::move(adapter)));
   }

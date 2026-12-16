@@ -396,41 +396,55 @@ class PipelineRef {
     return ops_->fireWrite(instance_, std::move(message));
   }
 
-  // Registration requires an inactive, unguarded pipeline with adapter
-  // support. A rejected registration keeps the binding, unless the old
-  // adapter's handlerRemoved() makes the pipeline leave the inactive state;
-  // then the side is left empty.
+  // Binds a borrowed adapter to the read side, or with adaptWrite() to the
+  // write side, and returns whether it is bound. The pipeline must be inactive,
+  // have no live guard, and have adapter support.
   //
-  // The adapter must outlive every invocation, including dispatch while a
-  // guard retains the pipeline after owner release. Guards do not retain
-  // external adapters.
+  // A rejected bind keeps the old binding, unless the pipeline is not inactive
+  // when the old adapter's handlerRemoved() returns. Then the side stays empty.
+  //
+  // The adapter must outlive every call into it, also under a guard after
+  // owner release. This bind refuses every type with a count base.
   template <ReadAdapter A>
-    requires(!requires { typename A::ExecutionDomainType; })
+    requires(!requires {
+      typename A::ExecutionDomainType;
+    } && !detail::HasCountBase<A>)
   bool adaptRead(A& adapter) const noexcept {
     return ops_->adaptRead(instance_, detail::AdapterStorage::forRead(adapter));
   }
 
-  // Owning overloads keep adapters alive through guarded destruction and
-  // handler teardown. A rejected candidate, also a null pointer, is destroyed.
-  // An owned old adapter that a bind takes off its side is destroyed, whether
-  // the side then holds the new adapter or is left empty.
+  // Binds an owned adapter to the read side, or with adaptWrite() to the write
+  // side, and returns whether it is bound. The rules of adaptRead(A&) on the
+  // pipeline state and on a rejected bind apply. A null Ptr is rejected.
+  //
+  // The side holds one reference until a later bind takes the adapter off the
+  // side, or until the pipeline is destroyed. A rejection ends the Ptr's
+  // reference. So does an accepted bind of the object that the side holds at
+  // the same address, also as another type such as a base: it returns true,
+  // and the side keeps its own reference.
   template <ReadAdapter A>
-    requires(!requires { typename A::ExecutionDomainType; })
-  bool adaptRead(std::unique_ptr<A> adapter) const noexcept {
+    requires(!requires {
+      typename A::ExecutionDomainType;
+    } && RefCountedObject<A>)
+  bool adaptRead(Ptr<A> adapter) const noexcept {
     return ops_->adaptRead(
         instance_, detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
   template <WriteAdapter A>
-    requires(!requires { typename A::ExecutionDomainType; })
+    requires(!requires {
+      typename A::ExecutionDomainType;
+    } && !detail::HasCountBase<A>)
   bool adaptWrite(A& adapter) const noexcept {
     return ops_->adaptWrite(
         instance_, detail::AdapterStorage::forWrite(adapter));
   }
 
   template <WriteAdapter A>
-    requires(!requires { typename A::ExecutionDomainType; })
-  bool adaptWrite(std::unique_ptr<A> adapter) const noexcept {
+    requires(!requires {
+      typename A::ExecutionDomainType;
+    } && RefCountedObject<A>)
+  bool adaptWrite(Ptr<A> adapter) const noexcept {
     return ops_->adaptWrite(
         instance_, detail::AdapterStorage::forWrite(std::move(adapter)));
   }
