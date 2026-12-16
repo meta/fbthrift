@@ -38,7 +38,7 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
 
   public static function fromStruct(
     facebook\thrift\type_system\SerializableTypeSystem $serialized,
-  )[]: ThriftSerializedTypeSystem {
+  )[write_props]: ThriftSerializedTypeSystem {
     foreach ($serialized->types as $uri => $entry) {
       $definition = $entry->definition;
       if (
@@ -77,7 +77,7 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
     ?ThriftTypeSystem $base,
-  )[]: ThriftSerializedTypeSystem {
+  )[write_props]: ThriftSerializedTypeSystem {
     ThriftTypeDefinitionValidator::validateReferences($entries, $base);
     return new ThriftSerializedTypeSystem($entries, $base);
   }
@@ -94,7 +94,9 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
   }
 
   <<__Memoize, __Override>>
-  public function getUserDefinedType(string $uri)[]: ?ThriftUserDefinedTypeRef {
+  public function getUserDefinedType(
+    string $uri,
+  )[write_props]: ?ThriftUserDefinedTypeRef {
     $definition = $this->entries[$uri]->definition ?? null;
     if ($definition is null) {
       return $this->base?->getUserDefinedType($uri);
@@ -116,7 +118,7 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
   <<__Override>>
   public function getUserDefinedTypeBySourceIdentifier(
     ThriftSourceIdentifier $source,
-  )[]: ?ThriftUserDefinedTypeRef {
+  )[write_props]: ?ThriftUserDefinedTypeRef {
     $uri = $this->sourceIndex()[$source['location']][$source['name']] ?? null;
     if ($uri is null) {
       return $this->base?->getUserDefinedTypeBySourceIdentifier($source);
@@ -141,7 +143,7 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
   <<__Override>>
   public function getUserDefinedTypesAtLocation(
     string $location,
-  )[]: dict<string, ThriftUserDefinedTypeRef> {
+  )[write_props]: dict<string, ThriftUserDefinedTypeRef> {
     $types = Dict\filter_nulls(Dict\map(
       $this->sourceIndex()[$location] ?? dict[],
       $uri ==> $this->getUserDefinedType($uri),
@@ -157,7 +159,7 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
   <<__Override>>
   internal function getDefinitionEntry(
     string $uri,
-  )[]: ?facebook\thrift\type_system\SerializableTypeDefinitionEntry {
+  )[write_props]: ?facebook\thrift\type_system\SerializableTypeDefinitionEntry {
     return $this->entries[$uri] ?? $this->base?->getDefinitionEntry($uri);
   }
 

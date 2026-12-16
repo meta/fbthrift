@@ -34,7 +34,7 @@ abstract class ThriftTypeSystem {
    */
   abstract public function getUserDefinedType(
     string $uri,
-  )[]: ?ThriftUserDefinedTypeRef;
+  )[write_props]: ?ThriftUserDefinedTypeRef;
 
   /**
    * Every URI this type system defines, or null if they can't be enumerated.
@@ -47,7 +47,7 @@ abstract class ThriftTypeSystem {
    */
   abstract public function getUserDefinedTypeBySourceIdentifier(
     ThriftSourceIdentifier $source,
-  )[]: ?ThriftUserDefinedTypeRef;
+  )[write_props]: ?ThriftUserDefinedTypeRef;
 
   /**
    * The inverse of `getUserDefinedTypeBySourceIdentifier`.
@@ -61,14 +61,14 @@ abstract class ThriftTypeSystem {
    */
   abstract public function getUserDefinedTypesAtLocation(
     string $location,
-  )[]: dict<string, ThriftUserDefinedTypeRef>;
+  )[write_props]: dict<string, ThriftUserDefinedTypeRef>;
 
   /**
    * The entry a user-defined type was read from. Every backing holds one.
    */
   abstract internal function getDefinitionEntry(
     string $uri,
-  )[]: ?facebook\thrift\type_system\SerializableTypeDefinitionEntry;
+  )[write_props]: ?facebook\thrift\type_system\SerializableTypeDefinitionEntry;
 
   /**
    * The type for a definition this type system holds. Types it refers to are
@@ -100,7 +100,9 @@ abstract class ThriftTypeSystem {
     }
   }
 
-  final public function userDefined(string $uri)[]: ThriftUserDefinedTypeRef {
+  final public function userDefined(
+    string $uri,
+  )[write_props]: ThriftUserDefinedTypeRef {
     $type = $this->getUserDefinedType($uri);
     if ($type is null) {
       throw new ThriftInvalidTypeException(

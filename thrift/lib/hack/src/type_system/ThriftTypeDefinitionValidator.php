@@ -79,7 +79,7 @@ internal abstract final class ThriftTypeDefinitionValidator {
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
       $entries,
     ?ThriftTypeSystem $base,
-  )[]: void {
+  )[write_props]: void {
     $source_identifiers = dict[];
     foreach ($entries as $entry) {
       $definition = $entry->definition;
@@ -239,7 +239,7 @@ internal abstract final class ThriftTypeDefinitionValidator {
       $entries,
     ?ThriftTypeSystem $base,
     facebook\thrift\type_system\SerializableTypeDefinition $definition,
-  )[]: void {
+  )[write_props]: void {
     switch ($definition->getType()) {
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::structDef:
         $struct = $definition->getx_structDef();
@@ -273,7 +273,7 @@ internal abstract final class ThriftTypeDefinitionValidator {
       $entries,
     ?ThriftTypeSystem $base,
     vec<facebook\thrift\type_system\SerializableFieldDefinition> $fields,
-  )[]: void {
+  )[write_props]: void {
     foreach ($fields as $field) {
       self::validateTypeId($entries, $base, $field->type);
       self::validateAnnotations($entries, $base, $field->annotations);
@@ -285,7 +285,7 @@ internal abstract final class ThriftTypeDefinitionValidator {
       $entries,
     ?ThriftTypeSystem $base,
     ?facebook\thrift\type_system\TypeId $id,
-  )[]: void {
+  )[write_props]: void {
     if ($id is null) {
       throw new ThriftInvalidTypeException('TypeId is empty.');
     }
@@ -332,7 +332,7 @@ internal abstract final class ThriftTypeDefinitionValidator {
       $entries,
     ?ThriftTypeSystem $base,
     string $uri,
-  )[]: facebook\thrift\type_system\SerializableTypeDefinitionEntry {
+  )[write_props]: facebook\thrift\type_system\SerializableTypeDefinitionEntry {
     $entry = $entries[$uri] ?? $base?->getDefinitionEntry($uri);
     if ($entry is null) {
       throw new ThriftInvalidTypeException(
@@ -347,7 +347,7 @@ internal abstract final class ThriftTypeDefinitionValidator {
       $entries,
     ?ThriftTypeSystem $base,
     dict<string, facebook\thrift\type_system\SerializableRecord> $annotations,
-  )[]: void {
+  )[write_props]: void {
     foreach ($annotations as $uri => $value) {
       if (
         self::validateUri($entries, $base, $uri)->definition?->getType() !==

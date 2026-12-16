@@ -97,7 +97,7 @@ final class ThriftTypeSystemBuilder {
     );
   }
 
-  public function build()[]: ThriftSerializedTypeSystem {
+  public function build()[write_props]: ThriftSerializedTypeSystem {
     return ThriftSerializedTypeSystem::fromCheckedEntries($this->entries, null);
   }
 
@@ -108,7 +108,7 @@ final class ThriftTypeSystemBuilder {
    */
   public function buildLayeredOn(
     ThriftTypeSystem $base,
-  )[]: ThriftSerializedTypeSystem {
+  )[write_props]: ThriftSerializedTypeSystem {
     foreach ($this->entries as $uri => $entry) {
       if ($base->getUserDefinedType($uri) is nonnull) {
         throw new ThriftInvalidTypeException(
@@ -150,7 +150,7 @@ final class ThriftTypeSystemBuilder {
     ThriftTypeSystem $source,
     vec<string> $root_uris,
     named bool $include_source_info = true,
-  )[]: ThriftSerializedTypeSystem {
+  )[write_props]: ThriftSerializedTypeSystem {
     $entries = dict[];
     foreach ($root_uris as $uri) {
       self::collectDependencies($source, $uri, inout $entries);
@@ -174,7 +174,7 @@ final class ThriftTypeSystemBuilder {
       string,
       facebook\thrift\type_system\SerializableTypeDefinitionEntry,
     > $entries,
-  )[]: void {
+  )[write_props]: void {
     if (C\contains_key($entries, $uri)) {
       return;
     }
