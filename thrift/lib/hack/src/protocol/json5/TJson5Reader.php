@@ -435,6 +435,10 @@ final class TJson5Reader {
     $quote = $this->readChar();
     $result = '';
     while (true) {
+      // Bytes up to the next quote, backslash or newline are copied as is.
+      $run = PHP\strcspn($this->input, $quote."\\\n\r", $this->pos);
+      $result .= Str\slice($this->input, $this->pos, $run);
+      $this->pos += $run;
       $c = $this->readChar();
       if ($c === $quote) {
         return $result;
@@ -442,7 +446,7 @@ final class TJson5Reader {
       if ($c === "\n" || $c === "\r") {
         $this->fail('unescaped newline in string');
       }
-      $result .= $c === '\\' ? $this->readEscape() : $c;
+      $result .= $this->readEscape();
     }
   }
 
