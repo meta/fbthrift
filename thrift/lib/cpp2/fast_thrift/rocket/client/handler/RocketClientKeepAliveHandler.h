@@ -87,6 +87,7 @@ class RocketClientKeepAliveHandler {
       return;
     }
     active_ = true;
+    receivedTraffic_ = false;
     const auto now = Clock::now();
     lastReply_ = now;
     nextProbe_ = now + interval();
@@ -107,6 +108,7 @@ class RocketClientKeepAliveHandler {
       return ctx.fireRead(std::move(msg));
     }
 
+    receivedTraffic_ = true;
     auto& parsed = response.payload.template get<frame::read::ParsedFrame>();
     if (parsed.type() != frame::FrameType::KEEPALIVE) [[likely]] {
       return ctx.fireRead(std::move(msg));
@@ -122,9 +124,6 @@ class RocketClientKeepAliveHandler {
       return channel_pipeline::Result::Success;
     }
 
-    if (active_) {
-      lastReply_ = Clock::now();
-    }
     return channel_pipeline::Result::Success;
   }
 
@@ -170,6 +169,11 @@ class RocketClientKeepAliveHandler {
     }
 
     const auto now = Clock::now();
+    if (receivedTraffic_) {
+      lastReply_ = now;
+      nextProbe_ = now + interval();
+      receivedTraffic_ = false;
+    }
     if (now >= lastReply_ + maxLifetime()) [[unlikely]] {
       failTimer(ctx, "Rocket keepalive reply timed out");
       return;
@@ -238,6 +242,7 @@ class RocketClientKeepAliveHandler {
   StartPolicy startPolicy_{StartPolicy::PipelineActive};
   bool pipelineActive_{false};
   bool active_{false};
+  bool receivedTraffic_{false};
 };
 
 } // namespace apache::thrift::fast_thrift::rocket::client::handler

@@ -117,8 +117,10 @@ class RocketServerKeepAliveHandler {
         type == apache::thrift::fast_thrift::frame::FrameType::SETUP)
         [[unlikely]] {
       armFromSetup(frame);
+      return ctx.fireRead(std::move(msg));
     }
 
+    receivedTraffic_ = true;
     if (type != apache::thrift::fast_thrift::frame::FrameType::KEEPALIVE)
         [[likely]] {
       return ctx.fireRead(std::move(msg));
@@ -177,9 +179,6 @@ class RocketServerKeepAliveHandler {
     // consumed without a reply.
     apache::thrift::fast_thrift::frame::read::KeepAliveView view(frame);
     if (view.shouldRespond()) {
-      if (active_) {
-        lastProbe_ = Clock::now();
-      }
       RocketResponseMessage echo{
           .frame =
               apache::thrift::fast_thrift::frame::ComposedFrame{
@@ -225,8 +224,10 @@ class RocketServerKeepAliveHandler {
       timer_->cancelTimeout();
     }
     active_ = true;
+    receivedTraffic_ = false;
     lastProbe_ = Clock::now();
-    timer_->scheduleTimeout(Milliseconds{config_.maxLifetimeMs});
+    timer_->scheduleTimeout(
+        Milliseconds{std::min(config_.maxLifetimeMs, config_.intervalMs)});
   }
 
   template <typename Context>
@@ -236,13 +237,19 @@ class RocketServerKeepAliveHandler {
     }
 
     const auto now = Clock::now();
+    if (receivedTraffic_) {
+      lastProbe_ = now;
+      receivedTraffic_ = false;
+    }
     const auto deadline = lastProbe_ + Milliseconds{config_.maxLifetimeMs};
     if (now >= deadline) [[unlikely]] {
       failTimer(ctx, "Rocket keepalive probe timed out");
       return;
     }
 
-    auto delay = std::chrono::ceil<Milliseconds>(deadline - now);
+    auto delay = std::min(
+        std::chrono::ceil<Milliseconds>(deadline - now),
+        Milliseconds{config_.intervalMs});
     if (delay <= Milliseconds::zero()) {
       delay = Milliseconds{1};
     }
@@ -309,6 +316,7 @@ class RocketServerKeepAliveHandler {
   std::unique_ptr<folly::AsyncTimeout> timer_;
   Clock::time_point lastProbe_{};
   bool active_{false};
+  bool receivedTraffic_{false};
 };
 
 } // namespace apache::thrift::fast_thrift::rocket::server::handler

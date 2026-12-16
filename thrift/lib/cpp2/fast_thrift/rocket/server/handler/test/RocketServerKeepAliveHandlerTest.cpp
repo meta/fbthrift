@@ -20,6 +20,7 @@
 
 #include <folly/ScopeGuard.h>
 #include <folly/io/IOBuf.h>
+#include <folly/io/async/AsyncTimeout.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/logging/LogCategory.h>
 #include <folly/logging/LoggerDB.h>
@@ -469,6 +470,63 @@ TEST(ServerKeepAliveTimerTest, ProbeExtendsLifetimeWithoutRearmingHotPath) {
   channel_pipeline::test::loopUntilIdle(eventBase);
 
   EXPECT_EQ(echoes, 1u);
+  EXPECT_EQ(app.exceptionCount(), 0);
+}
+
+TEST(ServerKeepAliveTimerTest, OrdinaryTrafficKeepsPeerAlive) {
+  namespace cp = apache::thrift::fast_thrift::channel_pipeline;
+  folly::EventBase eventBase;
+  cp::test::StaticMockHeadHandler transport;
+  cp::test::StaticMockTailHandler app;
+  cp::test::TestAllocator allocator;
+  auto pipeline =
+      cp::StaticPipelineBuilder<
+          cp::test::StaticMockHeadHandler,
+          cp::test::StaticMockTailHandler,
+          cp::test::TestAllocator>(cp::EvbExecutionDomain{eventBase})
+          .setHead(&transport)
+          .setTail(&app)
+          .setAllocator(&allocator)
+          .addNextDuplex<RocketServerKeepAliveHandler>(
+              server_keepalive_tag, /*enforcePeerLiveness=*/true)
+          .build();
+  pipeline->activate();
+  RocketRequestMessage setup;
+  setup.frame = frame::read::parseFrame(
+      frame::write::serialize(
+          frame::write::SetupHeader{
+              .majorVersion = 1,
+              .minorVersion = 0,
+              .keepaliveTime = 20,
+              .maxLifetime = 80,
+              .lease = false,
+          },
+          nullptr,
+          nullptr));
+  ASSERT_EQ(
+      pipeline->fireRead(erase_and_box(std::move(setup))), Result::Success);
+
+  std::unique_ptr<folly::AsyncTimeout> traffic;
+  traffic = folly::AsyncTimeout::make(eventBase, [&]() noexcept {
+    if (app.exceptionCount() != 0) {
+      return;
+    }
+    RocketRequestMessage request;
+    request.frame =
+        makeRawFrame(frame::FrameType::REQUEST_RESPONSE, /*streamId=*/1, 0);
+    EXPECT_EQ(
+        pipeline->fireRead(erase_and_box(std::move(request))), Result::Success);
+    traffic->scheduleTimeout(std::chrono::milliseconds{10});
+  });
+  auto stop = folly::AsyncTimeout::make(eventBase, [&]() noexcept {
+    traffic->cancelTimeout();
+    pipeline->deactivate();
+  });
+  traffic->scheduleTimeout(std::chrono::milliseconds{10});
+  stop->scheduleTimeout(std::chrono::milliseconds{140});
+  channel_pipeline::test::loopUntilIdle(eventBase);
+
+  EXPECT_GT(app.readCount(), 1);
   EXPECT_EQ(app.exceptionCount(), 0);
 }
 

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <folly/io/async/AsyncTimeout.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/portability/GTest.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
@@ -75,6 +76,16 @@ class ClientKeepAliveHandlerTest : public ::testing::Test {
       KeepAliveTransport,
       KeepAliveApp,
       cp::test::TestAllocator>;
+
+  auto makePipeline(RSocketKeepAliveConfig config) {
+    return StaticPipelineBuilder(cp::EvbExecutionDomain{eventBase_})
+        .setHead(&transport_)
+        .setTail(&app_)
+        .setAllocator(&allocator_)
+        .addNextDuplex<RocketClientKeepAliveHandler>(
+            client_keepalive_tag, config)
+        .build();
+  }
 
   folly::EventBase eventBase_;
   KeepAliveTransport transport_;
@@ -186,6 +197,68 @@ TEST_F(ClientKeepAliveHandlerTest, DeferredStartWaitsForFirstInboundFrame) {
   cp::test::loopUntilIdle(eventBase_);
   EXPECT_EQ(probes, 1u);
   EXPECT_EQ(app_.exceptionCount(), 0);
+}
+
+TEST_F(ClientKeepAliveHandlerTest, OnlyWireTrafficPreventsExpiry) {
+  for (const bool wireTraffic : {true, false}) {
+    SCOPED_TRACE(wireTraffic);
+    size_t probes = 0;
+    const auto exceptionsBefore = app_.exceptionCount();
+    const auto readsBefore = app_.readCount();
+    transport_.setOnWriteCallback([&](cp::TypeErasedBox&& box) noexcept {
+      auto request = box.take<RocketRequestMessage>();
+      EXPECT_EQ(request.frame.frameType, frame::FrameType::KEEPALIVE);
+      EXPECT_TRUE(request.frame.respond);
+      ++probes;
+      return cp::Result::Success;
+    });
+    auto pipeline = makePipeline(
+        RSocketKeepAliveConfig{
+            .intervalMs = 20,
+            .maxLifetimeMs = 80,
+        });
+    std::unique_ptr<folly::AsyncTimeout> traffic;
+    traffic = folly::AsyncTimeout::make(eventBase_, [&]() noexcept {
+      if (app_.exceptionCount() != exceptionsBefore) {
+        return;
+      }
+      RocketResponseMessage response;
+      if (wireTraffic) {
+        response.payload = frame::read::parseFrame(
+            frame::write::serialize(
+                frame::write::PayloadHeader{
+                    .streamId = 1,
+                    .complete = true,
+                    .next = true,
+                },
+                nullptr,
+                nullptr));
+      } else {
+        response.payload = RocketResponseError{};
+      }
+      EXPECT_EQ(
+          pipeline->fireRead(cp::erase_and_box(std::move(response))),
+          cp::Result::Success);
+      traffic->scheduleTimeout(std::chrono::milliseconds{10});
+    });
+    auto stop = folly::AsyncTimeout::make(eventBase_, [&]() noexcept {
+      traffic->cancelTimeout();
+      pipeline->deactivate();
+    });
+    pipeline->activate();
+    traffic->scheduleTimeout(std::chrono::milliseconds{10});
+    stop->scheduleTimeout(std::chrono::milliseconds{140});
+    cp::test::loopUntilIdle(eventBase_);
+
+    EXPECT_GT(app_.readCount(), readsBefore);
+    if (wireTraffic) {
+      EXPECT_EQ(probes, 0);
+      EXPECT_EQ(app_.exceptionCount(), exceptionsBefore);
+    } else {
+      EXPECT_GE(probes, 1);
+      EXPECT_EQ(app_.exceptionCount(), exceptionsBefore + 1);
+    }
+  }
 }
 
 } // namespace
