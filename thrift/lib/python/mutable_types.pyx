@@ -743,7 +743,7 @@ cdef object _mutable_struct_meta_new(cls, cls_name, tuple bases, dict dct):
     # contents of the field spec tuples.
     cdef tuple fields = dct.pop('_fbthrift_SPEC')
     dct["_fbthrift_mutable_struct_info"] = MutableStructInfo(
-        cls_name, fields, dct.get("_fbthrift_write_plan")
+        cls_name, fields, dct.pop("_fbthrift_write_plan", None)
     )
 
     # Field values live in `_fbthrift_data`, so field-name __slots__ would be
@@ -938,7 +938,7 @@ cdef class MutableUnion(MutableStructOrUnion):
         Shallow-copies the content of `other` into this union.
 
         WARNING: this is a SHALLOW copy. It reuses the active field's internal
-        data where possible. In-place edits on the active adapter are applied
+        data where possible. In-place mutations of the active adapted value are applied
         before copying. The unions may still share nested structs or containers.
         Prefer `copy.deepcopy` for an independent copy.
         """
@@ -1067,6 +1067,10 @@ cdef class MutableUnion(MutableStructOrUnion):
 
     @property
     def fbthrift_current_value(MutableUnion self not None):
+        """
+        Once a field-adapted value has been read, this is derived from it on each
+        access, so mutate the adapted value rather than this one.
+        """
         return self._fbthrift_get_current_value()
 
     cdef object _fbthrift_get_current_value(self):
@@ -1152,11 +1156,8 @@ cdef class MutableUnion(MutableStructOrUnion):
 
     cdef list _fbthrift_data_for_shallow_copy(self):
         cdef MutableUnionInfo info = self._fbthrift_mutable_struct_info
-        if not info.adapted_field_indices:
-            return self._fbthrift_data
-
         cdef int field_id = _fbthrift_get_MutableUnion_type_int(self)
-        if field_id in info.adapted_field_indices:
+        if info.adapted_field_indices and field_id in info.adapted_field_indices:
             return _refresh_union_field(self._fbthrift_data, info, field_id)
         return self._fbthrift_data
 
@@ -1252,7 +1253,12 @@ cdef class MutableUnion(MutableStructOrUnion):
         return self._fbthrift_current_field_enum()
 
     def __repr__(self):
-        return f"{type(self).__name__}({self._fbthrift_current_field_enum().name}={_repr_value_helper(self._fbthrift_get_current_value())})"
+        try:
+            value = self._fbthrift_get_current_value()
+        except Exception:
+            # An invalid in-place adapter mutation raises on serialization, not in repr.
+            value = self._fbthrift_current_value
+        return f"{type(self).__name__}({self._fbthrift_current_field_enum().name}={_repr_value_helper(value)})"
 
 def _gen_mutable_union_field_enum_members(field_infos):
     yield ("EMPTY", 0)
@@ -1356,7 +1362,7 @@ class MutableUnionMeta(type):
         num_fields = len(field_infos)
 
         union_class_namespace["_fbthrift_mutable_struct_info"] = MutableUnionInfo(
-            union_name, field_infos, union_class_namespace.get("_fbthrift_write_plan")
+            union_name, field_infos, union_class_namespace.pop("_fbthrift_write_plan", None)
         )
 
         union_class_namespace["FbThriftUnionFieldEnum"] = (

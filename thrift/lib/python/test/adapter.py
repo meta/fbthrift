@@ -46,9 +46,9 @@ DatetimeAdapter.to_thrift_field = DatetimeAdapter_to_thrift_field
 import python_test.adapter.thrift_mutable_types as mutable_types
 import python_test.adapter.thrift_types as immutable_types
 from python_test.adapter.thrift_mutable_types import (
-    AdaptedFieldEdits,
+    AdaptedFieldMutations,
     AdaptedInt as AdaptedIntMutable,
-    AdaptedUnionEdits,
+    AdaptedUnionMutations,
     AdapterError,
     Bar as BarMutable,
     Baz as BazMutable,
@@ -372,21 +372,21 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         self.assertEqual(_round_trip(foo).adapted_list, ["1", "2", "3"])
 
     def test_mutating_field_wrapper_value_is_serialized(self) -> None:
-        edits = AdaptedFieldEdits(field_wrapped_bool=Wrapped(True))
-        edits.field_wrapped_bool.value = False
+        mutations = AdaptedFieldMutations(field_wrapped_bool=Wrapped(True))
+        mutations.field_wrapped_bool.value = False
 
-        self.assertFalse(edits.field_wrapped_bool.value)
-        self.assertFalse(_round_trip(edits).field_wrapped_bool.value)
+        self.assertFalse(mutations.field_wrapped_bool.value)
+        self.assertFalse(_round_trip(mutations).field_wrapped_bool.value)
 
     def test_mutating_typedef_adapted_union_field_is_serialized(self) -> None:
-        union = AdaptedUnionEdits(wrapped_bool=Wrapped(True))
+        union = AdaptedUnionMutations(wrapped_bool=Wrapped(True))
         union.wrapped_bool.value = False
 
         self.assertFalse(union.wrapped_bool.value)
         self.assertFalse(_round_trip(union).wrapped_bool.value)
 
     def test_mutating_field_adapted_union_field_is_serialized(self) -> None:
-        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+        union = AdaptedUnionMutations(field_wrapped_bool=Wrapped(True))
         union.field_wrapped_bool.value = False
 
         self.assertFalse(union.field_wrapped_bool.value)
@@ -395,10 +395,10 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         union.field_wrapped_bool = Wrapped(True)
         self.assertTrue(_round_trip(union).field_wrapped_bool.value)
 
-    def test_union_comparison_and_repr_see_in_place_edit(self) -> None:
-        before = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
-        after = AdaptedUnionEdits(field_wrapped_bool=Wrapped(False))
-        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+    def test_union_comparison_and_repr_see_in_place_mutation(self) -> None:
+        before = AdaptedUnionMutations(field_wrapped_bool=Wrapped(True))
+        after = AdaptedUnionMutations(field_wrapped_bool=Wrapped(False))
+        union = AdaptedUnionMutations(field_wrapped_bool=Wrapped(True))
 
         union.field_wrapped_bool.value = False
 
@@ -414,34 +414,44 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         union.field_wrapped_bool.value = True
         self.assertEqual(union, before)
 
-    def test_copy_keeps_field_adapted_union_edit(self) -> None:
-        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+    def test_copy_keeps_field_adapted_union_mutation(self) -> None:
+        union = AdaptedUnionMutations(field_wrapped_bool=Wrapped(True))
         union.field_wrapped_bool.value = False
 
         self.assertFalse(copy.copy(union).field_wrapped_bool.value)
 
-        destination = AdaptedUnionEdits()
+        destination = AdaptedUnionMutations()
         destination.fbthrift_shallow_copy_I_KNOW_WHAT_IM_DOING(union)
         self.assertFalse(destination.field_wrapped_bool.value)
 
-    def test_copy_keeps_typedef_adapted_union_edit(self) -> None:
-        union = AdaptedUnionEdits(wrapped_bool=Wrapped(True))
+    def test_copy_keeps_typedef_adapted_union_mutation(self) -> None:
+        union = AdaptedUnionMutations(wrapped_bool=Wrapped(True))
         union.wrapped_bool.value = False
 
         self.assertFalse(copy.copy(union).wrapped_bool.value)
 
+    def test_union_repr_survives_invalid_in_place_mutation(self) -> None:
+        union = AdaptedUnionMutations(field_wrapped_bool=Wrapped(True))
+        cast(Wrapped[object], union.field_wrapped_bool).value = "not a bool"
+
+        self.assertEqual(
+            repr(union), repr(AdaptedUnionMutations(field_wrapped_bool=Wrapped(True)))
+        )
+        with self.assertRaises(TypeError):
+            mutable_serializer.serialize(union)
+
     def test_mutating_struct_decoded_by_adapter_is_serialized(self) -> None:
-        edits = AdaptedFieldEdits(
+        mutations = AdaptedFieldMutations(
             packed_baz=Packed(value=_fbthrift_unadapted_Baz_Mutable(name="before"))
         )
-        edits.packed_baz.get(_fbthrift_unadapted_Baz_Mutable).name = "after"
+        mutations.packed_baz.get(_fbthrift_unadapted_Baz_Mutable).name = "after"
 
-        decoded = _round_trip(edits)
+        decoded = _round_trip(mutations)
         self.assertEqual(
             decoded.packed_baz.get(_fbthrift_unadapted_Baz_Mutable).name, "after"
         )
 
-    def test_invalid_in_place_edit_raises_on_serialize(self) -> None:
+    def test_invalid_in_place_mutation_raises_on_serialize(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         cast(Wrapped[object], foo.wrapped_bool).value = "not a bool"
 
@@ -479,21 +489,21 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         self.assertTrue(_round_trip(foo).wrapped_bool.value)
 
     def test_cleared_optional_adapted_value_is_detached(self) -> None:
-        edits = AdaptedFieldEdits(optional_wrapped_bool=Wrapped(True))
-        old = edits.optional_wrapped_bool
+        mutations = AdaptedFieldMutations(optional_wrapped_bool=Wrapped(True))
+        old = mutations.optional_wrapped_bool
         assert old is not None
-        edits.optional_wrapped_bool = None
+        mutations.optional_wrapped_bool = None
         old.value = False
 
-        self.assertIsNone(edits.optional_wrapped_bool)
-        self.assertIsNone(_round_trip(edits).optional_wrapped_bool)
+        self.assertIsNone(mutations.optional_wrapped_bool)
+        self.assertIsNone(_round_trip(mutations).optional_wrapped_bool)
 
     def test_mutating_adapted_list_element_is_lost_on_read(self) -> None:
-        edits = AdaptedFieldEdits(wrapped_bools=to_thrift_list([Wrapped(True)]))
-        edits.wrapped_bools[0].value = False
+        mutations = AdaptedFieldMutations(wrapped_bools=to_thrift_list([Wrapped(True)]))
+        mutations.wrapped_bools[0].value = False
 
-        self.assertTrue(edits.wrapped_bools[0].value)
-        self.assertTrue(_round_trip(edits).wrapped_bools[0].value)
+        self.assertTrue(mutations.wrapped_bools[0].value)
+        self.assertTrue(_round_trip(mutations).wrapped_bools[0].value)
 
     def test_mutating_struct_wrapped_by_adapted_map_value(self) -> None:
         union = UnionMapWithInvariantAdaptedValueTypes(
@@ -511,13 +521,13 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         self.assertEqual(union.field_1[1].value.name, "after")
         self.assertEqual(_round_trip(union).field_1[1].value.name, "after")
 
-    def test_deepcopy_keeps_in_place_edit(self) -> None:
+    def test_deepcopy_keeps_in_place_mutation(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         foo.wrapped_bool.value = False
 
         self.assertFalse(copy.deepcopy(foo).wrapped_bool.value)
 
-    def test_pickle_keeps_in_place_edit(self) -> None:
+    def test_pickle_keeps_in_place_mutation(self) -> None:
         foo = FooMutable(wrapped_bool=Wrapped(True))
         foo.wrapped_bool.value = False
 
@@ -532,7 +542,7 @@ class MutableAdapterSerializationTest(unittest.TestCase):
         )
         self.assertFalse(decoded.items[0].double_wrapped_bool.value.value)
 
-    def test_reset_child_edit_leaves_original_parent_data(self) -> None:
+    def test_reset_child_mutation_leaves_original_parent_data(self) -> None:
         child = FooMutable(wrapped_bool=Wrapped(True))
         holder = NestedAdapters(items=to_thrift_list([child]))
         child.fbthrift_reset()
@@ -551,7 +561,7 @@ class MutableAdapterSerializationTest(unittest.TestCase):
             del holder.children["self"]
 
     def test_mutating_adapted_union_in_recursive_map_is_serialized(self) -> None:
-        union = AdaptedUnionEdits(field_wrapped_bool=Wrapped(True))
+        union = AdaptedUnionMutations(field_wrapped_bool=Wrapped(True))
         leaf = RecursiveAdapterMap(value=union)
         holder = RecursiveAdapterMap(children=to_thrift_map({"a": leaf, "b": leaf}))
         union.field_wrapped_bool.value = False

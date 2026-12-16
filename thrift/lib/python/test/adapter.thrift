@@ -146,7 +146,7 @@ struct FieldCacheRace {
   1: string value;
 }
 
-struct AdaptedFieldEdits {
+struct AdaptedFieldMutations {
   1: optional WrappedBool optional_wrapped_bool;
   2: list<WrappedBool> wrapped_bools;
   @python.Adapter{
@@ -161,7 +161,7 @@ struct AdaptedFieldEdits {
   4: binary packed_baz;
 }
 
-union AdaptedUnionEdits {
+union AdaptedUnionMutations {
   1: WrappedBool wrapped_bool;
   @python.Adapter{
     name = "thrift.python.test.adapters.noop.Wrapper",
@@ -172,7 +172,7 @@ union AdaptedUnionEdits {
 
 struct RecursiveAdapterMap {
   1: map<string, RecursiveAdapterMap> children;
-  2: optional AdaptedUnionEdits value;
+  2: optional AdaptedUnionMutations value;
 }
 
 struct IncludedAdapterHolder {

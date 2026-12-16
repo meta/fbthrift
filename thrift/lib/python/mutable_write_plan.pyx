@@ -178,7 +178,6 @@ cdef object _snapshot_children(object data, _WritePlan plan, set active):
     cdef Py_ssize_t index
     cdef dict map_snapshot
     cdef _WritePlan element_plan
-    cdef MutableStructInfo element_info
     children = plan.children
     if plan.kind == _WriteKind.STRUCT:
         snapshot = _refresh_struct_fields(data, <MutableStructInfo>plan.info)
@@ -212,21 +211,12 @@ cdef object _snapshot_children(object data, _WritePlan plan, set active):
         source = data
         snapshot = source
         element_plan = children
-        if element_plan.kind == _WriteKind.STRUCT and not element_plan.children:
-            element_info = element_plan.info
-            for index, value in enumerate(source):
-                updated = _refresh_struct_fields(value, element_info)
-                if updated is not value:
-                    if snapshot is source:
-                        snapshot = source[:]
-                    snapshot[index] = updated
-        else:
-            for index, value in enumerate(source):
-                updated = _snapshot_for_write(value, element_plan, active)
-                if updated is not value:
-                    if snapshot is source:
-                        snapshot = source[:]
-                    snapshot[index] = updated
+        for index, value in enumerate(source):
+            updated = _snapshot_for_write(value, element_plan, active)
+            if updated is not value:
+                if snapshot is source:
+                    snapshot = source[:]
+                snapshot[index] = updated
         return snapshot
 
     map_snapshot = data
