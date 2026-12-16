@@ -12,7 +12,11 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from ..fetcher import _validate_archive_members, safe_extractall
+from ..fetcher import (
+    _validate_archive_links,
+    _validate_archive_members,
+    safe_extractall,
+)
 
 
 class ValidateArchiveMembersTest(unittest.TestCase):
@@ -35,6 +39,13 @@ class ValidateArchiveMembersTest(unittest.TestCase):
     def test_allows_dotdot_that_stays_within_dest(self) -> None:
         with tempfile.TemporaryDirectory() as dest:
             _validate_archive_members(["a/../b.txt"], dest)
+
+    def test_allows_relative_link_within_dest(self) -> None:
+        link = tarfile.TarInfo(name="lib/libfoo.so")
+        link.type = tarfile.SYMTYPE
+        link.linkname = "../lib64/libfoo.so.1"
+        with tempfile.TemporaryDirectory() as dest:
+            _validate_archive_links([link], dest)
 
 
 class SafeExtractallTarTest(unittest.TestCase):
@@ -65,6 +76,38 @@ class SafeExtractallTarTest(unittest.TestCase):
 
     def test_blocks_traversal_tar(self) -> None:
         archive = self._create_tar({"../../evil.txt": b"pwned"})
+        try:
+            with tempfile.TemporaryDirectory() as dest:
+                with tarfile.open(archive) as tar:
+                    with self.assertRaises(ValueError):
+                        safe_extractall(tar, dest)
+        finally:
+            os.unlink(archive)
+
+    def _create_tar_with_link(self, name: str, linkname: str, symlink: bool) -> str:
+        fd, path = tempfile.mkstemp(suffix=".tar.gz")
+        os.close(fd)
+        with tarfile.open(path, "w:gz") as tar:
+            info = tarfile.TarInfo(name=name)
+            info.type = tarfile.SYMTYPE if symlink else tarfile.LNKTYPE
+            info.linkname = linkname
+            tar.addfile(info)
+        return path
+
+    def test_blocks_symlink_target_outside_dest(self) -> None:
+        archive = self._create_tar_with_link("esc", "../../outside", symlink=True)
+        try:
+            with tempfile.TemporaryDirectory() as dest:
+                with tarfile.open(archive) as tar:
+                    with self.assertRaises(ValueError):
+                        safe_extractall(tar, dest)
+        finally:
+            os.unlink(archive)
+
+    def test_blocks_hardlink_target_outside_dest(self) -> None:
+        archive = self._create_tar_with_link(
+            "notes.txt", "../outside/secret.txt", symlink=False
+        )
         try:
             with tempfile.TemporaryDirectory() as dest:
                 with tarfile.open(archive) as tar:
