@@ -1253,4 +1253,81 @@ TEST(TProcessorEventHandlerBridgeTest, NoHandlersForwardsUntouched) {
   EXPECT_TRUE(log.calls.empty());
 }
 
+// When a handler mutates TLS inside freeContext() on the local-only fast path
+// (no nested context installed during onRead), release() must restore the
+// request's base context rather than leaving the stray context installed for
+// subsequent cleanup or refusal forwarding.
+TEST(
+    TProcessorEventHandlerBridgeTest,
+    ReleaseRestoresBaseContextAfterUnbindTlsMutationOnLocalPath) {
+  class MutatingUnbindHandler final
+      : public apache::thrift::TProcessorEventHandler {
+   public:
+    MutatingUnbindHandler(
+        std::shared_ptr<folly::RequestContext> stray,
+        bool refuseInPreRead,
+        folly::RequestContext** seenInFree)
+        : stray_(std::move(stray)),
+          refuseInPreRead_(refuseInPreRead),
+          seenInFree_(seenInFree) {}
+
+    void* getServiceContext(
+        std::string_view,
+        std::string_view,
+        apache::thrift::TConnectionContext*) override {
+      return this;
+    }
+
+    void preRead(void*, std::string_view) override {
+      if (refuseInPreRead_) {
+        throw apache::thrift::TApplicationException("refused");
+      }
+    }
+
+    void freeContext(void*, std::string_view) override {
+      *seenInFree_ = folly::RequestContext::try_get();
+      folly::RequestContext::setContext(stray_);
+    }
+
+   private:
+    std::shared_ptr<folly::RequestContext> stray_;
+    bool refuseInPreRead_;
+    folly::RequestContext** seenInFree_;
+  };
+
+  auto callerContext = std::make_shared<folly::RequestContext>();
+  folly::RequestContextScopeGuard callerGuard(callerContext);
+  auto stray1 = std::make_shared<folly::RequestContext>();
+  auto stray2 = std::make_shared<folly::RequestContext>();
+  folly::RequestContext* seen1 = nullptr;
+  folly::RequestContext* seen2 = nullptr;
+
+  auto handlers = std::make_shared<TProcessorEventHandlers>();
+  handlers->processor.push_back(
+      std::make_shared<MutatingUnbindHandler>(stray1, false, &seen1));
+  handlers->processor.push_back(
+      std::make_shared<MutatingUnbindHandler>(stray2, true, &seen2));
+  auto methodMetadata = std::make_shared<ThriftServerMethodMetadataRegistry>();
+  methodMetadata->add(kPingMethod);
+
+  Bridge bridge(
+      TProcessorEventHandlerBridgeConfig{
+          .handlers = std::move(handlers),
+          .methodMetadata = std::move(methodMetadata)});
+  FakeContext ctx;
+  auto conn = makeConn();
+  establish(bridge, ctx, conn);
+
+  auto req = makeRequest(*ctx.eventBase(), conn, 7, "ping");
+  auto* const baseRequestContext =
+      req.requestContext->getFollyRequestContext().get();
+
+  EXPECT_EQ(bridge.onRead(ctx, erase_and_box(std::move(req))), Result::Success);
+  EXPECT_EQ(seen2, baseRequestContext);
+  EXPECT_EQ(seen1, baseRequestContext);
+  ASSERT_EQ(ctx.written.size(), 1);
+  EXPECT_EQ(ctx.forwardedWriteAmbientContext.get(), baseRequestContext);
+  EXPECT_EQ(folly::RequestContext::try_get(), callerContext.get());
+}
+
 } // namespace apache::thrift::fast_thrift::thrift::server

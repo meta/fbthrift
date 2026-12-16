@@ -114,8 +114,7 @@ Cpp2RequestContextAdapter::Cpp2RequestContextAdapter(
     ThriftRequestContext& requestContext)
     : header_(header),
       requestContext_(requestContext),
-      cpp2RequestContext_(&cpp2RequestContext),
-      ambientContext_(requestContext.getFollyRequestContext().capture()) {
+      cpp2RequestContext_(&cpp2RequestContext) {
   apache::thrift::detail::Cpp2RequestContextUnsafeAPI(*cpp2RequestContext_)
       .setBorrowedMethodName(requestContext_.getMethodName());
 
@@ -130,10 +129,11 @@ Cpp2RequestContextAdapter::~Cpp2RequestContextAdapter() {
 }
 
 void Cpp2RequestContextAdapter::captureAmbientContext() noexcept {
+  auto* const expected = effectiveAmbientContextPtr();
   auto* const current = folly::RequestContext::try_get();
   if (current == nullptr) [[unlikely]] {
-    folly::RequestContext::setContext(ambientContext_);
-  } else if (current != ambientContext_.get()) [[unlikely]] {
+    folly::RequestContext::setContext(ambientContext());
+  } else if (current != expected) [[unlikely]] {
     ambientContext_ = folly::RequestContext::saveContext();
   }
 }

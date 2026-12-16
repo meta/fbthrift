@@ -317,4 +317,13 @@ TEST(ThriftRequestContextTest, ResponseCompressionConfigIsLazyAndOverwritable) {
   EXPECT_EQ(rc.getResponseCompressionConfig()->compressionSizeLimit(), 512);
 }
 
+TEST(ThriftRequestContextTest, ConstructorDoesNotSwitchCallerRequestContext) {
+  auto callerContext = std::make_shared<folly::RequestContext>();
+  folly::RequestContextScopeGuard callerGuard(callerContext);
+  ThriftRequestContext rc;
+  EXPECT_EQ(folly::RequestContext::try_get(), callerContext.get());
+  EXPECT_NE(rc.getFollyRequestContext().get(), nullptr);
+  EXPECT_NE(rc.getFollyRequestContext().get(), callerContext.get());
+}
+
 } // namespace apache::thrift::fast_thrift::thrift

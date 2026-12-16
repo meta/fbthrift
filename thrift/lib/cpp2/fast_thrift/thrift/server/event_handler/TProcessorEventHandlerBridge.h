@@ -114,7 +114,8 @@ struct TProcessorEventHandlerBridgeRequestState {
       return;
     }
     DCHECK_EQ(
-        folly::RequestContext::try_get(), context->ambientContext().get());
+        folly::RequestContext::try_get(),
+        context->effectiveAmbientContextPtr());
     release();
   }
 
@@ -127,12 +128,27 @@ struct TProcessorEventHandlerBridgeRequestState {
   }
 
   void release() noexcept {
-    const auto& ambient = context->ambientContext();
-    chain.unbind([&] {
-      if (folly::RequestContext::try_get() != ambient.get()) {
-        folly::RequestContext::setContext(ambient);
-      }
-    });
+    if (const auto* nestedAmbient = context->tryNestedAmbientContext())
+        [[unlikely]] {
+      const auto ambient = *nestedAmbient;
+      auto restore = [&] {
+        if (FOLLY_UNLIKELY(folly::RequestContext::try_get() != ambient.get())) {
+          folly::RequestContext::setContext(ambient);
+        }
+      };
+      chain.unbind(restore);
+      restore();
+    } else {
+      const auto& baseHandle = context->ftContext().getFollyRequestContext();
+      auto* const basePtr = baseHandle.get();
+      auto restore = [&] {
+        if (FOLLY_UNLIKELY(folly::RequestContext::try_get() != basePtr)) {
+          folly::RequestContext::setContext(baseHandle.capture());
+        }
+      };
+      chain.unbind(restore);
+      restore();
+    }
     published.ambientContext = nullptr;
     context.reset();
     cpp2Request.reset();
@@ -364,14 +380,15 @@ class TProcessorEventHandlerBridge {
     state->context.emplace(
         *state->cpp2Request, state->header, *request.requestContext);
     state->published.context = &state->context->get();
-    state->published.ambientContext = &state->context->ambientContext();
+    state->published.ambientContext = nullptr;
     request.requestContext->adoptState<Cpp2BridgeExtension>(
         &ownedState.release()->published);
 
     // Scoped across the forward as well as the callbacks: handlers stamp
     // identity onto the ambient context for the service to read, and an
     // executor hop downstream captures whatever is installed here.
-    folly::RequestContextScopeGuard guard(state->context->ambientContext());
+    folly::BorrowedRequestContextScopeGuard guard(
+        request.requestContext->getFollyRequestContext());
 
     // Binding is inside the refusal path with the callbacks: it runs
     // getServiceContext, which is handler code like any other, and an escape
@@ -396,6 +413,7 @@ class TProcessorEventHandlerBridge {
     // binding. Retain the effective top before the read-side scope unwinds;
     // its guards retain every predecessor below it.
     state->context->captureAmbientContext();
+    state->published.ambientContext = state->context->tryNestedAmbientContext();
     if (refusal) {
       auto response = makeRejectionMessage(streamId, refusal);
       // A handler that set a response header before refusing meant it for the
@@ -439,8 +457,7 @@ class TProcessorEventHandlerBridge {
       // a different request. Reinstall the effective context captured after
       // all read-side handlers bound for the callbacks and cleanup only;
       // downstream forwarding resumes under the caller's context.
-      const auto& ambient = state->context->ambientContext();
-      folly::RequestContextScopeGuard guard(ambient);
+      server::RequestContextScopeGuard guard(response.requestContext.get());
 
       // The write-side callbacks bracket a successful reply body. Classic
       // handlers do not receive them when the service or a downstream

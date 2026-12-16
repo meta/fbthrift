@@ -118,10 +118,8 @@ class ThriftRequestContext {
   using HeaderMap = folly::F14NodeMap<std::string, std::string>;
 
   explicit ThriftRequestContext(folly::EventBase* eventBase = nullptr)
-      : eventBase_(eventBase) {
-    folly::LocalRequestContextScopeGuard guard;
-    follyRequestContext_ = folly::RequestContext::saveContextLocal();
-  }
+      : follyRequestContext_(folly::RequestContextHandle::createLocal()),
+        eventBase_(eventBase) {}
 
   // Adopts a folly context its creator has already bound, so creating the
   // request context does not switch the thread's context in and back out.

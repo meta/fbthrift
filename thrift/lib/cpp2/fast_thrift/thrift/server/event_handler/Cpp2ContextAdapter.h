@@ -143,11 +143,30 @@ class Cpp2RequestContextAdapter {
   /**
    * The request's ambient context. Install it around every callback into a
    * event handler, and around the dispatch downstream of them so the service
-   * reads what they stamped.
+   * reads what they stamped. Lazily promotes the local request handle to a
+   * shared_ptr only when requested or when a handler installs a nested context.
    */
   const std::shared_ptr<folly::RequestContext>& ambientContext()
       const noexcept {
+    if (!ambientContext_) {
+      ambientContext_ = requestContext_.getFollyRequestContext().capture();
+    }
     return ambientContext_;
+  }
+
+  /**
+   * Returns the retained ambient context pointer only if a nested context was
+   * installed (or ambientContext() was previously materialized). Returns
+   * nullptr on the common local-only fast path.
+   */
+  const std::shared_ptr<folly::RequestContext>* FOLLY_NULLABLE
+  tryNestedAmbientContext() const noexcept {
+    return ambientContext_ ? &ambientContext_ : nullptr;
+  }
+
+  folly::RequestContext* effectiveAmbientContextPtr() const noexcept {
+    return ambientContext_ ? ambientContext_.get()
+                           : requestContext_.getFollyRequestContext().get();
   }
 
   /** Retains a nested context installed by a classic handler, if any. */
@@ -167,7 +186,7 @@ class Cpp2RequestContextAdapter {
   ThriftRequestContext& requestContext_;
   // Owned by the request context, which outlives this; this only reaches it.
   apache::thrift::Cpp2RequestContext* cpp2RequestContext_;
-  std::shared_ptr<folly::RequestContext> ambientContext_;
+  mutable std::shared_ptr<folly::RequestContext> ambientContext_;
 };
 
 } // namespace apache::thrift::fast_thrift::thrift::server
