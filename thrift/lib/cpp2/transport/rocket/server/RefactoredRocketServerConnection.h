@@ -468,6 +468,10 @@ class RefactoredRocketServerConnection final : public IRocketServerConnection {
     customCompressor_ = compressor;
   }
 
+  std::shared_ptr<CustomCompressor> getCustomCompressor() const override {
+    return customCompressor_;
+  }
+
  private:
   std::optional<PayloadSerializer::PayloadSerializerHolder>
       payloadSerializerHolder_;

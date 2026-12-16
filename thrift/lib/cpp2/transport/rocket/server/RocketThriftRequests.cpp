@@ -465,6 +465,9 @@ RocketThriftRequest::RocketThriftRequest(
           std::move(decoratorAndInterceptorsStorage)),
       evb_(evb),
       context_(std::move(context)) {
+  if (wantsCustomCompressor()) {
+    setCustomCompressor(context_.connection().getCustomCompressor());
+  }
   detail::onRocketThriftRequestReceived(
       context_.connection(),
       context_.streamId(),

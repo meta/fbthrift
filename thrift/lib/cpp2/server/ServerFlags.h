@@ -32,6 +32,11 @@ THRIFT_FLAG_DECLARE_bool(allow_resource_pools_set_thread_manager_from_executor);
 
 THRIFT_FLAG_DECLARE_bool(thrift_server_compress_response_on_cpu);
 
+// Kill switch for compressing CUSTOM responses on the CPU thread. Only
+// effective when thrift_server_compress_response_on_cpu is enabled and the
+// connection has negotiated custom compression.
+THRIFT_FLAG_DECLARE_bool(thrift_server_custom_compression_cpu_offload_enabled);
+
 // This flag does not control whether compression happens — that is solely
 // determined by compressionSizeLimit. It only controls where compression runs:
 // payloads below this threshold are compressed inline on the IO thread

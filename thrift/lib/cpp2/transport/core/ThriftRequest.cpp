@@ -534,6 +534,17 @@ bool ThriftRequestCore::isCpuCompressionEnabled() const {
   return THRIFT_FLAG(thrift_server_compress_response_on_cpu);
 }
 
+bool ThriftRequestCore::wantsCustomCompressor() const {
+  if (!THRIFT_FLAG(thrift_server_compress_response_on_cpu) ||
+      !THRIFT_FLAG(thrift_server_custom_compression_cpu_offload_enabled) ||
+      !compressionConfig_.has_value()) {
+    return false;
+  }
+  const auto& codecConfig = compressionConfig_->codecConfig().as_const();
+  return codecConfig &&
+      codecConfig->getType() == CodecConfig::Type::customConfig;
+}
+
 std::optional<CompressionAlgorithm>
 ThriftRequestCore::getEligibleCompressionAlgorithm(size_t payloadSize) const {
   if (!THRIFT_FLAG(thrift_server_compress_response_on_cpu) ||
@@ -546,7 +557,7 @@ ThriftRequestCore::getEligibleCompressionAlgorithm(size_t payloadSize) const {
   }
   auto algorithm = rocket::CompressionManager().fromCodecConfig(*codecConfig);
   if (algorithm == CompressionAlgorithm::NONE ||
-      algorithm == CompressionAlgorithm::CUSTOM) {
+      (algorithm == CompressionAlgorithm::CUSTOM && !customCompressor_)) {
     return std::nullopt;
   }
   auto sizeLimit = static_cast<size_t>(
@@ -579,6 +590,11 @@ bool ThriftRequestCore::compressResponse(
   }
 
   auto algorithm = *algorithmOpt;
+  if (algorithm == CompressionAlgorithm::CUSTOM && ctx->isException()) {
+    // Exception payloads are never compressed with CUSTOM; the IO thread uses
+    // ZSTD instead (see ThriftServerRequestResponse::sendThriftResponse).
+    return false;
+  }
 
   // At this point, response.buffer contains raw serialized struct data
   // WITHOUT the Thrift message envelope. The envelope is added later by
@@ -611,11 +627,18 @@ bool ThriftRequestCore::compressResponse(
   // exception and the IO-thread fallback would break silently.
   // By using .get(), response.buffer is never moved from, so on exception
   // it is guaranteed to still hold the original uncompressed data.
+  // CustomCompressor::compressBuffer() takes a const pointer, so the same
+  // holds for CUSTOM.
   try {
-    auto [codecType, level] =
-        rocket::CompressionAlgorithmSelector::toCodecTypeAndLevel(algorithm);
-    auto compressed = folly::compression::getCodec(codecType, level)
-                          ->compress(response.buffer.get());
+    std::unique_ptr<folly::IOBuf> compressed;
+    if (algorithm == CompressionAlgorithm::CUSTOM) {
+      compressed = customCompressor_->compressBuffer(response.buffer.get());
+    } else {
+      auto [codecType, level] =
+          rocket::CompressionAlgorithmSelector::toCodecTypeAndLevel(algorithm);
+      compressed = folly::compression::getCodec(codecType, level)
+                       ->compress(response.buffer.get());
+    }
     response.buffer = std::move(compressed);
   } catch (...) {
     LOG(ERROR) << "CPU-thread response compression failed: "

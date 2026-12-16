@@ -303,6 +303,12 @@ class IRocketServerConnection : public ManagedConnectionIf,
   virtual void applyCustomCompression(
       std::shared_ptr<CustomCompressor> compressor) = 0;
 
+  // Null until custom compression has been negotiated on this connection.
+  // Must be called from the connection's EventBase thread.
+  virtual std::shared_ptr<CustomCompressor> getCustomCompressor() const {
+    return nullptr;
+  }
+
  protected:
   const bool enableObservers_;
 

@@ -48,8 +48,10 @@
 #include <thrift/lib/cpp2/transport/core/RequestStateMachine.h>
 #include <thrift/lib/cpp2/transport/core/RpcMetadataUtil.h>
 #include <thrift/lib/cpp2/transport/core/ThriftChannelIf.h>
+#include <thrift/lib/cpp2/transport/rocket/compression/CustomCompressor.h>
 
 THRIFT_FLAG_DECLARE_bool(thrift_server_compress_response_on_cpu);
+THRIFT_FLAG_DECLARE_bool(thrift_server_custom_compression_cpu_offload_enabled);
 
 namespace apache::thrift {
 
@@ -430,6 +432,18 @@ class ThriftRequestCore : public ResponseChannelRequest {
     cpuProcessedResponseInfo_ = CpuProcessedResponseInfo{};
   }
 
+  // Whether compressResponse() could compress this response with CUSTOM,
+  // given the compressor negotiated on its connection. Transports use this to
+  // avoid copying the compressor into every request.
+  bool wantsCustomCompressor() const;
+
+  // Must be called on the connection's IO thread, before the response is
+  // compressed. Null leaves CUSTOM responses to the IO thread.
+  void setCustomCompressor(
+      std::shared_ptr<rocket::CustomCompressor> compressor) {
+    customCompressor_ = std::move(compressor);
+  }
+
   // Check whether response was pre-compressed on the CPU thread.
   bool isResponsePreCompressed() const {
     return cpuProcessedResponseInfo_.isCompressed();
@@ -788,6 +802,7 @@ class ThriftRequestCore : public ResponseChannelRequest {
   std::optional<std::string> grHealthMetric_;
   Cpp2RequestContext reqContext_;
   folly::Optional<CompressionConfig> compressionConfig_;
+  std::shared_ptr<rocket::CustomCompressor> customCompressor_;
 
   QueueTimeout queueTimeout_;
   TaskTimeout taskTimeout_;

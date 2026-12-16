@@ -30,9 +30,15 @@
 #include <thrift/lib/cpp2/async/RequestCallback.h>
 #include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 #include <thrift/lib/cpp2/test/e2e/gen-cpp2/TestBiDiService.h>
+#include <thrift/lib/cpp2/test/e2e/gen-cpp2/TestRequestResponseService.h>
 #include <thrift/lib/cpp2/test/server/ThriftServerTestUtils.h>
 #include <thrift/lib/cpp2/test/util/TestHandler.h>
 #include <thrift/lib/cpp2/transport/rocket/compression/CustomCompressorRegistry.h>
+#include <thrift/lib/cpp2/transport/rocket/server/RocketServerConnectionFactory.h>
+
+THRIFT_FLAG_DECLARE_bool(thrift_server_compress_response_on_cpu);
+THRIFT_FLAG_DECLARE_bool(thrift_server_custom_compression_cpu_offload_enabled);
+THRIFT_FLAG_DECLARE_int64(thrift_server_min_cpu_compression_payload_size);
 
 using namespace apache::thrift;
 using namespace apache::thrift::test;
@@ -49,7 +55,12 @@ using namespace apache::thrift::test;
  */
 class TestCustomCompressor : public rocket::CustomCompressor {
  public:
-  enum class CompressBehavior { Success, Throw, Unreachable };
+  enum class CompressBehavior {
+    Success,
+    Throw,
+    ThrowOffEventBase,
+    Unreachable,
+  };
   enum class UncompressBehavior { Success, Throw, Unreachable };
 
   using Behaviors = std::tuple<CompressBehavior, UncompressBehavior>;
@@ -62,7 +73,14 @@ class TestCustomCompressor : public rocket::CustomCompressor {
 
   std::unique_ptr<folly::IOBuf> compressBuffer(
       const folly::IOBuf* buffer) override {
+    auto* evb = folly::EventBaseManager::get()->getExistingEventBase();
+    compressOnEventBase_.push_back(evb && evb->isInEventBaseThread());
     switch (compressBehavior_) {
+      case CompressBehavior::ThrowOffEventBase:
+        if (!evb || !evb->isInEventBaseThread()) {
+          throw std::runtime_error("error during compress off IO thread");
+        }
+        [[fallthrough]];
       case CompressBehavior::Success: {
         std::string bufferStr = buffer->toString();
         compressHistory_.emplace_back(bufferStr);
@@ -106,7 +124,13 @@ class TestCustomCompressor : public rocket::CustomCompressor {
     return uncompressHistory_;
   }
 
+  // Whether each compressBuffer() call ran on an EventBase (IO) thread.
+  std::vector<bool> const& getCompressOnEventBase() {
+    return compressOnEventBase_;
+  }
+
  private:
+  std::vector<bool> compressOnEventBase_;
   std::vector<std::string> compressHistory_;
   std::vector<std::string> uncompressHistory_;
   std::string prefix_;
@@ -891,6 +915,21 @@ class StreamTestHandler : public TestHandler {
   }
 };
 
+// Reads `range(0, 3)` on the calling thread, failing the test on a stream
+// error.
+std::vector<int32_t> readRange(Client<TestService>& client) {
+  std::vector<int32_t> received;
+  std::move(client.sync_range(0, 3))
+      .subscribeInline([&](folly::Try<int32_t>&& next) {
+        if (next.hasValue()) {
+          received.push_back(*next);
+        } else if (next.hasException()) {
+          ADD_FAILURE() << next.exception().what();
+        }
+      });
+  return received;
+}
+
 class RocketCustomCompressionStreamCompressorServerFailure
     : public RocketCustomCompressionTest {
  public:
@@ -949,6 +988,199 @@ TEST_F(RocketCustomCompressionStreamCompressorServerFailure, _) {
   }
   EXPECT_TRUE(gotError);
 }
+
+// With thrift_server_compress_response_on_cpu, the server compresses CUSTOM
+// responses on the thread that sends the reply rather than on the connection's
+// IO thread. The parameter selects RefactoredRocketServerConnection.
+class RocketCustomCompressionServerCompressOnCpu
+    : public RocketCustomCompressionTest,
+      public testing::WithParamInterface<bool> {
+ protected:
+  void SetUp() override {
+    THRIFT_FLAG_SET_MOCK(rocket_use_factored_server_connection, GetParam());
+    THRIFT_FLAG_SET_MOCK(thrift_server_compress_response_on_cpu, true);
+    setupCommon();
+    registerCompressor(TestCustomCompressor::CompressBehavior::Success);
+  }
+
+  void registerCompressor(TestCustomCompressor::CompressBehavior behavior) {
+    compressorAutoRegistry.reset();
+    compressorAutoRegistry =
+        std::make_unique<TestCustomThriftCompressorFactory::AutoRegistry>(
+            std::make_shared<TestCustomThriftCompressorFactory>(
+                getCustomCompressorNameForCurrentTestCase(),
+                TestCustomThriftCompressorFactory::
+                    GetCustomCompressorNegotiationResponseBehavior::Success,
+                TestCustomThriftCompressorFactory::ServerMakeBehavior::Success,
+                TestCustomThriftCompressorFactory::ClientMakeBehavior::Success,
+                std::make_tuple(
+                    behavior,
+                    TestCustomCompressor::UncompressBehavior::Success),
+                std::make_tuple(
+                    TestCustomCompressor::CompressBehavior::Success,
+                    TestCustomCompressor::UncompressBehavior::Success)));
+  }
+
+  void TearDown() override {
+    THRIFT_FLAG_UNMOCK(rocket_use_factored_server_connection);
+    THRIFT_FLAG_UNMOCK(thrift_server_compress_response_on_cpu);
+    THRIFT_FLAG_UNMOCK(thrift_server_custom_compression_cpu_offload_enabled);
+    RocketCustomCompressionTest::TearDown();
+  }
+
+  // The first request negotiates CUSTOM; the second gets a CUSTOM response.
+  std::vector<bool> secondResponseCompressOnEventBase() {
+    folly::EventBase base;
+    ScopedServerInterfaceThread runner(makeFactory());
+    auto client = makeStickyClient(runner, &base);
+
+    std::string response;
+    client->sync_sendResponse(response, 64);
+    EXPECT_EQ(response, "test64");
+    // The first response is sent before negotiation completes.
+    EXPECT_TRUE(compressorAutoRegistry->getFactory()
+                    ->getServerCompressor()
+                    ->getCompressOnEventBase()
+                    .empty());
+    client->sync_sendResponse(response, 64);
+    EXPECT_EQ(response, "test64");
+
+    return compressorAutoRegistry->getFactory()
+        ->getServerCompressor()
+        ->getCompressOnEventBase();
+  }
+};
+
+TEST_P(RocketCustomCompressionServerCompressOnCpu, CompressesOffIoThread) {
+  EXPECT_EQ(secondResponseCompressOnEventBase(), std::vector<bool>{false});
+}
+
+// A failed CPU compression must leave the response intact for the IO thread,
+// which compresses it again.
+TEST_P(
+    RocketCustomCompressionServerCompressOnCpu,
+    CpuFailurePreservesResponseForIoFallback) {
+  registerCompressor(TestCustomCompressor::CompressBehavior::ThrowOffEventBase);
+  EXPECT_EQ(
+      secondResponseCompressOnEventBase(), (std::vector<bool>{false, true}));
+}
+
+// The stream's first response goes through compressResponse() like a unary one.
+TEST_P(RocketCustomCompressionServerCompressOnCpu, StreamFirstResponse) {
+  folly::EventBase base;
+  ScopedServerInterfaceThread runner(std::make_unique<StreamTestHandler>());
+  auto client = makeStickyClient(runner, &base);
+
+  std::string response;
+  client->sync_sendResponse(response, 64);
+  EXPECT_EQ(response, "test64");
+
+  EXPECT_EQ(readRange(*client), (std::vector<int32_t>{0, 1, 2, 3}));
+
+  const auto onEventBase = compressorAutoRegistry->getFactory()
+                               ->getServerCompressor()
+                               ->getCompressOnEventBase();
+  ASSERT_FALSE(onEventBase.empty());
+  EXPECT_FALSE(onEventBase.front());
+}
+
+TEST_P(RocketCustomCompressionServerCompressOnCpu, KillSwitchCompressesOnIo) {
+  THRIFT_FLAG_SET_MOCK(
+      thrift_server_custom_compression_cpu_offload_enabled, false);
+  EXPECT_EQ(secondResponseCompressOnEventBase(), std::vector<bool>{true});
+}
+
+// Declared exceptions are sent through the exception path, which bypasses
+// compressResponse(); they must keep the IO thread's ZSTD fallback instead of
+// being compressed with CUSTOM.
+TEST_P(
+    RocketCustomCompressionServerCompressOnCpu,
+    DeclaredExceptionNotCustomCompressed) {
+  struct Handler
+      : public ServiceHandler<
+            apache::thrift::detail::test::TestRequestResponseService> {
+    void canThrow() override {
+      throw apache::thrift::detail::test::RRDeclaredException{"declared error"};
+    }
+  };
+
+  folly::EventBase base;
+  ScopedServerInterfaceThread runner(std::make_shared<Handler>());
+  auto client = runner.newStickyClient<
+      Client<apache::thrift::detail::test::TestRequestResponseService>>(
+      &base, [this](folly::AsyncSocket::UniquePtr socket) {
+        return makeChannel(std::move(socket));
+      });
+
+  // The first request negotiates CUSTOM; the second is eligible for it.
+  for (int i = 0; i < 2; ++i) {
+    EXPECT_THROW(
+        client->sync_canThrow(),
+        apache::thrift::detail::test::RRDeclaredException);
+  }
+  EXPECT_TRUE(compressorAutoRegistry->getFactory()
+                  ->getServerCompressor()
+                  ->getCompressHistory()
+                  .empty());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ,
+    RocketCustomCompressionServerCompressOnCpu,
+    testing::Bool(),
+    [](const testing::TestParamInfo<bool>& info) {
+      return info.param ? "RefactoredConnection" : "Connection";
+    });
+
+// Non-CUSTOM codecs must keep compressing responses through the folly codec
+// path, now that the same function can also call a CustomCompressor.
+class RocketStandardCodecServerCompressOnCpu
+    : public HeaderOrRocketTest,
+      public testing::WithParamInterface<CompressionAlgorithm> {
+ protected:
+  void SetUp() override {
+    THRIFT_FLAG_SET_MOCK(thrift_server_compress_response_on_cpu, true);
+    // Send even this small response to the CPU thread.
+    THRIFT_FLAG_SET_MOCK(thrift_server_min_cpu_compression_payload_size, 0);
+  }
+
+  void TearDown() override {
+    THRIFT_FLAG_UNMOCK(thrift_server_compress_response_on_cpu);
+    THRIFT_FLAG_UNMOCK(thrift_server_min_cpu_compression_payload_size);
+  }
+};
+
+TEST_P(RocketStandardCodecServerCompressOnCpu, ResponseIsCompressedAndDecodes) {
+  folly::EventBase base;
+  ScopedServerInterfaceThread runner(std::make_unique<TestHandler>());
+  auto channel = RocketClientChannel::newChannel(
+      folly::AsyncSocket::newSocket(&base, runner.getAddress()));
+  CompressionConfig config;
+  if (GetParam() == CompressionAlgorithm::ZSTD) {
+    config.codecConfig().ensure().set_zstdConfig();
+  } else {
+    config.codecConfig().ensure().set_zlibConfig();
+  }
+  channel->setDesiredCompressionConfig(config);
+
+  auto state =
+      sendRawSendResponse(*channel, base, 64, /*acceptsCompressed=*/true);
+  ASSERT_FALSE(state.isException());
+  ASSERT_EQ(GetParam(), state.header()->getResponseCompressionAlgorithm());
+
+  channel->decompressResponse(state);
+  ASSERT_FALSE(state.isException());
+  EXPECT_EQ(
+      "test64", readSendResponseResult(*state.serializedResponse().buffer));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    ,
+    RocketStandardCodecServerCompressOnCpu,
+    testing::Values(CompressionAlgorithm::ZSTD, CompressionAlgorithm::ZLIB),
+    [](const testing::TestParamInfo<CompressionAlgorithm>& info) {
+      return info.param == CompressionAlgorithm::ZSTD ? "Zstd" : "Zlib";
+    });
 
 // Calls THeader::setDesiredResponseCompressionConfig on every request
 // (generated clients do not expose the header), then forwards to the real
