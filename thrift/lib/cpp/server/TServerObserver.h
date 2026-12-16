@@ -86,11 +86,17 @@ class TServerObserver {
     clock::time_point readEnd;
     clock::time_point processBegin;
 
+    bool isProcessDelayReversed() const {
+      return readEnd != clock::time_point() &&
+          processBegin != clock::time_point() && processBegin < readEnd;
+    }
+
     folly::Optional<uint64_t> processDelayLatencyUsec() const {
-      if (processBegin != clock::time_point()) {
-        return to_microseconds(processBegin - readEnd);
+      if (readEnd == clock::time_point() ||
+          processBegin == clock::time_point() || isProcessDelayReversed()) {
+        return {};
       }
-      return {};
+      return to_microseconds(processBegin - readEnd);
     }
 
     void setStatus(const SamplingStatus& status) { status_ = status; }
