@@ -18,7 +18,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import threading
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from dataclasses import dataclass
 from types import TracebackType
 from typing import Any, cast
 
@@ -726,3 +727,145 @@ class WorkerStreamExecutionTest(TestCase):
                     _ = [item async for item in stream]
                 self.assertEqual(ApplicationErrorType.TIMEOUT, raised.exception.type)
         self.assert_stream_placement(trace, 2, shared)
+
+
+class OnewayTrace:
+    """Records the thread of each oneway call that a handler runs. A oneway
+    client returns before the server runs the handler, so a test counts
+    `arrivals` to know when each call reached its handler."""
+
+    def __init__(self) -> None:
+        self.threads: list[threading.Thread] = []
+        self.arrivals = threading.Semaphore(0)
+
+    def record(self) -> None:
+        self.threads.append(threading.current_thread())
+        self.arrivals.release()
+
+    async def arrived(self) -> bool:
+        return await asyncio.to_thread(
+            self.arrivals.acquire, timeout=SERVER_STARTUP_TIMEOUT
+        )
+
+
+class OnewayRecorder(TestServiceInterface):
+    def __init__(self, trace: OnewayTrace) -> None:
+        self._trace = trace
+
+    async def oneway(self) -> None:
+        self._trace.record()
+
+
+def oneway_recorder_factory(trace: OnewayTrace) -> Callable[[], OnewayRecorder]:
+    return lambda: OnewayRecorder(trace)
+
+
+class HeldOnewayHandler(TestServiceInterface):
+    """Sets `started` when its oneway call starts, holds the call until the
+    test sets `release`, and then records the call in `trace`."""
+
+    def __init__(
+        self,
+        trace: OnewayTrace,
+        started: threading.Event,
+        release: threading.Event,
+    ) -> None:
+        self._trace = trace
+        self._started = started
+        self._release = release
+
+    async def oneway(self) -> None:
+        self._started.set()
+        await asyncio.to_thread(self._release.wait, SERVER_STARTUP_TIMEOUT)
+        self._trace.record()
+
+
+@dataclass(frozen=True)
+class RunningOnewayServer:
+    server: ThriftServer
+    serve_task: asyncio.Task[None]
+    port: int
+
+
+@contextlib.asynccontextmanager
+async def running_oneway_server(
+    handler: TestServiceInterface | Callable[[], TestServiceInterface],
+) -> AsyncIterator[RunningOnewayServer]:
+    server = ThriftServer(handler, ip="::1")
+    server.enable_cpu_worker_threads(2)
+    serve_task = asyncio.create_task(server.serve())
+    try:
+        address = await asyncio.wait_for(
+            server.get_address(), timeout=SERVER_STARTUP_TIMEOUT
+        )
+        assert address.port is not None
+        yield RunningOnewayServer(server, serve_task, address.port)
+    finally:
+        server.stop()
+        await asyncio.wait_for(
+            asyncio.shield(serve_task), timeout=SERVER_STARTUP_TIMEOUT
+        )
+
+
+class OnewayWorkerExecutionTest(TestCase):
+    @parameterized.expand(
+        [
+            ("handler_factory", oneway_recorder_factory),
+            ("shared_handler", OnewayRecorder),
+        ]
+    )
+    async def test_enable_cpu_worker_threads_runs_oneway_methods_on_workers(
+        self,
+        _mode: str,
+        make_handler: Callable[
+            [OnewayTrace], OnewayRecorder | Callable[[], OnewayRecorder]
+        ],
+    ) -> None:
+        # GIVEN
+        control_thread = threading.current_thread()
+        trace = OnewayTrace()
+        call_count = 8
+        expected_arrivals = [True] * call_count
+
+        # WHEN
+        async with running_oneway_server(make_handler(trace)) as running:
+            async with get_client(TestService, host="::1", port=running.port) as client:
+                for _ in range(call_count):
+                    await client.oneway()
+                actual_arrivals = [await trace.arrived() for _ in range(call_count)]
+
+        # THEN
+        self.assertEqual(expected_arrivals, actual_arrivals)
+        self.assertNotIn(control_thread, trace.threads)
+
+    async def test_stop_waits_for_a_oneway_call_in_flight_on_a_worker(
+        self,
+    ) -> None:
+        # GIVEN
+        control_thread = threading.current_thread()
+        trace = OnewayTrace()
+        started = threading.Event()
+        release = threading.Event()
+        expected_record_count = 1
+        async with running_oneway_server(
+            lambda: HeldOnewayHandler(trace, started, release)
+        ) as running:
+            async with get_client(TestService, host="::1", port=running.port) as client:
+                await client.oneway()
+                await wait_for_thread_event(started)
+
+                # WHEN
+                running.server.stop()
+                done_while_held, _ = await asyncio.wait(
+                    {running.serve_task}, timeout=0.2
+                )
+                release.set()
+                await asyncio.wait_for(
+                    asyncio.shield(running.serve_task), timeout=SERVER_STARTUP_TIMEOUT
+                )
+
+        # THEN
+        self.assertEqual(set(), done_while_held)
+        self.assertIsNone(running.serve_task.exception())
+        self.assertEqual(expected_record_count, len(trace.threads))
+        self.assertNotIn(control_thread, trace.threads)

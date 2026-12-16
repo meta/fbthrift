@@ -248,8 +248,8 @@ cdef class ThriftServer:
         many the server uses.
 
         Call it before serve(); the last call before serve() wins. One, the
-        default, serves requests on control. Larger counts run request-response
-        and server-streaming methods outside interactions on workers. Each
+        default, serves requests on control. Larger counts run request-response,
+        oneway, and server-streaming methods outside interactions on workers. Each
         stream stays on its selected worker through iteration and cleanup.
         Other methods stay on control. A count below one raises ValueError.
         A server without a thrift-python handler raises TypeError.

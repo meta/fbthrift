@@ -912,9 +912,10 @@ cdef class PythonAsyncProcessorFactory(AsyncProcessorFactory):
         is entered. The factory applies the count on any build. A count below
         one raises ValueError.
 
-        Worker threads run request-response and server-streaming methods outside
-        interactions. A server stream stays on its selected worker through
-        iteration and cleanup. Other methods stay on the control thread.
+        Worker threads run request-response, oneway, and server-streaming
+        methods outside interactions. A server stream stays on its selected
+        worker through iteration and cleanup. Other methods stay on the control
+        thread.
         A service without worker-capable methods serves every request on the
         control thread, whatever count it requests.
 
@@ -974,6 +975,7 @@ cdef class PythonAsyncProcessorFactory(AsyncProcessorFactory):
             if (
                 entry.rpc_kind in (
                     RpcKind.SINGLE_REQUEST_SINGLE_RESPONSE,
+                    RpcKind.SINGLE_REQUEST_NO_RESPONSE,
                     RpcKind.SINGLE_REQUEST_STREAMING_RESPONSE,
                 )
                 and not entry.interaction

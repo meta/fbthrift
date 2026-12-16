@@ -296,6 +296,8 @@ class AsyncClientTests(IsolatedAsyncioTestCase):
         [
             ("header", ClientType.THRIFT_HEADER_CLIENT_TYPE, 1),
             ("rocket", ClientType.THRIFT_ROCKET_CLIENT_TYPE, 1),
+            ("header_two_workers", ClientType.THRIFT_HEADER_CLIENT_TYPE, 2),
+            ("rocket_two_workers", ClientType.THRIFT_ROCKET_CLIENT_TYPE, 2),
         ]
     )
     async def test_oneway(
