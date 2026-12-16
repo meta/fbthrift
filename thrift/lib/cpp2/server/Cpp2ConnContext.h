@@ -67,6 +67,7 @@ class RequestChannel;
 class TClientBase;
 class Cpp2Worker;
 class IOWorkerContext;
+class HandlerCallbackBase;
 
 class ClientMetadataRef {
  public:
@@ -1036,6 +1037,7 @@ class Cpp2RequestContext : public apache::thrift::server::TConnectionContext {
   RequestEncryptionState writeEncryptionState_{
       RequestEncryptionState::Plaintext};
   const syntax_graph::FunctionNode* functionNode_{nullptr};
+  HandlerCallbackBase* handlerCallback_{nullptr};
 
   friend class detail::Cpp2RequestContextUnsafeAPI;
 };
@@ -1068,6 +1070,14 @@ class Cpp2RequestContextUnsafeAPI {
 
   server::DecoratorData getDecoratorDataMutable() {
     return requestContext_.getDecoratorDataMutable();
+  }
+
+  HandlerCallbackBase* getHandlerCallback() const noexcept {
+    return requestContext_.handlerCallback_;
+  }
+
+  void setHandlerCallback(HandlerCallbackBase* callback) noexcept {
+    requestContext_.handlerCallback_ = callback;
   }
 
  private:

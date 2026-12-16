@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include <thrift/lib/cpp2/TrustedServerException.h>
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <thrift/lib/cpp2/async/ServerBiDiStreamFactory.h>
@@ -31,6 +33,8 @@ namespace apache::thrift {
 class HandlerCallbackBase;
 
 namespace detail {
+class HandlerCallbackUnsafeAPI;
+
 // These functions allow calling the function within generated code since
 // the corresponding functions are protected in HandlerCallbackBase
 
@@ -439,6 +443,8 @@ class HandlerCallbackBase {
       const SerializedRequest& serializedRequest);
 #endif // FOLLY_HAS_COROUTINES
 
+  friend class detail::HandlerCallbackUnsafeAPI;
+
   // Required for this call
   ResponseChannelRequest::UniquePtr req_;
   ContextStack::UniquePtr ctx_;
@@ -455,11 +461,48 @@ class HandlerCallbackBase {
   Cpp2RequestContext* reqCtx_{nullptr};
 
   int32_t protoSeqId_;
+  enum class ResponseClaim : uint8_t { None, HandlerReturn, SendResponse };
+  std::atomic<ResponseClaim> responseClaim_{ResponseClaim::None};
+  bool sendResponseAllowed_{false};
 
   RequestCompletionCallback* notifyRequestPile_{nullptr};
   RequestCompletionCallback* notifyConcurrencyController_{nullptr};
   ServerRequestData requestData_;
 };
+
+namespace detail {
+
+class HandlerCallbackUnsafeAPI {
+  using ResponseClaim = HandlerCallbackBase::ResponseClaim;
+
+ public:
+  static void allowSendResponse(HandlerCallbackBase& callback) noexcept {
+    callback.sendResponseAllowed_ = true;
+  }
+
+  static bool isSendResponseAllowed(
+      const HandlerCallbackBase& callback) noexcept {
+    return callback.sendResponseAllowed_;
+  }
+
+  static bool claimResponseForSend(HandlerCallbackBase& callback) noexcept {
+    return claimResponse(callback, ResponseClaim::SendResponse);
+  }
+
+  static bool claimResponseForReturn(HandlerCallbackBase& callback) noexcept {
+    return claimResponse(callback, ResponseClaim::HandlerReturn);
+  }
+
+ private:
+  static bool claimResponse(
+      HandlerCallbackBase& callback, ResponseClaim claim) noexcept {
+    auto expected = ResponseClaim::None;
+    return callback.responseClaim_.compare_exchange_strong(
+        expected, claim, std::memory_order_relaxed);
+  }
+};
+
+} // namespace detail
 
 template <typename F, typename T>
 void HandlerCallbackBase::callExceptionInEventBaseThread(F&& f, T&& ex) {

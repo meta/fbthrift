@@ -1848,6 +1848,9 @@ class AsyncTmPrep {
     }
     si->setHandlerExecutor(callback->getHandlerExecutor());
     si->setRequestContext(callback->getRequestContext());
+    if (auto* const requestContext = callback->getRequestContext()) {
+      Cpp2RequestContextUnsafeAPI{*requestContext}.setHandlerCallback(callback);
+    }
   }
 
   ~AsyncTmPrep() { si_->clearRequestParams(); }
@@ -1907,11 +1910,20 @@ void async_tm_coro_impl(CallbackPtr callback, folly::coro::Task<T>&& task) {
   co_withExecutor(std::move(ka), std::move(task))
       .startInlineUnsafe([callback = std::move(callback)](
                              folly::Try<folly::lift_unit_t<T>>&& tryResult) {
+        if (!HandlerCallbackUnsafeAPI::claimResponseForReturn(*callback)) {
+          if (tryResult.hasException()) {
+            LOG_EVERY_N(ERROR, 1000)
+                << "Handler failed after sending its response: "
+                << folly::exceptionStr(tryResult.exception());
+          }
+          return;
+        }
         callback->complete(std::move(tryResult));
       });
 }
 template <typename T>
 void async_tm_coro(CallbackPtr<T> callback, folly::coro::Task<T>&& task) {
+  HandlerCallbackUnsafeAPI::allowSendResponse(*callback);
   async_tm_coro_impl(std::move(callback), std::move(task));
 }
 inline void async_tm_coro(

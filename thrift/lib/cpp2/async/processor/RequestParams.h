@@ -23,6 +23,12 @@
 
 namespace apache::thrift {
 
+class HandlerCallbackBase;
+
+namespace detail {
+class RequestParamsUnsafeAPI;
+} // namespace detail
+
 /**
  * This struct encapsulates the various thrift control information of interest
  * to request handlers; the executor on which we expect them to execute, the
@@ -38,7 +44,12 @@ class RequestParams {
       : requestContext_(requestContext),
         threadManager_(threadManager),
         handlerExecutor_(handlerExecutor),
-        eventBase_(eventBase) {}
+        eventBase_(eventBase),
+        handlerCallback_(
+            requestContext
+                ? detail::Cpp2RequestContextUnsafeAPI{*requestContext}
+                      .getHandlerCallback()
+                : nullptr) {}
   RequestParams() = default;
 
   Cpp2RequestContext* getRequestContext() const { return requestContext_; }
@@ -68,11 +79,25 @@ class RequestParams {
 
  private:
   friend class ServerInterface;
+  friend class detail::RequestParamsUnsafeAPI;
 
   Cpp2RequestContext* requestContext_{nullptr};
   concurrency::ThreadManager* threadManager_{nullptr};
   folly::Executor* handlerExecutor_{nullptr};
   folly::EventBase* eventBase_{nullptr};
+  HandlerCallbackBase* handlerCallback_{nullptr};
 };
+
+namespace detail {
+
+class RequestParamsUnsafeAPI {
+ public:
+  static HandlerCallbackBase* getHandlerCallback(
+      const RequestParams& params) noexcept {
+    return params.handlerCallback_;
+  }
+};
+
+} // namespace detail
 
 } // namespace apache::thrift
