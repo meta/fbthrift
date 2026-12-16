@@ -164,6 +164,19 @@ struct HiddenObject : private Object {
 };
 static_assert(!HiddenObject::kTakesItself<Ptr<Object>>);
 
+// Takes a reference to itself through Ptr(T&) in its destructor, which Ptr
+// forbids.
+struct TakesItselfWhenDeleted : RefCounted<TakesItselfWhenDeleted> {
+  ~TakesItselfWhenDeleted() { const Ptr<TakesItselfWhenDeleted> self(*this); }
+};
+
+// Takes a reference to itself through Ptr(T*) in its destructor.
+struct TakesItsPointerWhenDeleted : RefCounted<TakesItsPointerWhenDeleted> {
+  ~TakesItsPointerWhenDeleted() {
+    const Ptr<TakesItsPointerWhenDeleted> self(this);
+  }
+};
+
 std::vector<std::string> deleted(const std::string& name) {
   return {name, name + " part"};
 }
@@ -338,6 +351,31 @@ TEST_F(
           std::vector<std::string>{},
           std::vector<std::string>{
               "object derived", "object", "object part"})));
+}
+
+TEST_F(RefCountedTest, EachConstructorTakesTheFirstReferenceToANewObject) {
+  Ptr<Object> made = makePtr<Object>(&log_, "made");
+  Ptr<Object> fromPointer(new Object(&log_, "pointer"));
+  Ptr<Object> fromReference(*new Object(&log_, "reference"));
+
+  made.reset();
+  fromPointer.reset();
+  fromReference.reset();
+
+  EXPECT_THAT(
+      log_,
+      Eq(std::vector<std::string>{
+          "made",
+          "made part",
+          "pointer",
+          "pointer part",
+          "reference",
+          "reference part"}));
+}
+
+TEST(RefCountedDeathTest, ReferenceDuringTheDeleteFailsADebugCheck) {
+  EXPECT_DEBUG_DEATH(makePtr<TakesItselfWhenDeleted>(), "kDying");
+  EXPECT_DEBUG_DEATH(makePtr<TakesItsPointerWhenDeleted>(), "kDying");
 }
 
 } // namespace

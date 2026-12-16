@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <glog/logging.h>
+
 #include <concepts>
 #include <cstdint>
 #include <type_traits>
@@ -43,6 +45,9 @@ class RefCountTag {
  private:
   template <typename T>
   friend class channel_pipeline::Ptr;
+
+  // The count that reset() writes before it deletes the object.
+  static constexpr std::uint32_t kDying = 1u << 31;
 
   mutable std::uint32_t references_{0};
 };
@@ -128,14 +133,14 @@ class Ptr {
   explicit Ptr(T* object) noexcept : object_(object) {
     static_assert(RefCountedObject<T>);
     if (object_ != nullptr) {
-      ++count(*object_);
+      addReference(*object_);
     }
   }
 
   // Adds a reference to `object`. The rule of Ptr(T*) on `delete` applies.
   explicit Ptr(T& object) noexcept : object_(&object) {
     static_assert(RefCountedObject<T>);
-    ++count(object);
+    addReference(object);
   }
 
   template <detail::RefusedDerived<T> U>
@@ -187,10 +192,16 @@ class Ptr {
 
   ~Ptr() { reset(); }
 
-  // Ends this Ptr's reference, and deletes the object at the last one.
+  // Ends this Ptr's reference, and deletes the object at the last one. Do not
+  // take a reference to an object during its delete. The count then holds a
+  // dying mark, and a debug build fails a DCHECK on the new reference:
+  //
+  //   struct A : RefCounted<A> { ~A() { Ptr<A> self(*this); } };
+  //   makePtr<A>();  // compiles, but wrong: ~A() takes a reference
   void reset() noexcept {
     T* const object = std::exchange(object_, nullptr);
     if (object != nullptr && --count(*object) == 0) {
+      count(*object) = detail::RefCountTag::kDying;
       delete object;
     }
   }
@@ -207,6 +218,13 @@ class Ptr {
  private:
   static std::uint32_t& count(const T& object) noexcept {
     return static_cast<const detail::RefCountTag&>(object).references_;
+  }
+
+  static void addReference(const T& object) noexcept {
+    // Only reset() writes kDying, right before its delete. A live object would
+    // need 2^31 references to reach it.
+    DCHECK_LT(count(object), detail::RefCountTag::kDying);
+    ++count(object);
   }
 
   T* object_{nullptr};
