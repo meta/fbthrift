@@ -161,7 +161,7 @@ final class MonitorAndStatusInterfaceTest extends WWWTest {
         ),
         /**
          * Even though the handler extends FacebookService, it will not be used
-         * as the processor doesn't have the process_<fname> methods for the fb303 methods.
+         * as the processor doesn't serve the fb303 methods.
          * It will fail with exception.
          */
         'result' => shape(),
@@ -204,8 +204,8 @@ final class MonitorAndStatusInterfaceTest extends WWWTest {
          * lint here : https://fburl.com/code/8lpre7tq
          *
          * In that case, user provided implementation gets precedence.
-         * Since the AsyncProcessor will have process_<fname> for this defined method
-         * with reserved name, the rpc is successfully even without injected RPCs.
+         * Since the AsyncProcessor serves this defined method with reserved
+         * name, the rpc is successfully even without injected RPCs.
          */
         'result' => $use_custom_load(shape()),
         'result_with_infra_rpc' => $use_custom_load($new_return_values),

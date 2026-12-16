@@ -43,5 +43,5 @@ interface IThriftProcessor {
 
   public function isSubRequest()[]: bool;
 
-  public function isSupportedMethod(string $fname_with_prefix)[]: bool;
+  public function isSupportedMethod(string $fname)[]: bool;
 }

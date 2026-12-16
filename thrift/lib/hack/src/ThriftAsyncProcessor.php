@@ -353,6 +353,29 @@ abstract class ThriftAsyncProcessor
     return null;
   }
 
+  /**
+   * The names `getMethodMetadata()` serves for the services in this chain
+   * generated without `process_` methods, without building their metadata.
+   * Each such generated processor overrides this with its service's functions
+   * and, below the root, `parent::getSupportedMethods()`.
+   */
+  protected static function getSupportedMethods()[]: keyset<string> {
+    return keyset[];
+  }
+
+  /**
+   * Whether `processAsync()` serves `$fname`. The `process_` check answers for
+   * the processors in a hierarchy still generated with a `process_` method per
+   * function, whose names `getSupportedMethods()` leaves out; `$this` is the
+   * runtime class, so it sees them anywhere in the chain. Delete it once no
+   * processor is generated with `process_` methods.
+   */
+  final public function isSupportedMethod(string $fname)[]: bool {
+    return $fname === 'getThriftServiceMetadata' ||
+      C\contains_key(static::getSupportedMethods(), $fname) ||
+      PHP\method_exists($this, 'process_'.$fname);
+  }
+
   <<StringMetadataExtractor('Thrift:')>>
   final public async function processAsync(
     TProtocol $input,

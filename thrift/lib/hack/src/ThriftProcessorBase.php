@@ -503,16 +503,12 @@ abstract class ThriftProcessorBase implements IThriftProcessor {
       $bidi_stream->sinkClose();
     }
   }
-
-  final public function isSupportedMethod(string $fname_with_prefix)[]: bool {
-    return PHP\method_exists($this, $fname_with_prefix);
-  }
 }
 
 /**
- * This trait defines the `process_getThriftServiceMetadataHelper()` method.
- * This method is used to implement the `process_getThriftServiceMetadata()`
- * method in {ServiceName}AsyncProcessorBase classes.
+ * This trait defines the `process_getThriftServiceMetadataHelper()` method,
+ * which `ThriftAsyncProcessor::processAsync()` uses to answer
+ * `getThriftServiceMetadata`.
  */
 trait GetThriftServiceMetadata {
   require extends ThriftProcessorBase;

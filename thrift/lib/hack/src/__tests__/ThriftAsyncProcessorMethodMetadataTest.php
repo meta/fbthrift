@@ -151,6 +151,47 @@ final class ThriftAsyncProcessorMethodMetadataTest extends WWWTest {
     expect($metadata)->toBeNull();
   }
 
+  public async function testIsSupportedMethodNamesTheServedMethods(
+  ): Awaitable<void> {
+    $processor = new ExampleChildServiceAsyncProcessor(
+      mock(nameof ExampleChildServiceAsyncIf),
+    );
+
+    expect($processor->isSupportedMethod('sendChildRequest'))->toBeTrue();
+    expect($processor->isSupportedMethod('sendMiddleRequest'))->toBeTrue();
+    expect($processor->isSupportedMethod('sendRequest'))->toBeTrue();
+    // Served by `processAsync()` itself, not by `getMethodMetadata()`.
+    expect($processor->isSupportedMethod('getThriftServiceMetadata'))
+      ->toBeTrue();
+    expect($processor->isSupportedMethod('unknownMethod'))->toBeFalse();
+    expect($processor->isSupportedMethod('process_sendRequest'))->toBeFalse();
+  }
+
+  public async function testIsSupportedMethodBuildsNoMetadata(
+  ): Awaitable<void> {
+    $processor = new MetadataCountingExampleChildServiceAsyncProcessor(
+      mock(nameof ExampleChildServiceAsyncIf),
+    );
+    MetadataCountingExampleChildServiceAsyncProcessor::$lookups = 0;
+
+    foreach (
+      vec[
+        'sendChildRequest',
+        'sendRequest',
+        'getThriftServiceMetadata',
+        'unknownMethod',
+      ] as $fname
+    ) {
+      $processor->isSupportedMethod($fname);
+    }
+    expect(MetadataCountingExampleChildServiceAsyncProcessor::$lookups)
+      ->toEqual(0);
+
+    $processor->testGetMethodMetadata('sendRequest');
+    expect(MetadataCountingExampleChildServiceAsyncProcessor::$lookups)
+      ->toEqual(1);
+  }
+
   public async function testGetThriftServiceMetadataOverBinaryAccelerated(
   ): Awaitable<void> {
     await $this->genExpectServiceMetadataReply(
@@ -232,6 +273,30 @@ final class TestableExampleChildServiceAsyncProcessor
 
   public function __construct(ExampleChildServiceAsyncIf $handler) {
     parent::__construct($handler);
+  }
+
+  public function testGetMethodMetadata(
+    string $fname,
+  ): ?IThriftServiceMethodMetadata<ExampleChildServiceAsyncIf> {
+    return static::getMethodMetadata($fname);
+  }
+}
+
+final class MetadataCountingExampleChildServiceAsyncProcessor
+  extends ExampleChildServiceAsyncProcessor {
+
+  public static int $lookups = 0;
+
+  public function __construct(ExampleChildServiceAsyncIf $handler) {
+    parent::__construct($handler);
+  }
+
+  <<__Override>>
+  protected static function getMethodMetadata(
+    string $fname,
+  ): ?IThriftServiceMethodMetadata<ExampleChildServiceAsyncIf> {
+    self::$lookups++;
+    return parent::getMethodMetadata($fname);
   }
 
   public function testGetMethodMetadata(
