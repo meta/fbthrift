@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <unistd.h>
 #include <gtest/gtest.h>
 
 #include <atomic>
@@ -21,6 +22,8 @@
 #include <stdexcept>
 #include <thread>
 #include <utility>
+
+#include <folly/ScopeGuard.h>
 
 #include <folly/executors/ManualExecutor.h>
 #include <folly/io/async/DelayedDestruction.h>
@@ -1615,6 +1618,102 @@ TEST(FastHandlerCallbackTest, RetainedRequestContextsRequireCreatorThread) {
     intCb.reset();
     voidCb.reset();
   });
+}
+
+TEST(
+    FastHandlerCallbackTest,
+    EvbInlinePathSkipsKeepAliveAndOffThreadFallsBackLazily) {
+  alarm(30);
+  SCOPE_EXIT {
+    alarm(0);
+  };
+
+  folly::EventBase evb;
+  auto rec = makeRecorder(evb);
+  const auto baselineCount = evb.loopKeepAliveCount();
+
+  // 1. EVB inline path (no CPU executor, no cancellation): zero KeepAlive
+  // atomics on both <int> and <void>.
+  runOnEventBaseForTest(evb, [&] {
+    auto cb = makeFastHandlerCallback<FastHandlerCallback<int>>(
+        &onResult, &onException, rec.get(), kStreamId, evb, nullptr, nullptr);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    cb->result(42);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    cb.reset();
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    EXPECT_EQ(rec->resultCount, 1);
+    EXPECT_EQ(rec->lastValue, 42);
+  });
+  runOnEventBaseForTest(evb, [&] {
+    auto cb = makeFastHandlerCallback<FastHandlerCallback<void>>(
+        &onDone, &onException, rec.get(), kStreamId, evb, nullptr, nullptr);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    cb->done();
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    cb.reset();
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    EXPECT_EQ(rec->doneCount, 1);
+  });
+
+  // 2. CPU executor path still acquires KeepAlive eagerly.
+  {
+    folly::ManualExecutor cpuExec;
+    auto cb = makeCallbackOnEventBase<FastHandlerCallback<int>>(
+        &onResult, &onException, rec.get(), kStreamId, evb, &cpuExec, nullptr);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount + 1);
+    cb->result(7);
+    cpuExec.drain();
+    cb.reset();
+    runOnEventBaseForTest(evb, [] {});
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+  }
+
+  // 3. Cancellation-enabled request still acquires KeepAlive eagerly.
+  {
+    auto reqCtx = makeThriftRequestContext(evb);
+    reqCtx->enableCancellation();
+    auto cb = makeCallbackOnEventBase<FastHandlerCallback<int>>(
+        &onResult,
+        &onException,
+        rec.get(),
+        kStreamId,
+        evb,
+        nullptr,
+        std::move(reqCtx));
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount + 1);
+    runOnEventBaseForTest(evb, [&] {
+      cb->result(8);
+      cb.reset();
+    });
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+  }
+
+  // 4. EVB callback moved to another thread acquires KeepAlive lazily on
+  // off-thread completion and off-thread uncompleted destruction.
+  {
+    auto cb = makeCallbackOnEventBase<FastHandlerCallback<int>>(
+        &onResult, &onException, rec.get(), kStreamId, evb, nullptr, nullptr);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    std::thread worker([cb = std::move(cb)]() mutable {
+      cb->result(123);
+      cb.reset();
+    });
+    worker.join();
+    runOnEventBaseForTest(evb, [] {});
+    EXPECT_EQ(rec->lastValue, 123);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+  }
+  {
+    auto cb = makeCallbackOnEventBase<FastHandlerCallback<void>>(
+        &onDone, &onException, rec.get(), kStreamId, evb, nullptr, nullptr);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+    std::thread worker([cb = std::move(cb)]() mutable { cb.reset(); });
+    worker.join();
+    runOnEventBaseForTest(evb, [] {});
+    EXPECT_EQ(rec->exceptionCount, 1);
+    EXPECT_EQ(evb.loopKeepAliveCount(), baselineCount);
+  }
 }
 
 } // namespace apache::thrift::fast_thrift::thrift
