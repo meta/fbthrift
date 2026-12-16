@@ -351,8 +351,14 @@ final class TJson5Reader {
 
   // The UTF-8 character at the cursor, or `''` at the end of input.
   private function peekChar()[]: string {
-    // With `u`, `.` matches one whole UTF-8 character.
-    return $this->peekMatch(re"/\G./su");
+    if ($this->isAtEnd()) {
+      return '';
+    }
+    // The input is valid UTF-8, so the lead byte gives the length. A `u` regex
+    // would check the whole input again on every call.
+    $lead = PHP\ord($this->input[$this->pos]);
+    $length = $lead < 0x80 ? 1 : ($lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4));
+    return Str\slice($this->input, $this->pos, $length);
   }
 
   private function readChar()[write_props]: string {
