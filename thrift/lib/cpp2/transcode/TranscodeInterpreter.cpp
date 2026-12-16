@@ -17,14 +17,20 @@
 #include <thrift/lib/cpp2/transcode/TranscodeInterpreter.h>
 
 #include <thrift/lib/cpp2/dynamic/TypeSystem.h>
+#include <thrift/lib/cpp2/transcode/BinaryIntrinsics.h>
+#include <thrift/lib/cpp2/transcode/Codec.h>
+#include <thrift/lib/cpp2/transcode/CompactIntrinsics.h>
+#include <thrift/lib/cpp2/transcode/Cursor.h>
 #include <thrift/lib/cpp2/transcode/InterpreterInternal.h>
+#include <thrift/lib/cpp2/transcode/IntrinsicsCommon.h>
 #include <thrift/lib/cpp2/transcode/JsonInterpreter.h>
+#include <thrift/lib/cpp2/transcode/JsonIntrinsics.h>
 #include <thrift/lib/cpp2/transcode/ProtobufInterpreter.h>
+#include <thrift/lib/cpp2/transcode/ProtobufIntrinsics.h>
 #include <thrift/lib/cpp2/transcode/ReadHelpers.h>
 #include <thrift/lib/cpp2/transcode/WireType.h>
 
 #include <folly/CppAttributes.h>
-#include <folly/Likely.h>
 #include <folly/Range.h>
 #include <folly/ScopeGuard.h>
 #include <folly/lang/Assume.h>
@@ -34,6 +40,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <type_traits>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -414,7 +422,7 @@ void execIdStructToFieldFramed(
           prevWrite);
       prevWrite = targetFieldId(*match.field);
       readProtobufOccurrences(
-          c, *match.field, match.typeInfo, repeatedFieldsRead);
+          c, *match.field, match.typeInfo, &repeatedFieldsRead);
       continue;
     }
 
@@ -469,6 +477,30 @@ void execIdStructToFieldFramed(
   patchDelimitedStruct(c, op, writeMark);
 }
 
+} // namespace
+
+bool writeEmptyContainer(TranscodeCursor* c, const StructOp& op) {
+  const auto* field = wrappedField(op);
+  if (!op.valueWrapper || field == nullptr) {
+    return false;
+  }
+  const auto& command = *field->command;
+  if (const auto* seq = std::get_if<SeqOp>(&command);
+      seq != nullptr && isThriftContainerFraming(seq->writeFraming)) {
+    writeSeqHeader(c, seq->writeFraming, 0, seq->writeElemType);
+    return true;
+  }
+  if (const auto* map = std::get_if<MapOp>(&command);
+      map != nullptr && isThriftContainerFraming(map->writeFraming)) {
+    writeMapHeader(
+        c, map->writeFraming, 0, map->writeKeyType, map->writeValueType);
+    return true;
+  }
+  return false;
+}
+
+namespace {
+
 void execIdStructFlattened(
     TranscodeCursor* c,
     const StructOp& op,
@@ -483,28 +515,85 @@ void execIdStructFlattened(
 
   int16_t prevRead = 0;
   bool fieldSeen = false;
+  // An enum-like flattened struct rejects unknown fields; a value wrapper
+  // follows the plan.
+  const auto unknownFieldMode =
+      op.valueWrapper ? op.unknownFieldMode : UnknownFieldMode::Reject;
   while (!hasError(c)) {
     IdFieldMatch match;
     if (!readNextIdField(
-            c, op, readProto, rf, prevRead, match, UnknownFieldMode::Reject)) {
+            c, op, readProto, rf, prevRead, match, unknownFieldMode)) {
       break;
+    }
+    if (readsProtobufOccurrences(*match.field)) {
+      if (!noteSingleField(c, fieldSeen)) [[unlikely]] {
+        return;
+      }
+      // A split second run of the field is rejected, as for top-level fields.
+      readProtobufOccurrences(c, *match.field, match.typeInfo, nullptr);
+      continue;
     }
     if (!execFlattenedField(c, *match.field, match.typeInfo, fieldSeen))
         [[unlikely]] {
       return;
     }
   }
-  if (!hasError(c)) {
-    if (!finishSingleField(c, fieldSeen)) [[unlikely]] {
-      return;
-    }
+  if (hasError(c)) {
+    return;
   }
+  if (!fieldSeen && writeEmptyContainer(c, op)) {
+    return;
+  }
+  if (!finishSingleField(c, fieldSeen)) [[unlikely]] {
+    return;
+  }
+}
+
+// Writes a struct whose one field is the bare value at the read position.
+void execBareStruct(TranscodeCursor* c, const StructOp& op) {
+  const auto* wrapped = wrappedField(op);
+  if (wrapped == nullptr) [[unlikely]] {
+    detail::setError(c, kMalformedFieldType);
+    return;
+  }
+  if (op.writeFieldProto == FieldProto::Unsupported) [[unlikely]] {
+    detail::setError(c, kUnsupportedProtocol);
+    return;
+  }
+  const Framing wf = framingFor(op.writeFieldProto);
+  TranscodePatchPoint writeMark{};
+  if (op.writeLengthDelimited) {
+    writeMark = thrift_transcode_proto_reserve_length(c);
+  }
+  const auto& field = *wrapped;
+  if (writesProtobufOccurrences(*field.command)) {
+    writeProtobufOccurrences(c, *field.command, field);
+  } else {
+    int16_t prevWrite = 0;
+    wf.writeHeader(c, field.writeTypeInfo, targetFieldId(field), prevWrite);
+    execCommand(c, *field.command, 0);
+  }
+  if (hasError(c)) {
+    return;
+  }
+  if (!op.writeLengthDelimited) {
+    wf.writeStop(c);
+  }
+  patchDelimitedStruct(c, op, writeMark);
 }
 
 void execStruct(
     TranscodeCursor* c,
     const StructOp& op,
     ScalarFieldOverrides fieldOverrides = {}) {
+  if (op.inputMode == StructInputMode::Bare) {
+    if (!fieldOverrides.empty()) {
+      detail::setError(c, kMalformedFieldType);
+      return;
+    }
+    execBareStruct(c, op);
+    return;
+  }
   if (op.outputMode == StructOutputMode::Flattened) {
     if (!fieldOverrides.empty()) {
       detail::setError(c, kMalformedFieldType);

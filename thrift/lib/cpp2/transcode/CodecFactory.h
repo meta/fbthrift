@@ -25,13 +25,28 @@
 
 namespace apache::thrift::transcode {
 
+struct CodecOptions {
+  // Protobuf: the schema gives every field with a custom default explicit
+  // presence, so a field the message leaves out reads back as the custom
+  // default.
+  bool customDefaultsHavePresence = false;
+  // Protobuf: optional containers become plain repeated fields and maps, so
+  // presence is lost: a set but empty container written to protobuf reads back
+  // as unset, and an empty container read from protobuf may come back set.
+  bool dropOptionalContainerPresence = false;
+};
+
 /**
  * Produce codecs for specific protocols from Thrift TypeSystem schemas.
  */
-Codec makeCodec(WireProtocol protocol, const type_system::StructuredNode& node);
+Codec makeCodec(
+    WireProtocol protocol,
+    const type_system::StructuredNode& node,
+    CodecOptions options = {});
 Codec makeCodec(
     WireProtocol protocol,
     std::string_view name,
-    std::span<const type_system::FieldDefinition> fields);
+    std::span<const type_system::FieldDefinition> fields,
+    CodecOptions options = {});
 
 } // namespace apache::thrift::transcode

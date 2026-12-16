@@ -202,19 +202,14 @@ std::optional<std::string> unsupportedProtobufFieldReason(
     return std::nullopt;
   }
   if (op.schemaType.has_value() && op.schemaType->isUnion()) {
-    return "a protobuf union member cannot be a container without a wrapper "
-           "message, which is not supported yet";
+    return "a protobuf union member that is a container must be a wrapper "
+           "message";
   }
-  if (field.optional) {
+  if (field.optional && !field.presenceDropped) {
     return "an optional container needs @proto.OptionalContainer, which is "
            "not supported yet";
   }
   return std::nullopt;
-}
-
-bool isThriftContainerFraming(ContainerFraming framing) {
-  return framing == ContainerFraming::Compact ||
-      framing == ContainerFraming::Binary;
 }
 
 std::optional<std::string> unsupportedProtobufSeqReason(const SeqOp& op) {
@@ -234,7 +229,8 @@ std::optional<std::string> unsupportedProtobufSeqReason(const SeqOp& op) {
   }
   if ((protobufRead || protobufWrite) && op.element != nullptr &&
       isContainer(*op.element)) {
-    return "nested protobuf containers are not supported yet";
+    return "a protobuf container element that is a container must be a "
+           "wrapper message";
   }
   return std::nullopt;
 }
@@ -248,13 +244,38 @@ std::optional<std::string> unsupportedProtobufMapReason(const MapOp& op) {
   }
   if ((op.readEntryIsSubmessage || op.writeEntryIsSubmessage) &&
       op.value != nullptr && isContainer(*op.value)) {
-    return "nested protobuf containers are not supported yet";
+    return "a protobuf container element that is a container must be a "
+           "wrapper message";
+  }
+  return std::nullopt;
+}
+
+// A fused wrapper reads or writes its bare container on the Thrift side.
+std::optional<std::string> unsupportedWrapperReason(const StructOp& op) {
+  const bool unwraps = op.valueWrapper;
+  const bool wraps = op.inputMode == StructInputMode::Bare;
+  const auto* field = wrappedField(op);
+  if ((!unwraps && !wraps) || field == nullptr) {
+    return std::nullopt;
+  }
+  const auto& value = *field->command;
+  std::optional<ContainerFraming> framing;
+  if (const auto* seq = std::get_if<SeqOp>(&value)) {
+    framing = unwraps ? seq->writeFraming : seq->readFraming;
+  } else if (const auto* map = std::get_if<MapOp>(&value)) {
+    framing = unwraps ? map->writeFraming : map->readFraming;
+  }
+  if (framing.has_value() && !isThriftContainerFraming(*framing)) {
+    return "protobuf wrapper messages only pair with Thrift Compact or Binary";
   }
   return std::nullopt;
 }
 
 std::optional<std::string> unsupportedProtobufReason(const Command& cmd) {
   if (const auto* st = std::get_if<StructOp>(&cmd)) {
+    if (auto reason = unsupportedWrapperReason(*st)) {
+      return reason;
+    }
     for (const auto& field : st->fields) {
       auto reason = unsupportedProtobufFieldReason(*st, field);
       if (!reason.has_value() && field.command != nullptr) {

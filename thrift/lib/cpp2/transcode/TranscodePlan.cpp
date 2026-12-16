@@ -16,12 +16,17 @@
 
 #include <thrift/lib/cpp2/transcode/TranscodePlan.h>
 
+#include <fmt/format.h>
 #include <folly/container/F14Map.h>
 
 #include <fmt/core.h>
 
+#include <stdint.h>
 #include <algorithm>
+#include <memory>
+#include <optional>
 #include <utility>
+#include <variant>
 
 namespace apache::thrift::transcode {
 
@@ -82,7 +87,8 @@ FieldEntry fusedField(
     const FieldEntry& srcField,
     const FieldEntry& tgtField,
     bool isRepeated,
-    Command command) {
+    Command command,
+    bool bothProtobuf) {
   FieldEntry entry;
   entry.fieldId = srcField.fieldId;
   entry.writeFieldId = tgtField.writeFieldId;
@@ -93,9 +99,174 @@ FieldEntry fusedField(
   entry.writeTypeInfo = tgtField.writeTypeInfo;
   entry.isRepeated = isRepeated;
   entry.optional = tgtField.optional;
+  // Between two protobuf codecs, each side must have agreed to drop presence.
+  entry.presenceDropped = bothProtobuf
+      ? srcField.presenceDropped && tgtField.presenceDropped
+      : srcField.presenceDropped || tgtField.presenceDropped;
   entry.required = tgtField.required;
   entry.command = std::make_unique<Command>(std::move(command));
   return entry;
+}
+
+// Fuses a source field with the target field of the same ID. The commands are
+// passed apart from the entries so a value wrapper can pair one side's field
+// with the other side's bare value.
+folly::Expected<FieldEntry, CompileError> fuseField(
+    const StructOp& source,
+    const FieldEntry& srcField,
+    const Command& srcCommand,
+    const FieldEntry& tgtField,
+    const Command& tgtCommand,
+    bool bothProtobuf = false) {
+  // Handle protobuf unpacked repeated: source has element command,
+  // target has SeqOp. Fuse the element commands directly.
+  if (srcField.isRepeated && !tgtField.isRepeated &&
+      std::holds_alternative<SeqOp>(tgtCommand)) {
+    const auto& tgtSeq = std::get<SeqOp>(tgtCommand);
+    if (tgtSeq.element == nullptr) {
+      return folly::makeUnexpected(
+          CompileError{fmt::format(
+              "repeated field {} (id={}) has no target element command",
+              srcField.fieldName,
+              srcField.fieldId)});
+    }
+    auto fusedElem = fuseCommands(srcCommand, *tgtSeq.element);
+    if (fusedElem.hasError()) {
+      return folly::makeUnexpected(
+          CompileError{fmt::format(
+              "repeated field {} (id={}): {}",
+              srcField.fieldName,
+              srcField.fieldId,
+              fusedElem.error().message)});
+    }
+
+    // Store fused element command + target SeqOp's write framing info
+    // The codegen will use the write framing to produce the container header.
+    SeqOp fusedSeq;
+    fusedSeq.readFraming = ContainerFraming::None; // protobuf: no read framing
+    fusedSeq.writeFraming = tgtSeq.writeFraming;
+    fusedSeq.readLoopKind = LoopKind::ByCount; // unused for repeated
+    fusedSeq.writeLoopKind = tgtSeq.writeLoopKind;
+    fusedSeq.readElemType = 0;
+    fusedSeq.writeElemType = tgtSeq.writeElemType;
+    fusedSeq.element = std::make_unique<Command>(std::move(*fusedElem));
+    return fusedField(
+        source,
+        srcField,
+        tgtField,
+        true,
+        Command{std::move(fusedSeq)},
+        bothProtobuf);
+  }
+
+  // Protobuf repeated target: the source's SeqOp supplies the container,
+  // and each element becomes its own occurrence of the target field.
+  if (!srcField.isRepeated && tgtField.isRepeated &&
+      std::holds_alternative<SeqOp>(srcCommand) &&
+      !std::holds_alternative<MapOp>(tgtCommand)) {
+    const auto& srcSeq = std::get<SeqOp>(srcCommand);
+    if (srcSeq.element == nullptr) {
+      return folly::makeUnexpected(
+          CompileError{fmt::format(
+              "field {} (id={}) has no source element command",
+              srcField.fieldName,
+              srcField.fieldId)});
+    }
+    auto fusedElem = fuseCommands(*srcSeq.element, tgtCommand);
+    if (fusedElem.hasError()) {
+      return folly::makeUnexpected(
+          CompileError{fmt::format(
+              "repeated field {} (id={}): {}",
+              srcField.fieldName,
+              srcField.fieldId,
+              fusedElem.error().message)});
+    }
+    SeqOp fusedSeq;
+    fusedSeq.readFraming = srcSeq.readFraming;
+    fusedSeq.writeFraming = ContainerFraming::None;
+    fusedSeq.readLoopKind = srcSeq.readLoopKind;
+    fusedSeq.writeLoopKind = LoopKind::ByCount;
+    fusedSeq.readElemType = srcSeq.readElemType;
+    fusedSeq.element = std::make_unique<Command>(std::move(*fusedElem));
+    return fusedField(
+        source,
+        srcField,
+        tgtField,
+        false,
+        Command{std::move(fusedSeq)},
+        bothProtobuf);
+  }
+
+  auto fusedCmd = fuseCommands(srcCommand, tgtCommand);
+  if (fusedCmd.hasError()) {
+    return folly::makeUnexpected(
+        CompileError{fmt::format(
+            "field {} (id={}): {}",
+            srcField.fieldName,
+            srcField.fieldId,
+            fusedCmd.error().message)});
+  }
+
+  return fusedField(
+      source,
+      srcField,
+      tgtField,
+      srcField.isRepeated,
+      std::move(*fusedCmd),
+      bothProtobuf);
+}
+
+// A container value, read bare, to the protobuf message that wraps it.
+folly::Expected<Command, CompileError> fuseIntoWrapper(
+    const Command& source, const StructOp& wrapper) {
+  const auto* value = wrappedField(wrapper);
+  if (value == nullptr) {
+    return folly::makeUnexpected(CompileError{"malformed value wrapper"});
+  }
+  FieldEntry srcField;
+  srcField.fieldId = value->fieldId;
+  srcField.fieldName = value->fieldName;
+  auto field = fuseField(StructOp{}, srcField, source, *value, *value->command);
+  if (field.hasError()) {
+    return folly::makeUnexpected(std::move(field).error());
+  }
+  StructOp fused;
+  fused.inputMode = StructInputMode::Bare;
+  fused.writeFieldIdent = wrapper.writeFieldIdent;
+  fused.writeFieldProto = wrapper.writeFieldProto;
+  fused.writeFieldHeader = wrapper.writeFieldHeader;
+  fused.writeEnd = wrapper.writeEnd;
+  fused.writeLengthDelimited = wrapper.writeLengthDelimited;
+  fused.fields.push_back(std::move(*field));
+  return Command{std::move(fused)};
+}
+
+// A protobuf message that wraps a container value to the value alone.
+folly::Expected<Command, CompileError> fuseFromWrapper(
+    const StructOp& wrapper, const Command& target) {
+  const auto* value = wrappedField(wrapper);
+  if (value == nullptr) {
+    return folly::makeUnexpected(CompileError{"malformed value wrapper"});
+  }
+  FieldEntry tgtField;
+  tgtField.fieldId = value->fieldId;
+  tgtField.fieldName = value->fieldName;
+  auto field = fuseField(wrapper, *value, *value->command, tgtField, target);
+  if (field.hasError()) {
+    return folly::makeUnexpected(std::move(field).error());
+  }
+  StructOp fused;
+  fused.outputMode = StructOutputMode::Flattened;
+  fused.fieldIdent = wrapper.fieldIdent;
+  fused.readFieldProto = wrapper.readFieldProto;
+  fused.readFieldHeader = wrapper.readFieldHeader;
+  fused.readEnd = wrapper.readEnd;
+  fused.skipField = wrapper.skipField;
+  fused.unknownFieldMode = wrapper.unknownFieldMode;
+  fused.readLengthDelimited = wrapper.readLengthDelimited;
+  fused.valueWrapper = true;
+  fused.fields.push_back(std::move(*field));
+  return Command{std::move(fused)};
 }
 
 } // namespace
@@ -173,90 +344,18 @@ folly::Expected<Command, CompileError> fuseStructOps(
               srcField.fieldId)});
     }
 
-    // Handle protobuf unpacked repeated: source has element command,
-    // target has SeqOp. Fuse the element commands directly.
-    if (srcField.isRepeated && !tgtField.isRepeated &&
-        std::holds_alternative<SeqOp>(*tgtField.command)) {
-      const auto& tgtSeq = std::get<SeqOp>(*tgtField.command);
-      if (tgtSeq.element == nullptr) {
-        return folly::makeUnexpected(
-            CompileError{fmt::format(
-                "repeated field {} (id={}) has no target element command",
-                srcField.fieldName,
-                srcField.fieldId)});
-      }
-      auto fusedElem = fuseCommands(*srcField.command, *tgtSeq.element);
-      if (fusedElem.hasError()) {
-        return folly::makeUnexpected(
-            CompileError{fmt::format(
-                "repeated field {} (id={}): {}",
-                srcField.fieldName,
-                srcField.fieldId,
-                fusedElem.error().message)});
-      }
-
-      // Store fused element command + target SeqOp's write framing info
-      // The codegen will use the write framing to produce the container header.
-      SeqOp fusedSeq;
-      fusedSeq.readFraming =
-          ContainerFraming::None; // protobuf: no read framing
-      fusedSeq.writeFraming = tgtSeq.writeFraming;
-      fusedSeq.readLoopKind = LoopKind::ByCount; // unused for repeated
-      fusedSeq.writeLoopKind = tgtSeq.writeLoopKind;
-      fusedSeq.readElemType = 0;
-      fusedSeq.writeElemType = tgtSeq.writeElemType;
-      fusedSeq.element = std::make_unique<Command>(std::move(*fusedElem));
-      fused.fields.push_back(fusedField(
-          source, srcField, tgtField, true, Command{std::move(fusedSeq)}));
-      continue;
+    auto entry = fuseField(
+        source,
+        srcField,
+        *srcField.command,
+        tgtField,
+        *tgtField.command,
+        source.readFieldProto == FieldProto::Protobuf &&
+            target.writeFieldProto == FieldProto::Protobuf);
+    if (entry.hasError()) {
+      return folly::makeUnexpected(std::move(entry).error());
     }
-
-    // Protobuf repeated target: the source's SeqOp supplies the container,
-    // and each element becomes its own occurrence of the target field.
-    if (!srcField.isRepeated && tgtField.isRepeated &&
-        std::holds_alternative<SeqOp>(*srcField.command) &&
-        !std::holds_alternative<MapOp>(*tgtField.command)) {
-      const auto& srcSeq = std::get<SeqOp>(*srcField.command);
-      if (srcSeq.element == nullptr) {
-        return folly::makeUnexpected(
-            CompileError{fmt::format(
-                "field {} (id={}) has no source element command",
-                srcField.fieldName,
-                srcField.fieldId)});
-      }
-      auto fusedElem = fuseCommands(*srcSeq.element, *tgtField.command);
-      if (fusedElem.hasError()) {
-        return folly::makeUnexpected(
-            CompileError{fmt::format(
-                "repeated field {} (id={}): {}",
-                srcField.fieldName,
-                srcField.fieldId,
-                fusedElem.error().message)});
-      }
-      SeqOp fusedSeq;
-      fusedSeq.readFraming = srcSeq.readFraming;
-      fusedSeq.writeFraming = ContainerFraming::None;
-      fusedSeq.readLoopKind = srcSeq.readLoopKind;
-      fusedSeq.writeLoopKind = LoopKind::ByCount;
-      fusedSeq.readElemType = srcSeq.readElemType;
-      fusedSeq.element = std::make_unique<Command>(std::move(*fusedElem));
-      fused.fields.push_back(fusedField(
-          source, srcField, tgtField, false, Command{std::move(fusedSeq)}));
-      continue;
-    }
-
-    auto fusedCmd = fuseCommands(*srcField.command, *tgtField.command);
-    if (fusedCmd.hasError()) {
-      return folly::makeUnexpected(
-          CompileError{fmt::format(
-              "field {} (id={}): {}",
-              srcField.fieldName,
-              srcField.fieldId,
-              fusedCmd.error().message)});
-    }
-
-    fused.fields.push_back(fusedField(
-        source, srcField, tgtField, srcField.isRepeated, std::move(*fusedCmd)));
+    fused.fields.push_back(std::move(*entry));
   }
 
   // Sort by field ID for jump table generation
@@ -318,6 +417,17 @@ namespace {
 
 folly::Expected<Command, CompileError> fuseCommands(
     const Command& source, const Command& target) {
+  const auto* sourceStruct = std::get_if<StructOp>(&source);
+  const auto* targetStruct = std::get_if<StructOp>(&target);
+  if (sourceStruct == nullptr && targetStruct != nullptr &&
+      targetStruct->valueWrapper) {
+    return fuseIntoWrapper(source, *targetStruct);
+  }
+  if (targetStruct == nullptr && sourceStruct != nullptr &&
+      sourceStruct->valueWrapper) {
+    return fuseFromWrapper(*sourceStruct, target);
+  }
+
   // Both scalars → fuse scalar ops
   if (std::holds_alternative<ScalarOp>(source) &&
       std::holds_alternative<ScalarOp>(target)) {
@@ -330,8 +440,11 @@ folly::Expected<Command, CompileError> fuseCommands(
   }
 
   // Both structs → fuse struct ops
-  if (std::holds_alternative<StructOp>(source) &&
-      std::holds_alternative<StructOp>(target)) {
+  if (sourceStruct != nullptr && targetStruct != nullptr) {
+    if (sourceStruct->valueWrapper != targetStruct->valueWrapper) {
+      return folly::makeUnexpected(
+          CompileError{"a wrapper message cannot pair with a struct"});
+    }
     return fuseStructOps(
         std::get<StructOp>(source), std::get<StructOp>(target));
   }

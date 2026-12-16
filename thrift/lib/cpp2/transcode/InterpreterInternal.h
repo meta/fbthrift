@@ -87,6 +87,9 @@ void patchNonEmptyMapHeader(
 int16_t targetFieldId(const FieldEntry& field);
 
 bool isUnion(const StructOp& op);
+// Writes the empty container a value wrapper holds when it leaves out its
+// field; returns false for any other struct.
+bool writeEmptyContainer(TranscodeCursor* c, const StructOp& op);
 bool noteSingleField(TranscodeCursor* c, bool& fieldSeen);
 bool finishSingleField(TranscodeCursor* c, bool fieldSeen);
 bool noteUnionMember(

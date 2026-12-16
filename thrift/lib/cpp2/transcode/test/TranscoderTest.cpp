@@ -773,14 +773,16 @@ TEST_F(ProtobufShapeTest, ContainersBetweenJsonAndProtobufAreRejected) {
       "Binary");
 }
 
-TEST_F(ProtobufShapeTest, NestedContainersAreRejected) {
+TEST_F(ProtobufShapeTest, NestedContainersCompileThroughWrapperMessages) {
   for (const auto* uri : {"test.WithNestedList", "test.WithListValues"}) {
-    expectCompileError(
-        compile(WireProtocol::ProtobufBinary, WireProtocol::ThriftCompact, uri),
-        "nested protobuf containers are not supported yet");
-    expectCompileError(
-        compile(WireProtocol::ThriftCompact, WireProtocol::ProtobufBinary, uri),
-        "nested protobuf containers are not supported yet");
+    auto fromProtobuf =
+        compile(WireProtocol::ProtobufBinary, WireProtocol::ThriftCompact, uri);
+    EXPECT_FALSE(fromProtobuf.hasError())
+        << uri << ": " << fromProtobuf.error().message;
+    auto toProtobuf =
+        compile(WireProtocol::ThriftCompact, WireProtocol::ProtobufBinary, uri);
+    EXPECT_FALSE(toProtobuf.hasError())
+        << uri << ": " << toProtobuf.error().message;
   }
 }
 
@@ -791,19 +793,17 @@ TEST_F(ProtobufShapeTest, MapKeysProtobufCannotCarryAreRejected) {
       makeCodec(WireProtocol::ProtobufBinary, node), std::invalid_argument);
 }
 
-TEST_F(ProtobufShapeTest, ContainerUnionMembersAreRejected) {
-  expectCompileError(
-      compile(
-          WireProtocol::ProtobufBinary,
-          WireProtocol::ThriftCompact,
-          "test.WithListChoice"),
-      "union member cannot be a container");
-  expectCompileError(
-      compile(
-          WireProtocol::ThriftCompact,
-          WireProtocol::ProtobufBinary,
-          "test.WithListChoice"),
-      "union member cannot be a container");
+TEST_F(ProtobufShapeTest, ContainerUnionMembersCompileThroughWrapperMessages) {
+  auto fromProtobuf = compile(
+      WireProtocol::ProtobufBinary,
+      WireProtocol::ThriftCompact,
+      "test.WithListChoice");
+  EXPECT_FALSE(fromProtobuf.hasError()) << fromProtobuf.error().message;
+  auto toProtobuf = compile(
+      WireProtocol::ThriftCompact,
+      WireProtocol::ProtobufBinary,
+      "test.WithListChoice");
+  EXPECT_FALSE(toProtobuf.hasError()) << toProtobuf.error().message;
 }
 
 TEST_F(ProtobufShapeTest, OptionalContainersAreRejected) {
@@ -819,6 +819,54 @@ TEST_F(ProtobufShapeTest, OptionalContainersAreRejected) {
           WireProtocol::ProtobufBinary,
           "test.WithOptionalList"),
       "@proto.OptionalContainer");
+}
+
+TEST_F(ProtobufShapeTest, WrapperMessagesBetweenJsonAndProtobufAreRejected) {
+  expectCompileError(
+      compile(
+          WireProtocol::ProtobufBinary,
+          WireProtocol::Json,
+          "test.WithListChoice"),
+      "protobuf wrapper messages only pair with Thrift Compact or Binary");
+  expectCompileError(
+      compile(
+          WireProtocol::Json,
+          WireProtocol::ProtobufBinary,
+          "test.WithListChoice"),
+      "protobuf wrapper messages only pair with Thrift Compact or Binary");
+}
+
+TEST_F(ProtobufShapeTest, OptionalContainersCompileWhenPresenceIsDropped) {
+  const auto& node =
+      typeSystem->getUserDefinedTypeOrThrow("test.WithOptionalList").asStruct();
+  const CodecOptions options{.dropOptionalContainerPresence = true};
+  for (bool fromProtobuf : {true, false}) {
+    auto protobuf = makeCodec(WireProtocol::ProtobufBinary, node, options);
+    auto compact = makeCodec(WireProtocol::ThriftCompact, node);
+    auto plan = fromProtobuf ? fuseCodecs(protobuf, compact)
+                             : fuseCodecs(compact, protobuf);
+    ASSERT_FALSE(plan.hasError()) << plan.error().message;
+    auto transcoder = compile(std::move(*plan));
+    EXPECT_FALSE(transcoder.hasError()) << transcoder.error().message;
+  }
+}
+
+TEST_F(ProtobufShapeTest, BothProtobufSidesMustDropOptionalContainerPresence) {
+  const auto& node =
+      typeSystem->getUserDefinedTypeOrThrow("test.WithOptionalList").asStruct();
+  const CodecOptions dropped{.dropOptionalContainerPresence = true};
+  auto droppedCodec = makeCodec(WireProtocol::ProtobufBinary, node, dropped);
+  auto keptCodec = makeCodec(WireProtocol::ProtobufBinary, node);
+  auto plan = fuseCodecs(droppedCodec, keptCodec);
+  ASSERT_FALSE(plan.hasError()) << plan.error().message;
+  expectCompileError(compile(std::move(*plan)), "@proto.OptionalContainer");
+
+  auto agreed = fuseCodecs(
+      makeCodec(WireProtocol::ProtobufBinary, node, dropped),
+      makeCodec(WireProtocol::ProtobufBinary, node, dropped));
+  ASSERT_FALSE(agreed.hasError()) << agreed.error().message;
+  auto transcoder = compile(std::move(*agreed));
+  EXPECT_FALSE(transcoder.hasError()) << transcoder.error().message;
 }
 
 TEST_F(ProtobufShapeTest, FieldIdsOutsideProtobufNumberRangeAreRejected) {

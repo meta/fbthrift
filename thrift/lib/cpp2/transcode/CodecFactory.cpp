@@ -472,6 +472,8 @@ struct ProtocolOps {
 
   // Container framing (inline codegen, not intrinsics)
   ContainerFraming containerFraming;
+
+  CodecOptions options{};
 };
 
 // Forward declaration
@@ -479,6 +481,32 @@ Command commandForType(
     const type_system::TypeRef& typeRef,
     const ProtocolOps& ops,
     BoolContext boolCtx);
+
+Command valueWrapper(const type_system::TypeRef& type, const ProtocolOps& ops);
+
+bool isContainerType(const type_system::TypeRef& type) {
+  using Kind = type_system::TypeRef::Kind;
+  const auto kind = resolveOpaqueAlias(type).kind();
+  return kind == Kind::LIST || kind == Kind::SET || kind == Kind::MAP;
+}
+
+// An empty container default reads the same as no default, so needs no
+// presence.
+bool isEmptyContainer(const type_system::SerializableRecord& value) {
+  return (value.isList() && value.asList().empty()) ||
+      (value.isSet() && value.asSet().empty()) ||
+      (value.isMap() && value.asMap().empty());
+}
+
+// Protobuf cannot nest a container directly in another, so a container
+// element or map value is a wrapper message.
+Command elementCommand(
+    const type_system::TypeRef& type, const ProtocolOps& ops) {
+  if (ops.containerFraming == ContainerFraming::None && isContainerType(type)) {
+    return valueWrapper(type, ops);
+  }
+  return commandForType(type, ops, BoolContext::Container);
+}
 
 StructOp makeStructOpBase(const ProtocolOps& ops) {
   StructOp op;
@@ -514,12 +542,21 @@ void addStructField(
   if (!isThriftWriteProtocol(ops.protocol)) {
     // JSON keeps field presence: a field the JSON leaves out stays absent in
     // Thrift, where the reader applies the custom default. Protobuf reads an
-    // absent field as the intrinsic default instead.
-    if (field.customDefault() != nullptr &&
+    // absent field as the intrinsic default instead, unless the schema gives
+    // the field explicit presence.
+    // A repeated field or map has no presence even then.
+    const auto* customDefault = field.customDefault();
+    if (customDefault != nullptr && !isEmptyContainer(*customDefault) &&
         ops.protocol != WireProtocol::Json) {
-      throw std::invalid_argument(
-          "custom defaults are not supported for non-Thrift protocol "
-          "transcoding");
+      if (!ops.options.customDefaultsHavePresence) {
+        throw std::invalid_argument(
+            "custom defaults are not supported for non-Thrift protocol "
+            "transcoding");
+      }
+      if (isContainerType(fieldType)) {
+        throw std::invalid_argument(
+            "a container with a custom default has no protobuf presence");
+      }
     }
     if (field.presence() == type_system::PresenceQualifier::TERSE) {
       throw std::invalid_argument(
@@ -531,6 +568,15 @@ void addStructField(
   // Protobuf: maps and list/set of non-packable elements are encoded as
   // repeated field occurrences under the same field ID.
   if (ops.containerFraming == ContainerFraming::None) {
+    // A oneof member cannot be repeated, so a container member is a wrapper
+    // message.
+    if (isUnion && isContainerType(fieldType)) {
+      entry.command = std::make_unique<Command>(valueWrapper(type, ops));
+      op.fields.push_back(std::move(entry));
+      return;
+    }
+    entry.presenceDropped = entry.optional && isContainerType(fieldType) &&
+        ops.options.dropOptionalContainerPresence;
     auto kind = fieldType.kind();
     if (kind == Kind::LIST || kind == Kind::SET) {
       auto elemType = (kind == Kind::LIST) ? fieldType.asList().elementType()
@@ -540,8 +586,8 @@ void addStructField(
         // For unpacked repeated: the command is the ELEMENT command,
         // not a SeqOp. The struct loop handles iteration via the
         // repeated-field state machine.
-        entry.command = std::make_unique<Command>(
-            commandForType(elemType, ops, BoolContext::Container));
+        entry.command =
+            std::make_unique<Command>(elementCommand(elemType, ops));
         op.fields.push_back(std::move(entry));
         return;
       }
@@ -584,8 +630,7 @@ SeqOp makeSeqOp(
   op.writeFraming = ops.containerFraming;
   op.readElemType = ops.typeInfoFn(elementType);
   op.writeElemType = ops.typeInfoFn(elementType);
-  op.element = std::make_unique<Command>(
-      commandForType(elementType, ops, BoolContext::Container));
+  op.element = std::make_unique<Command>(elementCommand(elementType, ops));
   return op;
 }
 
@@ -649,9 +694,23 @@ MapOp makeMapOp(
     key.readFn = ReadFn::ZigzagVarint;
     key.writeFn = WriteFn::ZigzagVarint;
   }
-  op.value = std::make_unique<Command>(
-      commandForType(valueType, ops, BoolContext::Container));
+  op.value = std::make_unique<Command>(elementCommand(valueType, ops));
   return op;
+}
+
+Command valueWrapper(const type_system::TypeRef& type, const ProtocolOps& ops) {
+  StructOp op = makeStructOpBase(ops);
+  op.readLengthDelimited = true;
+  op.writeLengthDelimited = true;
+  op.valueWrapper = true;
+  const type_system::FieldDefinition value(
+      type_system::FieldIdentity{type_system::FieldId{1}, "value"},
+      type_system::PresenceQualifier::UNQUALIFIED,
+      type,
+      std::nullopt,
+      type_system::AnnotationsMap{});
+  addStructField(op, ops, value);
+  return Command{std::move(op)};
 }
 
 Command commandForType(
@@ -814,11 +873,19 @@ const ProtocolOps& protocolOps(WireProtocol protocol) {
   throw std::invalid_argument("unsupported wire protocol for codec factory");
 }
 
+ProtocolOps protocolOps(WireProtocol protocol, CodecOptions options) {
+  ProtocolOps ops = protocolOps(protocol);
+  ops.options = options;
+  return ops;
+}
+
 } // namespace
 
 Codec makeCodec(
-    WireProtocol protocol, const type_system::StructuredNode& node) {
-  const auto& ops = protocolOps(protocol);
+    WireProtocol protocol,
+    const type_system::StructuredNode& node,
+    CodecOptions options) {
+  const auto ops = protocolOps(protocol, options);
   Codec codec;
   codec.name = std::string(ops.namePrefix) + std::string(node.debugName());
   codec.protocol = protocol;
@@ -829,8 +896,9 @@ Codec makeCodec(
 Codec makeCodec(
     WireProtocol protocol,
     std::string_view name,
-    std::span<const type_system::FieldDefinition> fields) {
-  const auto& ops = protocolOps(protocol);
+    std::span<const type_system::FieldDefinition> fields,
+    CodecOptions options) {
+  const auto ops = protocolOps(protocol, options);
   Codec codec;
   codec.name = std::string(ops.namePrefix) + std::string(name);
   codec.protocol = protocol;

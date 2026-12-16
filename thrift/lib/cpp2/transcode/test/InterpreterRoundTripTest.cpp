@@ -196,7 +196,60 @@ struct InterpreterRoundTripTest : ::testing::Test {
             def::Field(def::Identity(1, "a"), def::AlwaysPresent, TypeIds::I32),
             def::Field(def::Identity(2, "b"), def::AlwaysPresent, TypeIds::I64),
         }));
+    builder.addType(
+        "test.ListChoice",
+        def::Union({
+            def::Field(
+                def::Identity(1, "nums"),
+                def::Optional,
+                TypeIds::list(TypeIds::I32)),
+            def::Field(
+                def::Identity(2, "tags"),
+                def::Optional,
+                TypeIds::list(TypeIds::String)),
+            def::Field(
+                def::Identity(3, "scores"),
+                def::Optional,
+                TypeIds::map(TypeIds::String, TypeIds::I32)),
+        }));
+    builder.addType(
+        "test.Wrapped",
+        def::Struct({
+            def::Field(
+                def::Identity(1, "rows"),
+                def::AlwaysPresent,
+                TypeIds::list(TypeIds::list(TypeIds::I32))),
+            def::Field(
+                def::Identity(2, "groups"),
+                def::AlwaysPresent,
+                TypeIds::map(TypeIds::String, TypeIds::list(TypeIds::String))),
+            def::Field(
+                def::Identity(3, "choice"),
+                def::AlwaysPresent,
+                TypeIds::uri("test.ListChoice")),
+            def::Field(
+                def::Identity(4, "maybe"),
+                def::Optional,
+                TypeIds::list(TypeIds::I32)),
+        }));
+    builder.addType(
+        "test.WithDefault",
+        def::Struct({
+            def::Field(
+                def::Identity(1, "count"),
+                def::AlwaysPresent,
+                TypeIds::I32,
+                type_system::SerializableRecord::Int32(42)),
+        }));
     typeSystem = std::move(builder).build();
+  }
+
+  const type_system::StructNode& withDefaultNode() {
+    return typeSystem->getUserDefinedTypeOrThrow("test.WithDefault").asStruct();
+  }
+
+  const type_system::StructNode& wrappedNode() {
+    return typeSystem->getUserDefinedTypeOrThrow("test.Wrapped").asStruct();
   }
 
   const type_system::StructNode& sampleNode() {
@@ -1169,6 +1222,207 @@ TEST_F(InterpreterRoundTripTest, InterleavedProtobufRepeatedFieldIsRejected) {
                   WireProtocol::ThriftCompact,
                   asString(input))
                   .hasError());
+}
+
+TEST_F(InterpreterRoundTripTest, CustomDefaultFollowsProtobufPresence) {
+  const CodecOptions options{.customDefaultsHavePresence = true};
+  auto protobuf =
+      makeCodec(WireProtocol::ProtobufBinary, withDefaultNode(), options);
+  auto compact = makeCodec(WireProtocol::ThriftCompact, withDefaultNode());
+  TranscodeInterpreter toCompact{fuse(protobuf, compact)};
+  TranscodeInterpreter toProtobuf{fuse(compact, protobuf)};
+
+  // An absent field reads back as the custom default.
+  auto absent = toCompact.transcode(folly::IOBuf());
+  ASSERT_FALSE(absent.hasError()) << absent.error().message;
+  EXPECT_EQ(
+      *CompactSerializer::deserialize<fixture::WithDefault>(absent->get())
+           .count(),
+      42);
+
+  // A present zero stays zero.
+  fixture::WithDefault zero;
+  zero.count() = 0;
+  const auto input = CompactSerializer::serialize<std::string>(zero);
+  auto message = toProtobuf.transcode(
+      folly::IOBuf::wrapBufferAsValue(input.data(), input.size()));
+  ASSERT_FALSE(message.hasError()) << message.error().message;
+  auto back = toCompact.transcode(**message);
+  ASSERT_FALSE(back.hasError()) << back.error().message;
+  EXPECT_EQ(
+      *CompactSerializer::deserialize<fixture::WithDefault>(back->get())
+           .count(),
+      0);
+}
+
+std::string compactWrapped(const fixture::Wrapped& value) {
+  return CompactSerializer::serialize<std::string>(value);
+}
+
+fixture::Wrapped readCompactWrapped(const folly::IOBuf& buf) {
+  return CompactSerializer::deserialize<fixture::Wrapped>(&buf);
+}
+
+class WrapperMessageTest : public InterpreterRoundTripTest {
+ protected:
+  static constexpr CodecOptions kOptions{.dropOptionalContainerPresence = true};
+
+  folly::Expected<std::unique_ptr<folly::IOBuf>, TranscodeError> toProtobuf(
+      const std::string& compact) {
+    TranscodeInterpreter interpreter{fuse(
+        makeCodec(WireProtocol::ThriftCompact, wrappedNode()),
+        makeCodec(WireProtocol::ProtobufBinary, wrappedNode(), kOptions))};
+    return interpreter.transcode(
+        folly::IOBuf::wrapBufferAsValue(compact.data(), compact.size()));
+  }
+
+  folly::Expected<std::unique_ptr<folly::IOBuf>, TranscodeError> toCompact(
+      const folly::IOBuf& protobuf) {
+    TranscodeInterpreter interpreter{fuse(
+        makeCodec(WireProtocol::ProtobufBinary, wrappedNode(), kOptions),
+        makeCodec(WireProtocol::ThriftCompact, wrappedNode()))};
+    return interpreter.transcode(protobuf);
+  }
+
+  void expectRoundTrip(const fixture::Wrapped& value) {
+    auto protobuf = toProtobuf(compactWrapped(value));
+    ASSERT_FALSE(protobuf.hasError()) << protobuf.error().message;
+    auto compact = toCompact(**protobuf);
+    ASSERT_FALSE(compact.hasError()) << compact.error().message;
+    EXPECT_EQ(readCompactWrapped(**compact), value);
+  }
+};
+
+TEST_F(WrapperMessageTest, NestedContainersRoundTrip) {
+  fixture::Wrapped value;
+  value.rows() = {{1, -2}, {}, {3}};
+  value.groups() = {{"a", {"x", "y"}}, {"b", {}}};
+  value.choice()->nums() = {};
+  expectRoundTrip(value);
+}
+
+TEST_F(WrapperMessageTest, EveryContainerUnionMemberRoundTrips) {
+  fixture::Wrapped nums;
+  nums.choice()->nums() = {4, 5};
+  expectRoundTrip(nums);
+
+  fixture::Wrapped tags;
+  tags.choice()->tags() = {"p", "q"};
+  expectRoundTrip(tags);
+
+  fixture::Wrapped scores;
+  scores.choice()->scores() = {{"k", 9}};
+  expectRoundTrip(scores);
+}
+
+TEST_F(WrapperMessageTest, WrappersAreOneFieldMessages) {
+  fixture::Wrapped value;
+  value.rows() = {{1, 2}, {}};
+  value.choice()->nums() = {3};
+  auto protobuf = toProtobuf(compactWrapped(value));
+  ASSERT_FALSE(protobuf.hasError()) << protobuf.error().message;
+
+  // rows: two occurrences of field 1, each a message whose field 1 is a
+  // packed sint32 list; an empty row is an empty message. choice: field 3,
+  // a message whose field 1 is the wrapper of `nums`. The writer reserves
+  // five bytes for every length.
+  const auto length = [](uint8_t size) {
+    return std::vector<uint8_t>{
+        static_cast<uint8_t>(0x80 | size), 0x80, 0x80, 0x80, 0x00};
+  };
+  std::vector<uint8_t> expected;
+  const auto append = [&](std::vector<uint8_t> bytes) {
+    expected.insert(expected.end(), bytes.begin(), bytes.end());
+  };
+  append({0x0a}); // rows[0] = [1, 2]
+  append(length(8));
+  append({0x0a});
+  append(length(2));
+  append({0x02, 0x04});
+  append({0x0a}); // rows[1] = []
+  append(length(0));
+  append({0x1a}); // choice.nums = [3]
+  append(length(13));
+  append({0x0a});
+  append(length(7));
+  append({0x0a});
+  append(length(1));
+  append({0x06});
+  EXPECT_EQ(toBytes(**protobuf), expected);
+}
+
+TEST_F(WrapperMessageTest, EmptyWrapperIsAnEmptyContainer) {
+  // choice: field 3 holding field 1, an empty `nums` wrapper.
+  const std::vector<uint8_t> protobuf{0x1a, 0x02, 0x0a, 0x00};
+  auto compact = toCompact(
+      folly::IOBuf::wrapBufferAsValue(protobuf.data(), protobuf.size()));
+  ASSERT_FALSE(compact.hasError()) << compact.error().message;
+
+  fixture::Wrapped expected;
+  expected.choice()->nums() = {};
+  EXPECT_EQ(readCompactWrapped(**compact), expected);
+}
+
+TEST_F(WrapperMessageTest, EmptyMapWrapperIsAnEmptyMap) {
+  // choice: field 3 holding field 3, an empty `scores` wrapper.
+  const std::vector<uint8_t> protobuf{0x1a, 0x02, 0x1a, 0x00};
+  auto compact = toCompact(
+      folly::IOBuf::wrapBufferAsValue(protobuf.data(), protobuf.size()));
+  ASSERT_FALSE(compact.hasError()) << compact.error().message;
+
+  fixture::Wrapped expected;
+  expected.choice()->scores() = {};
+  EXPECT_EQ(readCompactWrapped(**compact), expected);
+}
+
+TEST_F(WrapperMessageTest, MapEntryWithoutAValueHoldsAnEmptyContainer) {
+  // groups: field 2, one entry whose key is "b" and whose value is left out;
+  // choice: an empty `nums` wrapper.
+  const std::vector<uint8_t> protobuf{
+      0x12, 0x03, 0x0a, 0x01, 'b', 0x1a, 0x02, 0x0a, 0x00};
+  auto compact = toCompact(
+      folly::IOBuf::wrapBufferAsValue(protobuf.data(), protobuf.size()));
+  ASSERT_FALSE(compact.hasError()) << compact.error().message;
+
+  fixture::Wrapped expected;
+  expected.groups() = {{"b", {}}};
+  expected.choice()->nums() = {};
+  EXPECT_EQ(readCompactWrapped(**compact), expected);
+}
+
+TEST_F(WrapperMessageTest, SkipModeDropsUnknownFieldsInWrappers) {
+  auto plan = fuse(
+      makeCodec(WireProtocol::ProtobufBinary, wrappedNode(), kOptions),
+      makeCodec(WireProtocol::ThriftCompact, wrappedNode()));
+  setUnknownFieldMode(plan, UnknownFieldMode::Skip);
+  TranscodeInterpreter interpreter{std::move(plan)};
+
+  // choice: a `nums` wrapper holding only an unknown varint field 2.
+  const std::vector<uint8_t> protobuf{0x1a, 0x04, 0x0a, 0x02, 0x10, 0x01};
+  auto compact = interpreter.transcode(
+      folly::IOBuf::wrapBufferAsValue(protobuf.data(), protobuf.size()));
+  ASSERT_FALSE(compact.hasError()) << compact.error().message;
+
+  fixture::Wrapped expected;
+  expected.choice()->nums() = {};
+  EXPECT_EQ(readCompactWrapped(**compact), expected);
+}
+
+TEST_F(WrapperMessageTest, OptionalContainerWithoutPresence) {
+  fixture::Wrapped set;
+  set.choice()->nums() = {};
+  set.maybe() = {7};
+  expectRoundTrip(set);
+
+  fixture::Wrapped empty;
+  empty.choice()->nums() = {};
+  empty.maybe() = std::vector<int32_t>{};
+  auto protobuf = toProtobuf(compactWrapped(empty));
+  ASSERT_FALSE(protobuf.hasError()) << protobuf.error().message;
+  auto compact = toCompact(**protobuf);
+  ASSERT_FALSE(compact.hasError()) << compact.error().message;
+  EXPECT_FALSE(readCompactWrapped(**compact).maybe().has_value())
+      << "a set but empty container has no protobuf presence";
 }
 
 } // namespace

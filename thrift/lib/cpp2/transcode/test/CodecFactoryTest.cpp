@@ -260,6 +260,52 @@ TEST(
   expectInvalidArgumentMessage(
       [&] { (void)makeCodec(WireProtocol::ProtobufBinary, node); },
       "custom defaults");
+  EXPECT_NO_THROW({
+    (void)makeCodec(
+        WireProtocol::ProtobufBinary,
+        node,
+        CodecOptions{.customDefaultsHavePresence = true});
+  });
+}
+
+std::unique_ptr<type_system::TypeSystem> listDefaultTypeSystem(
+    type_system::SerializableRecord::List value) {
+  type_system::TypeSystemBuilder builder;
+  builder.addType(
+      "test.WithListDefault",
+      def::Struct({
+          def::Field(
+              def::Identity(1, "ids"),
+              def::AlwaysPresent,
+              TypeIds::list(TypeIds::I32),
+              type_system::SerializableRecord(std::move(value))),
+      }));
+  return std::move(builder).build();
+}
+
+TEST(CodecFactoryStandaloneTest, ProtobufContainerCustomDefaultsStayRejected) {
+  type_system::SerializableRecord::List ids;
+  ids.emplace_back(type_system::SerializableRecord::Int32(1));
+  auto ts = listDefaultTypeSystem(std::move(ids));
+  ASSERT_NE(ts, nullptr);
+  const auto& node =
+      ts->getUserDefinedTypeOrThrow("test.WithListDefault").asStruct();
+  expectInvalidArgumentMessage(
+      [&] {
+        (void)makeCodec(
+            WireProtocol::ProtobufBinary,
+            node,
+            CodecOptions{.customDefaultsHavePresence = true});
+      },
+      "a container with a custom default has no protobuf presence");
+}
+
+TEST(CodecFactoryStandaloneTest, ProtobufAcceptsAnEmptyContainerDefault) {
+  auto ts = listDefaultTypeSystem({});
+  ASSERT_NE(ts, nullptr);
+  const auto& node =
+      ts->getUserDefinedTypeOrThrow("test.WithListDefault").asStruct();
+  EXPECT_NO_THROW((void)makeCodec(WireProtocol::ProtobufBinary, node));
 }
 
 TEST(

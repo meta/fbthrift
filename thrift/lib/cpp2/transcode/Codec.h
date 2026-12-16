@@ -18,6 +18,8 @@
 
 #include <thrift/lib/cpp2/dynamic/TypeSystem.h>
 
+#include <folly/CppAttributes.h>
+
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -345,6 +347,9 @@ struct FieldEntry {
   uint8_t writeTypeInfo = 0; // protocol-specific type byte for write header
   bool isRepeated = false; // protobuf: same fieldId appears multiple times
   bool optional = false;
+  // An optional container whose protobuf field has no presence, so a set but
+  // empty container reads back as unset.
+  bool presenceDropped = false;
   bool required = false; // schema presence == UNQUALIFIED (for dynamic->wire)
   std::unique_ptr<Command> command;
 };
@@ -370,6 +375,14 @@ enum class StructOutputMode : uint8_t {
   // Require exactly one field, which must be known, and write only its value,
   // omitting the enclosing struct wrapper.
   Flattened,
+};
+
+enum class StructInputMode : uint8_t {
+  // Read the struct as a struct in the source protocol.
+  Normal,
+  // Read only the value of the struct's one field, with no struct wrapper or
+  // field header, as a `Flattened` struct writes it.
+  Bare,
 };
 
 // How a reader treats a field its struct's schema does not define.
@@ -408,7 +421,8 @@ struct StructOp {
 
   // Skip intrinsic for unknown fields
   std::string skipField;
-  // Read-side. Flattened structs reject unknown fields regardless.
+  // Read-side. Flattened structs other than value wrappers reject unknown
+  // fields regardless.
   UnknownFieldMode unknownFieldMode = UnknownFieldMode::Reject;
 
   // Protobuf: nested structs are length-delimited blocks.
@@ -426,6 +440,13 @@ struct StructOp {
   // known, and emit its value without writing the enclosing struct's field
   // header or end marker.
   StructOutputMode outputMode = StructOutputMode::Normal;
+  StructInputMode inputMode = StructInputMode::Normal;
+
+  // A protobuf message whose only field, number 1, holds a container value
+  // protobuf cannot place directly: a union member or a container element.
+  // A plan fused with a Thrift codec keeps it on the side that reads the
+  // wrapper.
+  bool valueWrapper = false;
 
   // When set on a union, `tag` identifies the active arm. `content` optionally
   // names a separate location for the arm's value.
@@ -448,5 +469,19 @@ struct Codec {
   WireProtocol protocol = WireProtocol::Unknown;
   Command root;
 };
+
+inline bool isThriftContainerFraming(ContainerFraming framing) {
+  return framing == ContainerFraming::Compact ||
+      framing == ContainerFraming::Binary;
+}
+
+// The value a value wrapper holds: its only field, when that field has a
+// command.
+inline const FieldEntry* FOLLY_NULLABLE wrappedField(const StructOp& op) {
+  if (op.fields.size() != 1 || op.fields.front().command == nullptr) {
+    return nullptr;
+  }
+  return &op.fields.front();
+}
 
 } // namespace apache::thrift::transcode

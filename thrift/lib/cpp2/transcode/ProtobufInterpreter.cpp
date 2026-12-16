@@ -31,11 +31,6 @@ namespace {
 
 constexpr int64_t kMalformedProtobuf = 1;
 
-bool isThriftContainerFraming(ContainerFraming framing) {
-  return framing == ContainerFraming::Compact ||
-      framing == ContainerFraming::Binary;
-}
-
 void writeThriftDefault(
     TranscodeCursor* c, ContainerFraming framing, uint8_t type) {
   if (framing == ContainerFraming::Compact) {
@@ -55,7 +50,10 @@ void readMapEntryPart(
     ContainerFraming framing,
     uint8_t type) {
   if (start == nullptr) {
-    writeThriftDefault(c, framing, type);
+    const auto* wrapper = std::get_if<StructOp>(&cmd);
+    if (wrapper == nullptr || !writeEmptyContainer(c, *wrapper)) {
+      writeThriftDefault(c, framing, type);
+    }
     return;
   }
   c->readPos = start;
@@ -159,13 +157,15 @@ void readProtobufOccurrences(
     TranscodeCursor* c,
     const FieldEntry& field,
     uint8_t typeInfo,
-    std::vector<int16_t>& fieldsRead) {
-  if (std::find(fieldsRead.begin(), fieldsRead.end(), field.fieldId) !=
-      fieldsRead.end()) {
-    setError(c, kMalformedProtobuf);
-    return;
+    std::vector<int16_t>* FOLLY_NULLABLE fieldsRead) {
+  if (fieldsRead != nullptr) {
+    if (std::find(fieldsRead->begin(), fieldsRead->end(), field.fieldId) !=
+        fieldsRead->end()) {
+      setError(c, kMalformedProtobuf);
+      return;
+    }
+    fieldsRead->push_back(field.fieldId);
   }
-  fieldsRead.push_back(field.fieldId);
   const auto* seq = std::get_if<SeqOp>(field.command.get());
   const auto* map = std::get_if<MapOp>(field.command.get());
   const TranscodePatchPoint writeMark = seq != nullptr

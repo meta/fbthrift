@@ -45,3 +45,20 @@ struct BoolContainers {
   2: set<bool> flagSet;
   3: map<bool, i32> countsByFlag;
 }
+
+union ListChoice {
+  1: list<i32> nums;
+  2: list<string> tags;
+  3: map<string, i32> scores;
+}
+
+struct Wrapped {
+  1: list<list<i32>> rows;
+  2: map<string, list<string>> groups;
+  3: ListChoice choice;
+  4: optional list<i32> maybe;
+}
+
+struct WithDefault {
+  1: i32 count = 42;
+}

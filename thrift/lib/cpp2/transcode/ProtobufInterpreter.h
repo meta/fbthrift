@@ -19,6 +19,8 @@
 #include <thrift/lib/cpp2/transcode/Codec.h>
 #include <thrift/lib/cpp2/transcode/Cursor.h>
 
+#include <folly/CppAttributes.h>
+
 #include <cstdint>
 #include <vector>
 
@@ -36,13 +38,13 @@ void writeProtobufOccurrences(
     TranscodeCursor* c, const Command& cmd, const FieldEntry& field);
 
 // Reads the consecutive occurrences of `field`, starting with the one whose
-// header was just read. `fieldsRead` holds the repeated fields the struct has
-// already read: a later occurrence would need a second Thrift container, so it
-// is rejected.
+// header was just read. `fieldsRead`, when given, holds the repeated fields the
+// struct has already read: a later occurrence would need a second Thrift
+// container, so it is rejected.
 void readProtobufOccurrences(
     TranscodeCursor* c,
     const FieldEntry& field,
     uint8_t typeInfo,
-    std::vector<int16_t>& fieldsRead);
+    std::vector<int16_t>* FOLLY_NULLABLE fieldsRead);
 
 } // namespace apache::thrift::transcode::detail
