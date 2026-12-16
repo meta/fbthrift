@@ -18,6 +18,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/client/handler/ThriftClientConcurrencyControlHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/handler/ConcurrencyControlHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ConcurrencyControlState.h>
 
@@ -150,6 +151,265 @@ class ConcurrencyControlHandlerTest : public ::testing::Test {
   Result readResult_{Result::Success};
   std::vector<uint32_t> reads_;
 };
+
+class ThriftClientConcurrencyControlHandlerTest : public ::testing::Test {
+ protected:
+  using Handler = client::handler::ThriftClientConcurrencyControlHandler;
+
+  struct Head : channel_pipeline::test::MockHeadHandler {
+    template <typename Context>
+    Result onWrite(Context&, TypeErasedBox&& msg) noexcept {
+      return channel_pipeline::test::MockHeadHandler::onWrite(
+          channel_pipeline::test::inertEndpointContext(), std::move(msg));
+    }
+  };
+
+  struct Tail : channel_pipeline::test::MockTailHandler {
+    template <typename Context>
+    Result onRead(Context&, TypeErasedBox&& msg) noexcept {
+      return channel_pipeline::test::MockTailHandler::onRead(
+          channel_pipeline::test::inertEndpointContext(), std::move(msg));
+    }
+  };
+
+  channel_pipeline::PipelineOwner build(
+      uint64_t maximumQueued, folly::EventBase& evb) {
+    head_.setOnWriteCallback([this](TypeErasedBox&& msg) {
+      sent_.push_back(msg.take<ThriftRequestMessage>());
+      return writeResult_;
+    });
+    tail_.setOnReadCallback([this](TypeErasedBox&& msg) {
+      auto response = msg.take<ThriftResponseMessage>();
+      if (response.payload.is<ThriftClientResponseError>()) {
+        const auto& error =
+            response.payload.get<ThriftClientResponseError>().ew;
+        if (const auto* ex = error.get_exception<TApplicationException>()) {
+          errors_.push_back(ex->getType());
+        }
+        transportErrors_ += error.is_compatible_with<
+            apache::thrift::transport::TTransportException>();
+      }
+      return Result::Success;
+    });
+    return channel_pipeline::PipelineOwner(
+        channel_pipeline::StaticPipelineBuilder<Head, Tail, TestAllocator>(
+            channel_pipeline::EvbExecutionDomain{evb})
+            .setHead(&head_)
+            .setTail(&tail_)
+            .setAllocator(&allocator_)
+            .addNextDuplex<Handler>(
+                concurrency_tag, maximumQueued, std::ref(holder_))
+            .build());
+  }
+
+  static TypeErasedBox request(uint8_t value = 0) {
+    return erase_and_box(
+        ThriftRequestMessage{
+            .payload =
+                ThriftRequestResponsePayload{
+                    .data = folly::IOBuf::copyBuffer(&value, 1),
+                    .metadata = {}},
+            .requestContext = rocket::from_unique_ptr(
+                std::make_unique<client::ThriftRequestContext>(
+                    client::RequestResponseHandler{})),
+        });
+  }
+
+  folly::EventBase eventBase_;
+  client::ThriftClientConcurrencyControlStateHolder holder_;
+  Head head_;
+  Tail tail_;
+  TestAllocator allocator_;
+  std::vector<ThriftRequestMessage> sent_;
+  std::vector<TApplicationException::TApplicationExceptionType> errors_;
+  size_t transportErrors_{0};
+  Result writeResult_{Result::Success};
+};
+
+TEST_F(ThriftClientConcurrencyControlHandlerTest, SendsWithoutAnInFlightLimit) {
+  auto pipeline = build(0, eventBase_);
+  for (uint8_t value = 0; value < 8; ++value) {
+    EXPECT_EQ(pipeline->fireWrite(request(value)), Result::Success);
+  }
+  EXPECT_EQ(sent_.size(), 8);
+  EXPECT_TRUE(errors_.empty());
+  EXPECT_EQ(holder_.stateFor(eventBase_).active(), 8);
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 0);
+}
+
+TEST_F(ThriftClientConcurrencyControlHandlerTest, ContextDropReturnsAdmission) {
+  auto pipeline = build(0, eventBase_);
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(holder_.stateFor(eventBase_).outstanding(), 1);
+  sent_.clear();
+  EXPECT_EQ(holder_.stateFor(eventBase_).outstanding(), 0);
+  EXPECT_EQ(holder_.stateFor(eventBase_).active(), 0);
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    BackpressureQueuesUntilWriteReady) {
+  auto pipeline = build(3, eventBase_);
+  writeResult_ = Result::Backpressure;
+  for (uint8_t value : {1, 2, 3}) {
+    EXPECT_EQ(pipeline->fireWrite(request(value)), Result::Success);
+  }
+  ASSERT_EQ(sent_.size(), 1);
+  EXPECT_TRUE(errors_.empty());
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 2);
+
+  writeResult_ = Result::Success;
+  pipeline->onWriteReady();
+  ASSERT_EQ(sent_.size(), 3);
+  EXPECT_EQ(
+      sent_[1].payload.get<ThriftRequestResponsePayload>().data->data()[0], 2);
+  EXPECT_EQ(
+      sent_[2].payload.get<ThriftRequestResponsePayload>().data->data()[0], 3);
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 0);
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(sent_.size(), 4);
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    DrainStopsWhenTheTransportPushesBackAgain) {
+  auto pipeline = build(4, eventBase_);
+  writeResult_ = Result::Backpressure;
+  for (uint8_t value : {1, 2, 3, 4}) {
+    EXPECT_EQ(pipeline->fireWrite(request(value)), Result::Success);
+  }
+  ASSERT_EQ(sent_.size(), 1);
+  pipeline->onWriteReady();
+  ASSERT_EQ(sent_.size(), 2);
+  EXPECT_EQ(
+      sent_[1].payload.get<ThriftRequestResponsePayload>().data->data()[0], 2);
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 2);
+  writeResult_ = Result::Success;
+  pipeline->onWriteReady();
+  EXPECT_EQ(sent_.size(), 4);
+  EXPECT_TRUE(errors_.empty());
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    FullQueueShedsOnlyTheNewRequest) {
+  auto pipeline = build(2, eventBase_);
+  writeResult_ = Result::Backpressure;
+  for (uint8_t value : {1, 2, 3, 4}) {
+    EXPECT_EQ(pipeline->fireWrite(request(value)), Result::Success);
+  }
+  ASSERT_EQ(sent_.size(), 1);
+  EXPECT_EQ(errors_, (std::vector{TApplicationException::LOADSHEDDING}));
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 2);
+  EXPECT_EQ(holder_.stateFor(eventBase_).outstanding(), 3);
+  writeResult_ = Result::Success;
+  pipeline->onWriteReady();
+  ASSERT_EQ(sent_.size(), 3);
+  EXPECT_EQ(
+      sent_[2].payload.get<ThriftRequestResponsePayload>().data->data()[0], 3);
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    QueueLimitIsSharedAcrossConnections) {
+  auto first = build(1, eventBase_);
+  auto second = build(1, eventBase_);
+  writeResult_ = Result::Backpressure;
+  EXPECT_EQ(first->fireWrite(request(1)), Result::Success);
+  EXPECT_EQ(second->fireWrite(request(2)), Result::Success);
+  EXPECT_EQ(first->fireWrite(request(3)), Result::Success);
+  EXPECT_EQ(second->fireWrite(request(4)), Result::Success);
+  EXPECT_EQ(sent_.size(), 2);
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 1);
+  EXPECT_EQ(errors_, (std::vector{TApplicationException::LOADSHEDDING}));
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    EventBasesHaveIndependentQueues) {
+  auto first = build(1, eventBase_);
+  folly::EventBase otherEventBase;
+  auto second = build(1, otherEventBase);
+  writeResult_ = Result::Backpressure;
+  for (auto* pipeline : {&first, &second}) {
+    EXPECT_EQ((*pipeline)->fireWrite(request()), Result::Success);
+    EXPECT_EQ((*pipeline)->fireWrite(request()), Result::Success);
+  }
+  EXPECT_TRUE(errors_.empty());
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 1);
+  EXPECT_EQ(holder_.stateFor(otherEventBase).queued(), 1);
+  sent_.clear();
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest, SetupReservationsCountAsQueued) {
+  auto& state = holder_.stateFor(eventBase_).admission;
+  ++state.admitted;
+  auto pipeline = build(1, eventBase_);
+  writeResult_ = Result::Backpressure;
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(sent_.size(), 1);
+  EXPECT_EQ(errors_, (std::vector{TApplicationException::LOADSHEDDING}));
+  ++state.released;
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 1);
+  EXPECT_EQ(errors_.size(), 1);
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    ResponsesFlowWhileWritesArePushedBack) {
+  auto pipeline = build(3, eventBase_);
+  writeResult_ = Result::Backpressure;
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(sent_.size(), 1);
+
+  ThriftResponseMessage response{
+      .payload = ThriftClientResponseError{},
+      .requestContext = std::move(sent_.front().requestContext),
+  };
+  EXPECT_EQ(
+      pipeline->fireRead(erase_and_box(std::move(response))), Result::Success);
+  EXPECT_EQ(holder_.stateFor(eventBase_).active(), 0);
+  EXPECT_EQ(holder_.stateFor(eventBase_).queued(), 1);
+  writeResult_ = Result::Success;
+  pipeline->onWriteReady();
+  EXPECT_EQ(sent_.size(), 2);
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    ClosingFailsQueuedCallersAndReturnsTheirCapacity) {
+  auto pipeline = build(3, eventBase_);
+  pipeline->activate();
+  writeResult_ = Result::Backpressure;
+  for (int value = 0; value < 3; ++value) {
+    EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  }
+  EXPECT_EQ(holder_.stateFor(eventBase_).outstanding(), 3);
+  pipeline->close();
+  EXPECT_EQ(transportErrors_, 2);
+  EXPECT_EQ(holder_.stateFor(eventBase_).outstanding(), 1);
+  EXPECT_EQ(holder_.stateFor(eventBase_).active(), 1);
+  EXPECT_TRUE(holder_.stateFor(eventBase_).connections.empty());
+  sent_.clear();
+  EXPECT_EQ(holder_.stateFor(eventBase_).outstanding(), 0);
+  EXPECT_EQ(holder_.stateFor(eventBase_).active(), 0);
+}
+
+TEST_F(
+    ThriftClientConcurrencyControlHandlerTest,
+    FailedConnectionCompletesRejectedCallers) {
+  auto pipeline = build(1, eventBase_);
+  pipeline->fireException(
+      folly::make_exception_wrapper<std::runtime_error>("failed"));
+  EXPECT_EQ(pipeline->fireWrite(request()), Result::Success);
+  EXPECT_EQ(transportErrors_, 1);
+  EXPECT_TRUE(sent_.empty());
+  EXPECT_EQ(holder_.stateFor(eventBase_).outstanding(), 0);
+}
 
 TEST_F(ConcurrencyControlHandlerTest, FastPathAndCoalescedFifoDrain) {
   auto pipeline = build(2, 4);

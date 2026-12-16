@@ -20,6 +20,7 @@
 
 #include <folly/io/async/HHWheelTimer.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/common/ClientAppAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ConcurrencyControlState.h>
 
 namespace apache::thrift::fast_thrift::thrift::client {
 
@@ -48,8 +49,19 @@ struct ThriftRequestContext {
   void* cancelRequestOwner{nullptr};
   CancelRequestFn cancelRequest{nullptr};
 
+  // The holder outlives the connection and all of its request contexts.
+  ConcurrencyControlEventBaseState* admissionState{nullptr};
+
   explicit ThriftRequestContext(RequestResponseHandler handler)
       : handler(std::move(handler)) {}
+
+  ~ThriftRequestContext() {
+    if (admissionState != nullptr) {
+      ++admissionState->released;
+      ++admissionState->finished;
+      admissionState->notify();
+    }
+  }
 };
 
 } // namespace apache::thrift::fast_thrift::thrift::client
