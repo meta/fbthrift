@@ -875,6 +875,12 @@ cdef class MutableUnionInfo:
             _link_write_plan(self.write_plan, self.fields)
 
 
+cdef inline object _fbthrift_union_current_value(MutableUnion union):
+    if union._fbthrift_adapted_value is None:
+        return union._fbthrift_current_value
+    return union._fbthrift_get_current_value()
+
+
 cdef object _fbthrift_compare_union_less(
     object lhs,
     object rhs,
@@ -893,8 +899,8 @@ cdef object _fbthrift_compare_union_less(
     if lhs_id != rhs_id:
         return lhs_id < rhs_id
 
-    lhs_value = lhs_union._fbthrift_get_current_value()
-    rhs_value = rhs_union._fbthrift_get_current_value()
+    lhs_value = _fbthrift_union_current_value(lhs_union)
+    rhs_value = _fbthrift_union_current_value(rhs_union)
     # Tuple comparison treats identical or equal values as a tie.
     if lhs_value is rhs_value or lhs_value == rhs_value:
         return return_if_same_value
@@ -1071,7 +1077,7 @@ cdef class MutableUnion(MutableStructOrUnion):
         Once a field-adapted value has been read, this is derived from it on each
         access, so mutate the adapted value rather than this one.
         """
-        return self._fbthrift_get_current_value()
+        return _fbthrift_union_current_value(self)
 
     cdef object _fbthrift_get_current_value(self):
         if self._fbthrift_adapted_value is None or self._fbthrift_converting_field:
@@ -1217,7 +1223,7 @@ cdef class MutableUnion(MutableStructOrUnion):
         if _fbthrift_get_MutableUnion_type_int(other_union) != _fbthrift_get_MutableUnion_type_int(self):
             return False
 
-        return other_union._fbthrift_get_current_value() == self._fbthrift_get_current_value()
+        return _fbthrift_union_current_value(other_union) == _fbthrift_union_current_value(self)
 
     def __lt__(self, other):
         return _fbthrift_compare_union_less(
@@ -1254,7 +1260,7 @@ cdef class MutableUnion(MutableStructOrUnion):
 
     def __repr__(self):
         try:
-            value = self._fbthrift_get_current_value()
+            value = _fbthrift_union_current_value(self)
         except Exception:
             # An invalid in-place adapter mutation raises on serialization, not in repr.
             value = self._fbthrift_current_value
