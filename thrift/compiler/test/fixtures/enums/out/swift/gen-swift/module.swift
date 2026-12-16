@@ -20,7 +20,7 @@ import test_fixtures_enums
 
 public typealias IncludedEnumAlias = test_fixtures_enums.IncludedEnum
 /// Auto-generated from Metasyntactic
-public enum Metasyntactic: ThriftEnum {
+public enum Metasyntactic: ThriftEnum, Sendable {
     case FOO
     case BAR
     case BAZ
@@ -72,7 +72,7 @@ public enum Metasyntactic: ThriftEnum {
 }
 
 /// Auto-generated from MyEnum1
-public enum MyEnum1: ThriftEnum {
+public enum MyEnum1: ThriftEnum, Sendable {
     case ME1_0
     case ME1_1
     case ME1_2
@@ -134,7 +134,7 @@ public enum MyEnum1: ThriftEnum {
 }
 
 /// Auto-generated from MyEnum2
-public enum MyEnum2: ThriftEnum {
+public enum MyEnum2: ThriftEnum, Sendable {
     case ME2_0
     case ME2_1
     case ME2_2
@@ -181,7 +181,7 @@ public enum MyEnum2: ThriftEnum {
 }
 
 /// Auto-generated from MyEnum3
-public enum MyEnum3: ThriftEnum {
+public enum MyEnum3: ThriftEnum, Sendable {
     case ME3_0
     case ME3_1
     case ME3_N2
@@ -243,7 +243,7 @@ public enum MyEnum3: ThriftEnum {
 }
 
 /// Auto-generated from MyEnum4
-public enum MyEnum4: ThriftEnum {
+public enum MyEnum4: ThriftEnum, Sendable {
     case ME4_A
     case ME4_B
     case ME4_C
@@ -295,7 +295,7 @@ public enum MyEnum4: ThriftEnum {
 }
 
 /// Auto-generated from MyBitmaskEnum1
-public enum MyBitmaskEnum1: ThriftEnum {
+public enum MyBitmaskEnum1: ThriftEnum, Sendable {
     case ONE
     case TWO
     case FOUR
@@ -342,7 +342,7 @@ public enum MyBitmaskEnum1: ThriftEnum {
 }
 
 /// Auto-generated from MyBitmaskEnum2
-public enum MyBitmaskEnum2: ThriftEnum {
+public enum MyBitmaskEnum2: ThriftEnum, Sendable {
     case ONE
     case TWO
     case FOUR

@@ -20,7 +20,7 @@ import FBThrift
 public typealias MyEnumAlias = MyEnum
 public typealias MyDataItemAlias = MyDataItem
 /// Auto-generated from MyEnum
-public enum MyEnum: ThriftEnum {
+public enum MyEnum: ThriftEnum, Sendable {
     case MyValue1
     case MyValue2
     /// An i32 with no declared case, preserved for forward compatibility.
@@ -62,7 +62,7 @@ public enum MyEnum: ThriftEnum {
 }
 
 /// Auto-generated from HackEnum
-public enum HackEnum: ThriftEnum {
+public enum HackEnum: ThriftEnum, Sendable {
     case Value1
     case Value2
     /// An i32 with no declared case, preserved for forward compatibility.

@@ -19,7 +19,7 @@ import FBThrift
 
 public typealias MyInteger = Int32
 /// Auto-generated from MyEnum
-public enum MyEnum: ThriftEnum {
+public enum MyEnum: ThriftEnum, Sendable {
     case ME0
     case ME1
     /// An i32 with no declared case, preserved for forward compatibility.

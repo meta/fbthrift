@@ -23,7 +23,7 @@ public typealias MyIntIdentifier = Int32
 public typealias MyMapIdentifier = [String: String]
 public typealias CompanyLocationsMap = [Company: [City]]
 /// Auto-generated from EmptyEnum
-public enum EmptyEnum: ThriftEnum {
+public enum EmptyEnum: ThriftEnum, Sendable {
     /// An i32 with no declared case, preserved for forward compatibility.
     case unknown(Int32)
 
@@ -55,7 +55,7 @@ public enum EmptyEnum: ThriftEnum {
 }
 
 /// Auto-generated from City
-public enum City: ThriftEnum {
+public enum City: ThriftEnum, Sendable {
     case NYC
     case MPK
     case SEA
@@ -107,7 +107,7 @@ public enum City: ThriftEnum {
 }
 
 /// Auto-generated from Company
-public enum Company: ThriftEnum {
+public enum Company: ThriftEnum, Sendable {
     case FACEBOOK
     case WHATSAPP
     case OCULUS

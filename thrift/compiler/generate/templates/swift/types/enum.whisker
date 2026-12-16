@@ -20,7 +20,7 @@
     `.init(rawValue: 0)` (guide 1.2.12). Case names keep their Thrift spelling. }}
 {{#let export partial enum_type |enum|}}
 /// Auto-generated from {{enum.name}}
-public enum {{enum.swift_name}}: ThriftEnum {
+public enum {{enum.swift_name}}: ThriftEnum, Sendable {
 {{#each enum.values as |ev|}}
     case {{ev.swift_name}}
 {{/each}}
