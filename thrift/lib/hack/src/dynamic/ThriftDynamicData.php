@@ -58,89 +58,90 @@ internal abstract final class ThriftDynamicData {
     ThriftTypeRef $type,
     mixed $value,
   )[write_props]: mixed {
-    switch ($type->kind()) {
-      case ThriftTypeRefKind::BOOL:
-        if ($value is bool) {
-          return $value;
-        }
-        break;
-      case ThriftTypeRefKind::BYTE:
-        if ($value is int) {
-          return self::inRange($value, 8, 'byte');
-        }
-        break;
-      case ThriftTypeRefKind::I16:
-        if ($value is int) {
-          return self::inRange($value, 16, 'i16');
-        }
-        break;
-      case ThriftTypeRefKind::I32:
-      case ThriftTypeRefKind::ENUM:
-        if ($value is int) {
-          return self::inRange($value, 32, 'i32');
-        }
-        break;
-      case ThriftTypeRefKind::I64:
-        if ($value is int) {
-          return $value;
-        }
-        break;
-      case ThriftTypeRefKind::FLOAT:
-        if ($value is float) {
-          return self::toFloat32($value);
-        }
-        break;
-      case ThriftTypeRefKind::DOUBLE:
-        if ($value is float) {
-          return $value;
-        }
-        break;
-      case ThriftTypeRefKind::STRING:
-      case ThriftTypeRefKind::BINARY:
-        if ($value is string) {
-          return $value;
-        }
-        break;
-      default:
-        throw new ThriftInvalidValueException(
-          "A value of type '".$type->typeName()."' can't be given as raw data",
-        );
-    }
-    throw new ThriftInvalidValueException(
-      "Raw data doesn't match type '".$type->typeName()."'",
-    );
+    $class = self::primitiveClass($type);
+    return $class::acceptData($type, $value);
   }
 
   /**
    * A stored element as a value: objects are values already, raw primitives
-   * get wrapped.
+   * get wrapped. `$data` is what `accept` or `defaultOf` gave for `$type`, so
+   * a value object in it already has that type.
    */
   public static function wrap(
     ThriftTypeRef $type,
     mixed $data,
-  )[]: IThriftDynamicValue {
-    return $data is IThriftDynamicValue
-      ? $data
-      : new ThriftDynamicPrimitive($type, $data);
+  )[write_props]: IThriftDynamicValue {
+    if ($data is IThriftDynamicValue) {
+      return $data;
+    }
+    $class = self::primitiveClass($type);
+    return $class::wrap($type, $data);
   }
 
-  public static function inRange(int $value, int $bits, string $name)[]: int {
-    $max = (1 << ($bits - 1)) - 1;
-    if ($value > $max || $value < -$max - 1) {
+  /**
+   * The value class for each primitive kind, which handles raw data of that
+   * kind and the operations that create it.
+   */
+  const dict<ThriftTypeRefKind, class<ThriftDynamicPrimitive<mixed>>>
+    PRIMITIVES = dict[
+      ThriftTypeRefKind::BOOL => ThriftDynamicBool::class,
+      ThriftTypeRefKind::BYTE => ThriftDynamicByte::class,
+      ThriftTypeRefKind::I16 => ThriftDynamicI16::class,
+      ThriftTypeRefKind::I32 => ThriftDynamicI32::class,
+      ThriftTypeRefKind::I64 => ThriftDynamicI64::class,
+      ThriftTypeRefKind::FLOAT => ThriftDynamicFloat::class,
+      ThriftTypeRefKind::DOUBLE => ThriftDynamicDouble::class,
+      ThriftTypeRefKind::STRING => ThriftDynamicString::class,
+      ThriftTypeRefKind::BINARY => ThriftDynamicBinary::class,
+      ThriftTypeRefKind::ENUM => ThriftDynamicEnum::class,
+    ];
+
+  /**
+   * The value class for each other kind, which implements the operations
+   * that create values of that kind.
+   */
+  const dict<ThriftTypeRefKind, class<IThriftDynamicValue>> COMPOSITES = dict[
+    ThriftTypeRefKind::LIST => ThriftDynamicList::class,
+  ];
+
+  /**
+   * The value class of `$type`.
+   */
+  public static function classOf(
+    ThriftTypeRef $type,
+  )[]: class<IThriftDynamicValue> {
+    $kind = $type->kind();
+    $class = self::PRIMITIVES[$kind] ?? self::COMPOSITES[$kind] ?? null;
+    if ($class is null) {
       throw new ThriftInvalidValueException(
-        'Value '.$value.' is out of range for '.$name,
+        "Values of type '".$type->typeName()."' aren't supported yet",
       );
     }
-    return $value;
+    return $class;
   }
 
-  public static function toFloat32(float $value)[]: float {
-    $unpacked = PHP\unpack('g', PHP\pack('g', $value));
-    invariant(
-      $unpacked is KeyedContainer<_, _>,
-      'unpack reads back the 4 bytes pack wrote',
-    );
-    return $unpacked[1] as float;
+  /**
+   * The value class of `$type`'s raw data: `$type` is a primitive or enum
+   * type.
+   */
+  public static function primitiveClass(
+    ThriftTypeRef $type,
+  )[]: class<ThriftDynamicPrimitive<mixed>> {
+    $class = self::PRIMITIVES[$type->kind()] ?? null;
+    if ($class is null) {
+      throw new ThriftInvalidValueException(
+        "A value of type '".$type->typeName()."' can't be given as raw data",
+      );
+    }
+    return $class;
+  }
+
+  /**
+   * The stored data of `$type`'s default.
+   */
+  public static function defaultOf(ThriftTypeRef $type)[write_props]: mixed {
+    $class = self::classOf($type);
+    return $class::defaultData($type);
   }
 
 }

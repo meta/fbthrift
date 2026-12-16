@@ -19,21 +19,56 @@
 module thrift.dynamic;
 
 /**
- * A bool, integer, enum, float, double, string or binary value. `T` is its Hack type. Containers store `value()` itself.
+ * A bool, integer, enum, float, double, string or binary value. `T` is its Hack type. Containers store `value()` itself, so
+ * each subclass also handles that raw data for its kind.
  */
-// @oss-disable: <<Oncalls('thrift')>>
-final class ThriftDynamicPrimitive<T> extends IThriftDynamicValue {
+<<
+  __Sealed(
+    ThriftDynamicBool::class,
+    ThriftDynamicInteger::class,
+    ThriftDynamicFloatingPoint::class,
+    ThriftDynamicByteString::class,
+  ),
+  Oncalls('thrift'),
+// @oss-disable: >>
+abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
 
   /**
    * `$value` is checked by the caller; `ThriftDynamicValue` makes checked
    * ones.
    */
-  internal function __construct(ThriftTypeRef $type, private T $value)[] {
+  final internal function __construct(ThriftTypeRef $type, private T $value)[] {
     parent::__construct($type);
   }
 
-  public function value()[]: T {
+  final public function value()[]: T {
     return $this->value;
   }
 
+  /**
+   * Raw data of this kind as a value of `$type`. `$data` came from this
+   * class (checking, a default, a record or the codec), so it is already
+   * range-checked and rounded.
+   */
+  abstract internal static function wrap(
+    ThriftTypeRef $type,
+    mixed $data,
+  )[]: ThriftDynamicPrimitive<mixed>;
+
+  /**
+   * `$value`, given for a `$type` of this kind, checked as raw data:
+   * integers range-checked, floats rounded to 32 bits.
+   */
+  abstract internal static function acceptData(
+    ThriftTypeRef $type,
+    mixed $value,
+  )[]: mixed;
+
+  final protected static function mismatch(
+    ThriftTypeRef $type,
+  )[]: ThriftInvalidValueException {
+    return new ThriftInvalidValueException(
+      "Raw data doesn't match type '".$type->typeName()."'",
+    );
+  }
 }

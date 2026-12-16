@@ -20,11 +20,14 @@ module thrift.dynamic;
 
 /**
  * An immutable Thrift value with its type, equivalent to C++ `DynamicValue`.
- * A primitive is a `ThriftDynamicPrimitive` and a list a
- * `ThriftDynamicList`. Inside a list, primitives are stored as raw Hack values
+ * A primitive is a `ThriftDynamicPrimitive` of its kind's class
+ * (`ThriftDynamicI32`, ...) and a list a `ThriftDynamicList`. Inside a list, primitives are stored as raw Hack values
  * and other elements as their value objects, so reading a nested value back
  * doesn't copy or rewrap it. Values are checked against their type when
  * built and never change after.
+ *
+ * Each `as*` accessor reads only values of its own kind: `asI32()` throws for
+ * an enum or an `i16` although both hold an `int`, as in C++.
  */
 <<
   // @oss-disable: Oncalls('thrift'),
@@ -38,61 +41,56 @@ abstract class IThriftDynamicValue {
     return $this->type;
   }
 
-  final public function asBool()[write_props]: bool {
-    return $this->primitive(ThriftTypeRefKind::BOOL, 'a bool') as bool;
+  public function asBool()[write_props]: bool {
+    throw new ThriftInvalidValueException('Value is not a bool');
   }
 
-  final public function asByte()[write_props]: int {
-    return $this->primitive(ThriftTypeRefKind::BYTE, 'a byte') as int;
+  public function asByte()[write_props]: int {
+    throw new ThriftInvalidValueException('Value is not a byte');
   }
 
-  final public function asI16()[write_props]: int {
-    return $this->primitive(ThriftTypeRefKind::I16, 'an i16') as int;
+  public function asI16()[write_props]: int {
+    throw new ThriftInvalidValueException('Value is not an i16');
   }
 
-  final public function asI32()[write_props]: int {
-    return $this->primitive(ThriftTypeRefKind::I32, 'an i32') as int;
+  public function asI32()[write_props]: int {
+    throw new ThriftInvalidValueException('Value is not an i32');
   }
 
-  final public function asI64()[write_props]: int {
-    return $this->primitive(ThriftTypeRefKind::I64, 'an i64') as int;
+  public function asI64()[write_props]: int {
+    throw new ThriftInvalidValueException('Value is not an i64');
   }
 
-  final public function asFloat()[write_props]: float {
-    return $this->primitive(ThriftTypeRefKind::FLOAT, 'a float') as float;
+  public function asFloat()[write_props]: float {
+    throw new ThriftInvalidValueException('Value is not a float');
   }
 
-  final public function asDouble()[write_props]: float {
-    return $this->primitive(ThriftTypeRefKind::DOUBLE, 'a double') as float;
+  public function asDouble()[write_props]: float {
+    throw new ThriftInvalidValueException('Value is not a double');
   }
 
-  final public function asString()[write_props]: string {
-    return $this->primitive(ThriftTypeRefKind::STRING, 'a string') as string;
+  public function asString()[write_props]: string {
+    throw new ThriftInvalidValueException('Value is not a string');
   }
 
-  final public function asBinary()[write_props]: string {
-    return $this->primitive(ThriftTypeRefKind::BINARY, 'a binary') as string;
+  public function asBinary()[write_props]: string {
+    throw new ThriftInvalidValueException('Value is not a binary');
   }
 
-  final public function asEnum()[write_props]: int {
-    return $this->primitive(ThriftTypeRefKind::ENUM, 'an enum') as int;
+  public function asEnum()[write_props]: int {
+    throw new ThriftInvalidValueException('Value is not an enum');
   }
 
-  final public function asList()[write_props]: ThriftDynamicList {
-    if ($this is ThriftDynamicList) {
-      return $this;
-    }
+  public function asList()[write_props]: ThriftDynamicList {
     throw new ThriftInvalidValueException('Value is not a list');
   }
 
-  private function primitive(
-    ThriftTypeRefKind $kind,
-    string $name,
-  )[write_props]: mixed {
-    if ($this is ThriftDynamicPrimitive<_> && $this->type->kind() === $kind) {
-      return $this->value();
-    }
-    throw new ThriftInvalidValueException('Value is not '.$name);
-  }
+  /**
+   * The stored data of `$type`'s default, for a `$type` of this class's
+   * kind: raw data for a primitive or enum, a value otherwise.
+   */
+  abstract internal static function defaultData(
+    ThriftTypeRef $type,
+  )[write_props]: mixed;
 
 }

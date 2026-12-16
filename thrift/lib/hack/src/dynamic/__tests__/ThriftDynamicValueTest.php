@@ -49,6 +49,14 @@ final class ThriftDynamicValueTest extends WWWTest {
       'byte' => shape('make' => () ==> ThriftDynamicValue::makeByte(128)),
       'i16' => shape('make' => () ==> ThriftDynamicValue::makeI16(-32769)),
       'i32' => shape('make' => () ==> ThriftDynamicValue::makeI32(1 << 31)),
+      'enum' => shape(
+        'make' => () ==> ThriftDynamicValue::makeEnum(
+          ThriftTypeSystemTestFixture::typeSystem()
+            ->userDefined(ThriftTypeSystemTestFixture::COLOR)
+            as ThriftEnumTypeRef,
+          1 << 31,
+        ),
+      ),
     ];
   }
 
@@ -57,6 +65,103 @@ final class ThriftDynamicValueTest extends WWWTest {
     (function(): IThriftDynamicValue) $make,
   ): void {
     expect($make)->toThrow(nameof ThriftInvalidValueException);
+  }
+
+  public static function providerPrimitiveKinds(): dict<string, shape(
+    'value' => IThriftDynamicValue,
+    'class' => classname<IThriftDynamicValue>,
+    'read' => (function(IThriftDynamicValue): mixed),
+    'sibling' => (function(IThriftDynamicValue): mixed),
+  )> {
+    $color = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::COLOR) as ThriftEnumTypeRef;
+    return dict[
+      'bool' => shape(
+        'value' => ThriftDynamicValue::makeBool(true),
+        'class' => ThriftDynamicBool::class,
+        'read' => $v ==> $v->asBool(),
+        'sibling' => $v ==> $v->asByte(),
+      ),
+      'byte' => shape(
+        'value' => ThriftDynamicValue::makeByte(1),
+        'class' => ThriftDynamicByte::class,
+        'read' => $v ==> $v->asByte(),
+        'sibling' => $v ==> $v->asI16(),
+      ),
+      'i16' => shape(
+        'value' => ThriftDynamicValue::makeI16(2),
+        'class' => ThriftDynamicI16::class,
+        'read' => $v ==> $v->asI16(),
+        'sibling' => $v ==> $v->asI32(),
+      ),
+      'i32' => shape(
+        'value' => ThriftDynamicValue::makeI32(3),
+        'class' => ThriftDynamicI32::class,
+        'read' => $v ==> $v->asI32(),
+        'sibling' => $v ==> $v->asEnum(),
+      ),
+      'i64' => shape(
+        'value' => ThriftDynamicValue::makeI64(4),
+        'class' => ThriftDynamicI64::class,
+        'read' => $v ==> $v->asI64(),
+        'sibling' => $v ==> $v->asI32(),
+      ),
+      'enum' => shape(
+        'value' => ThriftDynamicValue::makeEnum($color, 1),
+        'class' => ThriftDynamicEnum::class,
+        'read' => $v ==> $v->asEnum(),
+        'sibling' => $v ==> $v->asI32(),
+      ),
+      'float' => shape(
+        'value' => ThriftDynamicValue::makeFloat(0.5),
+        'class' => ThriftDynamicFloat::class,
+        'read' => $v ==> $v->asFloat(),
+        'sibling' => $v ==> $v->asDouble(),
+      ),
+      'double' => shape(
+        'value' => ThriftDynamicValue::makeDouble(0.1),
+        'class' => ThriftDynamicDouble::class,
+        'read' => $v ==> $v->asDouble(),
+        'sibling' => $v ==> $v->asFloat(),
+      ),
+      'string' => shape(
+        'value' => ThriftDynamicValue::makeString('a'),
+        'class' => ThriftDynamicString::class,
+        'read' => $v ==> $v->asString(),
+        'sibling' => $v ==> $v->asBinary(),
+      ),
+      'binary' => shape(
+        'value' => ThriftDynamicValue::makeBinary('b'),
+        'class' => ThriftDynamicBinary::class,
+        'read' => $v ==> $v->asBinary(),
+        'sibling' => $v ==> $v->asString(),
+      ),
+    ];
+  }
+
+  /**
+   * Each kind's class makes its defaults and reads it back from a container,
+   * and accessors reject the classes that hold the same Hack type.
+   */
+  <<DataProvider('providerPrimitiveKinds')>>
+  public function testPrimitiveKinds(
+    IThriftDynamicValue $value,
+    classname<IThriftDynamicValue> $class,
+    (function(IThriftDynamicValue): mixed) $read,
+    (function(IThriftDynamicValue): mixed) $sibling,
+  ): void {
+    $type = $value->type();
+    expect(ThriftDynamicValue::makeDefault($type))->toBeInstanceOf($class);
+    $element = C\onlyx(
+      ThriftDynamicValue::makeList(ThriftTypeSystem::listOf($type), vec[$value])
+        ->asList()
+        ->elements(),
+    );
+    expect($element)->toBeInstanceOf($class);
+    expect($read($element))->toEqual($read($value));
+    expect(() ==> $sibling($value))->toThrow(
+      nameof ThriftInvalidValueException,
+    );
   }
 
   public function testWrongKind(): void {
@@ -118,7 +223,7 @@ final class ThriftDynamicValueTest extends WWWTest {
       ),
     )->toThrow(
       ThriftInvalidValueException::class,
-      'makeDefault not yet implemented for type set<i32>',
+      "Values of type 'set<i32>' aren't supported yet",
     );
   }
 

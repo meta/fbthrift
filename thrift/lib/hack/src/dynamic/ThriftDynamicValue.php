@@ -28,43 +28,32 @@ module thrift.dynamic;
 // @oss-disable: <<Oncalls('thrift')>>
 abstract final class ThriftDynamicValue {
 
-  public static function makeBool(
-    bool $value,
-  )[write_props]: ThriftDynamicPrimitive<bool> {
-    return new ThriftDynamicPrimitive(ThriftTypeSystem::bool(), $value);
+  public static function makeBool(bool $value)[write_props]: ThriftDynamicBool {
+    return new ThriftDynamicBool(ThriftTypeSystem::bool(), $value);
   }
 
-  public static function makeByte(
-    int $value,
-  )[write_props]: ThriftDynamicPrimitive<int> {
-    return new ThriftDynamicPrimitive(
-      ThriftTypeSystem::byte(),
-      ThriftDynamicData::inRange($value, 8, 'byte'),
+  public static function makeByte(int $value)[write_props]: ThriftDynamicByte {
+    $type = ThriftTypeSystem::byte();
+    return new ThriftDynamicByte(
+      $type,
+      ThriftDynamicByte::acceptData($type, $value),
     );
   }
 
-  public static function makeI16(
-    int $value,
-  )[write_props]: ThriftDynamicPrimitive<int> {
-    return new ThriftDynamicPrimitive(
-      ThriftTypeSystem::i16(),
-      ThriftDynamicData::inRange($value, 16, 'i16'),
-    );
+  public static function makeI16(int $value)[write_props]: ThriftDynamicI16 {
+    $type = ThriftTypeSystem::i16();
+    return
+      new ThriftDynamicI16($type, ThriftDynamicI16::acceptData($type, $value));
   }
 
-  public static function makeI32(
-    int $value,
-  )[write_props]: ThriftDynamicPrimitive<int> {
-    return new ThriftDynamicPrimitive(
-      ThriftTypeSystem::i32(),
-      ThriftDynamicData::inRange($value, 32, 'i32'),
-    );
+  public static function makeI32(int $value)[write_props]: ThriftDynamicI32 {
+    $type = ThriftTypeSystem::i32();
+    return
+      new ThriftDynamicI32($type, ThriftDynamicI32::acceptData($type, $value));
   }
 
-  public static function makeI64(
-    int $value,
-  )[write_props]: ThriftDynamicPrimitive<int> {
-    return new ThriftDynamicPrimitive(ThriftTypeSystem::i64(), $value);
+  public static function makeI64(int $value)[write_props]: ThriftDynamicI64 {
+    return new ThriftDynamicI64(ThriftTypeSystem::i64(), $value);
   }
 
   /**
@@ -72,29 +61,29 @@ abstract final class ThriftDynamicValue {
    */
   public static function makeFloat(
     float $value,
-  )[write_props]: ThriftDynamicPrimitive<float> {
-    return new ThriftDynamicPrimitive(
+  )[write_props]: ThriftDynamicFloat {
+    return new ThriftDynamicFloat(
       ThriftTypeSystem::float(),
-      ThriftDynamicData::toFloat32($value),
+      ThriftDynamicFloat::toFloat32($value),
     );
   }
 
   public static function makeDouble(
     float $value,
-  )[write_props]: ThriftDynamicPrimitive<float> {
-    return new ThriftDynamicPrimitive(ThriftTypeSystem::double(), $value);
+  )[write_props]: ThriftDynamicDouble {
+    return new ThriftDynamicDouble(ThriftTypeSystem::double(), $value);
   }
 
   public static function makeString(
     string $value,
-  )[write_props]: ThriftDynamicPrimitive<string> {
-    return new ThriftDynamicPrimitive(ThriftTypeSystem::string(), $value);
+  )[write_props]: ThriftDynamicString {
+    return new ThriftDynamicString(ThriftTypeSystem::string(), $value);
   }
 
   public static function makeBinary(
     string $value,
-  )[write_props]: ThriftDynamicPrimitive<string> {
-    return new ThriftDynamicPrimitive(ThriftTypeSystem::binary(), $value);
+  )[write_props]: ThriftDynamicBinary {
+    return new ThriftDynamicBinary(ThriftTypeSystem::binary(), $value);
   }
 
   /**
@@ -104,10 +93,10 @@ abstract final class ThriftDynamicValue {
   public static function makeEnum(
     ThriftEnumTypeRef $type,
     int $value,
-  )[]: ThriftDynamicPrimitive<int> {
-    return new ThriftDynamicPrimitive(
+  )[]: ThriftDynamicEnum {
+    return new ThriftDynamicEnum(
       $type,
-      ThriftDynamicData::inRange($value, 32, 'i32'),
+      ThriftDynamicEnum::acceptData($type, $value),
     );
   }
 
@@ -136,41 +125,7 @@ abstract final class ThriftDynamicValue {
   public static function makeDefault(
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicValue {
-    return ThriftDynamicData::wrap($type, self::defaultData($type));
-  }
-
-  /**
-   * The stored data of `$type`'s default.
-   */
-  private static function defaultData(ThriftTypeRef $type)[write_props]: mixed {
-    $true_type = $type;
-    switch ($true_type->kind()) {
-      case ThriftTypeRefKind::BOOL:
-        return false;
-      case ThriftTypeRefKind::BYTE:
-      case ThriftTypeRefKind::I16:
-      case ThriftTypeRefKind::I32:
-      case ThriftTypeRefKind::I64:
-      case ThriftTypeRefKind::ENUM:
-        return 0;
-      case ThriftTypeRefKind::FLOAT:
-      case ThriftTypeRefKind::DOUBLE:
-        return 0.0;
-      case ThriftTypeRefKind::STRING:
-      case ThriftTypeRefKind::BINARY:
-        return '';
-      case ThriftTypeRefKind::LIST:
-        return new ThriftDynamicList($true_type as ThriftListTypeRef, vec[]);
-      case ThriftTypeRefKind::SET:
-      case ThriftTypeRefKind::MAP:
-      case ThriftTypeRefKind::STRUCT:
-      case ThriftTypeRefKind::UNION:
-      case ThriftTypeRefKind::ANY:
-      case ThriftTypeRefKind::OPAQUE_ALIAS:
-        throw new ThriftInvalidValueException(
-          'makeDefault not yet implemented for type '.$type->typeName(),
-        );
-    }
+    return ThriftDynamicData::wrap($type, ThriftDynamicData::defaultOf($type));
   }
 
 }

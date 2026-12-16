@@ -36,6 +36,7 @@ $copy = ThriftDynamicCodec::deserialize($type, $protocol);
 | union | empty, or a field id and its data |
 | any | a copy of the standard `AnyStruct` |
 
+- **A class per kind.** Values are sealed under `IThriftDynamicValue`: a class per primitive kind (`ThriftDynamicBool`, `ThriftDynamicI32`, …, grouped under `ThriftDynamicPrimitive`) and one per other kind. An operation that starts from a value is a method on its class. One that starts from a type, such as `makeDefault`, looks up the kind's class in `ThriftDynamicData` and calls its static method. Nothing switches on the kind.
 - **Presence follows C++:** every non-optional field always holds a value, so there is no null unqualified field.
 - **Canonical keys:** `int` and `string` keys index directly. Other keys (`bool`, `float`, structs, containers) are indexed by their compact encoding, since Hack arrays key only on `int` and `string`.
 - **Immutable.** Building a value copies its input; nothing can change it afterwards.

@@ -24,6 +24,10 @@ module thrift.dynamic;
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftDynamicList extends IThriftDynamicValue implements Countable {
+  <<__Override>>
+  public function asList()[]: ThriftDynamicList {
+    return $this;
+  }
 
   /**
    * `$elements`: stored data, as `ThriftDynamicData::accept` gives it.
@@ -57,6 +61,13 @@ final class ThriftDynamicList extends IThriftDynamicValue implements Countable {
       $this->elements,
       $element ==> ThriftDynamicData::wrap($type, $element),
     );
+  }
+
+  <<__Override>>
+  internal static function defaultData(
+    ThriftTypeRef $type,
+  )[]: ThriftDynamicList {
+    return new self($type as ThriftListTypeRef, vec[]);
   }
 
 }
