@@ -51,6 +51,7 @@ ThriftTypeSystem
   getUserDefinedType(string $uri): ?ThriftUserDefinedTypeRef
   userDefined(string $uri): ThriftUserDefinedTypeRef   throws if unknown
   resolveTypeId(TypeId): ThriftTypeRef                 the type a generated `TypeId` names
+  resolveAnyType(TypeStruct), static toAnyType(type)   the type an `any` names, and back (C++ TypeSystemTraits)
   getKnownUris(): ?keyset<string>                      null if not enumerable
   getUserDefinedTypeBySourceIdentifier(ThriftSourceIdentifier), getSourceIdentifierForUserDefinedType(type)
   getUserDefinedTypesAtLocation(string $location): dict<name, ThriftUserDefinedTypeRef>

@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
+use namespace FlibSL\{C, Regex}; // @oss-enable
 
 module thrift.type_system;
 
@@ -27,6 +27,11 @@ module thrift.type_system;
  */
 // @oss-disable: <<Oncalls('thrift')>>
 abstract class ThriftTypeSystem {
+
+  /**
+   * The URI of the standard `AnyStruct`, which names `any` in an `any` type.
+   */
+  const string ANY_STRUCT_URI = 'facebook.com/thrift/type/Any';
 
   /**
    * The user-defined type with this URI, or null if this type system doesn't
@@ -110,6 +115,229 @@ abstract class ThriftTypeSystem {
       );
     }
     return $type;
+  }
+
+  /**
+   * The type an `any` names (the `type` of an `AnyStruct`): the C++
+   * `resolveAnyType`. User-defined types are looked up by URI in this type
+   * system; exceptions and typedefs resolve as the types their URIs name. As
+   * in C++, the name's tag isn't checked against the kind of type the URI
+   * names, so a URI naming an opaque alias resolves to it even though
+   * `toAnyType` rejects that alias.
+   *
+   * Throws `ThriftInvalidTypeException` for a type C++ `Type::isValid`
+   * rejects (an empty name, a container without its parameters, or a struct,
+   * union, enum or exception named other than by a valid Thrift URI), for a
+   * typedef named other than by URI, and for a URI this type system doesn't
+   * define.
+   */
+  final public function resolveAnyType(
+    apache_thrift_type_rep_TypeStruct $type,
+  )[write_props]: ThriftTypeRef {
+    if (!self::isValidAnyType($type)) {
+      throw new ThriftInvalidTypeException(
+        'resolveType received abstract/incomplete type as argument',
+      );
+    }
+    return $this->resolveValidAnyType($type);
+  }
+
+  private static function isValidAnyType(
+    apache_thrift_type_rep_TypeStruct $type,
+  )[]: bool {
+    $name = $type->name;
+    if ($name is null) {
+      return false;
+    }
+    $param_count = 0;
+    switch ($name->getType()) {
+      case apache_thrift_type_standard_TypeNameEnum::listType:
+      case apache_thrift_type_standard_TypeNameEnum::setType:
+        $param_count = 1;
+        break;
+      case apache_thrift_type_standard_TypeNameEnum::mapType:
+        $param_count = 2;
+        break;
+      default:
+        break;
+    }
+    if (
+      C\count($type->params) !== $param_count ||
+      !C\every($type->params, $param ==> self::isValidAnyType($param))
+    ) {
+      return false;
+    }
+    switch ($name->getType()) {
+      case apache_thrift_type_standard_TypeNameEnum::_EMPTY_:
+        return false;
+      case apache_thrift_type_standard_TypeNameEnum::enumType:
+        return self::isValidAnyTypeUri($name->getx_enumType());
+      case apache_thrift_type_standard_TypeNameEnum::structType:
+        return self::isValidAnyTypeUri($name->getx_structType());
+      case apache_thrift_type_standard_TypeNameEnum::unionType:
+        return self::isValidAnyTypeUri($name->getx_unionType());
+      case apache_thrift_type_standard_TypeNameEnum::exceptionType:
+        return self::isValidAnyTypeUri($name->getx_exceptionType());
+      // As in C++, a typedef's URI is checked only when it's resolved.
+      case apache_thrift_type_standard_TypeNameEnum::typedefType:
+        return true;
+      default:
+        return true;
+    }
+  }
+
+  /**
+   * A URI the C++ `validateUniversalName` accepts: a domain of at least two
+   * labels, at least one path segment, and a type name.
+   */
+  private static function isValidAnyTypeUri(
+    apache_thrift_type_standard_TypeUri $uri,
+  )[]: bool {
+    return $uri->getType() === apache_thrift_type_standard_TypeUriEnum::uri &&
+      Regex\matches(
+        $uri->getx_uri(),
+        re"#^[0-9a-z]+(?:\.[0-9a-z]+)+(?:/[0-9a-z_]+)+/[0-9A-Za-z_]+\z#",
+      );
+  }
+
+  private function resolveValidAnyType(
+    apache_thrift_type_rep_TypeStruct $type,
+  )[write_props]: ThriftTypeRef {
+    $name = $type->name as nonnull;
+    $params = $type->params;
+    switch ($name->getType()) {
+      case apache_thrift_type_standard_TypeNameEnum::_EMPTY_:
+        invariant_violation('isValidAnyType rejects empty names');
+      case apache_thrift_type_standard_TypeNameEnum::boolType:
+        return self::bool();
+      case apache_thrift_type_standard_TypeNameEnum::byteType:
+        return self::byte();
+      case apache_thrift_type_standard_TypeNameEnum::i16Type:
+        return self::i16();
+      case apache_thrift_type_standard_TypeNameEnum::i32Type:
+        return self::i32();
+      case apache_thrift_type_standard_TypeNameEnum::i64Type:
+        return self::i64();
+      case apache_thrift_type_standard_TypeNameEnum::floatType:
+        return self::float();
+      case apache_thrift_type_standard_TypeNameEnum::doubleType:
+        return self::double();
+      case apache_thrift_type_standard_TypeNameEnum::stringType:
+        return self::string();
+      case apache_thrift_type_standard_TypeNameEnum::binaryType:
+        return self::binary();
+      case apache_thrift_type_standard_TypeNameEnum::enumType:
+        return $this->resolveAnyTypeUri($name->getx_enumType());
+      case apache_thrift_type_standard_TypeNameEnum::structType:
+        return $this->resolveAnyTypeUri($name->getx_structType());
+      case apache_thrift_type_standard_TypeNameEnum::unionType:
+        return $this->resolveAnyTypeUri($name->getx_unionType());
+      case apache_thrift_type_standard_TypeNameEnum::exceptionType:
+        return $this->resolveAnyTypeUri($name->getx_exceptionType());
+      case apache_thrift_type_standard_TypeNameEnum::typedefType:
+        return $this->resolveAnyTypeUri($name->getx_typedefType());
+      case apache_thrift_type_standard_TypeNameEnum::listType:
+        return self::listOf($this->resolveValidAnyType(C\onlyx($params)));
+      case apache_thrift_type_standard_TypeNameEnum::setType:
+        return self::setOf($this->resolveValidAnyType(C\onlyx($params)));
+      case apache_thrift_type_standard_TypeNameEnum::mapType:
+        return self::mapOf(
+          $this->resolveValidAnyType(C\firstx($params)),
+          $this->resolveValidAnyType(C\lastx($params)),
+        );
+    }
+  }
+
+  /**
+   * The `any` type naming `$type`: the C++ `toAnyType`. User-defined types
+   * are named by URI, and `any` by the URI of the standard `AnyStruct`.
+   *
+   * Throws `ThriftInvalidTypeException` for an opaque alias, as C++ does.
+   */
+  final public static function toAnyType(
+    ThriftTypeRef $type,
+  )[]: apache_thrift_type_rep_TypeStruct {
+    $void = apache_thrift_type_standard_Void::Unused;
+    $params = vec[];
+    if ($type is ThriftListTypeRef) {
+      $name = shape('listType' => $void);
+      $params[] = self::toAnyType($type->elementType());
+    } else if ($type is ThriftSetTypeRef) {
+      $name = shape('setType' => $void);
+      $params[] = self::toAnyType($type->elementType());
+    } else if ($type is ThriftMapTypeRef) {
+      $name = shape('mapType' => $void);
+      $params[] = self::toAnyType($type->keyType());
+      $params[] = self::toAnyType($type->valueType());
+    } else if ($type is ThriftOpaqueAliasTypeRef) {
+      throw new ThriftInvalidTypeException(
+        'Opaque aliases are not supported in toAnyType conversion',
+      );
+    } else if ($type is ThriftUserDefinedTypeRef) {
+      $uri = apache_thrift_type_standard_TypeUri::fromShape(
+        shape('uri' => $type->uri()),
+      );
+      $name = $type is ThriftUnionTypeRef
+        ? shape('unionType' => $uri)
+        : (
+            $type is ThriftEnumTypeRef
+              ? shape('enumType' => $uri)
+              : shape('structType' => $uri)
+          );
+    } else {
+      $name = self::primitiveAnyTypeName($type->kind());
+    }
+    return apache_thrift_type_rep_TypeStruct::fromShape(shape(
+      'name' => apache_thrift_type_standard_TypeName::fromShape($name),
+      'params' => $params,
+    ));
+  }
+
+  private static function primitiveAnyTypeName(
+    ThriftTypeRefKind $kind,
+  )[]: apache_thrift_type_standard_TypeName::TConstructorShape {
+    $void = apache_thrift_type_standard_Void::Unused;
+    switch ($kind) {
+      case ThriftTypeRefKind::BOOL:
+        return shape('boolType' => $void);
+      case ThriftTypeRefKind::BYTE:
+        return shape('byteType' => $void);
+      case ThriftTypeRefKind::I16:
+        return shape('i16Type' => $void);
+      case ThriftTypeRefKind::I32:
+        return shape('i32Type' => $void);
+      case ThriftTypeRefKind::I64:
+        return shape('i64Type' => $void);
+      case ThriftTypeRefKind::FLOAT:
+        return shape('floatType' => $void);
+      case ThriftTypeRefKind::DOUBLE:
+        return shape('doubleType' => $void);
+      case ThriftTypeRefKind::STRING:
+        return shape('stringType' => $void);
+      case ThriftTypeRefKind::BINARY:
+        return shape('binaryType' => $void);
+      case ThriftTypeRefKind::ANY:
+        return shape(
+          'structType' => apache_thrift_type_standard_TypeUri::fromShape(
+            shape('uri' => self::ANY_STRUCT_URI),
+          ),
+        );
+      default:
+        invariant_violation('toAnyType names other kinds itself');
+    }
+  }
+
+  private function resolveAnyTypeUri(
+    apache_thrift_type_standard_TypeUri $uri,
+  )[write_props]: ThriftTypeRef {
+    if ($uri->getType() !== apache_thrift_type_standard_TypeUriEnum::uri) {
+      throw
+        new ThriftInvalidTypeException('resolveType received invalid type uri');
+    }
+    $value = $uri->getx_uri();
+    return $value === self::ANY_STRUCT_URI
+      ? self::any()
+      : $this->userDefined($value);
   }
 
   /**
