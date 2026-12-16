@@ -40,7 +40,9 @@
 #include <thrift/lib/cpp2/fast_thrift/security/FizzServerContextBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/ThriftServerConnectionFactory.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/MetadataAppAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/util/ThriftServerCompositeRoutingTable.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/CachedEkmExtension.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftRequestContext.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/event_handler/TProcessorEventHandlerBridge.h>
 #include <thrift/lib/cpp2/schema/detail/Merge.h>
 
@@ -688,6 +690,72 @@ void detail::FastThriftServerBase::start() {
   requestExtensionLayout_ = std::make_shared<const ExtensionLayout>(
       std::move(requestExtensionBuilder_).build());
 
+  // Build server-owned routing and pre-resolved method tables so they outlive
+  // the connection factory and any in-flight requests during shutdown.
+  const bool needsComposite =
+      static_cast<bool>(auxInterfaces_.monitoringHandler) ||
+      static_cast<bool>(auxInterfaces_.statusHandler) ||
+      static_cast<bool>(auxInterfaces_.debugHandler) ||
+      static_cast<bool>(auxInterfaces_.controlHandler) ||
+      static_cast<bool>(auxInterfaces_.securityHandler) ||
+      static_cast<bool>(metadataResponse_);
+  std::vector<std::shared_ptr<const ThriftServerMethodDispatchTable>>
+      dispatchTables;
+  bool allTablesAvailable = true;
+  auto appendDispatchTable = [&](const auto& factory) {
+    if (!factory) {
+      return;
+    }
+    auto table = factory->getMethodDispatchTable();
+    if (!table) {
+      allTablesAvailable = false;
+      return;
+    }
+    dispatchTables.push_back(std::move(table));
+  };
+  appendDispatchTable(handler_);
+  appendDispatchTable(auxInterfaces_.monitoringHandler);
+  appendDispatchTable(auxInterfaces_.statusHandler);
+  appendDispatchTable(auxInterfaces_.debugHandler);
+  appendDispatchTable(auxInterfaces_.controlHandler);
+  appendDispatchTable(auxInterfaces_.securityHandler);
+  if (metadataResponse_) {
+    dispatchTables.push_back(MetadataAppAdapter::methodDispatchTable());
+  }
+  if (needsComposite && allTablesAvailable) {
+    compositeRoutes_ =
+        ThriftServerCompositeRoutingTable::create(dispatchTables);
+  } else {
+    compositeRoutes_.reset();
+  }
+  if (!dispatchTables.empty()) {
+    auto resolved = std::make_shared<ThriftServerResolvedMethodTable>();
+    std::size_t totalMethods = 0;
+    for (const auto& table : dispatchTables) {
+      totalMethods += table->size();
+    }
+    resolved->reserve(totalMethods);
+    for (const auto& table : dispatchTables) {
+      table->forEach([&](std::string_view methodName,
+                         ThriftServerMethodDispatchTable::DispatchFn) {
+        const auto* meta = methodMetadataRegistry_ != nullptr
+            ? methodMetadataRegistry_->find(methodName)
+            : nullptr;
+        const auto* route = compositeRoutes_ != nullptr
+            ? compositeRoutes_->find(methodName)
+            : nullptr;
+        resolved->add(methodName, meta, route, compositeRoutes_.get());
+      });
+    }
+    if (!resolved->empty()) {
+      resolvedMethods_ = std::move(resolved);
+    } else {
+      resolvedMethods_.reset();
+    }
+  } else {
+    resolvedMethods_.reset();
+  }
+
   server::ThriftServerConnectionFactoryConfig factoryConfig{
       .handler = handler_,
       .rocketConnectionBuilder = std::move(rocketConnectionBuilder_),
@@ -702,6 +770,8 @@ void detail::FastThriftServerBase::start() {
       .connExtensionLayout = connExtensionLayout_,
       .requestExtensionLayout = requestExtensionLayout_,
       .methodMetadata = methodMetadataRegistry_,
+      .compositeRoutes = compositeRoutes_,
+      .resolvedMethods = resolvedMethods_,
       .clientIdentityHook =
           clientIdentityHook_ ? &clientIdentityHook_ : nullptr,
       .requiresCachedEkms = requiresNativeCachedEkms,

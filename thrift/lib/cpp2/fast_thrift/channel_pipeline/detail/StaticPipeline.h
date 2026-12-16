@@ -36,6 +36,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticPipelineResources.h>
 
 #include <glog/logging.h>
+#include <folly/CPortability.h>
 #include <folly/CppAttributes.h>
 #include <folly/Function.h>
 #include <folly/Utility.h>
@@ -284,7 +285,11 @@ class StaticPipelineImpl final {
       if constexpr (kHasStaticSegments) {
         return staticSegments_.segments().front().onReadFirst(std::move(msg));
       } else {
-        return erasedRun().fireReadFromStaticHandler(*this, 0, std::move(msg));
+        if (staticHandlers_.allReadSteps()) [[likely]] {
+          return erasedRun().fireReadStaticSteps(*this, std::move(msg));
+        }
+        return erasedRun().fireReadFromStaticHandlerSlow(
+            *this, 0, std::move(msg));
       }
     } else {
       return fireReadTypedAt<Index>(std::move(msg));
@@ -304,7 +309,7 @@ class StaticPipelineImpl final {
       auto& slot = handlerAt<Index>();
       using H = typename std::remove_reference_t<decltype(slot)>::Handler;
       using Context = typename std::remove_reference_t<decltype(slot)>::Context;
-      if constexpr (InboundHandler<H, Context>) {
+      if constexpr (kHandlesRead<H, Context>) {
         return slot.handler().onRead(slot.context(), std::move(msg));
       } else {
         return fireReadFrom<Index + 1>(std::move(msg));
@@ -318,7 +323,11 @@ class StaticPipelineImpl final {
       if constexpr (kHasStaticSegments) {
         return staticSegments_.segments().back().onWriteLast(std::move(msg));
       } else {
-        return erasedRun().fireWriteFromStaticHandler(
+        if (staticHandlers_.allWriteSteps()) [[likely]] {
+          staticHandlers_.runWriteSteps(msg);
+          return fireWriteTypedAt<kStaticHandlerIndex>(std::move(msg));
+        }
+        return erasedRun().fireWriteFromStaticHandlerSlow(
             *this, erasedRun().staticHandlerCount(), std::move(msg));
       }
     } else {
@@ -339,7 +348,7 @@ class StaticPipelineImpl final {
       auto& slot = handlerAt<Count - 1>();
       using H = typename std::remove_reference_t<decltype(slot)>::Handler;
       using Context = typename std::remove_reference_t<decltype(slot)>::Context;
-      if constexpr (OutboundHandler<H, Context>) {
+      if constexpr (kHandlesWrite<H, Context>) {
         return slot.handler().onWrite(slot.context(), std::move(msg));
       } else {
         return fireWriteFrom<Count - 1>(std::move(msg));
@@ -372,7 +381,7 @@ class StaticPipelineImpl final {
       auto& slot = handlerAt<Index>();
       using H = typename std::remove_reference_t<decltype(slot)>::Handler;
       using Context = typename std::remove_reference_t<decltype(slot)>::Context;
-      if constexpr (InboundHandler<H, Context>) {
+      if constexpr (kHandlesException<H, Context>) {
         slot.handler().onException(slot.context(), std::move(e));
       } else {
         fireExceptionFrom<Index + 1>(std::move(e));
@@ -452,7 +461,7 @@ class StaticPipelineImpl final {
     callHandlerRemovedImpl();
   }
 
-  bool isClosed() const noexcept {
+  FOLLY_ALWAYS_INLINE bool isClosed() const noexcept {
     return state_ == State::Closing || state_ == State::Closed;
   }
   std::size_t handlerCount() const noexcept {
@@ -552,11 +561,30 @@ class StaticPipelineImpl final {
   }
 
   BoundEventRoute bindEvent(EventKey key) noexcept {
+    if constexpr (
+        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments) {
+      return bindStaticEventRoute(key);
+    }
     return BoundEventRoute{key};
   }
 
   void fireBoundEventFused(
       BoundEventRoute route, const void* payload) noexcept {
+    if constexpr (
+        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments) {
+      using BoundEventSlot =
+          typename ErasedStaticHandlerStorage<true>::BoundEventSlot;
+      const auto* slot = static_cast<const BoundEventSlot*>(route.value);
+      if (slot == nullptr) [[unlikely]] {
+        return;
+      }
+      if (slot->single.fn != nullptr) [[likely]] {
+        slot->single.fn(slot->single.owner, payload);
+        return;
+      }
+      fireBoundEventMulti(*slot, payload);
+      return;
+    }
     const auto key = static_cast<EventKey>(route.value);
     dispatchEvent(
         key,
@@ -570,11 +598,30 @@ class StaticPipelineImpl final {
   }
 
   void fireBoundEvent(BoundEventRoute route, const void* payload) noexcept {
+    if constexpr (
+        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments) {
+      using BoundEventSlot =
+          typename ErasedStaticHandlerStorage<true>::BoundEventSlot;
+      const auto* slot = static_cast<const BoundEventSlot*>(route.value);
+      if (slot == nullptr || isClosed()) [[unlikely]] {
+        return;
+      }
+      Guard guard(this);
+      if (slot->single.fn != nullptr) [[likely]] {
+        slot->single.fn(slot->single.owner, payload);
+        return;
+      }
+      fireBoundEventMulti(*slot, payload);
+      return;
+    }
+    fireEventByKey(static_cast<EventKey>(route.value), payload);
+  }
+
+  void fireEventByKey(EventKey key, const void* payload) noexcept {
     if (isClosed()) {
       return;
     }
     Guard guard(this);
-    const auto key = static_cast<EventKey>(route.value);
     dispatchEvent(
         key,
         payload,
@@ -1114,6 +1161,101 @@ class StaticPipelineImpl final {
     }
   }
 
+  template <typename H, typename TargetVec>
+  static void collectEndpointEventTargets(
+      H& endpoint, EventKey key, TargetVec& out) noexcept {
+    if constexpr (requires { typename H::SubscribedEvents; }) {
+      forEventKey(
+          typename H::SubscribedEvents{},
+          key,
+          [&endpoint, &out]<PipelineEvent E>() noexcept {
+            out.push_back(
+                typename TargetVec::value_type{
+                    &endpoint, +[](void* p, const void* payload) noexcept {
+                      deliverEndpointEvent<E>(*static_cast<H*>(p), payload);
+                    }});
+          });
+    }
+  }
+
+  template <typename Slot, typename TargetVec>
+  static void collectHandlerEventTargets(
+      Slot& slot, EventKey key, TargetVec& out) noexcept {
+    using H = typename Slot::Handler;
+    if constexpr (requires { typename H::SubscribedEvents; }) {
+      forEventKey(
+          typename H::SubscribedEvents{},
+          key,
+          [&slot, &out]<PipelineEvent E>() noexcept {
+            out.push_back(
+                typename TargetVec::value_type{
+                    &slot, +[](void* p, const void* payload) noexcept {
+                      deliverHandlerEvent<E>(*static_cast<Slot*>(p), payload);
+                    }});
+          });
+    }
+  }
+
+  FOLLY_NOINLINE BoundEventRoute bindStaticEventRoute(EventKey key) noexcept
+    requires(
+        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments)
+  {
+    if (const auto* existing = staticHandlers_.findBoundEvent(key)) {
+      return BoundEventRoute{existing};
+    }
+    using Target = typename ErasedStaticHandlerStorage<true>::BoundEventTarget;
+    std::vector<Target> targets;
+    visitInEventOrder<Policy::eventOrder, kHandlerCount, kStaticHandlerIndex>(
+        EventVisitors{
+            .visitHead =
+                [&]() noexcept {
+                  if constexpr (kHasHeadEndpoint) {
+                    collectEndpointEventTargets(
+                        *resources_.headHandler_, key, targets);
+                  }
+                },
+            .visitHandler =
+                [&]<std::size_t Index>() noexcept {
+                  collectHandlerEventTargets(handlerAt<Index>(), key, targets);
+                },
+            .visitRun =
+                [&]() noexcept {
+                  if constexpr (Policy::eventOrder == EventOrder::HeadToTail) {
+                    for (std::size_t i = 0; i < staticHandlers_.size(); ++i) {
+                      if (auto fn = staticHandlers_[i].resolveEvent(key)) {
+                        targets.push_back(
+                            Target{staticHandlers_[i].owner(), fn});
+                      }
+                    }
+                  } else {
+                    for (std::size_t i = staticHandlers_.size(); i != 0; --i) {
+                      if (auto fn = staticHandlers_[i - 1].resolveEvent(key)) {
+                        targets.push_back(
+                            Target{staticHandlers_[i - 1].owner(), fn});
+                      }
+                    }
+                  }
+                },
+            .visitTail =
+                [&]() noexcept {
+                  if constexpr (kHasTailEndpoint) {
+                    collectEndpointEventTargets(
+                        *resources_.tailHandler_, key, targets);
+                  }
+                },
+        });
+    return BoundEventRoute{
+        staticHandlers_.addBoundEvent(key, std::move(targets))};
+  }
+
+  FOLLY_NOINLINE static void fireBoundEventMulti(
+      const typename ErasedStaticHandlerStorage<true>::BoundEventSlot& slot,
+      const void* payload) noexcept {
+    for (const auto& target : slot.multi) {
+      target.fn(target.owner, payload);
+    }
+  }
+
   ErasedRun<StaticHandlerConfig> erasedRun() noexcept {
     return ErasedRun<StaticHandlerConfig>(staticHandlers_, staticSegments_);
   }
@@ -1171,6 +1313,17 @@ class StaticPipelineImpl final {
   }
 
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Resources resources_;
+  // Hot dispatch state immediately after Resources (still in Cache Line 0 for
+  // borrowed-resource pipelines and packed into Resources' tail padding when
+  // Resources carries over-aligned endpoints/state).
+  State state_{State::Inactive};
+  ReadyPassState writeReadyPass_;
+  ReadyPassState readReadyPass_;
+  bool destroyPending_ : 1 {false};
+  bool hasFusedCloseLinks_ : 1 {false};
+  bool deferredDestroyScheduled_ : 1 {false};
+  std::size_t guardCount_{0};
+
   StaticHandlerStorage<Self, D, StateTuple, Specs...> handlers_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] ErasedStaticHandlerStorage<
       kHasErasedHandlers> staticHandlers_;
@@ -1180,13 +1333,6 @@ class StaticPipelineImpl final {
       kUniformHandlers,
       NoStaticPipelineEndpointContext,
       EndpointContext> endpointContext_;
-  State state_{State::Inactive};
-  ReadyPassState writeReadyPass_;
-  ReadyPassState readReadyPass_;
-  bool destroyPending_ : 1 {false};
-  bool hasFusedCloseLinks_ : 1 {false};
-  bool deferredDestroyScheduled_ : 1 {false};
-  std::size_t guardCount_{0};
   // The write set has one more index, handlerCount(), for the head endpoint.
   Readiness writeReadyWaiters_;
   Readiness readReadyWaiters_;

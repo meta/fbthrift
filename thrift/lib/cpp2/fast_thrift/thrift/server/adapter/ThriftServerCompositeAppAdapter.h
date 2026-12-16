@@ -68,7 +68,8 @@ class ThriftServerCompositeAppAdapter final : public folly::DelayedDestruction {
   explicit ThriftServerCompositeAppAdapter(
       std::shared_ptr<const ThriftServerCompositeRoutingTable> routingTable =
           {})
-      : routingTable_(std::move(routingTable)) {}
+      : routingTable_(std::move(routingTable)),
+        routingTablePtr_(routingTable_.get()) {}
 
   ThriftServerCompositeAppAdapter(const ThriftServerCompositeAppAdapter&) =
       delete;
@@ -205,6 +206,7 @@ class ThriftServerCompositeAppAdapter final : public folly::DelayedDestruction {
 
   std::vector<ChildHook> children_;
   std::shared_ptr<const ThriftServerCompositeRoutingTable> routingTable_;
+  const ThriftServerCompositeRoutingTable* routingTablePtr_{nullptr};
   channel_pipeline::PipelineRef pipeline_;
   // Keeps pipeline_ alive for the composite's lifetime so late writes
   // (writeUnknownMethodError, startDrain) and onPipelineInactive's EVB

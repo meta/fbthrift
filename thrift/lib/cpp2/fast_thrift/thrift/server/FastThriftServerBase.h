@@ -58,6 +58,8 @@ namespace apache::thrift::fast_thrift::thrift {
 
 class FastThriftServer;
 class DynamicFastThriftServer;
+class ThriftServerCompositeRoutingTable;
+class ThriftServerResolvedMethodTable;
 
 namespace server {
 struct ThriftServerConnectionFactoryConfig;
@@ -662,6 +664,11 @@ class FastThriftServerBase {
   std::shared_ptr<ThriftServerAppAdapterFactory> handler_;
   AuxiliaryInterfaces auxInterfaces_;
   std::shared_ptr<ThriftServerMethodMetadataRegistry> methodMetadataRegistry_;
+  // Built once at start() and owned here (not on the connection factory) so
+  // pre-resolved method and composite-route pointers outlive in-flight requests
+  // even if the connection factory shuts down and destructs first.
+  std::shared_ptr<const ThriftServerCompositeRoutingTable> compositeRoutes_;
+  std::shared_ptr<const ThriftServerResolvedMethodTable> resolvedMethods_;
   // Embedder-registered thrift pipeline handler factories, in registration
   // order. Copied into the per-connection factory config at start().
   std::vector<server::ThriftPipelineRegistration> thriftPipelineRegistrations_;

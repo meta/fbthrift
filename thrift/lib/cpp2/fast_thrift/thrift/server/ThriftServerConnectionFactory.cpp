@@ -322,7 +322,8 @@ PipelineOwner buildStaticThriftPipeline(
                 config.requestExtensionLayout.get(),
                 config.methodMetadata.get(),
                 std::move(connContext),
-                config.enableRequestHeaders),
+                config.enableRequestHeaders,
+                config.resolvedMethods.get()),
         config,
         extensionStates,
         negotiation,
@@ -335,7 +336,8 @@ PipelineOwner buildStaticThriftPipeline(
                 config.requestExtensionLayout.get(),
                 config.methodMetadata.get(),
                 std::move(connContext),
-                config.enableRequestHeaders),
+                config.enableRequestHeaders,
+                config.resolvedMethods.get()),
         config,
         extensionStates,
         negotiation,
@@ -504,6 +506,10 @@ detail::ThriftServerConnectionFactoryT<Mode>::ThriftServerConnectionFactoryT(
       config_.connExtensionLayout = std::make_shared<const ExtensionLayout>(
           withoutCachedEkmExtension(*config_.connExtensionLayout));
     }
+  }
+  if (config_.compositeRoutes != nullptr) {
+    compositeRoutes_ = config_.compositeRoutes;
+    return;
   }
   if (!needsComposite_) {
     return;
@@ -868,7 +874,8 @@ detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
         config_.requestExtensionLayout.get(),
         config_.methodMetadata.get(),
         std::move(connContext),
-        config_.enableRequestHeaders);
+        config_.enableRequestHeaders,
+        config_.resolvedMethods.get());
     // Inbound decompression precedes checksum verification. Outbound traverses
     // the handlers in reverse, so the checksum is computed on the uncompressed
     // response before compression.

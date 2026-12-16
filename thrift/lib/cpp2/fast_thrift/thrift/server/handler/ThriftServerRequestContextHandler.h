@@ -79,11 +79,14 @@ class ThriftServerRequestContextHandler {
       const ExtensionLayout* FOLLY_NULLABLE requestExtensionLayout,
       const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE methodMetadata,
       ThriftConnContextPtr connContext,
-      bool enableRequestHeaders) noexcept
+      bool enableRequestHeaders,
+      const ThriftServerResolvedMethodTable* FOLLY_NULLABLE resolvedMethods =
+          nullptr) noexcept
       : requestExtensionLayout_(
             requestExtensionLayout == nullptr ? ExtensionLayout{}
                                               : *requestExtensionLayout),
         methodMetadata_(methodMetadata),
+        resolvedMethods_(resolvedMethods),
         connContext_(std::move(connContext)),
         enableRequestHeaders_(enableRequestHeaders) {}
 
@@ -131,17 +134,22 @@ class ThriftServerRequestContextHandler {
           !isRequestRpcMetadataValid(*metadata, payload.kRpcKind)) {
         return false;
       }
-      const auto methodName = metadata->name()->view();
-      const auto* method = methodMetadata_ == nullptr
-          ? nullptr
-          : methodMetadata_->find(methodName);
-      request.requestContext->setMethodMetadata(method);
-      unknownMethod = methodMetadata_ != nullptr && method == nullptr;
-      request.requestContext->setMethodName(std::move(*metadata->name()).str());
-      if (enableRequestHeaders_ && metadata->otherMetadata().has_value()) {
-        request.requestContext->setHeaders(
-            std::move(*metadata->otherMetadata()));
+      if (resolvedMethods_ != nullptr) [[likely]] {
+        if (const auto* resolved =
+                resolvedMethods_->find(metadata->name()->view());
+            resolved != nullptr) [[likely]] {
+          request.requestContext->setResolvedMethod(resolved);
+          unknownMethod =
+              methodMetadata_ != nullptr && resolved->methodMetadata == nullptr;
+          if (enableRequestHeaders_ && metadata->otherMetadata().has_value()) {
+            request.requestContext->setHeaders(
+                std::move(*metadata->otherMetadata()));
+          }
+          return true;
+        }
       }
+      unknownMethod =
+          populateRequestMetadataSlow(*request.requestContext, *metadata);
       return true;
     };
     bool validMetadata = true;
@@ -206,8 +214,25 @@ class ThriftServerRequestContextHandler {
     return ctx.fireWrite(channel_pipeline::erase_and_box(std::move(response)));
   }
 
+  FOLLY_NOINLINE bool populateRequestMetadataSlow(
+      ThriftRequestContext& requestContext,
+      apache::thrift::RequestRpcMetadata& metadata) const noexcept {
+    const auto methodName = metadata.name()->view();
+    const auto* method = methodMetadata_ == nullptr
+        ? nullptr
+        : methodMetadata_->find(methodName);
+    requestContext.setMethodMetadata(method);
+    requestContext.setMethodName(std::move(*metadata.name()).str());
+    if (enableRequestHeaders_ && metadata.otherMetadata().has_value()) {
+      requestContext.setHeaders(std::move(*metadata.otherMetadata()));
+    }
+    return methodMetadata_ != nullptr && method == nullptr;
+  }
+
   ExtensionLayout requestExtensionLayout_;
   const ThriftServerMethodMetadataRegistry* FOLLY_NULLABLE methodMetadata_{
+      nullptr};
+  const ThriftServerResolvedMethodTable* FOLLY_NULLABLE resolvedMethods_{
       nullptr};
   ThriftConnContextPtr connContext_;
   bool enableRequestHeaders_{false};

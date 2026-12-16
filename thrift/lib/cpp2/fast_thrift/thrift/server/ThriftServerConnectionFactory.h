@@ -95,6 +95,12 @@ struct ThriftServerConnectionFactoryConfig {
   std::shared_ptr<const ExtensionLayout> connExtensionLayout;
   std::shared_ptr<const ExtensionLayout> requestExtensionLayout;
   std::shared_ptr<const ThriftServerMethodMetadataRegistry> methodMetadata;
+  // Server-owned composite routing and pre-resolved method tables shared across
+  // connections so ThriftServerRequestContextHandler resolves method metadata,
+  // owned method name, and composite route in one map lookup while outliving
+  // the connection factory and in-flight requests.
+  std::shared_ptr<const ThriftServerCompositeRoutingTable> compositeRoutes;
+  std::shared_ptr<const ThriftServerResolvedMethodTable> resolvedMethods;
 
   // Runs before setup callbacks when the Classic bridge is absent.
   // The server owns the hook and outlives the connections it builds.

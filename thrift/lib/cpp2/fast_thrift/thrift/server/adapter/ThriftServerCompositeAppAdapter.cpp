@@ -54,6 +54,25 @@ channel_pipeline::Result ThriftServerCompositeAppAdapter::onReadImpl(
   auto& request = msg.get<ThriftServerRequestMessage>();
   DCHECK(request.streamId != 0) << "Invalid stream ID";
 
+  // Fast path: ThriftServerRequestContextHandler already validated metadata
+  // and resolved the method in its F14FastMap; reuse the pre-bound Route*
+  // directly without hashing methodName a second time.
+  if (routingTablePtr_ != nullptr && request.requestContext != nullptr)
+      [[likely]] {
+    if (const void* rawRoute =
+            request.requestContext->getCompositeRoute(routingTablePtr_);
+        rawRoute != nullptr &&
+        (request.payload.is<ThriftServerRequestResponsePayload>() ||
+         request.payload.is<ThriftRequestStreamPayload>())) [[likely]] {
+      const auto* route =
+          static_cast<const ThriftServerCompositeRoutingTable::Route*>(
+              rawRoute);
+      DCHECK_LT(route->childIndex, children_.size());
+      return route->dispatch(
+          children_[route->childIndex].adapter, std::move(msg), metadataPool);
+    }
+  }
+
   const auto routing = getServerRequestRoutingMetadata(request);
   if (routing.status == ServerRequestRoutingStatus::MissingMetadata)
       [[unlikely]] {
@@ -66,8 +85,8 @@ channel_pipeline::Result ThriftServerCompositeAppAdapter::onReadImpl(
         request.streamId, routing.kind, std::move(request.requestContext));
   }
 
-  if (routingTable_) {
-    const auto* route = routingTable_->find(routing.methodName);
+  if (routingTablePtr_ != nullptr) {
+    const auto* route = routingTablePtr_->find(routing.methodName);
     if (route == nullptr) [[unlikely]] {
       return writeUnknownMethodError(
           request.streamId,

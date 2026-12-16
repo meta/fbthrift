@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <folly/CPortability.h>
 #include <folly/ExceptionWrapper.h>
 #include <folly/Function.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
@@ -26,7 +27,10 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticHandlerContext.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <deque>
 #include <exception>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -59,9 +63,71 @@ class ErasedStaticHandlerStorage;
 template <>
 class ErasedStaticHandlerStorage<true> {
  public:
+  struct ReadStep {
+    void* owner;
+    ErasedStaticHandler::ReadStepFn fn;
+  };
+  struct WriteStep {
+    void* owner;
+    ErasedStaticHandler::WriteStepFn fn;
+  };
+  struct BoundEventTarget {
+    void* owner{nullptr};
+    ErasedStaticHandler::BoundEventFn fn{nullptr};
+  };
+  struct BoundEventSlot {
+    EventKey key{nullptr};
+    BoundEventTarget single{};
+    std::vector<BoundEventTarget> multi;
+  };
+
   explicit ErasedStaticHandlerStorage(
       std::vector<ErasedStaticHandler>&& handlers) noexcept
-      : handlers_(std::move(handlers)) {}
+      : handlers_(std::move(handlers)) {
+    std::size_t readCount = 0;
+    std::size_t writeCount = 0;
+    std::size_t bpCount = 0;
+    for (const auto& h : handlers_) {
+      if (h.handlesRead()) {
+        ++readCount;
+        if (h.readStepFn() == nullptr) {
+          allReadSteps_ = false;
+        } else if (h.backpressureFlag() != nullptr && ++bpCount > 1) {
+          allReadSteps_ = false;
+        }
+      }
+      if (h.handlesWrite()) {
+        ++writeCount;
+        if (h.writeStepFn() == nullptr) {
+          allWriteSteps_ = false;
+        }
+      }
+    }
+
+    if (allReadSteps_ && readCount > 0) {
+      readSteps_.reserve(readCount);
+      for (auto& h : handlers_) {
+        if (h.handlesRead()) {
+          if (const bool* bp = h.backpressureFlag(); bp != nullptr) {
+            bpFlag_ = bp;
+            bpStepIndex_ = static_cast<uint8_t>(readSteps_.size());
+          }
+          readSteps_.push_back(ReadStep{h.owner(), h.readStepFn()});
+        }
+      }
+    }
+
+    if (allWriteSteps_ && writeCount > 0) {
+      writeSteps_.reserve(writeCount);
+      for (std::size_t i = handlers_.size(); i != 0; --i) {
+        auto& h = handlers_[i - 1];
+        if (h.handlesWrite()) {
+          writeSteps_.push_back(WriteStep{h.owner(), h.writeStepFn()});
+        }
+      }
+    }
+  }
+
   std::size_t size() const noexcept { return handlers_.size(); }
   ErasedStaticHandler* begin() noexcept { return handlers_.data(); }
   ErasedStaticHandler* end() noexcept {
@@ -74,8 +140,62 @@ class ErasedStaticHandlerStorage<true> {
     return handlers_[index];
   }
 
+  bool allReadSteps() const noexcept { return allReadSteps_; }
+  bool allWriteSteps() const noexcept { return allWriteSteps_; }
+  const ReadStep* readStepsData() const noexcept { return readSteps_.data(); }
+  std::size_t readStepsCount() const noexcept { return readSteps_.size(); }
+  const bool* backpressureFlag() const noexcept { return bpFlag_; }
+  uint8_t backpressureStepIndex() const noexcept { return bpStepIndex_; }
+
+  void runWriteSteps(TypeErasedBox& msg) noexcept {
+    const auto* steps = writeSteps_.data();
+    const auto count = writeSteps_.size();
+    for (std::size_t i = 0; i < count; ++i) {
+      steps[i].fn(steps[i].owner, msg);
+    }
+  }
+
+  const BoundEventSlot* findBoundEvent(EventKey key) const noexcept {
+    if (boundEvents_ == nullptr) {
+      return nullptr;
+    }
+    for (const auto& slot : *boundEvents_) {
+      if (slot.key == key) {
+        return &slot;
+      }
+    }
+    return nullptr;
+  }
+
+  const BoundEventSlot* addBoundEvent(
+      EventKey key, std::vector<BoundEventTarget>&& targets) noexcept {
+    if (targets.empty()) {
+      return nullptr;
+    }
+    if (boundEvents_ == nullptr) {
+      boundEvents_ = std::make_unique<std::deque<BoundEventSlot>>();
+    }
+    auto& slot = boundEvents_->emplace_back();
+    slot.key = key;
+    if (targets.size() == 1) {
+      slot.single = targets[0];
+    } else {
+      slot.multi = std::move(targets);
+    }
+    return &slot;
+  }
+
  private:
+  static constexpr bool kAlwaysFalse{false};
+
   std::vector<ErasedStaticHandler> handlers_;
+  std::vector<ReadStep> readSteps_;
+  std::vector<WriteStep> writeSteps_;
+  std::unique_ptr<std::deque<BoundEventSlot>> boundEvents_;
+  const bool* bpFlag_{&kAlwaysFalse};
+  uint8_t bpStepIndex_{0xFF};
+  bool allReadSteps_{true};
+  bool allWriteSteps_{true};
 };
 
 template <>
@@ -289,23 +409,103 @@ class ErasedRun {
    *   enters the typed handlers.
    */
   template <typename Pipeline>
+  Result fireReadStaticSteps(Pipeline& pipeline, TypeErasedBox&& msg) noexcept {
+    const auto* steps = staticHandlers_.readStepsData();
+    const auto count = staticHandlers_.readStepsCount();
+    const auto bpIdx = staticHandlers_.backpressureStepIndex();
+    bool applyBp = true;
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto action = steps[i].fn(steps[i].owner, msg);
+      if (action != ReadStepAction::Continue) [[unlikely]] {
+        if (action == ReadStepAction::ContinueNoBackpressure) {
+          applyBp = false;
+          continue;
+        }
+        const auto stopRes = readStepStopResult(action);
+        if (applyBp && i > bpIdx && *staticHandlers_.backpressureFlag() &&
+            stopRes != Result::Error) [[unlikely]] {
+          return Result::Backpressure;
+        }
+        return stopRes;
+      }
+    }
+    const auto result =
+        pipeline.template fireReadTypedAt<kStaticHandlerIndex>(std::move(msg));
+    if (*staticHandlers_.backpressureFlag() && applyBp &&
+        result != Result::Error) [[unlikely]] {
+      return Result::Backpressure;
+    }
+    return result;
+  }
+
+  template <typename Pipeline>
+  FOLLY_NOINLINE Result fireReadFromStaticHandlerSlow(
+      Pipeline& pipeline, std::size_t index, TypeErasedBox&& msg) noexcept {
+    return fireReadFromStaticHandler(pipeline, index, std::move(msg));
+  }
+
+  template <typename Pipeline>
+  FOLLY_NOINLINE Result fireWriteFromStaticHandlerSlow(
+      Pipeline& pipeline, std::size_t count, TypeErasedBox&& msg) noexcept {
+    return fireWriteFromStaticHandler(pipeline, count, std::move(msg));
+  }
+
+  template <typename Pipeline>
   Result fireReadFromStaticHandler(
       Pipeline& pipeline, std::size_t index, TypeErasedBox&& msg) noexcept {
-    if (index == staticHandlerCount()) {
+    if constexpr (!kHasStaticSegments) {
+      const auto count = staticHandlers_.size();
+      while (index < count) {
+        auto& handler = staticHandlers_[index++];
+        if (!handler.handlesRead()) {
+          continue;
+        }
+        if (handler.hasReadStep() && handler.backpressureFlag() == nullptr)
+            [[likely]] {
+          const auto action = handler.onReadStep(msg);
+          if (action != ReadStepAction::Continue &&
+              action != ReadStepAction::ContinueNoBackpressure) [[unlikely]] {
+            return readStepStopResult(action);
+          }
+          continue;
+        }
+        return handler.onRead(std::move(msg));
+      }
       return pipeline.template fireReadTypedAt<kStaticHandlerIndex>(
           std::move(msg));
+    } else {
+      if (index == staticHandlerCount()) {
+        return pipeline.template fireReadTypedAt<kStaticHandlerIndex>(
+            std::move(msg));
+      }
+      return staticOnRead(index, std::move(msg));
     }
-    return staticOnRead(index, std::move(msg));
   }
 
   template <typename Pipeline>
   Result fireWriteFromStaticHandler(
       Pipeline& pipeline, std::size_t count, TypeErasedBox&& msg) noexcept {
-    if (count == 0) {
+    if constexpr (!kHasStaticSegments) {
+      while (count > 0) {
+        auto& handler = staticHandlers_[--count];
+        if (!handler.handlesWrite()) {
+          continue;
+        }
+        if (handler.hasWriteStep()) [[likely]] {
+          handler.onWriteStep(msg);
+          continue;
+        }
+        return handler.onWrite(std::move(msg));
+      }
       return pipeline.template fireWriteTypedAt<kStaticHandlerIndex>(
           std::move(msg));
+    } else {
+      if (count == 0) {
+        return pipeline.template fireWriteTypedAt<kStaticHandlerIndex>(
+            std::move(msg));
+      }
+      return staticOnWrite(count - 1, std::move(msg));
     }
-    return staticOnWrite(count - 1, std::move(msg));
   }
 
   template <typename Pipeline>
@@ -313,11 +513,25 @@ class ErasedRun {
       Pipeline& pipeline,
       std::size_t index,
       folly::exception_wrapper&& e) noexcept {
-    if (index == staticHandlerCount()) {
-      pipeline.template fireExceptionTypedAt<kStaticHandlerIndex>(std::move(e));
-      return;
+    if constexpr (!kHasStaticSegments) {
+      const auto count = staticHandlers_.size();
+      while (index < count && !staticHandlers_[index].handlesException()) {
+        ++index;
+      }
+      if (index == count) {
+        pipeline.template fireExceptionTypedAt<kStaticHandlerIndex>(
+            std::move(e));
+        return;
+      }
+      staticHandlers_[index].onException(std::move(e));
+    } else {
+      if (index == staticHandlerCount()) {
+        pipeline.template fireExceptionTypedAt<kStaticHandlerIndex>(
+            std::move(e));
+        return;
+      }
+      staticOnException(index, std::move(e));
     }
-    staticOnException(index, std::move(e));
   }
 
   template <typename Pipeline>
@@ -501,8 +715,14 @@ class ErasedRun {
             },
         .fireEvent =
             +[](void* p, EventKey key, const void* payload) noexcept {
-              static_cast<Pipeline*>(p)->fireBoundEvent(
-                  BoundEventRoute{key}, payload);
+              if constexpr (requires(Pipeline* pl) {
+                              pl->fireEventByKey(key, payload);
+                            }) {
+                static_cast<Pipeline*>(p)->fireEventByKey(key, payload);
+              } else {
+                static_cast<Pipeline*>(p)->fireBoundEvent(
+                    BoundEventRoute{key}, payload);
+              }
             },
         .allocate =
             +[](void* p, std::size_t size) noexcept {

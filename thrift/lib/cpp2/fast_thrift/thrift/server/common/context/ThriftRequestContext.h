@@ -18,6 +18,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <new>
 #include <optional>
@@ -39,6 +40,56 @@
 #include <thrift/lib/thrift/gen-cpp2/RpcMetadata_types.h>
 
 namespace apache::thrift::fast_thrift::thrift {
+
+// Pre-resolved server-level method entry shared by every connection so
+// ThriftServerRequestContextHandler performs a single F14ValueMap lookup per
+// RPC (1 cache-line load returning method metadata, owned method name pointer,
+// and composite routing entry with zero second map lookup and zero per-RPC
+// std::string heap allocation).
+struct ThriftServerResolvedMethod {
+  const ThriftServerMethodMetadata* methodMetadata{nullptr};
+  const void* compositeRoute{nullptr};
+  const void* compositeRouteTable{nullptr};
+  const std::string* methodNameOwned{nullptr};
+};
+
+class ThriftServerResolvedMethodTable {
+ public:
+  void reserve(std::size_t n) { routes_.reserve(n); }
+
+  void add(
+      std::string_view methodName,
+      const ThriftServerMethodMetadata* methodMetadata,
+      const void* compositeRoute,
+      const void* compositeRouteTable) {
+    if (routes_.contains(methodName)) {
+      return;
+    }
+    const std::string& owned = keyStorage_.emplace_back(methodName);
+    routes_.emplace(
+        std::string_view{owned},
+        ThriftServerResolvedMethod{
+            .methodMetadata = methodMetadata,
+            .compositeRoute = compositeRoute,
+            .compositeRouteTable = compositeRouteTable,
+            .methodNameOwned = &owned,
+        });
+  }
+
+  FOLLY_ALWAYS_INLINE const ThriftServerResolvedMethod* find(
+      std::string_view methodName) const noexcept {
+    const auto it = routes_.find(methodName);
+    return it == routes_.end() ? nullptr : &it->second;
+  }
+
+  bool empty() const noexcept { return routes_.empty(); }
+
+ private:
+  // std::deque keeps element addresses stable across pushes so string_view
+  // keys and methodNameOwned pointers remain valid for the table's lifetime.
+  std::deque<std::string> keyStorage_;
+  folly::F14ValueMap<std::string_view, ThriftServerResolvedMethod> routes_;
+};
 
 // Per-request context. Lives for the duration of one in-flight RPC.
 //
@@ -167,9 +218,16 @@ class ThriftRequestContext {
   // method metadata.
   void setMethodName(std::string methodName) noexcept {
     methodName_ = std::move(methodName);
+    hasExplicitMethodName_ = true;
   }
 
-  const std::string& getMethodName() const noexcept { return methodName_; }
+  const std::string& getMethodName() const noexcept {
+    if (!hasExplicitMethodName_ && resolvedMethod_ != nullptr &&
+        resolvedMethod_->methodNameOwned != nullptr) {
+      return *resolvedMethod_->methodNameOwned;
+    }
+    return methodName_;
+  }
 
   void setMethodMetadata(
       const ThriftServerMethodMetadata* FOLLY_NULLABLE metadata) noexcept {
@@ -179,6 +237,21 @@ class ThriftRequestContext {
   const ThriftServerMethodMetadata* FOLLY_NULLABLE
   getMethodMetadata() const noexcept {
     return methodMetadata_;
+  }
+
+  void setResolvedMethod(
+      const ThriftServerResolvedMethod* FOLLY_NULLABLE resolved) noexcept {
+    resolvedMethod_ = resolved;
+    methodMetadata_ = resolved != nullptr ? resolved->methodMetadata : nullptr;
+  }
+
+  const void* FOLLY_NULLABLE
+  getCompositeRoute(const void* routeTable) const noexcept {
+    if (resolvedMethod_ != nullptr &&
+        resolvedMethod_->compositeRouteTable == routeTable) {
+      return resolvedMethod_->compositeRoute;
+    }
+    return nullptr;
   }
 
   // Inbound custom request headers (RequestRpcMetadata.otherMetadata), moved
@@ -453,11 +526,13 @@ class ThriftRequestContext {
       folly::CancellationSource::invalid()};
   std::string methodName_;
   const ThriftServerMethodMetadata* methodMetadata_{nullptr};
+  const ThriftServerResolvedMethod* resolvedMethod_{nullptr};
   HeaderMap headers_;
   HeaderMap writeHeaders_;
   apache::thrift::ChecksumAlgorithm checksumAlgorithm_{
       apache::thrift::ChecksumAlgorithm::NONE};
   CompletionState completionState_{CompletionState::Active};
+  bool hasExplicitMethodName_{false};
   ExtensionSlots extensionSlots_;
   // Allocated lazily: most requests do not carry a per-request response
   // compression override, and storing CompressionConfig inline adds 72 bytes

@@ -75,10 +75,16 @@ template <typename A, typename B>
 using ConcatEvents = typename ConcatEventsImpl<A, B>::type;
 
 // A close-only extension needs the setup-complete event to set its latch.
+// Extensions needing ThriftConnContext capture it once from
+// ThriftServerConnectionAttemptEvent (before SETUP) so connection-only
+// extensions stay completely off the per-RPC onRead/onWrite hot path.
 template <typename H>
 using ConnectionEventSet = ConcatEvents<
     EventsIf<
-        HasConnectionAttemptCallback<H>,
+        HasConnectionAttemptCallback<H> ||
+            HasConnectionEstablishedCallback<H> ||
+            HasConnectionClosedCallback<H> ||
+            ThriftBackpressureExtensionHandler<H>,
         ThriftServerConnectionAttemptEvent>,
     ConcatEvents<
         ConcatEvents<
@@ -122,7 +128,8 @@ inline constexpr bool kNeedsConnectionContext =
 
 template <typename H>
 inline constexpr bool kReadsConnectionSetup =
-    HasConnectionSetupRequestCallback<H> || kNeedsConnectionContext<H>;
+    HasConnectionSetupRequestCallback<H> ||
+    ThriftBackpressureExtensionHandler<H>;
 
 struct ConnectionContextStateEnabled {
   ThriftConnContext* context{nullptr};
@@ -214,6 +221,16 @@ class ThriftExtensionPipelineHandler {
       "without holding one would stall its connection permanently.");
 
  public:
+  // Static pass-through traits allow StaticPipeline / ErasedStaticHandler to
+  // skip directions this extension does not hook with zero hot-path overhead,
+  // while keeping onRead/onWrite/onException unconditionally callable so this
+  // adapter always satisfies channel_pipeline::DuplexHandler.
+  static constexpr bool kPassThroughRead = !(
+      ThriftExtensionHandler<H> || extension_detail::kReadsConnectionSetup<H>);
+  static constexpr bool kPassThroughWrite =
+      !(HasConnectionSetupResponseCallback<H> || HasResponseCallback<H>);
+  static constexpr bool kPassThroughException = true;
+
   template <typename... Args>
   explicit ThriftExtensionPipelineHandler(
       ExtensionStateStore& store, Args&&... args)
@@ -222,18 +239,61 @@ class ThriftExtensionPipelineHandler {
             store,
             std::forward<Args>(args)...) {}
 
+  // In-place step hook for StaticPipelineImpl's pre-compacted static-handler
+  // loop: avoids indirect StaticHandlerContext::fireRead calls and 128-byte
+  // TypeErasedBox moves across consecutive extensions (including backpressure
+  // extensions, whose paused flag is checked once on return).
+  channel_pipeline::detail::ReadStepAction onReadStep(
+      Context& ctx, channel_pipeline::TypeErasedBox& msg) noexcept
+    requires(!kPassThroughRead)
+  {
+    auto& request = msg.get<ThriftServerRequestMessage>();
+    if (request.payload.is<ThriftConnectionSetupPayload>()) [[unlikely]] {
+      if constexpr (extension_detail::kReadsConnectionSetup<H>) {
+        auto& setup =
+            *request.payload.get<ThriftConnectionSetupPayload>().setup;
+        if constexpr (extension_detail::kNeedsConnectionContext<H>) {
+          connection_.context = setup.connContext;
+        }
+        if constexpr (ThriftBackpressureExtensionHandler<H>) {
+          bp_.arbiter_ = &connection_.context->readBackpressureArbiter();
+        }
+        if constexpr (HasConnectionSetupRequestCallback<H>) {
+          if (const auto result = onConnectionSetupRequest(ctx, setup)) {
+            return toStopAction(*result);
+          }
+        }
+      }
+      return channel_pipeline::detail::ReadStepAction::ContinueNoBackpressure;
+    }
+    if constexpr (ThriftExtensionHandler<H>) {
+      if (!isStreamControlRequest(request.payload)) [[likely]] {
+        if (const auto result = onRequest(ctx, request)) {
+          return toStopAction(applyReadBackpressure(*result));
+        }
+      }
+    }
+    return channel_pipeline::detail::ReadStepAction::Continue;
+  }
+
+  const bool* backpressurePausedFlag() const noexcept
+    requires ThriftBackpressureExtensionHandler<H>
+  {
+    return &bp_.paused_;
+  }
+
   channel_pipeline::Result onRead(
       Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
-    bool setupMessage = false;
-    if constexpr (
-        ThriftExtensionHandler<H> ||
-        extension_detail::kReadsConnectionSetup<H>) {
+    if constexpr (kPassThroughRead) {
+      return ctx.fireRead(std::move(msg));
+    } else {
       auto& request = msg.get<ThriftServerRequestMessage>();
 
       // Lifecycle messages never reach the request callbacks, whatever H
       // implements: to a request extension the setup exchange is not a request,
       // and handing it one would run onRequest against a connection.
-      setupMessage = request.payload.is<ThriftConnectionSetupPayload>();
+      const bool setupMessage =
+          request.payload.is<ThriftConnectionSetupPayload>();
       if (setupMessage) [[unlikely]] {
         if constexpr (extension_detail::kReadsConnectionSetup<H>) {
           auto& setup =
@@ -257,36 +317,45 @@ class ThriftExtensionPipelineHandler {
           }
         }
       }
-    }
-    const auto result = ctx.fireRead(std::move(msg));
-    if constexpr (ThriftBackpressureExtensionHandler<H>) {
-      if (setupMessage) [[unlikely]] {
-        return result;
+      const auto result = ctx.fireRead(std::move(msg));
+      if constexpr (ThriftBackpressureExtensionHandler<H>) {
+        if (setupMessage) [[unlikely]] {
+          return result;
+        }
       }
+      return applyReadBackpressure(result);
     }
-    return applyReadBackpressure(result);
   }
 
   using SubscribedEvents = extension_detail::ConnectionEventSet<H>;
 
   template <channel_pipeline::PipelineEvent E>
     requires std::same_as<E, ThriftServerConnectionAttemptEvent> &&
-      HasConnectionAttemptCallback<H>
+      (HasConnectionAttemptCallback<H> ||
+       extension_detail::kNeedsConnectionContext<H>)
   void on(Context&, ThriftServerConnectionAttemptEvent* event) noexcept {
-    if (event->rejection) {
-      return;
+    if constexpr (extension_detail::kNeedsConnectionContext<H>) {
+      connection_.context = &event->connContext;
     }
-    auto verdict = [&]() noexcept {
-      if constexpr (HasConnectionAttemptViewCallback<H>) {
-        const ThriftConnectionView view(event->connContext);
-        return handler_.onConnectionAttempt(view);
-      } else {
-        ThriftConnectionMutator mutator(event->connContext);
-        return handler_.onConnectionAttempt(mutator);
+    if constexpr (ThriftBackpressureExtensionHandler<H>) {
+      bp_.arbiter_ = &event->connContext.readBackpressureArbiter();
+    }
+    if constexpr (HasConnectionAttemptCallback<H>) {
+      if (event->rejection) {
+        return;
       }
-    }();
-    if (verdict.isRejected()) [[unlikely]] {
-      event->rejection = std::move(verdict).cause();
+      auto verdict = [&]() noexcept {
+        if constexpr (HasConnectionAttemptViewCallback<H>) {
+          const ThriftConnectionView view(event->connContext);
+          return handler_.onConnectionAttempt(view);
+        } else {
+          ThriftConnectionMutator mutator(event->connContext);
+          return handler_.onConnectionAttempt(mutator);
+        }
+      }();
+      if (verdict.isRejected()) [[unlikely]] {
+        event->rejection = std::move(verdict).cause();
+      }
     }
   }
 
@@ -495,6 +564,19 @@ class ThriftExtensionPipelineHandler {
     return result;
   }
 
+  static constexpr channel_pipeline::detail::ReadStepAction toStopAction(
+      channel_pipeline::Result result) noexcept {
+    switch (result) {
+      case channel_pipeline::Result::Success:
+        return channel_pipeline::detail::ReadStepAction::StopSuccess;
+      case channel_pipeline::Result::Backpressure:
+        return channel_pipeline::detail::ReadStepAction::StopBackpressure;
+      case channel_pipeline::Result::Error:
+      default:
+        return channel_pipeline::detail::ReadStepAction::StopError;
+    }
+  }
+
   FOLLY_NOINLINE static channel_pipeline::Result rejectRequest(
       Context& ctx,
       ThriftServerRequestMessage& request,
@@ -508,15 +590,14 @@ class ThriftExtensionPipelineHandler {
   }
 
  public:
-  channel_pipeline::Result onWrite(
-      Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
+  // In-place step hook for StaticPipelineImpl's flat outbound loop.
+  void onWriteStep(Context&, channel_pipeline::TypeErasedBox& msg) noexcept
+    requires(!kPassThroughWrite)
+  {
     if constexpr (HasConnectionSetupResponseCallback<H>) {
       auto& outbound = msg.get<ThriftServerResponseMessage>();
       if (outbound.payload.template is<ThriftSetupResponsePayload>())
           [[unlikely]] {
-        // The answer is assembled but not yet serialized: this is the one
-        // window in which an extension can put something in front of the
-        // client.
         auto& setup =
             outbound.payload.template get<ThriftSetupResponsePayload>();
         if (setup.response != nullptr) [[likely]] {
@@ -524,7 +605,7 @@ class ThriftExtensionPipelineHandler {
               *setup.response, setup.connContext);
           handler_.onConnectionSetupResponse(mutator);
         }
-        return ctx.fireWrite(std::move(msg));
+        return;
       }
     }
     if constexpr (HasResponseCallback<H>) {
@@ -537,7 +618,42 @@ class ThriftExtensionPipelineHandler {
         handler_.onResponse(mutator);
       }
     }
-    return ctx.fireWrite(std::move(msg));
+  }
+
+  channel_pipeline::Result onWrite(
+      Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
+    if constexpr (kPassThroughWrite) {
+      return ctx.fireWrite(std::move(msg));
+    } else {
+      if constexpr (HasConnectionSetupResponseCallback<H>) {
+        auto& outbound = msg.get<ThriftServerResponseMessage>();
+        if (outbound.payload.template is<ThriftSetupResponsePayload>())
+            [[unlikely]] {
+          // The answer is assembled but not yet serialized: this is the one
+          // window in which an extension can put something in front of the
+          // client.
+          auto& setup =
+              outbound.payload.template get<ThriftSetupResponsePayload>();
+          if (setup.response != nullptr) [[likely]] {
+            ThriftSetupResponseMutator mutator(
+                *setup.response, setup.connContext);
+            handler_.onConnectionSetupResponse(mutator);
+          }
+          return ctx.fireWrite(std::move(msg));
+        }
+      }
+      if constexpr (HasResponseCallback<H>) {
+        auto& response = msg.get<ThriftServerResponseMessage>();
+        if constexpr (HasResponseViewCallback<H>) {
+          const ThriftResponseView view(response);
+          handler_.onResponse(view);
+        } else {
+          ThriftResponseMutator mutator(response);
+          handler_.onResponse(mutator);
+        }
+      }
+      return ctx.fireWrite(std::move(msg));
+    }
   }
 
   void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
@@ -641,14 +757,19 @@ StaticThriftPipelineHandlerFactory makeThriftExtensionHandlerFactory(
       channel_pipeline::InboundHandler<Adapter, ThriftPipelineHandlerContext> ||
       channel_pipeline::
           OutboundHandler<Adapter, ThriftPipelineHandlerContext> ||
-      channel_pipeline::DuplexHandler<Adapter, ThriftPipelineHandlerContext>);
+      channel_pipeline::DuplexHandler<Adapter, ThriftPipelineHandlerContext> ||
+      channel_pipeline::
+          TypeEventSubscriber<Adapter, ThriftPipelineHandlerContext>);
   static_assert(
       channel_pipeline::
           InboundHandler<StaticAdapter, StaticThriftPipelineHandlerContext> ||
       channel_pipeline::
           OutboundHandler<StaticAdapter, StaticThriftPipelineHandlerContext> ||
       channel_pipeline::
-          DuplexHandler<StaticAdapter, StaticThriftPipelineHandlerContext>);
+          DuplexHandler<StaticAdapter, StaticThriftPipelineHandlerContext> ||
+      channel_pipeline::TypeEventSubscriber<
+          StaticAdapter,
+          StaticThriftPipelineHandlerContext>);
   auto dynamicFactory = [id, args...](ExtensionStateStore& store) {
     return channel_pipeline::detail::makeHandlerNode<Adapter>(
         id, std::make_unique<Adapter>(store, args...));
