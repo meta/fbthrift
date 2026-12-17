@@ -51,6 +51,25 @@ final class ThriftDynamicFloat extends ThriftDynamicFloatingPoint {
     return self::toFloat32($record->getx_float32Datum());
   }
 
+  <<__Override>>
+  internal static function readData(
+    ThriftTypeRef $_type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: float {
+    $value = 0.0;
+    $protocol->readFloat(inout $value);
+    return self::toFloat32($value);
+  }
+
+  <<__Override>>
+  internal static function writeData(
+    ThriftTypeRef $_type,
+    mixed $data,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    $protocol->writeFloat($data as float);
+  }
+
   internal static function toFloat32(float $value)[]: float {
     $unpacked = PHP\unpack('g', PHP\pack('g', $value));
     invariant(

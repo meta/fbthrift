@@ -90,6 +90,56 @@ final class ThriftDynamicList
   }
 
   <<__Override>>
+  public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    $element_type = $this->listType->elementType();
+    $protocol->writeListBegin(
+      ThriftDynamicData::wireType($element_type),
+      C\count($this->elements),
+    );
+    $class = ThriftDynamicData::classOf($element_type);
+    foreach ($this->elements as $element) {
+      $class::writeData($element_type, $element, $protocol);
+    }
+    $protocol->writeListEnd();
+  }
+
+  <<__Override>>
+  internal function isEmptyForTerseWrite()[]: bool {
+    return C\is_empty($this->elements);
+  }
+
+  <<__Override>>
+  internal static function readData(
+    ThriftTypeRef $type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicList {
+    $type = $type as ThriftListTypeRef;
+    $element_type = $type->elementType();
+    $wire_type = null;
+    $size = null;
+    $protocol->readListBegin(inout $wire_type, inout $size);
+    ThriftDynamicData::expectElementWireType(
+      'list element',
+      $element_type,
+      $wire_type,
+      $size,
+    );
+    $class = ThriftDynamicData::classOf($element_type);
+    $elements = vec[];
+    for (
+      $i = 0;
+      $size is null ? $protocol->readListHasNext() : $i < $size;
+      $i++
+    ) {
+      $elements[] = $class::readData($element_type, $protocol);
+    }
+    $protocol->readListEnd();
+    return new self($type, $elements);
+  }
+
+  <<__Override>>
   internal static function defaultData(
     ThriftTypeRef $type,
   )[]: ThriftDynamicList {

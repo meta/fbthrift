@@ -101,6 +101,63 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   }
 
   <<__Override>>
+  public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    $protocol->writeStructBegin($this->unionType->uri());
+    $active = $this->active;
+    if ($active is nonnull) {
+      self::writeField(
+        $this->unionType->atId($active[0]),
+        $active[1],
+        $protocol,
+      );
+    }
+    $protocol->writeFieldStop();
+    $protocol->writeStructEnd();
+  }
+
+  <<__Override>>
+  internal function isEmptyForTerseWrite()[]: bool {
+    return $this->active is null;
+  }
+
+  <<__Override>>
+  internal static function readData(
+    ThriftTypeRef $type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicUnion {
+    $type = $type as ThriftUnionTypeRef;
+    $name = null;
+    $protocol->readStructBegin(inout $name);
+    $wire_type = null;
+    $field = self::readFieldBegin($type, $protocol, inout $wire_type);
+    if ($wire_type === TType::STOP) {
+      $protocol->readStructEnd();
+      return new self($type, null);
+    }
+    $active = null;
+    if ($field is nonnull) {
+      $active = tuple(
+        $field->id(),
+        self::readFieldData($type, $field, $wire_type, $protocol),
+      );
+    } else {
+      $protocol->skip($wire_type ?? TType::VOID);
+    }
+    $protocol->readFieldEnd();
+    self::readFieldBegin($type, $protocol, inout $wire_type);
+    if ($wire_type !== TType::STOP) {
+      throw new TProtocolException(
+        'missing stop marker to terminate a union',
+        TProtocolException::INVALID_DATA,
+      );
+    }
+    $protocol->readStructEnd();
+    return new self($type, $active);
+  }
+
+  <<__Override>>
   internal static function defaultData(
     ThriftTypeRef $type,
   )[]: ThriftDynamicUnion {

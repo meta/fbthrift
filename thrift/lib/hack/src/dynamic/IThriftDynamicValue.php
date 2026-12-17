@@ -124,6 +124,23 @@ abstract class IThriftDynamicValue {
   }
 
   /**
+   * Writes the bytes a generated class of this value's type writes,
+   * equivalent to C++ `serializeValue`. Struct fields go in definition order
+   * (id order if the protocol asks), without unset optional fields or terse
+   * fields at their intrinsic default.
+   */
+  abstract public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void;
+
+  /**
+   * Whether a terse field holding this value is left out: `-0.0` is empty,
+   * NaN isn't; a struct is empty only if it has no unqualified fields, its
+   * optional fields are unset and its terse fields are empty.
+   */
+  abstract internal function isEmptyForTerseWrite()[write_props]: bool;
+
+  /**
    * The stored data of `$type`'s default, for a `$type` of this class's
    * kind: raw data for a primitive or enum, a value otherwise.
    */
@@ -139,4 +156,22 @@ abstract class IThriftDynamicValue {
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: mixed;
 
+  /**
+   * Reads stored data of a `$type` of this class's kind: raw data for a
+   * primitive or enum, a value otherwise, as C++ `deserialize` returns a
+   * datum.
+   */
+  abstract internal static function readData(
+    ThriftTypeRef $type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: mixed;
+
+  /**
+   * Writes stored data of a `$type` of this class's kind.
+   */
+  abstract internal static function writeData(
+    ThriftTypeRef $type,
+    mixed $data,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void;
 }

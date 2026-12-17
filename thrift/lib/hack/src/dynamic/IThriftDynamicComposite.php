@@ -47,4 +47,13 @@ abstract class IThriftDynamicComposite extends IThriftDynamicValue {
   }
 
   abstract protected function computeHash()[write_props]: int;
+
+  <<__Override>>
+  final internal static function writeData(
+    ThriftTypeRef $_type,
+    mixed $data,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    ($data as IThriftDynamicValue)->writeTo($protocol);
+  }
 }

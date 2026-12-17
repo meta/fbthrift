@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\Vec; // @oss-enable
+use namespace FlibSL\{C, Vec}; // @oss-enable
 
 module thrift.dynamic;
 
@@ -118,6 +118,88 @@ abstract class IThriftDynamicMap
       ]),
     );
     return ThriftDynamicData::hashCombine(Vec\sort($hashes));
+  }
+
+  <<__Override>>
+  final public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    ThriftDynamicData::expectInsertionOrder($protocol);
+    $key_type = $this->mapType->keyType();
+    $value_type = $this->mapType->valueType();
+    $entries = $this->data();
+    $key_kind = $key_type->kind();
+    if (
+      $key_kind === ThriftTypeRefKind::STRING ||
+      $key_kind === ThriftTypeRefKind::ENUM
+    ) {
+      $protocol->writeMapBeginWithAlternativeKeyForm(
+        ThriftDynamicData::wireType($key_type),
+        ThriftDynamicData::wireType($value_type),
+        C\count($entries),
+      );
+    } else {
+      $protocol->writeMapBegin(
+        ThriftDynamicData::wireType($key_type),
+        ThriftDynamicData::wireType($value_type),
+        C\count($entries),
+      );
+    }
+    $key_class = ThriftDynamicData::classOf($key_type);
+    $value_class = ThriftDynamicData::classOf($value_type);
+    foreach ($entries as list($key, $value)) {
+      $key_class::writeData($key_type, $key, $protocol);
+      $value_class::writeData($value_type, $value, $protocol);
+    }
+    $protocol->writeMapEnd();
+  }
+
+  <<__Override>>
+  final internal function isEmptyForTerseWrite()[]: bool {
+    return $this->count() === 0;
+  }
+
+  <<__Override>>
+  internal static function readData(
+    ThriftTypeRef $type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicMap {
+    $type = $type as ThriftMapTypeRef;
+    $key_type = $type->keyType();
+    $value_type = $type->valueType();
+    $key_wire_type = null;
+    $value_wire_type = null;
+    $size = null;
+    $protocol->readMapBegin(
+      inout $key_wire_type,
+      inout $value_wire_type,
+      inout $size,
+    );
+    ThriftDynamicData::expectElementWireType(
+      'map key',
+      $key_type,
+      $key_wire_type,
+      $size,
+    );
+    ThriftDynamicData::expectElementWireType(
+      'map value',
+      $value_type,
+      $value_wire_type,
+      $size,
+    );
+    $key_class = ThriftDynamicData::classOf($key_type);
+    $value_class = ThriftDynamicData::classOf($value_type);
+    $builder = new ThriftDynamicMapBuilder($type);
+    for (
+      $i = 0;
+      $size is null ? $protocol->readMapHasNext() : $i < $size;
+      $i++
+    ) {
+      $key = $key_class::readData($key_type, $protocol);
+      $builder->setData($key, $value_class::readData($value_type, $protocol));
+    }
+    $protocol->readMapEnd();
+    return $builder->build();
   }
 
   <<__Override>>

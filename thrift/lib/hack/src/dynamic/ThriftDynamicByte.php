@@ -55,6 +55,25 @@ final class ThriftDynamicByte extends ThriftDynamicInteger {
   }
 
   <<__Override>>
+  internal static function readData(
+    ThriftTypeRef $_type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: int {
+    $value = 0;
+    $protocol->readByte(inout $value);
+    return self::inRange($value, self::BITS, self::NAME);
+  }
+
+  <<__Override>>
+  internal static function writeData(
+    ThriftTypeRef $_type,
+    mixed $data,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    $protocol->writeByte($data as int);
+  }
+
+  <<__Override>>
   internal static function wrap(
     ThriftTypeRef $type,
     mixed $data,

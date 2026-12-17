@@ -59,10 +59,22 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
     return ThriftDynamicData::hash($this->value);
   }
 
+  <<__Override>>
+  final public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    static::writeData($this->type(), $this->value, $protocol);
+  }
+
+  <<__Override>>
+  final internal function isEmptyForTerseWrite()[write_props]: bool {
+    return ThriftDynamicData::isEmptyForTerseWrite($this->value);
+  }
+
   /**
    * Raw data of this kind as a value of `$type`. `$data` came from this
-   * class (`acceptData`, `defaultData` or `dataFromRecord`), so it is already
-   * range-checked and rounded.
+   * class (`acceptData`, `defaultData`, `dataFromRecord` or `readData`), so it
+   * is already range-checked and rounded.
    */
   abstract internal static function wrap(
     ThriftTypeRef $type,

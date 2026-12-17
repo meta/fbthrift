@@ -204,6 +204,20 @@ abstract final class ThriftDynamicValue {
   }
 
   /**
+   * Reads a value of `$type`, equivalent to C++ `deserializeValue`. Missing
+   * fields keep their defaults; unknown fields are skipped. A repeated set
+   * element is dropped, and a repeated map key keeps its first key and takes
+   * the last value, as C++ `insert` does.
+   */
+  public static function readFrom(
+    ThriftTypeRef $type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicValue {
+    $class = ThriftDynamicData::classOf($type);
+    return ThriftDynamicData::wrap($type, $class::readData($type, $protocol));
+  }
+
+  /**
    * `$supplied` field data by id, with every other non-optional field at its
    * custom or intrinsic default, in field order.
    */

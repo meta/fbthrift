@@ -46,7 +46,7 @@ map<string, list<set<i64>>>["key"][3]{-1}
 | Class | Role | Phase |
 |---|---|---|
 | `ThriftTypeSystem`, `ThriftTypeRef` | From the type system (prerequisite); the C++ `TypeSystem` and `TypeRef`. | 1 |
-| `IThriftDynamicValue`, `ThriftDynamicCodec`, `ThriftDynamicBridge` | From dynamic values (prerequisite); keys and their printing. | 1 |
+| `IThriftDynamicValue` (`writeTo`, `readFrom`), `ThriftDynamicBridge` | From dynamic values (prerequisite); keys and their printing. | 1 |
 | `ThriftPathBuilder` | Immutable node: parent, step kind, step data, type after the step. Prints itself. | 1 |
 | `ThriftInvalidPathAccessException` | Invalid step or key; C++ wording. | 1 |
 | `ThriftPath`, `ThriftPathComponent` and one final class per step | Path value with inspectable steps, from `ThriftPathBuilder::path()`. | 1 |
@@ -69,13 +69,13 @@ Every step needs the type at that point, to check the next step and key and to p
 - **Field steps store the field id.** Names and types are read from the type.
 - **Keys are dynamic values of the key type,** as in C++. Entering a key converts it with `ThriftDynamicBridge`: Hack scalars directly, generated objects and other Hack values through the existing serializer, and an `IThriftDynamicValue` only if its type is identity-equal to the key type. A failed conversion throws `ThriftInvalidPathAccessException` with the C++ message.
 - **Conversion is the snapshot.** The value is copied when entered, so a later change to the caller's object doesn't change the path.
-- **Printing** writes each key with `ThriftDynamicCodec` into `TSimpleJSONProtocol` with its C++ switches, as C++ does with `serializeValue` and its SimpleJSON writer. `toString()` is memoized per node and extends the parent's string.
+- **Printing** writes each key with `writeTo` into `TSimpleJSONProtocol` with its C++ switches, as C++ does with `serializeValue` and its SimpleJSON writer. `toString()` is memoized per node and extends the parent's string.
 - **Coeffects.** Entering fields, list elements, `any` and type contexts is pure. Key steps and printing are `[write_props]` because the bridge and codec are.
 
 ### Path values and parser
 
 - `path()` builds `ThriftPath` components from the node chain, memoized per node. Components are values; inspect them with `is` checks. Key components hold the `IThriftDynamicValue`, as C++ components hold a `DynamicValue`.
-- `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type and reads each key with `ThriftDynamicCodec` through `TSimpleJSONProtocol` from the current offset; the bytes consumed are the buffer length minus `available()`. It builds the same nodes as the builder, so it works for types from any source.
+- `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type and reads each key with `ThriftDynamicValue::readFrom` through `TSimpleJSONProtocol` from the current offset; the bytes consumed are the buffer length minus `available()`. It builds the same nodes as the builder, so it works for types from any source.
 
 ### Traversal (phase 2)
 
@@ -100,6 +100,6 @@ Every step needs the type at that point, to check the next step and key and to p
 | `ScopeGuard`, type stack | immutable builder node |
 | `PathBuilder::path()` | `path()`; the node itself is already an immutable snapshot |
 | `std::variant` components | `ThriftPathComponent` subclasses |
-| `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `ThriftDynamicCodec` |
+| `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `writeTo`, `readFrom` |
 | `InvalidPathAccessError` | `ThriftInvalidPathAccessException` |
 | `DynamicRef` (mutable) traversal | not provided |

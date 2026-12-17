@@ -33,8 +33,8 @@ module thrift.type_system;
     ThriftMapTypeRef::class,
     ThriftUserDefinedTypeRef::class,
   ),
-  Oncalls('thrift'),
-// @oss-disable: >>
+  // @oss-disable: Oncalls('thrift'),
+>>
 abstract class ThriftTypeRef {
 
   internal function __construct(private ThriftTypeRefKind $kind)[] {}

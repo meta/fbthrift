@@ -25,8 +25,8 @@ module thrift.type_system;
  */
 <<
   __Sealed(ThriftStructTypeRef::class, ThriftUnionTypeRef::class),
-  Oncalls('thrift'),
-// @oss-disable: >>
+  // @oss-disable: Oncalls('thrift'),
+>>
 abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
 
   internal function __construct(
@@ -115,5 +115,14 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
   private function fieldsByName(
   )[write_props]: dict<string, ThriftFieldDefinition> {
     return Dict\from_values($this->fields(), $field ==> $field->name());
+  }
+
+  /**
+   * `fields()` sorted by id, for protocols that write fields in id order.
+   */
+  <<__Memoize>>
+  final public function fieldsInIdOrder(
+  )[write_props]: vec<ThriftFieldDefinition> {
+    return Vec\sort_by($this->fields(), $field ==> $field->id());
   }
 }

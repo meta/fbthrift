@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\Vec; // @oss-enable
+use namespace FlibSL\{C, Vec}; // @oss-enable
 
 module thrift.dynamic;
 
@@ -103,6 +103,58 @@ abstract class IThriftDynamicSet
     return ThriftDynamicData::hashCombine(Vec\sort(
       Vec\map($this->data(), $element ==> ThriftDynamicData::hash($element)),
     ));
+  }
+
+  <<__Override>>
+  final public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    ThriftDynamicData::expectInsertionOrder($protocol);
+    $element_type = $this->setType->elementType();
+    $elements = $this->data();
+    $protocol->writeSetBegin(
+      ThriftDynamicData::wireType($element_type),
+      C\count($elements),
+    );
+    $class = ThriftDynamicData::classOf($element_type);
+    foreach ($elements as $element) {
+      $class::writeData($element_type, $element, $protocol);
+    }
+    $protocol->writeSetEnd();
+  }
+
+  <<__Override>>
+  final internal function isEmptyForTerseWrite()[]: bool {
+    return $this->count() === 0;
+  }
+
+  <<__Override>>
+  internal static function readData(
+    ThriftTypeRef $type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicSet {
+    $type = $type as ThriftSetTypeRef;
+    $element_type = $type->elementType();
+    $wire_type = null;
+    $size = null;
+    $protocol->readSetBegin(inout $wire_type, inout $size);
+    ThriftDynamicData::expectElementWireType(
+      'set element',
+      $element_type,
+      $wire_type,
+      $size,
+    );
+    $class = ThriftDynamicData::classOf($element_type);
+    $builder = new ThriftDynamicSetBuilder($type);
+    for (
+      $i = 0;
+      $size is null ? $protocol->readSetHasNext() : $i < $size;
+      $i++
+    ) {
+      $builder->addData($class::readData($element_type, $protocol));
+    }
+    $protocol->readSetEnd();
+    return $builder->build();
   }
 
   <<__Override>>

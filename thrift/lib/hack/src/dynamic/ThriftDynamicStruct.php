@@ -91,6 +91,85 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
   }
 
   <<__Override>>
+  public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    $type = $this->type() as ThriftStructTypeRef;
+    $protocol->writeStructBegin($type->uri());
+    foreach (
+      $protocol->writesFieldsInIdOrder()
+        ? $type->fieldsInIdOrder()
+        : $type->fields() as $field
+    ) {
+      $data = $this->fields[$field->id()] ?? null;
+      if (
+        $data is null ||
+        (
+          $field->presence() ===
+            facebook\thrift\type_system\PresenceQualifier::TERSE &&
+          ThriftDynamicData::isEmptyForTerseWrite($data)
+        )
+      ) {
+        continue;
+      }
+      self::writeField($field, $data, $protocol);
+    }
+    $protocol->writeFieldStop();
+    $protocol->writeStructEnd();
+  }
+
+  <<__Override>>
+  internal function isEmptyForTerseWrite()[write_props]: bool {
+    foreach (($this->type() as ThriftStructTypeRef)->fields() as $field) {
+      switch ($field->presence()) {
+        case facebook\thrift\type_system\PresenceQualifier::OPTIONAL:
+          if (C\contains_key($this->fields, $field->id())) {
+            return false;
+          }
+          break;
+        case facebook\thrift\type_system\PresenceQualifier::TERSE:
+          if (
+            !ThriftDynamicData::isEmptyForTerseWrite(
+              $this->fields[$field->id()],
+            )
+          ) {
+            return false;
+          }
+          break;
+        default:
+          return false;
+      }
+    }
+    return true;
+  }
+
+  <<__Override>>
+  internal static function readData(
+    ThriftTypeRef $type,
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicStruct {
+    $type = $type as ThriftStructTypeRef;
+    $fields = dict[];
+    $name = null;
+    $protocol->readStructBegin(inout $name);
+    $wire_type = null;
+    while (true) {
+      $field = self::readFieldBegin($type, $protocol, inout $wire_type);
+      if ($field is nonnull) {
+        $fields[$field->id()] =
+          self::readFieldData($type, $field, $wire_type, $protocol);
+      } else if ($wire_type === TType::STOP) {
+        break;
+      } else {
+        $protocol->skip($wire_type ?? TType::VOID);
+      }
+      $protocol->readFieldEnd();
+    }
+    $protocol->readStructEnd();
+    return new self($type, ThriftDynamicValue::structDefaults($type, $fields));
+  }
+
+  <<__Override>>
   internal static function defaultData(
     ThriftTypeRef $type,
   )[write_props]: ThriftDynamicStruct {

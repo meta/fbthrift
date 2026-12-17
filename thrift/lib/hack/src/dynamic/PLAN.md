@@ -9,7 +9,7 @@ Only what Thrift Path needs: immutable values, the codec for SimpleJSON, compact
 | C++ feature | Hack |
 |---|---|
 | `DynamicValue` (immutable use) | `ThriftDynamicValue` |
-| `serializeValue`, `deserializeValue` | `ThriftDynamicCodec` |
+| `serializeValue`, `deserializeValue` | `IThriftDynamicValue::writeTo`, `ThriftDynamicValue::readFrom` |
 | `SimpleJSONProtocolWriter` output | `TSimpleJSONProtocol` with C++ switches |
 | `toDynamicValue` | `ThriftDynamicBridge::toDynamicValue` |
 
@@ -24,7 +24,7 @@ Commits 1–5 are checked in Hack and need nothing from conformance. Commits 6�
 | 1 | Values: scalars, strings, enums, lists | `ThriftDynamicValue`, construction checks (kind, range, float rounding). | Every scalar kind; out-of-range and wrong-kind errors. |
 | 2 | Values: structs and unions | Presence as C++; defaults for missing non-optional fields, custom defaults included (needs the field's custom default from the type system). | Every presence; custom defaults; empty union. |
 | 3 | Values: sets and maps | Ordered entries; native keys in a `keyset` or `dict`, other keys by hash and equality, equal where C++ `DatumEqual` is; repeated elements and keys handled as C++ `insert`. | `int`, `string`, `bool`, `float` (`-0.0`, NaN), struct and container keys; custom defaults. |
-| 4 | Codec: compact and binary | `ThriftDynamicCodec::serialize`, `deserialize`; missing fields default, unknown fields skipped. | Bytes equal the generated classes' compact and binary serializers for the same values (conformance already checks those against C++); round trips. |
+| 4 | Codec: compact and binary | `writeTo`, `ThriftDynamicValue::readFrom`; missing fields default, unknown fields skipped. | Bytes equal the generated classes' compact and binary serializers for the same values (conformance already checks those against C++); round trips. |
 | 5 | Bridge: generated object → value | Value protocol driven by the existing serializer; non-struct values with their spec node. | Fixture classes with matching types: adapters, field wrappers, collection options, terse fields, null unqualified fields, strict unions. |
 | 6 | SimpleJSON: C++ string and binary output | Opt-in switches: raw bytes ≥ 0x20 except `"` and `\`; unpadded base64. | Conformance key cases; default output unchanged. |
 | 7 | SimpleJSON: C++ float output | Opt-in switch: shortest round-trip doubles and floats, in scientific notation where fmt 12.2.0 switches (below 1e-4; from 1e16 for doubles, 1e7 for floats), as `fbcode/thrift` builds do. | Conformance key cases, including edge values. |
