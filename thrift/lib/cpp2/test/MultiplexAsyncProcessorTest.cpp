@@ -278,7 +278,7 @@ class ContextData : public folly::RequestData {
   explicit ContextData(int data) : data_(data) {}
   int data() const { return data_; }
 
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
 
   static int readFromCurrent() {
     return readFrom(*folly::RequestContext::get());

@@ -51,7 +51,7 @@ class RequestLabelForTest : public folly::RequestData {
  public:
   explicit RequestLabelForTest(std::string label) : label_(std::move(label)) {}
 
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
 
   const std::string& label() const { return label_; }
 

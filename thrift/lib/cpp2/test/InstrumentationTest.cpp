@@ -67,7 +67,7 @@ class InstrumentationRequestPayload : public folly::RequestData {
   }
   explicit InstrumentationRequestPayload(std::unique_ptr<folly::IOBuf> buf)
       : buf_(std::move(buf)) {}
-  bool hasCallback() override { return false; }
+  bool hasCallback() noexcept override { return false; }
   const folly::IOBuf* getPayload() { return buf_.get(); }
 
  private:
