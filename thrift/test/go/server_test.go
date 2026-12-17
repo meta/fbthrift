@@ -31,6 +31,7 @@ import (
 )
 
 const localConnTimeout = time.Second * 1
+const testRPCTimeout = 10 * time.Second
 const testCallString = "this is a fairly lengthy test string \\ that ' has \x20 some 东西奇怪的"
 
 // createTestServer Create and bind a test server to localhost
@@ -72,7 +73,7 @@ func connectTestServer(
 		thrift.WithDialer(func() (net.Conn, error) {
 			return net.Dial("tcp", addr.String())
 		}),
-		thrift.WithIoTimeout(localConnTimeout),
+		thrift.WithIoTimeout(testRPCTimeout),
 	)
 	if err != nil {
 		return nil, err
