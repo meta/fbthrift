@@ -49,6 +49,8 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 
 ### Bridges
 
+Implemented so far: `toDynamicValue` for structs and unions without field wrappers or collection options. Field wrappers, collection options and non-struct values come with PLAN row 5b, and `fromDynamicValue` after these commits.
+
 ```
 generated object ──► existing serializer (reads SPEC) ──► value protocol (guided by ThriftTypeRef) ──► ThriftDynamicValue
                      adapters, wrappers, collections       defaults for skipped fields, checks

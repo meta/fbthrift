@@ -17,7 +17,7 @@ Later, with a consumer: `fromDynamicValue`, mutable values, records.
 
 ## Commits
 
-Commits 1–5 are checked in Hack and need nothing from conformance. Commits 6–8 write SimpleJSON as C++ does and land after Path phase 0 ([../path/PLAN.md](../path/PLAN.md)), whose cases supply the C++ output.
+Commits 1–5 are checked in Hack and need nothing from conformance; 5b also waits for linked types (type system phase 2). Commits 6–8 write SimpleJSON as C++ does and land after Path phase 0 ([../path/PLAN.md](../path/PLAN.md)), whose cases supply the C++ output.
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
@@ -25,7 +25,8 @@ Commits 1–5 are checked in Hack and need nothing from conformance. Commits 6�
 | 2 | Values: structs and unions | Presence as C++; defaults for missing non-optional fields, custom defaults included (needs the field's custom default from the type system). | Every presence; custom defaults; empty union. |
 | 3 | Values: sets and maps | Ordered entries; native keys in a `keyset` or `dict`, other keys by hash and equality, equal where C++ `DatumEqual` is; repeated elements and keys handled as C++ `insert`. | `int`, `string`, `bool`, `float` (`-0.0`, NaN), struct and container keys; custom defaults. |
 | 4 | Codec: compact and binary | `writeTo`, `ThriftDynamicValue::readFrom`; missing fields default, unknown fields skipped. | Bytes equal the generated classes' compact and binary serializers for the same values (conformance already checks those against C++); round trips. |
-| 5 | Bridge: generated object → value | Value protocol driven by the existing serializer; non-struct values with their spec node. | Fixture classes with matching types: adapters, field wrappers, collection options, terse fields, null unqualified fields, strict unions. |
+| 5 | Bridge: generated object → value | Value protocol driven by the existing serializer, for structs and unions. | Fixture classes with matching types: every kind, adapters, terse fields, null unqualified fields, strict unions. |
+| 5b | Bridge: field wrappers, collection options, non-struct values | Async unwrapping; non-struct values with their spec node from `ThriftLinkedTypeSystem` (type system phase 2). | Field-wrapper and collection-option fixtures. |
 | 6 | SimpleJSON: C++ string and binary output | Opt-in switches: raw bytes ≥ 0x20 except `"` and `\`; unpadded base64. | Conformance key cases; default output unchanged. |
 | 7 | SimpleJSON: C++ float output | Opt-in switch: shortest round-trip doubles and floats, in scientific notation where fmt 12.2.0 switches (below 1e-4; from 1e16 for doubles, 1e7 for floats), as `fbcode/thrift` builds do. | Conformance key cases, including edge values. |
 | 8 | Codec: SimpleJSON | The codec over `TSimpleJSONProtocol` with the switches. | Conformance key cases. |

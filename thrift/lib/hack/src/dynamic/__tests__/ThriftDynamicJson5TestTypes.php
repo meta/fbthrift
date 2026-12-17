@@ -199,6 +199,105 @@ final class ThriftDynamicJson5TestTypes {
       ->build();
   }
 
+  /**
+   * An `ExampleUnion` value per member, with its generated object.
+   */
+  public static function unionMembers(): dict<string, shape(
+    'value' => IThriftDynamicValue,
+    'generated' => facebook\thrift\json5\ExampleUnion,
+  )> {
+    $types = self::typeSystem();
+    $i32s = (vec<int> $ints) ==>
+      Vec\map($ints, $i ==> ThriftDynamicValue::makeI32($i));
+    $members = dict[
+      'intValue' => tuple(
+        ThriftDynamicValue::makeI64(-5000000000),
+        shape('intValue' => -5000000000),
+      ),
+      'stringValue' => tuple(
+        ThriftDynamicValue::makeString('é"'),
+        shape('stringValue' => 'é"'),
+      ),
+      'nestedValue' => tuple(
+        ThriftDynamicValue::makeStruct(
+          self::struct(self::NESTED),
+          dict['nested' => ThriftDynamicValue::makeString('n')],
+        ),
+        shape(
+          'nestedValue' =>
+            facebook\thrift\json5\Nested::fromShape(shape('nested' => 'n')),
+        ),
+      ),
+      'boolValue' =>
+        tuple(ThriftDynamicValue::makeBool(true), shape('boolValue' => true)),
+      'byteValue' =>
+        tuple(ThriftDynamicValue::makeByte(-128), shape('byteValue' => -128)),
+      'i16Value' =>
+        tuple(ThriftDynamicValue::makeI16(-300), shape('i16Value' => -300)),
+      'i32Value' =>
+        tuple(ThriftDynamicValue::makeI32(70000), shape('i32Value' => 70000)),
+      'floatValue' =>
+        tuple(ThriftDynamicValue::makeFloat(1.5), shape('floatValue' => 1.5)),
+      'doubleValue' => tuple(
+        ThriftDynamicValue::makeDouble(-0.1),
+        shape('doubleValue' => -0.1),
+      ),
+      'binaryValue' => tuple(
+        ThriftDynamicValue::makeBinary("\x00\xff"),
+        shape('binaryValue' => "\x00\xff"),
+      ),
+      'enumValue' => tuple(
+        ThriftDynamicValue::makeEnum(
+          $types->userDefined(self::ENUM) as ThriftEnumTypeRef,
+          -1,
+        ),
+        shape('enumValue' => facebook\thrift\json5\Enum::NEGATIVE_ONE),
+      ),
+      'listValue' => tuple(
+        ThriftDynamicValue::makeList(
+          ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+          $i32s(vec[3, 1, 3]),
+        ),
+        shape('listValue' => vec[3, 1, 3]),
+      ),
+      'setValue' => tuple(
+        ThriftDynamicValue::makeSet(
+          ThriftTypeSystem::setOf(ThriftTypeSystem::i32()),
+          $i32s(vec[3, 1]),
+        ),
+        shape('setValue' => keyset[3, 1]),
+      ),
+      'mapValue' => tuple(
+        ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf(
+            ThriftTypeSystem::string(),
+            ThriftTypeSystem::i32(),
+          ),
+          vec[
+            tuple(
+              ThriftDynamicValue::makeString('b'),
+              ThriftDynamicValue::makeI32(2),
+            ),
+            tuple(
+              ThriftDynamicValue::makeString('a'),
+              ThriftDynamicValue::makeI32(1),
+            ),
+          ],
+        ),
+        shape('mapValue' => dict['b' => 2, 'a' => 1]),
+      ),
+    ];
+    $union = $types->userDefined(self::UNION) as ThriftUnionTypeRef;
+    return Dict\map_with_key(
+      $members,
+      ($name, $member) ==> shape(
+        'value' => ThriftDynamicValue::makeUnion($union, $name, $member[0]),
+        'generated' =>
+          facebook\thrift\json5\ExampleUnion::fromShape($member[1]),
+      ),
+    );
+  }
+
   public static function struct(string $uri): ThriftStructTypeRef {
     return self::typeSystem()->userDefined($uri) as ThriftStructTypeRef;
   }
