@@ -195,15 +195,20 @@ func Skip(self Decoder, fieldType Type, maxDepth int) error {
 			return err
 		}
 		for {
-			_, typeID, _, _ := self.ReadFieldBegin()
-			if typeID == STOP {
-				break
-			}
-			err := Skip(self, typeID, maxDepth-1)
+			_, typeID, _, err := self.ReadFieldBegin()
 			if err != nil {
 				return err
 			}
-			self.ReadFieldEnd()
+			if typeID == STOP {
+				break
+			}
+			err = Skip(self, typeID, maxDepth-1)
+			if err != nil {
+				return err
+			}
+			if err := self.ReadFieldEnd(); err != nil {
+				return err
+			}
 		}
 		return self.ReadStructEnd()
 	case MAP:
@@ -216,7 +221,9 @@ func Skip(self Decoder, fieldType Type, maxDepth int) error {
 			if err != nil {
 				return err
 			}
-			self.Skip(valueType)
+			if err := self.Skip(valueType); err != nil {
+				return err
+			}
 		}
 		return self.ReadMapEnd()
 	case SET:
