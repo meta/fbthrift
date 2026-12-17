@@ -1458,6 +1458,18 @@ void validate_cpp_arena_function(sema_context& ctx, const t_function& node) {
       node.has_structured_annotation(kCppProcessInEbThreadUri)) {
     ctx.error("`@cpp.Arena` is not supported on function `{}`.", node.name());
   }
+  for (const t_field& param : node.params().fields()) {
+    const t_type& type = *param.type()->get_true_type();
+    if (cpp2::is_arena_param(node, param) &&
+        (type.has_structured_annotation(kCppAllocatorUri) ||
+         type.has_unstructured_annotation("cpp.allocator"))) {
+      ctx.error(
+          "`@cpp.Arena` is not supported on function `{}`, because parameter "
+          "`{}` has a `cpp.allocator`.",
+          node.name(),
+          param.name());
+    }
+  }
 }
 
 // Compiler counterpart of cpp.EnumUnderlyingType that avoids dependency on

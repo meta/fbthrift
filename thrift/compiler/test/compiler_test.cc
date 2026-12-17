@@ -3716,6 +3716,7 @@ TEST(CompilerTest, cpp_arena_function) {
   check_compile(R"(
     package "facebook.com/thrift/test"
     include "thrift/annotation/cpp.thrift"
+    include "thrift/annotation/thrift.thrift"
 
     interaction Inter {
       @cpp.Arena
@@ -3723,9 +3724,19 @@ TEST(CompilerTest, cpp_arena_function) {
         # expected-error@-2: `@cpp.Arena` is not supported on function `in_interaction`.
     }
 
+    @thrift.DeprecatedUnvalidatedAnnotations{
+      items = {"cpp.allocator": "MyAllocator"},
+    }
+    struct CustomAllocator {
+      1: string name;
+    }
+
     service Svc {
       @cpp.Arena
       void param_only(1: i64 id, 2: string key);
+      @cpp.Arena
+      void custom_allocator(1: CustomAllocator s);
+        # expected-error@-2: `@cpp.Arena` is not supported on function `custom_allocator`, because parameter `s` has a `cpp.allocator`.
       @cpp.Arena
       list<string> return_only(1: i64 id);
       @cpp.Arena
