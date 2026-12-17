@@ -79,12 +79,6 @@ class ListPatch : public BaseContainerPatch<Patch, ListPatch<Patch>> {
   void append(U&& val) {
     assignOr(*data_.append()).push_back(std::forward<U>(val));
   }
-  /// @deprecated Use `append` instead.
-  template <typename U = typename T::value_type>
-  [[deprecated("Use `append` instead.")]]
-  void push_back(U&& val) {
-    append(std::forward<U>(val));
-  }
 
   /// @copybrief StructPatch::customVisit
   ///
@@ -184,12 +178,6 @@ class SetPatch : public BaseContainerPatch<Patch, SetPatch<Patch>> {
   void add(U&& val) {
     addMulti(single(std::forward<U>(val)));
   }
-  /// @deprecated Use `add` instead.
-  template <typename U = typename T::value_type>
-  [[deprecated("Use `add` instead.")]]
-  void insert(U&& val) {
-    add(std::forward<U>(val));
-  }
 
   /// Removes keys.
   template <typename C = T>
@@ -205,12 +193,6 @@ class SetPatch : public BaseContainerPatch<Patch, SetPatch<Patch>> {
   template <typename U = typename T::value_type>
   void remove(U&& val) {
     removeMulti(single(std::forward<U>(val)));
-  }
-  /// @deprecated Use `remove` instead.
-  template <typename U = typename T::value_type>
-  [[deprecated("Use `remove` instead.")]]
-  void erase(U&& val) {
-    remove(std::forward<U>(val));
   }
 
   /// @copybrief StructPatch::customVisit
@@ -308,12 +290,6 @@ class MapPatch : public BaseContainerPatch<Patch, MapPatch<Patch>> {
     putMulti(single(
         std::pair<K&&, V&&>(std::forward<K>(key), std::forward<V>(value))));
   }
-  /// @deprecated Use `put` instead.
-  template <typename K, typename V>
-  [[deprecated("Use `put` instead.")]]
-  void insert_or_assign(K&& key, V&& value) {
-    put(std::forward<K>(key), std::forward<V>(value));
-  }
 
   /// Inserts entries. Ignore entries that already exist.
   template <typename C = T>
@@ -350,12 +326,6 @@ class MapPatch : public BaseContainerPatch<Patch, MapPatch<Patch>> {
   template <typename K = typename T::key_type>
   void remove(K&& key) {
     removeMulti(single(std::forward<K>(key)));
-  }
-  /// @deprecated Use `remove` instead.
-  template <typename K = typename T::key_type>
-  [[deprecated("Use `remove` instead.")]]
-  void erase(K&& key) {
-    remove(std::forward<K>(key));
   }
 
   /// Returns the patch that for the entry.
