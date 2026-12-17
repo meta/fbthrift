@@ -16,12 +16,39 @@
 
 #include <thrift/lib/cpp2/transport/rocket/compression/CompressionManager.h>
 
+#include <array>
+
+#include <folly/Varint.h>
 #include <folly/compression/Utils.h>
+#include <folly/io/Cursor.h>
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/IOBufChainCursor.h>
 #include <thrift/lib/cpp2/transport/rocket/compression/CompressionAlgorithmSelector.h>
 
 namespace apache::thrift::rocket {
+
+// An LZ4 block decodes to at most 255 bytes per input byte.
+constexpr uint64_t kMaxLz4ExpansionRatio = 255;
+
+// Throws if the length prefix of an LZ4_VARINT_SIZE buffer is more than the
+// buffer can decode to: the codec would otherwise allocate it first.
+static void checkLz4UncompressedLength(const folly::IOBuf& buffer) {
+  std::array<uint8_t, folly::kMaxVarintLength64> prefix{};
+  folly::io::Cursor cursor(&buffer);
+  folly::ByteRange range(
+      prefix.data(), cursor.pullAtMost(prefix.data(), prefix.size()));
+  const auto length = folly::tryDecodeVarint(range);
+  const auto maxLength =
+      kMaxLz4ExpansionRatio * buffer.computeChainDataLength();
+  if (length.hasValue() && *length > maxLength) {
+    throw std::runtime_error(
+        fmt::format(
+            "LZ4 uncompressed length {} exceeds the {} bytes its input can expand to",
+            *length,
+            maxLength));
+  }
+}
+
 namespace detail {
 
 template <typename Metadata>
@@ -72,6 +99,9 @@ static std::unique_ptr<folly::IOBuf> uncompressBufferImpl(
     std::unique_ptr<folly::IOBuf>&& buffer,
     folly::compression::CodecType codecType,
     int level) {
+  if (buffer && codecType == folly::compression::CodecType::LZ4_VARINT_SIZE) {
+    checkLz4UncompressedLength(*buffer);
+  }
   return folly::compression::getCodec(codecType, level)
       ->uncompress(buffer.get());
 }
@@ -129,21 +159,24 @@ void CompressionManager::setCompressionCodec(
     CompressionConfig compressionConfig,
     RequestRpcMetadata& metadata,
     size_t payloadSize) {
-  detail::setCompressionCodec(compressionConfig, metadata, payloadSize);
+  detail::setCompressionCodec(
+      std::move(compressionConfig), metadata, payloadSize);
 }
 
 void CompressionManager::setCompressionCodec(
     CompressionConfig compressionConfig,
     ResponseRpcMetadata& metadata,
     size_t payloadSize) {
-  detail::setCompressionCodec(compressionConfig, metadata, payloadSize);
+  detail::setCompressionCodec(
+      std::move(compressionConfig), metadata, payloadSize);
 }
 
 void CompressionManager::setCompressionCodec(
     CompressionConfig compressionConfig,
     StreamPayloadMetadata& metadata,
     size_t payloadSize) {
-  detail::setCompressionCodec(compressionConfig, metadata, payloadSize);
+  detail::setCompressionCodec(
+      std::move(compressionConfig), metadata, payloadSize);
 }
 
 std::unique_ptr<folly::IOBuf> CompressionManager::compressBuffer(

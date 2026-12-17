@@ -16,9 +16,12 @@
 
 #include <string.h>
 
+#include <array>
+
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <folly/compression/Zstd.h>
+#include <folly/Varint.h>
 #include <folly/io/Cursor.h>
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/transport/rocket/compression/CompressionManager.h>
@@ -187,6 +190,34 @@ TEST(CompressionTest, lz4UncompressSucceeds) {
   testUncompress(CompressionAlgorithm::LZ4);
   testUncompress(CompressionAlgorithm::LZ4_LESS);
   testUncompress(CompressionAlgorithm::LZ4_MORE);
+}
+
+TEST(CompressionTest, lz4UncompressAcceptsMaximumExpansion) {
+  // Zeros compress about as far as LZ4 can.
+  constexpr size_t kLength = 16 << 20;
+  auto source = folly::IOBuf::create(kLength);
+  std::memset(source->writableData(), 0, kLength);
+  source->append(kLength);
+  auto compressed = CompressionManager().compressBuffer(
+      source->clone(), CompressionAlgorithm::LZ4);
+  auto buffer = CompressionManager().uncompressBuffer(
+      std::move(compressed), CompressionAlgorithm::LZ4);
+  EXPECT_TRUE(folly::IOBufEqualTo()(buffer, source));
+}
+
+TEST(CompressionTest, lz4UncompressRejectsLengthBeyondMaxExpansion) {
+  // A 1 GiB length prefix on a 4-byte block.
+  std::array<uint8_t, folly::kMaxVarintLength64 + 4> bytes{};
+  const auto prefixLength =
+      folly::encodeVarint(uint64_t{1} << 30, bytes.data());
+  auto buffer = folly::IOBuf::copyBuffer(bytes.data(), prefixLength + 4);
+  EXPECT_THAT(
+      [&] {
+        CompressionManager().uncompressBuffer(
+            std::move(buffer), CompressionAlgorithm::LZ4);
+      },
+      testing::ThrowsMessage<TApplicationException>(
+          testing::HasSubstr("its input can expand to")));
 }
 #endif
 
