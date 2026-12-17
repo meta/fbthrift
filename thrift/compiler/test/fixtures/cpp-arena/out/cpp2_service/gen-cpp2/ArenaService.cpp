@@ -44,22 +44,6 @@ void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::
   });
 }
 
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::fbthrift_execute_decorators_before_processOnStack(
-  apache::thrift::Cpp2RequestContext& requestCtx, apache::thrift::detail::DecoratorArgType<::apache::thrift::pmr::Rebind<::std::string>::type>::type p_name) {
-  std::for_each(fbthrift_methodDecorators_.begin(), fbthrift_methodDecorators_.end(), [&](auto& decorator) {
-    ServiceMethodDecoratorBase::BeforeParams beforeParams{detail::Cpp2RequestContextUnsafeAPI(requestCtx).getDecoratorDataMutable()};
-    decorator->before_processOnStack(std::move(beforeParams), p_name);
-  });
-}
-
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::fbthrift_execute_decorators_after_processOnStack(
-  apache::thrift::Cpp2RequestContext& requestCtx, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type result) {
-  std::for_each(fbthrift_methodDecorators_.begin(), fbthrift_methodDecorators_.end(), [&](auto& decorator) {
-    ServiceMethodDecoratorBase::AfterParams afterParams{detail::Cpp2RequestContextUnsafeAPI(requestCtx).getDecoratorDataMutable()};
-    decorator->after_processOnStack(std::move(afterParams), result);
-  });
-}
-
 void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::fbthrift_execute_decorators_before_plain(
   apache::thrift::Cpp2RequestContext& requestCtx, apache::thrift::detail::DecoratorArgType<::std::string>::type p_name) {
   std::for_each(fbthrift_methodDecorators_.begin(), fbthrift_methodDecorators_.end(), [&](auto& decorator) {
@@ -245,158 +229,6 @@ determineInvocationType:
 //
 
 //
-// Method 'processOnStack'
-//
-
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/) {
-  apache::thrift::detail::si::throw_app_exn_unimplemented("processOnStack");
-}
-
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::sync_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& _return, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
-  return processOnStack(_return, p_name);
-}
-
-folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type>
-apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::semifuture_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
-  auto expected{apache::thrift::detail::si::InvocationType::SemiFuture};
-  __fbthrift_invocation_processOnStack.compare_exchange_strong(
-      expected,
-      apache::thrift::detail::si::InvocationType::Sync,
-      std::memory_order_relaxed);
-  ::apache::thrift::pmr::Rebind<::std::string>::type ret;
-  sync_processOnStack(ret, p_name);
-  return folly::makeSemiFuture(std::move(ret));
-}
-
-folly::Future<::apache::thrift::pmr::Rebind<::std::string>::type>
-apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::future_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
-  auto expected{apache::thrift::detail::si::InvocationType::Future};
-  __fbthrift_invocation_processOnStack.compare_exchange_strong(
-      expected,
-      apache::thrift::detail::si::InvocationType::SemiFuture,
-      std::memory_order_relaxed);
-  return apache::thrift::detail::si::future(
-      semifuture_processOnStack(p_name),
-      getInternalKeepAlive());
-}
-
-#if FOLLY_HAS_COROUTINES
-folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type>
-apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
-  auto expected{apache::thrift::detail::si::InvocationType::Coro};
-  __fbthrift_invocation_processOnStack.compare_exchange_strong(
-      expected,
-      apache::thrift::detail::si::InvocationType::Future,
-      std::memory_order_relaxed);
-  apache::thrift::detail::si::ignore(p_name);
-  folly::throw_exception(apache::thrift::detail::si::UnimplementedCoroMethod::
-                             withoutCapturedArgs());
-}
-
-folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::co_processOnStack(
-    apache::thrift::RequestParams /* params */, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
-  auto expected{apache::thrift::detail::si::InvocationType::CoroParam};
-  __fbthrift_invocation_processOnStack.compare_exchange_strong(
-      expected,
-      apache::thrift::detail::si::InvocationType::Coro,
-      std::memory_order_relaxed);
-  return co_processOnStack(p_name);
-}
-#endif // FOLLY_HAS_COROUTINES
-
-void apache::thrift::ServiceHandler<::test::fixtures::cpp_arena::ArenaService>::async_tm_processOnStack(
-    apache::thrift::HandlerCallbackPtr<::apache::thrift::pmr::Rebind<::std::string>::type> callback, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name) {
-  // It's possible the coroutine versions will delegate to a future-based
-  // version. If that happens, we need the RequestParams arguments to be
-  // available to the future through the thread-local backchannel, so we create
-  // a RAII object that sets up RequestParams and clears them on destruction.
-  apache::thrift::detail::si::AsyncTmPrep asyncTmPrep(this, callback.get());
-#if FOLLY_HAS_COROUTINES
-determineInvocationType:
-#endif // FOLLY_HAS_COROUTINES
-  auto invocationType =
-      __fbthrift_invocation_processOnStack.load(std::memory_order_relaxed);
-  folly::exception_wrapper ew;
-  try {
-    switch (invocationType) {
-      case apache::thrift::detail::si::InvocationType::AsyncTm: {
-#if FOLLY_HAS_COROUTINES
-        __fbthrift_invocation_processOnStack.compare_exchange_strong(
-            invocationType,
-            apache::thrift::detail::si::InvocationType::CoroParam,
-            std::memory_order_relaxed);
-        apache::thrift::RequestParams params{
-            callback->getRequestContext(),
-            callback->getThreadManager_deprecated(),
-            callback->getEventBase(),
-            callback->getHandlerExecutor()};
-        auto task = co_processOnStack(params, p_name);
-        apache::thrift::detail::si::async_tm_coro(
-            std::move(callback), std::move(task));
-        return;
-#else // FOLLY_HAS_COROUTINES
-        __fbthrift_invocation_processOnStack.compare_exchange_strong(
-            invocationType,
-            apache::thrift::detail::si::InvocationType::Future,
-            std::memory_order_relaxed);
-        [[fallthrough]];
-#endif // FOLLY_HAS_COROUTINES
-      }
-      case apache::thrift::detail::si::InvocationType::Future: {
-        auto fut = future_processOnStack(p_name);
-        apache::thrift::detail::si::async_tm_future(
-            std::move(callback), std::move(fut));
-        return;
-      }
-      case apache::thrift::detail::si::InvocationType::SemiFuture: {
-        auto fut = semifuture_processOnStack(p_name);
-        apache::thrift::detail::si::async_tm_semifuture(
-            std::move(callback), std::move(fut));
-        return;
-      }
-#if FOLLY_HAS_COROUTINES
-      case apache::thrift::detail::si::InvocationType::CoroParam: {
-        apache::thrift::RequestParams params{
-            callback->getRequestContext(),
-            callback->getThreadManager_deprecated(),
-            callback->getEventBase(),
-            callback->getHandlerExecutor()};
-        auto task = co_processOnStack(params, p_name);
-        apache::thrift::detail::si::async_tm_coro(
-            std::move(callback), std::move(task));
-        return;
-      }
-      case apache::thrift::detail::si::InvocationType::Coro: {
-        auto task = co_processOnStack(p_name);
-        apache::thrift::detail::si::async_tm_coro(
-            std::move(callback), std::move(task));
-        return;
-      }
-#endif // FOLLY_HAS_COROUTINES
-      case apache::thrift::detail::si::InvocationType::Sync: {
-        ::apache::thrift::pmr::Rebind<::std::string>::type _return;
-        sync_processOnStack(_return, p_name);
-        callback->result(std::move(_return));
-        return;
-      }
-      default: {
-        folly::assume_unreachable();
-      }
-    }
-#if FOLLY_HAS_COROUTINES
-  } catch (apache::thrift::detail::si::UnimplementedCoroMethod&) {
-    goto determineInvocationType;
-#endif // FOLLY_HAS_COROUTINES
-  } catch (...) {
-    ew = folly::exception_wrapper(std::current_exception());
-  }
-  callback->exception(std::move(ew));
-}
-//
-// End of Method 'processOnStack'
-//
-
-//
 // Method 'plain'
 //
 
@@ -557,8 +389,6 @@ namespace test::fixtures::cpp_arena {
 
 void ArenaServiceSvNull::process(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> /*name*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> /*whole*/, std::unique_ptr<::test::fixtures::cpp_arena::Inner> /*inner*/) {}
 
-void ArenaServiceSvNull::processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/) {}
-
 void ArenaServiceSvNull::plain(::std::string& /*_return*/, std::unique_ptr<::std::string> /*name*/) {}
 
 
@@ -592,11 +422,6 @@ const ArenaServiceAsyncProcessor::ProcessMap ArenaServiceAsyncProcessor::kOwnPro
      &ArenaServiceAsyncProcessor::setUpAndProcess_process<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, ArenaServiceRequestReader>,
      &ArenaServiceAsyncProcessor::executeRequest_process<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, ArenaServiceRequestReader>,
      &ArenaServiceAsyncProcessor::executeRequest_process<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, ArenaServiceRequestReader>}},
-  {"processOnStack",
-    {&ArenaServiceAsyncProcessor::setUpAndProcess_processOnStack<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, ArenaServiceRequestReader>,
-     &ArenaServiceAsyncProcessor::setUpAndProcess_processOnStack<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, ArenaServiceRequestReader>,
-     &ArenaServiceAsyncProcessor::executeRequest_processOnStack<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, ArenaServiceRequestReader>,
-     &ArenaServiceAsyncProcessor::executeRequest_processOnStack<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, ArenaServiceRequestReader>}},
   {"plain",
     {&ArenaServiceAsyncProcessor::setUpAndProcess_plain<apache::thrift::CompactProtocolReader, apache::thrift::CompactProtocolWriter, ArenaServiceRequestReader>,
      &ArenaServiceAsyncProcessor::setUpAndProcess_plain<apache::thrift::BinaryProtocolReader, apache::thrift::BinaryProtocolWriter, ArenaServiceRequestReader>,
@@ -619,14 +444,6 @@ apache::thrift::ServiceRequestInfoMap ArenaServiceServiceInfoHolder::staticReque
      apache::thrift::concurrency::NORMAL,
      std::nullopt,
      ::apache::thrift::detail::getFunctionNode<::test::fixtures::cpp_arena::ArenaService>("process")}},
-  {"processOnStack",
-    { false,
-     apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,
-     "ArenaService.processOnStack",
-     std::nullopt,
-     apache::thrift::concurrency::NORMAL,
-     std::nullopt,
-     ::apache::thrift::detail::getFunctionNode<::test::fixtures::cpp_arena::ArenaService>("processOnStack")}},
   {"plain",
     { false,
      apache::thrift::RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,

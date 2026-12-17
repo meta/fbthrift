@@ -61,15 +61,6 @@ class ServiceHandler<::test::fixtures::cpp_arena::ArenaService> : public apache:
   virtual folly::coro::Task<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>> co_process(apache::thrift::RequestParams params, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner);
 #endif
   virtual void async_tm_process(apache::thrift::HandlerCallbackPtr<std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type>> callback, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> p_name, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> p_whole, std::unique_ptr<::test::fixtures::cpp_arena::Inner> p_inner);
-  virtual void sync_processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/);
-  [[deprecated("Use sync_processOnStack instead")]] virtual void processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/);
-  virtual folly::Future<::apache::thrift::pmr::Rebind<::std::string>::type> future_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
-  virtual folly::SemiFuture<::apache::thrift::pmr::Rebind<::std::string>::type> semifuture_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
-#if FOLLY_HAS_COROUTINES
-  virtual folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_processOnStack(const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
-  virtual folly::coro::Task<::apache::thrift::pmr::Rebind<::std::string>::type> co_processOnStack(apache::thrift::RequestParams params, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
-#endif
-  virtual void async_tm_processOnStack(apache::thrift::HandlerCallbackPtr<::apache::thrift::pmr::Rebind<::std::string>::type> callback, const ::apache::thrift::pmr::Rebind<::std::string>::type& p_name);
   virtual void sync_plain(::std::string& /*_return*/, std::unique_ptr<::std::string> /*name*/);
   [[deprecated("Use sync_plain instead")]] virtual void plain(::std::string& /*_return*/, std::unique_ptr<::std::string> /*name*/);
   virtual folly::Future<std::unique_ptr<::std::string>> future_plain(std::unique_ptr<::std::string> p_name);
@@ -82,7 +73,6 @@ class ServiceHandler<::test::fixtures::cpp_arena::ArenaService> : public apache:
  private:
   static ::test::fixtures::cpp_arena::ArenaServiceServiceInfoHolder __fbthrift_serviceInfoHolder;
   std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_process{apache::thrift::detail::si::InvocationType::AsyncTm};
-  std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_processOnStack{apache::thrift::detail::si::InvocationType::AsyncTm};
   std::atomic<apache::thrift::detail::si::InvocationType> __fbthrift_invocation_plain{apache::thrift::detail::si::InvocationType::AsyncTm};
  public:
   std::vector<std::reference_wrapper<ServiceMethodDecoratorBase>> fbthrift_getDecorators() override;
@@ -91,11 +81,6 @@ class ServiceHandler<::test::fixtures::cpp_arena::ArenaService> : public apache:
   virtual void fbthrift_execute_decorators_after_process(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type /*result*/);
   static void fbthrift_invoke_decorator_after_process(void* iface, apache::thrift::Cpp2RequestContext* ctx, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type result) {
     static_cast<ServiceHandler<::test::fixtures::cpp_arena::ArenaService>*>(iface)->fbthrift_execute_decorators_after_process(*ctx, result);
-  }
-  virtual void fbthrift_execute_decorators_before_processOnStack(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorArgType<::apache::thrift::pmr::Rebind<::std::string>::type>::type /*p_name*/);
-  virtual void fbthrift_execute_decorators_after_processOnStack(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type /*result*/);
-  static void fbthrift_invoke_decorator_after_processOnStack(void* iface, apache::thrift::Cpp2RequestContext* ctx, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type result) {
-    static_cast<ServiceHandler<::test::fixtures::cpp_arena::ArenaService>*>(iface)->fbthrift_execute_decorators_after_processOnStack(*ctx, result);
   }
   virtual void fbthrift_execute_decorators_before_plain(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorArgType<::std::string>::type /*p_name*/);
   virtual void fbthrift_execute_decorators_after_plain(apache::thrift::Cpp2RequestContext& /*requestCtx*/, apache::thrift::detail::DecoratorReturnType<::std::string>::type /*result*/);
@@ -113,8 +98,6 @@ class ServiceMethodDecorator<::test::fixtures::cpp_arena::ArenaService> : public
   virtual ~ServiceMethodDecorator() = default;
   virtual void before_process(BeforeParams /*beforeParams*/, apache::thrift::detail::DecoratorArgType<::apache::thrift::pmr::Rebind<::std::string>::type>::type /*p_name*/, apache::thrift::detail::DecoratorArgType<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type>::type /*p_whole*/, apache::thrift::detail::DecoratorArgType<::test::fixtures::cpp_arena::Inner>::type /*p_inner*/) {}
   virtual void after_process(AfterParams /*afterParams*/, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type /*result*/) {}
-  virtual void before_processOnStack(BeforeParams /*beforeParams*/, apache::thrift::detail::DecoratorArgType<::apache::thrift::pmr::Rebind<::std::string>::type>::type /*p_name*/) {}
-  virtual void after_processOnStack(AfterParams /*afterParams*/, apache::thrift::detail::DecoratorReturnType<::apache::thrift::pmr::Rebind<::std::string>::type>::type /*result*/) {}
   virtual void before_plain(BeforeParams /*beforeParams*/, apache::thrift::detail::DecoratorArgType<::std::string>::type /*p_name*/) {}
   virtual void after_plain(AfterParams /*afterParams*/, apache::thrift::detail::DecoratorReturnType<::std::string>::type /*result*/) {}
 };
@@ -124,8 +107,8 @@ void decorate(ServiceHandler<::test::fixtures::cpp_arena::ArenaService>& handler
 namespace detail {
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::ArenaService, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -9211576568702009821;
-  static constexpr ::std::string_view definitionKey = {"\x43\xac\x50\x32\xad\x9c\x72\xf9\x9d\x27\xaa\xf8\x17\x09\x65\xac", 16};
+  static constexpr int64_t programId = 5802310111788367293;
+  static constexpr ::std::string_view definitionKey = {"\xd3\xc4\xe6\x56\xc2\x9b\x20\x37\xb5\x94\x66\x76\x83\xf0\x99\x5a", 16};
 };
 }
 } // namespace apache::thrift
@@ -138,7 +121,6 @@ namespace test::fixtures::cpp_arena {
 class ArenaServiceSvNull : public ::apache::thrift::ServiceHandler<ArenaService> {
  public:
   void process(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> /*name*/, std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> /*whole*/, std::unique_ptr<::test::fixtures::cpp_arena::Inner> /*inner*/) override;
-  void processOnStack(::apache::thrift::pmr::Rebind<::std::string>::type& /*_return*/, const ::apache::thrift::pmr::Rebind<::std::string>::type& /*name*/) override;
   void plain(::std::string& /*_return*/, std::unique_ptr<::std::string> /*name*/) override;
 };
 
@@ -191,36 +173,6 @@ class ArenaServiceAsyncProcessor : public ::apache::thrift::GeneratedAsyncProces
       apache::thrift::Cpp2RequestContext* reqCtx);
   //
   // End of Method 'process'
-  //
-
-  //
-  // Method 'processOnStack'
-  //
-  template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_ = apache::thrift::detail::IOBufRequestReader>
-  void setUpAndProcess_processOnStack(
-      apache::thrift::ResponseChannelRequest::UniquePtr req,
-      apache::thrift::SerializedCompressedRequest&& serializedRequest,
-      apache::thrift::Cpp2RequestContext* ctx,
-      folly::EventBase* eb,
-      apache::thrift::concurrency::ThreadManager* tm);
-
-  template <typename ProtocolIn_, typename ProtocolOut_, typename RequestReader_ = apache::thrift::detail::IOBufRequestReader>
-  void executeRequest_processOnStack(apache::thrift::ServerRequest&& serverRequest);
-
-  template <class ProtocolIn_, class ProtocolOut_>
-  static apache::thrift::SerializedResponse return_processOnStack(
-      apache::thrift::ContextStack* ctx,
-      ::apache::thrift::pmr::Rebind<::std::string>::type const& _return);
-
-  template <class ProtocolIn_, class ProtocolOut_>
-  static void throw_wrapped_processOnStack(
-      apache::thrift::ResponseChannelRequest::UniquePtr req,
-      int32_t protoSeqId,
-      apache::thrift::ContextStack* ctx,
-      folly::exception_wrapper ew,
-      apache::thrift::Cpp2RequestContext* reqCtx);
-  //
-  // End of Method 'processOnStack'
   //
 
   //

@@ -3186,6 +3186,21 @@ void validate_lazy_fields(sema_context& ctx, const t_field& field) {
   }
 }
 
+// A `cpp.stack_arguments` function returns its result by value, so a future
+// returned by its handler can destroy a moved-from result after the request's
+// memory resource is gone.
+void forbid_arena_on_stack_arguments(
+    sema_context& ctx,
+    const t_function& function,
+    const compiler_options_map& options) {
+  if (function.has_structured_annotation(kCppArenaUri) &&
+      cpp2::is_stack_arguments(options, function)) {
+    ctx.error(
+        "`@cpp.Arena` is not supported on `cpp.stack_arguments` function `{}`.",
+        function.name());
+  }
+}
+
 void t_mstch_cpp2_generator::fill_validator_visitors(
     ast_validator& validator) const {
   validator.add_structured_definition_visitor(
@@ -3209,6 +3224,12 @@ void t_mstch_cpp2_generator::fill_validator_visitors(
   validator.add_field_visitor(validate_lazy_fields);
   validator.add_structured_definition_visitor(
       forbid_lazy_fields_on_allocator_aware);
+  validator.add_function_visitor(
+      std::bind(
+          forbid_arena_on_stack_arguments,
+          std::placeholders::_1,
+          std::placeholders::_2,
+          compiler_options()));
 }
 
 THRIFT_REGISTER_GENERATOR(

@@ -3759,6 +3759,23 @@ TEST(CompilerTest, cpp_arena_function) {
   )");
 }
 
+// The cpp2 generator reports this error, so it needs a program that sema
+// accepts.
+TEST(CompilerTest, cpp_arena_stack_arguments) {
+  check_compile(R"(
+    package "facebook.com/thrift/test"
+    include "thrift/annotation/cpp.thrift"
+    include "thrift/annotation/thrift.thrift"
+
+    service Svc {
+      @cpp.Arena
+      @thrift.DeprecatedUnvalidatedAnnotations{items = {"cpp.stack_arguments": "1"}}
+      string on_stack(1: string key);
+        # expected-error@-3: `@cpp.Arena` is not supported on `cpp.stack_arguments` function `on_stack`.
+    }
+  )");
+}
+
 TEST(CompilerTest, cpp_arena_adapted) {
   check_compile(R"(
     package "facebook.com/thrift/test"

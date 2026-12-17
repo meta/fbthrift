@@ -15,7 +15,6 @@
  */
 
 include "thrift/annotation/cpp.thrift"
-include "thrift/annotation/thrift.thrift"
 include "thrift/compiler/test/fixtures/cpp-arena/src/module.thrift"
 
 package "facebook.com/thrift/test/fixtures/cpp_arena"
@@ -30,8 +29,5 @@ service ArenaService {
     2: module.WholeStruct whole,
     3: module.Inner inner,
   );
-  @cpp.Arena
-  @thrift.DeprecatedUnvalidatedAnnotations{items = {"cpp.stack_arguments": "1"}}
-  string processOnStack(1: string name);
   string plain(1: string name);
 }

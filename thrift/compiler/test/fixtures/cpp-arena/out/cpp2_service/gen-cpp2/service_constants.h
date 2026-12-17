@@ -14,9 +14,9 @@ namespace test::fixtures::cpp_arena {
 /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/service.thrift"} */
 namespace service_constants {
 
-  FOLLY_EXPORT ::std::string_view _fbthrift_schema_8029e7ea71347e23();
-  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_8029e7ea71347e23_includes();
-  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_8029e7ea71347e23_uris();
+  FOLLY_EXPORT ::std::string_view _fbthrift_schema_5085f24e01cd7dbd();
+  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_5085f24e01cd7dbd_includes();
+  FOLLY_EXPORT ::folly::Range<const ::std::string_view*> _fbthrift_schema_5085f24e01cd7dbd_uris();
 
 } // namespace service_constants
 } // namespace test::fixtures::cpp_arena

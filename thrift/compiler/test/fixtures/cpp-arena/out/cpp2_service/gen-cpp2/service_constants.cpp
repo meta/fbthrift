@@ -15,13 +15,13 @@ namespace test::fixtures::cpp_arena {
 namespace service_constants {
 
 
-::std::string_view _fbthrift_schema_8029e7ea71347e23() {
+::std::string_view _fbthrift_schema_5085f24e01cd7dbd() {
   return "";
 }
-::folly::Range<const ::std::string_view*> _fbthrift_schema_8029e7ea71347e23_includes() {
+::folly::Range<const ::std::string_view*> _fbthrift_schema_5085f24e01cd7dbd_includes() {
   return {};
 }
-::folly::Range<const ::std::string_view*> _fbthrift_schema_8029e7ea71347e23_uris() {
+::folly::Range<const ::std::string_view*> _fbthrift_schema_5085f24e01cd7dbd_uris() {
   return {};
 }
 

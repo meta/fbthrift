@@ -19,11 +19,11 @@ namespace detail {
 
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::ArenaService, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -9211576568702009821;
-  static constexpr ::std::string_view definitionKey = {"\x43\xac\x50\x32\xad\x9c\x72\xf9\x9d\x27\xaa\xf8\x17\x09\x65\xac", 16};
+  static constexpr int64_t programId = 5802310111788367293;
+  static constexpr ::std::string_view definitionKey = {"\xd3\xc4\xe6\x56\xc2\x9b\x20\x37\xb5\x94\x66\x76\x83\xf0\x99\x5a", 16};
 };
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::test::fixtures::cpp_arena::ArenaService, false>::bundle() {
-    return ::test::fixtures::cpp_arena::service_constants::_fbthrift_schema_8029e7ea71347e23_includes();
+    return ::test::fixtures::cpp_arena::service_constants::_fbthrift_schema_5085f24e01cd7dbd_includes();
 }
 } // namespace detail
 } // namespace apache::thrift
