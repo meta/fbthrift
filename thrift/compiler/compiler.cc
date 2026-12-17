@@ -132,9 +132,6 @@ Options:
   --extra-validation
               Comma-separated list of opt-in validators to run. Recognized
               values include:
-                unstructured_annotations
-                  Forbids all unstructured annotations
-
                 redundant_custom_default_values=none|warn|error
                   Action to take for struct fields that have custom default
                   values equal to the intrinsic default for that type (eg. 0
