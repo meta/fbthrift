@@ -260,12 +260,11 @@ TEST_F(FizzServerContextBuilderTest, SupportedGroupsIncludeClassical) {
 
   auto built = buildTLSParams(config, thriftConfig_);
   const auto& groups = built.fizzContext->getSupportedGroups();
-  EXPECT_NE(
-      std::find(groups.begin(), groups.end(), fizz::NamedGroup::x25519),
-      groups.end());
-  EXPECT_NE(
-      std::find(groups.begin(), groups.end(), fizz::NamedGroup::secp256r1),
-      groups.end());
+  EXPECT_THAT(
+      groups, testing::Contains(testing::Contains(fizz::NamedGroup::x25519)));
+  EXPECT_THAT(
+      groups,
+      testing::Contains(testing::Contains(fizz::NamedGroup::secp256r1)));
 }
 
 #if FIZZ_HAVE_OQS && OQS_ENABLE_KEM_ml_kem_768
@@ -274,13 +273,13 @@ TEST_F(FizzServerContextBuilderTest, SupportedGroupsIncludeMLKEM) {
 
   auto built = buildTLSParams(config, thriftConfig_);
   const auto& groups = built.fizzContext->getSupportedGroups();
-  EXPECT_NE(
-      std::find(groups.begin(), groups.end(), fizz::NamedGroup::X25519MLKEM768),
-      groups.end());
-  EXPECT_NE(
-      std::find(
-          groups.begin(), groups.end(), fizz::NamedGroup::X25519MLKEM512_FB),
-      groups.end());
+  EXPECT_THAT(
+      groups,
+      testing::Contains(testing::Contains(fizz::NamedGroup::X25519MLKEM768)));
+  EXPECT_THAT(
+      groups,
+      testing::Contains(
+          testing::Contains(fizz::NamedGroup::X25519MLKEM512_FB)));
 }
 #endif
 
