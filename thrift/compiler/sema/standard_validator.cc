@@ -1445,6 +1445,14 @@ void validate_cpp_arena_typedef(sema_context& ctx, const t_typedef& node) {
   }
 }
 
+// Whether `type` sets `cpp.allocator`, which can name any allocator, not only
+// the std::pmr::polymorphic_allocator that `@cpp.Arena` functions need.
+bool has_explicit_allocator(const t_type& type) {
+  const t_type& true_type = *type.get_true_type();
+  return true_type.has_structured_annotation(kCppAllocatorUri) ||
+      true_type.has_unstructured_annotation("cpp.allocator");
+}
+
 void validate_cpp_arena_function(sema_context& ctx, const t_function& node) {
   if (!node.has_structured_annotation(kCppArenaUri)) {
     return;
@@ -1459,16 +1467,21 @@ void validate_cpp_arena_function(sema_context& ctx, const t_function& node) {
     ctx.error("`@cpp.Arena` is not supported on function `{}`.", node.name());
   }
   for (const t_field& param : node.params().fields()) {
-    const t_type& type = *param.type()->get_true_type();
     if (cpp2::is_arena_param(node, param) &&
-        (type.has_structured_annotation(kCppAllocatorUri) ||
-         type.has_unstructured_annotation("cpp.allocator"))) {
+        has_explicit_allocator(*param.type())) {
       ctx.error(
           "`@cpp.Arena` is not supported on function `{}`, because parameter "
           "`{}` has a `cpp.allocator`.",
           node.name(),
           param.name());
     }
+  }
+  if (cpp2::is_arena_return(node) &&
+      has_explicit_allocator(*node.return_type())) {
+    ctx.error(
+        "`@cpp.Arena` is not supported on function `{}`, because its return "
+        "type has a `cpp.allocator`.",
+        node.name());
   }
 }
 
