@@ -2020,26 +2020,18 @@ cdef inline pbool _strict_type_info_mismatch(value, type_info):
     return False
 
 
-@_cython__final
-cdef class _UnionFieldValueDescriptor:
-    cdef int16_t _field_id
+cdef _make_fget_union(field_id, adapter_info):
+    """
+    Returns a function that takes a `Union` instance and returns the value of the field
+    with the given `field_id`.
 
-    def __cinit__(self, int16_t field_id):
-        self._field_id = field_id
+    If `adapter_info` is not None, the corresponding adapter will be called with the
+    field value prior to returning.
 
-    def __get__(self, Union obj, objtype):
-        if obj is None:
-            return self
-        return obj._fbthrift_get_cached_field_value(self._field_id)
-
-    def __set__(self, obj, value):
-        raise AttributeError("Thrift union fields are read-only")
-
-    def __delete__(self, obj):
-        raise AttributeError("Thrift union fields are read-only")
-
-
-cdef _make_union_field_descriptor(field_id, adapter_info):
+    Args:
+        field_id (int)
+        adapter_info (typing.Optional[object])
+    """
     if adapter_info:
         adapter_class, transitive_annotation = adapter_info
         return property(lambda self:
@@ -2050,7 +2042,7 @@ cdef _make_union_field_descriptor(field_id, adapter_info):
                 transitive_annotation=transitive_annotation(),
             )
         )
-    return _UnionFieldValueDescriptor(field_id)
+    return property(lambda self: (<Union>self)._fbthrift_get_cached_field_value(field_id))
 
 
 def _make_readonly_mutate_attr():
@@ -2328,7 +2320,7 @@ class UnionMeta(type):
                 FbThriftUnionFieldEnum: Alias for Type
 
             At the instance level (see also `Union`):
-                A descriptor for every field in the Thrift union, with its corresponding
+                A property for every field in the Thrift union, with its corresponding
                 `py_name`.
         """
         if bases:
@@ -2345,10 +2337,10 @@ class UnionMeta(type):
         # __slots__ would be dead storage. Keep it empty (but present) to
         # suppress a per-instance __dict__.
         union_class_namespace["__slots__"] = []
-        # Descriptors don't reference the class, so install them pre-creation to
+        # Properties don't reference the class, so install them pre-creation to
         # avoid a `type.__setattr__` per field.
         for field_info in field_infos:
-            union_class_namespace[field_info.py_name] = _make_union_field_descriptor(
+            union_class_namespace[field_info.py_name] = _make_fget_union(
                 field_info.id, field_info.adapter_info
             )
         klass = super().__new__(cls, union_name, (Union,), union_class_namespace)

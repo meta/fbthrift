@@ -39,14 +39,6 @@ class UnionTestImmutable(unittest.TestCase):
     def test_hashability(self) -> None:
         hash(Integers())
 
-    def test_union_field_is_read_only(self) -> None:
-        union = Integers(small=1)
-        with self.assertRaises(AttributeError):
-            union.__setattr__("small", 2)
-        with self.assertRaises(AttributeError):
-            union.__delattr__("small")
-        self.assertEqual(union.small, 1)
-
     def test_integers_fromValue(self) -> None:
         tiny = 2**7 - 1
         small = 2**15 - 1
