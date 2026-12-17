@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <memory>
 
+#include <fmt/format.h>
 #include <glog/logging.h>
 #include <folly/Benchmark.h>
 #include <folly/init/Init.h>
@@ -86,7 +87,9 @@ T mapStrInt() {
   T d;
   for (int i = 0; i < kSize; ++i) {
     char key[32];
-    std::snprintf(key, sizeof(key), "key-with-no-sso-%08d", i);
+    const auto r =
+        fmt::format_to_n(key, sizeof(key) - 1, "key-with-no-sso-{:08}", i);
+    *r.out = '\0';
     d.m()[key] = i;
   }
   return d;
