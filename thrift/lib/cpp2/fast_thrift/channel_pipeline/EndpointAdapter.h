@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <type_traits>
+
 #include <folly/ExceptionWrapper.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
@@ -26,23 +28,31 @@ namespace apache::thrift::fast_thrift::channel_pipeline {
 // Selects an external adapter in place of a typed pipeline endpoint.
 struct NoPipelineEndpoint {};
 
+template <typename H, typename Ctx>
+concept EndpointHandlerAddedWithContext = requires(H& h, Ctx& ctx) {
+  { h.handlerAdded(ctx) } noexcept -> std::same_as<void>;
+};
+
 /**
  * EndpointHandlerLifecycle concept — base lifecycle methods for all endpoint
  * handlers.
  *
  * All endpoint handlers must implement these lifecycle methods:
- * - handlerAdded(): Called when handler is added to the pipeline (build())
+ * - handlerAdded(): Called when handler is added to the pipeline (build()).
+ *   Static tail endpoints may implement handlerAdded(Ctx&) instead.
  * - handlerRemoved(): Called when handler is removed (pipeline destroyed)
  * - onPipelineActive(): Called when pipeline becomes active (connection ready)
  * - onPipelineInactive(): Called when pipeline becomes inactive (closing)
  */
-template <typename H>
-concept EndpointHandlerLifecycle = requires(H h) {
-  { h.handlerAdded() } noexcept -> std::same_as<void>;
-  { h.handlerRemoved() } noexcept -> std::same_as<void>;
-  { h.onPipelineActive() } noexcept -> std::same_as<void>;
-  { h.onPipelineInactive() } noexcept -> std::same_as<void>;
-};
+template <typename H, typename AddedContext = void>
+concept EndpointHandlerLifecycle =
+    (EndpointHandlerAddedWithContext<H, AddedContext> || requires(H& h) {
+      { h.handlerAdded() } noexcept -> std::same_as<void>;
+    }) && requires(H& h) {
+      { h.handlerRemoved() } noexcept -> std::same_as<void>;
+      { h.onPipelineActive() } noexcept -> std::same_as<void>;
+      { h.onPipelineInactive() } noexcept -> std::same_as<void>;
+    };
 
 /**
  * HeadEndpointHandler concept — endpoint at the head of the pipeline.
@@ -85,9 +95,15 @@ concept HeadEndpointHandler =
  * - onWriteReady(): Handle write-ready notification (resume producing writes)
  * - Plus all EndpointHandlerLifecycle methods
  */
-template <typename T, typename Ctx = detail::ContextImpl>
+template <
+    typename T,
+    typename Ctx = detail::ContextImpl,
+    bool AllowContextOnAdded = false>
 concept TailEndpointHandler =
-    HandlerDomainCompatible<T, Ctx> && EndpointHandlerLifecycle<T> &&
+    HandlerDomainCompatible<T, Ctx> &&
+    EndpointHandlerLifecycle<
+        T,
+        std::conditional_t<AllowContextOnAdded, Ctx, void>> &&
     requires(
         T t, Ctx& ctx, TypeErasedBox&& msg, folly::exception_wrapper&& ex) {
       { t.onRead(ctx, std::move(msg)) } noexcept -> std::same_as<Result>;
@@ -100,9 +116,14 @@ concept TailEndpointHandler =
  *
  * Each end has an endpoint handler or NoPipelineEndpoint for adapter dispatch.
  */
-template <typename Head, typename Tail, typename Ctx = detail::ContextImpl>
+template <
+    typename Head,
+    typename Tail,
+    typename Ctx = detail::ContextImpl,
+    bool AllowTailContextOnAdded = false>
 concept ValidEndpointPair = (std::same_as<Head, NoPipelineEndpoint> ||
                              HeadEndpointHandler<Head, Ctx>) &&
-    (std::same_as<Tail, NoPipelineEndpoint> || TailEndpointHandler<Tail, Ctx>);
+    (std::same_as<Tail, NoPipelineEndpoint> ||
+     TailEndpointHandler<Tail, Ctx, AllowTailContextOnAdded>);
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline

@@ -150,7 +150,11 @@ class StaticPipelineImpl final {
       std::vector<ErasedStaticHandler>&& staticHandlers,
       std::vector<ErasedStaticSegment>&& staticSegments)
     requires(!kUniformHandlers &&
-             ValidEndpointPair<HeadHandler, TailHandler, EndpointContext>)
+             ValidEndpointPair<
+                 HeadHandler,
+                 TailHandler,
+                 EndpointContext,
+                 /*AllowTailContextOnAdded=*/true>)
       : resources_(
             std::move(domain),
             headSource,
@@ -1050,7 +1054,13 @@ class StaticPipelineImpl final {
         .template callHandlerAdded<kHasStaticHandlers, kStaticHandlerIndex>(
             [this] { erasedRun().callStaticHandlersAdded(); });
     if constexpr (kHasTailEndpoint) {
-      resources_.tailHandler_->handlerAdded();
+      if constexpr (EndpointHandlerAddedWithContext<
+                        TailHandler,
+                        EndpointContext>) {
+        resources_.tailHandler_->handlerAdded(endpointContext_);
+      } else {
+        resources_.tailHandler_->handlerAdded();
+      }
     }
   }
   void callHandlerRemovedImpl() noexcept {
