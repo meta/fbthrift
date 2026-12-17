@@ -31,7 +31,6 @@
 #include <folly/Unit.h>
 #include <folly/Utility.h>
 #include <thrift/lib/cpp2/BoxedValuePtr.h>
-#include <thrift/lib/cpp2/EnableLegacyNonOptionalHasValueMethod.h>
 #include <thrift/lib/cpp2/FieldRefTraits.h>
 #include <thrift/lib/cpp2/Thrift.h>
 #include <thrift/lib/cpp2/detail/Isset.h>
