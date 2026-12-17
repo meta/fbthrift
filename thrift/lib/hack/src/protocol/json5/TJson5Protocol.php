@@ -640,9 +640,9 @@ final class TJson5Protocol extends TProtocol {
   )[write_props]: T {
     $this->beginReadingValue();
     $reader = $this->reader();
-    $value = $this->isObjectKeyNext() || $reader->peek() === TJson5Token::STRING
-      ? new TJson5Value($this->readText())
-      : $reader->readValue();
+    $value = $this->isObjectKeyNext()
+      ? new TJson5Value($reader->readObjectName())
+      : $reader->readScalar();
     $result = $parse($value);
     $this->endReadingValue();
     return $result;

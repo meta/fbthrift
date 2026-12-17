@@ -138,6 +138,18 @@ final class TJson5DecodeTest extends WWWTest {
             (new facebook\thrift\json5\ExampleUnion())->set_intValue(1),
         )),
       ),
+      'single-quoted scalars' => shape(
+        'input' => "{\"i64Value\": '42', \"boolValue\": 'true'}",
+        'expected' => facebook\thrift\json5\Example::fromShape(
+          shape('i64Value' => 42, 'boolValue' => true),
+        ),
+      ),
+      'object map with several entries' => shape(
+        'input' => '{"i32AsKey": {"1": 2, "3": 4}}',
+        'expected' => facebook\thrift\json5\Example::fromShape(
+          shape('i32AsKey' => dict[1 => 2, 3 => 4]),
+        ),
+      ),
       'repeated member replaces' => shape(
         'input' =>
           '{"listValue": [{"nested": "a"}], "listValue": [{"nested": "b"}]}',

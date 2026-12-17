@@ -298,6 +298,13 @@ final class TJson5Reader {
     return $value;
   }
 
+  // A string, or an unquoted value.
+  public function readScalar()[write_props]: TJson5Value {
+    return $this->isAtQuote()
+      ? new TJson5Value($this->readString())
+      : $this->readValue();
+  }
+
   public static function parseBool(TJson5Value $value)[]: bool {
     $text = $value->text();
     if ($text !== 'true' && $text !== 'false') {
