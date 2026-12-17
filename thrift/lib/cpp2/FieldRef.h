@@ -36,6 +36,10 @@
 #include <thrift/lib/cpp2/Thrift.h>
 #include <thrift/lib/cpp2/detail/Isset.h>
 
+#ifdef _MSC_VER
+#include <thrift/lib/cpp2/EnableLegacyNonOptionalHasValueMethod.h>
+#endif
+
 namespace apache::thrift {
 namespace detail {
 
