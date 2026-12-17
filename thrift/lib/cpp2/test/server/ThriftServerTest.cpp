@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include <atomic>
 #include <chrono>
 #include <memory>
 #include <stdexcept>
@@ -34,6 +35,7 @@
 #include <folly/Memory.h>
 #include <folly/Optional.h>
 #include <folly/Range.h>
+#include <folly/ScopeGuard.h>
 #include <folly/SocketAddress.h>
 #include <folly/coro/Baton.h>
 #include <folly/coro/Sleep.h>
@@ -100,6 +102,8 @@ using folly::test::find_resource;
 
 THRIFT_FLAG_DECLARE_string(rocket_frame_parser);
 THRIFT_FLAG_DECLARE_bool(default_sync_max_requests_to_concurrency_limit);
+THRIFT_FLAG_DECLARE_string(server_fizz_sig_schemes_override);
+THRIFT_FLAG_DECLARE_string(server_fizz_named_groups_override);
 DECLARE_int32(thrift_cpp2_protocol_reader_string_limit);
 
 static folly::AsyncSocket* shrinkSocketSendBuffer(Cpp2RequestContext* ctx) {
@@ -4843,6 +4847,49 @@ TEST(ThriftServerTest, getResourcePoolServerDbgInfo) {
       (*executorDbgInfo.name()).find("CPUThreadPoolExecutor") !=
       std::string::npos);
   EXPECT_EQ(5, executorDbgInfo.threadsCount().value());
+}
+
+TEST(ThriftServer, FizzAlgorithmOverrideObservers) {
+  SCOPE_EXIT {
+    THRIFT_FLAG_UNMOCK(server_fizz_sig_schemes_override);
+    THRIFT_FLAG_UNMOCK(server_fizz_named_groups_override);
+  };
+
+  auto sigSchemes = ThriftServer::sigSchemesOverride();
+  auto namedGroups = ThriftServer::namedGroupsOverride();
+
+  EXPECT_EQ(**sigSchemes, "");
+  EXPECT_EQ(**namedGroups, "");
+
+  ThriftServer server;
+  folly::observer::SimpleObservable<wangle::SSLContextConfig> sslConfig(
+      wangle::SSLContextConfig{});
+  server.setSSLConfig(sslConfig.getObserver());
+  ASSERT_TRUE(server.getSSLConfig().has_value());
+
+  std::atomic<int> sslUpdates{0};
+  auto cb = server.getSSLConfig()->addCallback(
+      [&](const auto&) { sslUpdates.fetch_add(1, std::memory_order_relaxed); });
+  const int baselineUpdates = sslUpdates.load(std::memory_order_relaxed);
+  EXPECT_EQ(baselineUpdates, 1);
+
+  THRIFT_FLAG_SET_MOCK(
+      server_fizz_sig_schemes_override,
+      "ecdsa_secp384r1_sha384,rsa_pss_sha256");
+  EXPECT_EQ(**sigSchemes, "ecdsa_secp384r1_sha384,rsa_pss_sha256");
+  EXPECT_EQ(sslUpdates.load(std::memory_order_relaxed), baselineUpdates + 1);
+
+  THRIFT_FLAG_SET_MOCK(server_fizz_sig_schemes_override, "");
+  EXPECT_EQ(**sigSchemes, "");
+  EXPECT_EQ(sslUpdates.load(std::memory_order_relaxed), baselineUpdates + 2);
+
+  THRIFT_FLAG_SET_MOCK(server_fizz_named_groups_override, "X25519MLKEM768");
+  EXPECT_EQ(**namedGroups, "X25519MLKEM768");
+  EXPECT_EQ(sslUpdates.load(std::memory_order_relaxed), baselineUpdates + 3);
+
+  THRIFT_FLAG_SET_MOCK(server_fizz_named_groups_override, "");
+  EXPECT_EQ(**namedGroups, "");
+  EXPECT_EQ(sslUpdates.load(std::memory_order_relaxed), baselineUpdates + 4);
 }
 
 // HeaderOrRocketCompression / ClientCompressionTest removed: tested

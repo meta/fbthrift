@@ -2580,12 +2580,16 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
    */
   void setSSLConfig(
       folly::observer::Observer<wangle::SSLContextConfig> contextObserver) {
-    sslContextObserver_ =
-        folly::observer::makeObserver([observer = std::move(contextObserver),
-                                       aegisObserver = enableAegis(),
-                                       pskModeObserver = preferPskKe()]() {
+    sslContextObserver_ = folly::observer::makeObserver(
+        [observer = std::move(contextObserver),
+         aegisObserver = enableAegis(),
+         pskModeObserver = preferPskKe(),
+         sigSchemesObserver = sigSchemesOverride(),
+         namedGroupsObserver = namedGroupsOverride()]() {
           (void)**aegisObserver;
           (void)**pskModeObserver;
+          (void)**sigSchemesObserver;
+          (void)**namedGroupsObserver;
           auto context = **observer;
           context.isDefault = true;
           context.alpnAllowMismatch = false;
@@ -3261,6 +3265,10 @@ class ThriftServer : public apache::thrift::concurrency::Runnable,
   static folly::observer::Observer<bool> enableAegis();
 
   static folly::observer::Observer<bool> preferPskKe();
+
+  static folly::observer::Observer<std::string> sigSchemesOverride();
+
+  static folly::observer::Observer<std::string> namedGroupsOverride();
 
   /**
    * For each request debug stub, a snapshot information can be constructed to

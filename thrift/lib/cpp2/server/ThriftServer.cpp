@@ -114,6 +114,8 @@ THRIFT_FLAG_DEFINE_bool(enable_io_queue_lag_detection, true);
 
 THRIFT_FLAG_DEFINE_bool(server_fizz_enable_aegis, true);
 THRIFT_FLAG_DEFINE_bool(server_fizz_prefer_psk_ke, false);
+THRIFT_FLAG_DEFINE_string(server_fizz_sig_schemes_override, "");
+THRIFT_FLAG_DEFINE_string(server_fizz_named_groups_override, "");
 THRIFT_FLAG_DEFINE_bool(default_sync_max_requests_to_concurrency_limit, false);
 THRIFT_FLAG_DEFINE_bool(default_sync_max_qps_to_execution_rate, false);
 THRIFT_FLAG_DEFINE_bool(use_striped_executor_queue, false);
@@ -2501,6 +2503,14 @@ folly::observer::Observer<bool> ThriftServer::enableAegis() {
 
 folly::observer::Observer<bool> ThriftServer::preferPskKe() {
   return THRIFT_FLAG_OBSERVE(server_fizz_prefer_psk_ke);
+}
+
+folly::observer::Observer<std::string> ThriftServer::sigSchemesOverride() {
+  return THRIFT_FLAG_OBSERVE(server_fizz_sig_schemes_override);
+}
+
+folly::observer::Observer<std::string> ThriftServer::namedGroupsOverride() {
+  return THRIFT_FLAG_OBSERVE(server_fizz_named_groups_override);
 }
 
 serverdbginfo::ResourcePoolsDbgInfo ThriftServer::getResourcePoolsDbgInfo()
