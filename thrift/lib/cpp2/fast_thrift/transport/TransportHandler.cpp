@@ -20,13 +20,29 @@
 #include <thrift/lib/cpp2/fast_thrift/transport/TransportHandler.h>
 
 #include <folly/io/async/AsyncSocket.h>
+#include <folly/io/async/AsyncSocketTransport.h>
 #include <folly/io/async/Liburing.h>
+#include <folly/portability/Sockets.h>
 
 #if FOLLY_HAS_LIBURING
 #include <folly/io/async/IoUringBackend.h>
 #endif
 
 namespace apache::thrift::fast_thrift::transport::detail {
+
+void quickAck(folly::AsyncTransport& transport) noexcept {
+#ifdef TCP_QUICKACK
+  auto* socket =
+      transport.getUnderlyingTransport<folly::AsyncSocketTransport>();
+  if (socket == nullptr) {
+    return;
+  }
+  const int one = 1;
+  socket->setSockOpt(IPPROTO_TCP, TCP_QUICKACK, &one, sizeof(one));
+#else
+  (void)transport;
+#endif
+}
 
 bool setSocketBufferCallback(
     folly::AsyncTransport& transport,

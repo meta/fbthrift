@@ -112,6 +112,25 @@ class BufferCallbackSocket : public folly::AsyncSocket {
 
   BufferCallback* bufferCallback() const noexcept { return bufferCallback_; }
 };
+
+#ifdef TCP_QUICKACK
+// Counts the TCP_QUICKACK settings made on it, without a real fd underneath.
+class QuickAckCountingSocket : public folly::AsyncSocket {
+ public:
+  using folly::AsyncSocket::AsyncSocket;
+
+  int setSockOpt(
+      int level, int optname, const void* optval, socklen_t optsize) override {
+    if (level == IPPROTO_TCP && optname == TCP_QUICKACK &&
+        optsize == sizeof(int) && *static_cast<const int*>(optval) == 1) {
+      ++quickAcks;
+    }
+    return 0;
+  }
+
+  int quickAcks{0};
+};
+#endif
 } // namespace
 
 class TransportExceptionObserver {
@@ -876,6 +895,47 @@ TEST_F(TransportHandlerTest, MultipleReadBufferAvailableCalls) {
   }
 
   EXPECT_EQ(appHandler_.readCount(), 5);
+}
+
+#ifdef TCP_QUICKACK
+TEST_F(TransportHandlerTest, QuickAckAfterReadSetsQuickAckOnEveryRead) {
+  folly::AsyncSocket::UniquePtr socket(new QuickAckCountingSocket(&evb_));
+  auto* rawSocket = static_cast<QuickAckCountingSocket*>(socket.get());
+  auto [handler, pipeline] = createHandlerAndPipeline(rawSocket);
+  handler->setQuickAckAfterRead(true);
+
+  handler->readBufferAvailable(buildTestData(10));
+  handler->readBufferAvailable(buildTestData(10));
+  void* buf = nullptr;
+  size_t len = 0;
+  handler->getReadBuffer(&buf, &len);
+  ASSERT_GE(len, 16);
+  std::memset(buf, 'x', 16);
+  handler->readDataAvailable(16);
+
+  EXPECT_EQ(rawSocket->quickAcks, 3);
+  EXPECT_EQ(appHandler_.readCount(), 3);
+}
+
+TEST_F(TransportHandlerTest, ReadsLeaveQuickAckAloneByDefault) {
+  folly::AsyncSocket::UniquePtr socket(new QuickAckCountingSocket(&evb_));
+  auto* rawSocket = static_cast<QuickAckCountingSocket*>(socket.get());
+  auto [handler, pipeline] = createHandlerAndPipeline(rawSocket);
+
+  handler->readBufferAvailable(buildTestData(10));
+
+  EXPECT_EQ(rawSocket->quickAcks, 0);
+  EXPECT_EQ(appHandler_.readCount(), 1);
+}
+#endif
+
+TEST_F(TransportHandlerTest, QuickAckAfterReadWithoutSocketStillReads) {
+  auto [handler, pipeline] = createHandlerAndPipeline();
+  handler->setQuickAckAfterRead(true);
+
+  handler->readBufferAvailable(buildTestData(10));
+
+  EXPECT_EQ(appHandler_.readCount(), 1);
 }
 
 // Test: the socket read buffer is sourced from the pipeline's allocator, and

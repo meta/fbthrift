@@ -54,6 +54,9 @@ bool setSocketBufferCallback(
     folly::AsyncTransport& transport,
     folly::AsyncTransport::BufferCallback* callback) noexcept;
 
+// Sets TCP_QUICKACK on the transport's underlying socket, if it has one.
+void quickAck(folly::AsyncTransport& transport) noexcept;
+
 } // namespace detail
 
 /**
@@ -208,6 +211,16 @@ class TransportHandlerT : public folly::DelayedDestruction,
     socket_->setZeroCopyEnableThreshold(threshold);
   }
 
+  // Sets TCP_QUICKACK after every read, so the kernel ACKs what arrived at
+  // once rather than on its delayed-ACK timer. For a client: when it delays
+  // the ACK of a response, the server's RTT samples, and the pacing rate it
+  // derives from them, include that timer. Linux drops quickack mode again on
+  // its own, which is why it is set on every read rather than once. A no-op
+  // on a transport with no underlying AsyncSocketTransport.
+  void setQuickAckAfterRead(bool enable) noexcept {
+    quickAckAfterRead_ = enable;
+  }
+
   void onConnect() noexcept {
     DCHECK(state_ == State::Ready);
     DCHECK(socket_->good());
@@ -235,6 +248,7 @@ class TransportHandlerT : public folly::DelayedDestruction,
   void readDataAvailable(size_t len) noexcept override {
     folly::DelayedDestruction::DestructorGuard dg(this);
     DCHECK(pipeline_);
+    maybeQuickAck();
     handleReadResult(parser_.consume(len, messageSink()));
   }
 
@@ -243,6 +257,7 @@ class TransportHandlerT : public folly::DelayedDestruction,
     if constexpr (MovableBufferParser<ParserT>) {
       folly::DelayedDestruction::DestructorGuard dg(this);
       DCHECK(pipeline_);
+      maybeQuickAck();
       handleReadResult(parser_.consumeBuffer(std::move(buf), messageSink()));
     } else {
       DCHECK(false) << "readBufferAvailable on a parser without consumeBuffer";
@@ -500,6 +515,14 @@ class TransportHandlerT : public folly::DelayedDestruction,
     }
   }
 
+  // Before the parser runs, so the ACK leaves before the pipeline handles
+  // what was read.
+  void maybeQuickAck() noexcept {
+    if (quickAckAfterRead_) [[unlikely]] {
+      detail::quickAck(*socket_);
+    }
+  }
+
   [[FOLLY_ATTR_GNU_COLD]] FOLLY_NOINLINE void handleReadError() noexcept {
     closeGracefully(
         folly::AsyncSocketException(
@@ -631,6 +654,9 @@ class TransportHandlerT : public folly::DelayedDestruction,
   bool writeSaturated_{false};
   bool socketBuffered_{false};
   bool bufferCallbackRegistered_{false};
+  // Fits in the padding before writePending_, so the handler stays the same
+  // size whether or not a connection uses it.
+  bool quickAckAfterRead_{false};
   uint32_t writePending_{0};
   SocketDrainer socketDrainer_;
 };
