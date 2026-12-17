@@ -626,6 +626,7 @@ struct MetaRoceSetupRequest {
   2: optional i32 requestedMtuSize;
   3: optional list<MetaRoceChecksumStrategy> checksumStrategies;
   4: optional list<MetaRoceQpRequest> qps;
+  5: optional i32 capabilities;
 }
 
 @thrift.ReserveIds{ids = [3]}
@@ -639,6 +640,7 @@ struct MetaRoceSetup {
   2: optional i32 supportedMtuSize;
   3: optional list<MetaRoceQpSetup> qps;
   4: optional MetaRoceChecksumStrategy checksumStrategy;
+  5: optional i32 capabilities;
 }
 
 struct RequestSetupMetadata {
