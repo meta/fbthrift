@@ -45,16 +45,15 @@ final class TJson5Protocol extends TProtocol {
   const bool USES_FIELD_NAMES = true;
 
   private TJson5Writer $writer;
-  // The open containers, in the order they were opened. The last one decides
-  // how the next value is written or read:
-  // - `kind`: the container's type, and for a map, its JSON form.
-  // - `expectingMapKey`: in a map, whether the next value is a key, and unused
-  //   in other containers. For `{"a": 1}`, it is true before `"a"` and false
-  //   before `1`.
-  private vec<shape(
-    'kind' => TJson5Container,
-    'expectingMapKey' => bool,
-  )> $containerStack = vec[];
+  // The innermost open container, which decides how the next value is written
+  // or read: its type, and for a map, its JSON form; null at the top level.
+  private ?TJson5Container $container = null;
+  // In a map, whether the next value is a key, and unused in other containers.
+  // For `{"a": 1}`, it is true before `"a"` and false before `1`.
+  private bool $expectingMapKey = true;
+  // `$container` and `$expectingMapKey` of the containers around it, outermost
+  // first.
+  private vec<(TJson5Container, bool)> $outerContainers = vec[];
   private ?TJson5Reader $reader = null;
 
   public function __construct(
@@ -265,8 +264,8 @@ final class TJson5Protocol extends TProtocol {
   // `{"key":1,"value":"a"}`: before the key this writes `{"key":`, before the
   // value `"value":`, and `endValue()` closes the entry after the value.
   private function beginValue()[write_props]: void {
-    if ($this->lastContainer() === TJson5Container::MAP_KEY_VALUE_ARRAY) {
-      if (C\lastx($this->containerStack)['expectingMapKey']) {
+    if ($this->container === TJson5Container::MAP_KEY_VALUE_ARRAY) {
+      if ($this->expectingMapKey) {
         $this->writer->writeObjectBegin();
         $this->writer->writeObjectName('key');
       } else {
@@ -276,7 +275,7 @@ final class TJson5Protocol extends TProtocol {
   }
 
   private function endValue()[write_props]: void {
-    if (C\is_empty($this->containerStack)) {
+    if ($this->container is null) {
       $this->buffer->write($this->writer->takeOutput());
     } else if ($this->endsMapEntry()) {
       $this->writer->writeObjectEnd();
@@ -286,12 +285,10 @@ final class TJson5Protocol extends TProtocol {
   // Switches the map between expecting a key and a value. True after the value
   // of a key-value array entry, whose `}` comes next.
   private function endsMapEntry()[write_props]: bool {
-    $container = C\lastx($this->containerStack);
-    $ends_entry = !$container['expectingMapKey'];
-    $last = C\count($this->containerStack) - 1;
-    $this->containerStack[$last]['expectingMapKey'] = $ends_entry;
-    return $ends_entry &&
-      $container['kind'] === TJson5Container::MAP_KEY_VALUE_ARRAY;
+    $ends_entry = !$this->expectingMapKey;
+    $this->expectingMapKey = $ends_entry;
+    return
+      $ends_entry && $this->container === TJson5Container::MAP_KEY_VALUE_ARRAY;
   }
 
   private function open(TJson5Container $container)[write_props]: int {
@@ -612,11 +609,11 @@ final class TJson5Protocol extends TProtocol {
   // Starts reading a value: in a map written as a key-value array, reads
   // `{"key":` before a key and `"value":` before a value.
   private function beginReadingValue()[write_props]: void {
-    if ($this->lastContainer() !== TJson5Container::MAP_KEY_VALUE_ARRAY) {
+    if ($this->container !== TJson5Container::MAP_KEY_VALUE_ARRAY) {
       return;
     }
     $reader = $this->reader();
-    $expecting_key = C\lastx($this->containerStack)['expectingMapKey'];
+    $expecting_key = $this->expectingMapKey;
     if ($expecting_key) {
       $reader->readObjectBegin();
     }
@@ -664,7 +661,7 @@ final class TJson5Protocol extends TProtocol {
 
   // After the value of a key-value array entry, reads the `}` that closes it.
   private function endReadingValue()[write_props]: void {
-    if (!C\is_empty($this->containerStack) && $this->endsMapEntry()) {
+    if ($this->container is nonnull && $this->endsMapEntry()) {
       $this->reader()->readObjectEnd();
     }
   }
@@ -816,24 +813,30 @@ final class TJson5Protocol extends TProtocol {
   // --- Shared by writing and reading -----------------------------------------
 
   private function push(TJson5Container $kind)[write_props]: void {
-    $this->containerStack[] = shape('kind' => $kind, 'expectingMapKey' => true);
+    $container = $this->container;
+    if ($container is nonnull) {
+      $this->outerContainers[] = tuple($container, $this->expectingMapKey);
+    }
+    $this->container = $kind;
+    $this->expectingMapKey = true;
   }
 
   private function pop()[write_props]: TJson5Container {
-    $stack = $this->containerStack;
-    $kind = C\pop_backx(inout $stack)['kind'];
-    $this->containerStack = $stack;
+    $kind = $this->container as nonnull;
+    $outer = $this->outerContainers;
+    if (C\is_empty($outer)) {
+      $this->container = null;
+    } else {
+      list($this->container, $this->expectingMapKey) =
+        C\pop_backx(inout $outer);
+      $this->outerContainers = $outer;
+    }
     return $kind;
   }
 
-  // The kind of the last open container; null at the top level.
-  private function lastContainer()[]: ?TJson5Container {
-    return C\last($this->containerStack)['kind'] ?? null;
-  }
-
   private function isObjectKeyNext()[]: bool {
-    return $this->lastContainer() === TJson5Container::MAP_OBJECT &&
-      C\lastx($this->containerStack)['expectingMapKey'];
+    return $this->container === TJson5Container::MAP_OBJECT &&
+      $this->expectingMapKey;
   }
 
   private static function usesJsonArray(TJson5Container $container)[]: bool {
