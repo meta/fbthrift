@@ -89,14 +89,14 @@ folly::coro::Task<{{#partial server.return_type function=function service=interf
       expected,
       apache::thrift::detail::si::InvocationType::{{#if interface.interaction?}}SemiFuture{{#else}}Future{{/if}},
       std::memory_order_relaxed);
-          {{#if function.stack_arguments?}}
+          {{#if function.const_arguments?}}
   apache::thrift::detail::si::ignore({{#partial server.param_list_move function=function}});
   folly::throw_exception(apache::thrift::detail::si::UnimplementedCoroMethod::
                              withoutCapturedArgs());
           {{#else}}
   folly::throw_exception(apache::thrift::detail::si::UnimplementedCoroMethod::
                              withCapturedArgs<{{#partial server.function_param_list_commented_out function=function}}>({{#partial server.param_list_move function=function}}));
-          {{/if function.stack_arguments?}}
+          {{/if function.const_arguments?}}
 }
 
 folly::coro::Task<{{#partial server.return_type function=function service=interface}}> {{#partial server.service_class_name service=interface parent_service=parent_service}}::co_{{function.cpp_name}}(
@@ -214,10 +214,10 @@ determineInvocationType:
       }
     }
 #if FOLLY_HAS_COROUTINES
-  } catch (apache::thrift::detail::si::UnimplementedCoroMethod&{{#if (not function.stack_arguments?)}} ex{{/if}}) {
-          {{#if (not function.stack_arguments?)}}
+  } catch (apache::thrift::detail::si::UnimplementedCoroMethod&{{#if (not function.const_arguments?)}} ex{{/if}}) {
+          {{#if (not function.const_arguments?)}}
     std::tie({{#partial rpc.param_list function=function}}) = std::move(ex).restoreArgs<{{#partial server.function_param_list_commented_out function=function}}>();
-          {{/if (not function.stack_arguments?)}}
+          {{/if (not function.const_arguments?)}}
     goto determineInvocationType;
 #endif // FOLLY_HAS_COROUTINES
   } catch (...) {

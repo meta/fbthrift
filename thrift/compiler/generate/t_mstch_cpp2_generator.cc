@@ -2023,6 +2023,11 @@ class t_mstch_cpp2_generator : public t_whisker_generator {
     def.property("stack_arguments?", [this](const t_function& function) {
       return cpp2::is_stack_arguments(compiler_options(), function);
     });
+    // Whether the handler takes the arguments as `const T&` instead of
+    // `std::unique_ptr<T>`.
+    def.property("const_arguments?", [this](const t_function& function) {
+      return cpp2::is_stack_arguments(compiler_options(), function);
+    });
 
     def.property("event_based?", [this](const t_function& f) {
       const t_interface* parent = context().get_function_parent(&f);
