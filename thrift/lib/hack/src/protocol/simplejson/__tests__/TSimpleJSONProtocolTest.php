@@ -476,6 +476,100 @@ final class TSimpleJSONProtocolTest extends WWWTest {
     )->toEqual($obj->s);
   }
 
+  /**
+   * Output of the C++ SimpleJSON writer (`JSONProtocolWriterCommon`:
+   * `writeJSONStringChar` with `kJSONCharTable`, and `writeJSONBase64`).
+   */
+  public static function provideCppStrings(): dict<string, shape(
+    'val' => string,
+    'simple_json' => string,
+  )> {
+    return dict[
+      'empty' => shape('val' => '', 'simple_json' => '""'),
+      'quote and backslash' => shape(
+        'val' => 'a"b\\c',
+        'simple_json' => '"a\\"b\\\\c"',
+      ),
+      'short escapes' => shape(
+        'val' => "\x08\t\n\x0c\r",
+        'simple_json' => '"\\b\\t\\n\\f\\r"',
+      ),
+      'other control bytes' => shape(
+        'val' => "\x00\x0b\x1f",
+        'simple_json' => '"\\u0000\\u000b\\u001f"',
+      ),
+      'slash and delete' => shape(
+        'val' => "/\x7f",
+        'simple_json' => "\"/\x7f\"",
+      ),
+      'well-formed UTF-8' => shape(
+        'val' => "20 \u{00b0}C \u{221e}",
+        'simple_json' => "\"20 \u{00b0}C \u{221e}\"",
+      ),
+      'bytes outside UTF-8' => shape(
+        'val' => "\xff\xfe\xed\xa0\x80",
+        'simple_json' => "\"\xff\xfe\xed\xa0\x80\"",
+      ),
+    ];
+  }
+
+  <<DataProvider('provideCppStrings')>>
+  public function testRawStrings(string $val, string $simple_json): void {
+    $transport = new TMemoryBuffer();
+    (new TSimpleJSONProtocol($transport))->setRawStrings(true)
+      ->writeString($val);
+    expect($transport->getBuffer())->toEqual($simple_json);
+
+    $transport = new TMemoryBuffer();
+    (new TSimpleJSONProtocol($transport))
+      ->setRawUTF8Strings(true)
+      ->setRawStrings(true)
+      ->writeString($val);
+    expect($transport->getBuffer())->toEqual($simple_json);
+
+    $read = '';
+    (new TSimpleJSONProtocol(new TMemoryBuffer($simple_json)))
+      ->readString(inout $read);
+    expect($read)->toEqual($val);
+  }
+
+  public static function provideCppBinary(): dict<string, shape(
+    'val' => string,
+    'simple_json' => string,
+  )> {
+    return dict[
+      'empty' => shape('val' => '', 'simple_json' => '""'),
+      'one byte' => shape('val' => 'a', 'simple_json' => '"YQ"'),
+      'two bytes' => shape('val' => "\xfb\xff", 'simple_json' => '"+/8"'),
+      'three bytes' => shape('val' => 'abc', 'simple_json' => '"YWJj"'),
+      'four bytes' => shape('val' => 'abcd', 'simple_json' => '"YWJjZA"'),
+    ];
+  }
+
+  <<DataProvider('provideCppBinary')>>
+  public function testUnpaddedBase64(string $val, string $simple_json): void {
+    $transport = new TMemoryBuffer();
+    (new TSimpleJSONProtocol($transport))
+      ->setBinaryAsBase64(true)
+      ->setBase64Padding(false)
+      ->writeBinary($val);
+    expect($transport->getBuffer())->toEqual($simple_json);
+
+    $read = '';
+    (new TSimpleJSONProtocol(new TMemoryBuffer($simple_json)))
+      ->setBinaryAsBase64(true)
+      ->readBinary(inout $read);
+    expect($read)->toEqual($val);
+  }
+
+  public function testDefaultOutputUnchanged(): void {
+    $transport = new TMemoryBuffer();
+    $protocol = (new TSimpleJSONProtocol($transport))->setBinaryAsBase64(true);
+    $protocol->writeString("/\x7f\xff");
+    $protocol->writeBinary('a');
+    expect($transport->getBuffer())->toEqual('"/\\u007f\\u00ff""YQ=="');
+  }
+
   public static function provideFullPrecisionDoubles(
   ): dict<string, shape('value' => float)> {
     return dict[

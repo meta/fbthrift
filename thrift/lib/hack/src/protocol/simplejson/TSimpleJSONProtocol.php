@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\{C, Math, Str, Vec}; // @oss-enable
+use namespace FlibSL\{Math, Str}; // @oss-enable
 
 /**
  * Protocol for encoding/decoding simple json
@@ -38,6 +38,8 @@ class TSimpleJSONProtocol extends TProtocol {
   private bool $binaryAsBase64;
   private bool $fullPrecisionFloats = false;
   private bool $rawUTF8Strings = false;
+  private bool $rawStrings = false;
+  private bool $base64Padding = true;
 
   // If the serialized data has just the number,
   // then deserialization breaks as it reaches the end of the string.
@@ -77,6 +79,26 @@ class TSimpleJSONProtocol extends TProtocol {
    */
   public function setRawUTF8Strings(bool $value)[write_props]: this {
     $this->rawUTF8Strings = $value;
+    return $this;
+  }
+
+  /**
+   * Write every string byte at or above 0x20 as is, escaping only `"`, `\` and
+   * control bytes, as the C++ SimpleJSON protocol does. Unlike
+   * `setRawUTF8Strings`, which it overrides, 0x7F and bytes outside
+   * well-formed UTF-8 are written as is too.
+   */
+  public function setRawStrings(bool $value)[write_props]: this {
+    $this->rawStrings = $value;
+    return $this;
+  }
+
+  /**
+   * Whether base64 binary (`setBinaryAsBase64`) ends with `=` padding. The C++
+   * SimpleJSON protocol writes none; reading accepts both.
+   */
+  public function setBase64Padding(bool $value)[write_props]: this {
+    $this->base64Padding = $value;
     return $this;
   }
 
@@ -299,6 +321,7 @@ class TSimpleJSONProtocol extends TProtocol {
   private static function quoteString(
     string $value,
     bool $raw_utf8 = false,
+    named bool $raw = false,
   )[write_props]: string {
     $sb = '"';
     $len = Str\length($value);
@@ -329,7 +352,7 @@ class TSimpleJSONProtocol extends TProtocol {
           $sb .= $c;
           break;
         default:
-          if ($ord < 32 || $ord > 126) {
+          if ($ord < 32 || (!$raw && $ord > 126)) {
             $utf8_len = $raw_utf8 && $ord > 127
               ? self::wellFormedUTF8SequenceLength($value, $i, $len)
               : 0;
@@ -412,7 +435,8 @@ class TSimpleJSONProtocol extends TProtocol {
     $ctx = $this->getContext();
     $ret = $ctx->writeSeparator();
     $value = (string)$value;
-    $sb = self::quoteString($value, $this->rawUTF8Strings);
+    $sb =
+      self::quoteString($value, $this->rawUTF8Strings, raw=$this->rawStrings);
 
     $this->buffer->write($sb);
 
@@ -423,6 +447,9 @@ class TSimpleJSONProtocol extends TProtocol {
   public function writeBinary(string $str)[write_props]: int {
     if ($this->binaryAsBase64) {
       $str = Base64::encode($str);
+      if (!$this->base64Padding) {
+        $str = Str\trim_right($str, '=');
+      }
     }
     return $this->writeString($str);
   }
