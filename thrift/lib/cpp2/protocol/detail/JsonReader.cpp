@@ -354,11 +354,11 @@ void Json5Reader::setCursor(folly::io::Cursor c) {
 }
 
 const folly::io::Cursor& Json5Reader::getCursor() const {
-  return in_.value();
+  return in_;
 }
 
 folly::io::Cursor& Json5Reader::cursor() {
-  return in_.value();
+  return in_;
 }
 
 char Json5Reader::peekChar() {

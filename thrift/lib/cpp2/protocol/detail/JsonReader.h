@@ -205,7 +205,7 @@ class Json5Reader final {
   // nor a closing delimiter follows the current position.
   void expectCommaOrEnd();
 
-  std::optional<folly::io::Cursor> in_;
+  folly::io::Cursor in_{nullptr};
   // Number of arrays and objects the cursor is inside.
   int depth_ = 0;
 };

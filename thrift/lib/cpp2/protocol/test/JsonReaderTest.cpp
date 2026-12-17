@@ -393,10 +393,6 @@ TEST_F(Json5ReaderTest, UnexpectedToken) {
     };
     EXPECT_THROW(f(), protocol::TProtocolException);
   }
-  {
-    Json5Reader r;
-    EXPECT_THROW((void)r.getCursor(), std::exception);
-  }
 }
 
 } // namespace
