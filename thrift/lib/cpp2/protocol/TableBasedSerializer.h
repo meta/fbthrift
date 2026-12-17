@@ -378,8 +378,9 @@ struct MapFieldExt final {
           const void* context, const void* keyElem, const void* valueElem));
 };
 
-struct EnumFieldExt final {
-  std::variant<
+class EnumFieldExt final {
+ public:
+  using Map = std::variant<
       st::enum_find<std::int8_t>*,
       st::enum_find<std::int16_t>*,
       st::enum_find<std::int32_t>*,
@@ -387,14 +388,32 @@ struct EnumFieldExt final {
       st::enum_find<std::uint8_t>*,
       st::enum_find<std::uint16_t>*,
       st::enum_find<std::uint32_t>*,
-      st::enum_find<std::uint64_t>*>
-      map;
+      st::enum_find<std::uint64_t>*>;
+
+  constexpr explicit EnumFieldExt(Map map) : map_(map) {}
+  // Lets generated enums keep a constant-initialized `TypeInfo` while
+  // `enum_find` is created lazily.
+  constexpr explicit EnumFieldExt(Map (*getMap)()) : getMap_(getMap) {}
+
+  Map get() const { return getMap_ ? getMap_() : map_; }
+
+ private:
+  Map map_;
+  Map (*getMap_)() = nullptr;
 };
 
 template <typename EnumType>
-FOLLY_EXPORT const EnumFieldExt& getEnumFieldExt() {
-  static const EnumFieldExt instance{{&st::enum_find_instance<EnumType>()}};
-  return instance;
+EnumFieldExt::Map getEnumFieldMap() {
+  return &st::enum_find_instance<EnumType>();
+}
+
+template <typename EnumType>
+FOLLY_EXPORT inline constexpr EnumFieldExt enumFieldExt{
+    &getEnumFieldMap<EnumType>};
+
+template <typename EnumType>
+constexpr const EnumFieldExt& getEnumFieldExt() {
+  return enumFieldExt<EnumType>;
 }
 
 template <typename ThriftUnion>

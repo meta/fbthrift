@@ -208,7 +208,7 @@ void readThriftValue(
                       iprot->readEnum(temp, m);
                     }) {
         if (auto* ext = static_cast<const EnumFieldExt*>(typeInfo.typeExt)) {
-          std::visit([&](auto* p) { iprot->readEnum(temp, *p); }, ext->map);
+          std::visit([&](auto* p) { iprot->readEnum(temp, *p); }, ext->get());
         } else {
           iprot->readI32(temp);
         }
@@ -502,7 +502,7 @@ size_t writeThriftValue(
                     static_cast<int_type>(value.int32Value), *p);
                 return iprot->writeEnum(r.result, value.int32Value);
               },
-              ext->map);
+              ext->get());
         }
       }
       return iprot->writeI32(value.int32Value);

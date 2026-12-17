@@ -425,6 +425,18 @@ TYPED_TEST(MultiProtocolTest, ReadingUnqualifiedFieldShouldSetIsset) {
   EXPECT_EQ(deserialized.str_field_ref(), "unqualified");
 }
 
+TEST(SerializerTest, EnumFieldExtIsConstantAndReturnsEnumFind) {
+  namespace detail = apache::thrift::detail;
+  // Generated enum `TypeInfo`s set `.typeExt` to this. It must stay a constant
+  // expression, or every table-based enum gets a static initializer.
+  static constexpr const detail::EnumFieldExt& ext =
+      detail::getEnumFieldExt<tablebased::Enum>();
+  using U = std::underlying_type_t<tablebased::Enum>;
+  EXPECT_EQ(
+      std::get<detail::st::enum_find<U>*>(ext.get()),
+      &detail::st::enum_find_instance<tablebased::Enum>());
+}
+
 TEST(SerializerTest, UnionValueOffsetIsZero) {
   tablebased::Union u;
   u.set_str_field("test");
