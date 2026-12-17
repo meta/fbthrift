@@ -53,6 +53,23 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   }
 
   <<__Override>>
+  public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
+    if (
+      !$other is ThriftDynamicUnion ||
+      !$this->type()->isEqualIdentityTo($other->type())
+    ) {
+      return false;
+    }
+    $mine = $this->active;
+    $theirs = $other->active;
+    if ($mine is null || $theirs is null) {
+      return $mine is null && $theirs is null;
+    }
+    return $mine[0] === $theirs[0] &&
+      ThriftDynamicData::equals($mine[1], $theirs[1]);
+  }
+
+  <<__Override>>
   protected function fieldValue(
     ThriftFieldDefinition $field,
   )[write_props]: ?IThriftDynamicValue {
@@ -71,6 +88,16 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   )[write_props]: bool {
     $active = $this->active;
     return $active is nonnull && $active[0] === $field->id();
+  }
+
+  <<__Override>>
+  protected function computeHash()[write_props]: int {
+    $active = $this->active;
+    return $active is null
+      ? ThriftDynamicData::hashCombine(vec[])
+      : ThriftDynamicData::hashCombine(
+          vec[$active[0], ThriftDynamicData::hash($active[1])],
+        );
   }
 
   <<__Override>>

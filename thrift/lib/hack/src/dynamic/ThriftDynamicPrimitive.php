@@ -45,6 +45,20 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
     return $this->value;
   }
 
+  <<__Override>>
+  final public function isEqualTo(
+    IThriftDynamicValue $other,
+  )[write_props]: bool {
+    return $other is ThriftDynamicPrimitive<_> &&
+      $this->type()->isEqualIdentityTo($other->type()) &&
+      $this->value === $other->value();
+  }
+
+  <<__Override>>
+  final public function hash()[write_props]: int {
+    return ThriftDynamicData::hash($this->value);
+  }
+
   /**
    * Raw data of this kind as a value of `$type`. `$data` came from this
    * class (`acceptData`, `defaultData` or `dataFromRecord`), so it is already
@@ -63,6 +77,12 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
     ThriftTypeRef $type,
     mixed $value,
   )[]: mixed;
+
+  /**
+   * Whether set elements or map keys of this kind are their own dict keys.
+   * Others are found by hash.
+   */
+  abstract const bool NATIVE_KEY;
 
   final protected static function mismatch(
     ThriftTypeRef $type,

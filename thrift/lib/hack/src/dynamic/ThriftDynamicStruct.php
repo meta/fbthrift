@@ -42,6 +42,26 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
   }
 
   <<__Override>>
+  public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
+    if (
+      !$other is ThriftDynamicStruct ||
+      !$this->type()->isEqualIdentityTo($other->type()) ||
+      C\count($this->fields) !== C\count($other->fields)
+    ) {
+      return false;
+    }
+    foreach ($this->fields as $id => $data) {
+      if (
+        !C\contains_key($other->fields, $id) ||
+        !ThriftDynamicData::equals($data, $other->fields[$id])
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  <<__Override>>
   protected function fieldValue(
     ThriftFieldDefinition $field,
   )[write_props]: ?IThriftDynamicValue {
@@ -56,6 +76,18 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
     ThriftFieldDefinition $field,
   )[write_props]: bool {
     return C\contains_key($this->fields, $field->id());
+  }
+
+  <<__Override>>
+  protected function computeHash()[write_props]: int {
+    // `$fields` is in field order: `ThriftDynamicValue::structDefaults`
+    // builds it that way.
+    $hashes = vec[];
+    foreach ($this->fields as $id => $data) {
+      $hashes[] = $id;
+      $hashes[] = ThriftDynamicData::hash($data);
+    }
+    return ThriftDynamicData::hashCombine($hashes);
   }
 
   <<__Override>>

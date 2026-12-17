@@ -23,7 +23,9 @@ module thrift.dynamic;
 /** A list value.
  */
 // @oss-disable: <<Oncalls('thrift')>>
-final class ThriftDynamicList extends IThriftDynamicValue implements Countable {
+final class ThriftDynamicList
+  extends IThriftDynamicComposite
+  implements Countable {
   <<__Override>>
   public function asList()[]: ThriftDynamicList {
     return $this;
@@ -60,6 +62,30 @@ final class ThriftDynamicList extends IThriftDynamicValue implements Countable {
     return Vec\map(
       $this->elements,
       $element ==> ThriftDynamicData::wrap($type, $element),
+    );
+  }
+
+  <<__Override>>
+  public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
+    if (
+      !$other is ThriftDynamicList ||
+      !$this->type()->isEqualIdentityTo($other->type()) ||
+      C\count($this->elements) !== C\count($other->elements)
+    ) {
+      return false;
+    }
+    foreach ($this->elements as $i => $element) {
+      if (!ThriftDynamicData::equals($element, $other->elements[$i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  <<__Override>>
+  protected function computeHash()[write_props]: int {
+    return ThriftDynamicData::hashCombine(
+      Vec\map($this->elements, $element ==> ThriftDynamicData::hash($element)),
     );
   }
 

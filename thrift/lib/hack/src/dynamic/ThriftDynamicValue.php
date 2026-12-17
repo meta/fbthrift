@@ -21,8 +21,9 @@ use namespace FlibSL\{C, Vec}; // @oss-enable
 module thrift.dynamic;
 
 /**
- * Makes `IThriftDynamicValue`s. Lists, structs and unions take their
- * elements and fields as values of the element or field type or, where that
+ * Makes `IThriftDynamicValue`s. Containers, structs and unions take their
+ * elements, entries and fields as values of the element, key, value or field
+ * type or, where that
  * type is primitive, as raw Hack data: `makeList($list_of_i32, vec[1, 2])` is
  * the same list as one made from `makeI32` values.
  */
@@ -120,6 +121,36 @@ abstract final class ThriftDynamicValue {
   }
 
   /**
+   * Repeated elements are dropped, keeping the first, since a set holds each
+   * element once. Elements keep their order.
+   */
+  public static function makeSet(
+    ThriftSetTypeRef $type,
+    vec<mixed> $elements,
+  )[write_props]: IThriftDynamicSet {
+    $builder = new ThriftDynamicSetBuilder($type);
+    foreach ($elements as $element) {
+      $builder->add($element);
+    }
+    return $builder->build();
+  }
+
+  /**
+   * A repeated key replaces the earlier value in place, since a map holds
+   * each key once. Entries keep their order.
+   */
+  public static function makeMap(
+    ThriftMapTypeRef $type,
+    vec<(mixed, mixed)> $entries,
+  )[write_props]: IThriftDynamicMap {
+    $builder = new ThriftDynamicMapBuilder($type);
+    foreach ($entries as list($key, $value)) {
+      $builder->set($key, $value);
+    }
+    return $builder->build();
+  }
+
+  /**
    * Fields not in `$fields` take their defaults; optional fields stay unset.
    */
   public static function makeStruct(
@@ -162,7 +193,8 @@ abstract final class ThriftDynamicValue {
 
   /**
    * The zero or empty value of a type, as a field holds it when nothing sets
-   * it: 0 for an enum, an empty list, a struct of defaults, an empty union.
+   * it: 0 for an enum, an empty container, a struct of defaults, an empty
+   * union.
    * Throws for types not supported yet.
    */
   public static function makeDefault(

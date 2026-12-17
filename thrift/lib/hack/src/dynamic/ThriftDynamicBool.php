@@ -23,6 +23,8 @@ module thrift.dynamic;
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftDynamicBool extends ThriftDynamicPrimitive<bool> {
+  const bool NATIVE_KEY = false;
+
   <<__Override>>
   public function asBool()[]: bool {
     return $this->value();

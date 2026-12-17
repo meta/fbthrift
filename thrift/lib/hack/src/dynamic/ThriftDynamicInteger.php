@@ -32,6 +32,8 @@ module thrift.dynamic;
   Oncalls('thrift'),
 // @oss-disable: >>
 abstract class ThriftDynamicInteger extends ThriftDynamicPrimitive<int> {
+  const bool NATIVE_KEY = true;
+
   <<__Override>>
   final internal static function defaultData(ThriftTypeRef $_type)[]: int {
     return 0;

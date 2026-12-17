@@ -27,6 +27,8 @@ module thrift.dynamic;
 // @oss-disable: >>
 abstract class ThriftDynamicFloatingPoint
   extends ThriftDynamicPrimitive<float> {
+  const bool NATIVE_KEY = false;
+
   <<__Override>>
   final internal static function defaultData(ThriftTypeRef $_type)[]: float {
     return 0.0;

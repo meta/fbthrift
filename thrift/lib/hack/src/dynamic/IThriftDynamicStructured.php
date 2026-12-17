@@ -25,7 +25,7 @@ module thrift.dynamic;
   // @oss-disable: Oncalls('thrift'),
   __Sealed(ThriftDynamicStruct::class, ThriftDynamicUnion::class),
 >>
-abstract class IThriftDynamicStructured extends IThriftDynamicValue {
+abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
   <<__Override>>
   final public function asStructured()[]: IThriftDynamicStructured {
     return $this;

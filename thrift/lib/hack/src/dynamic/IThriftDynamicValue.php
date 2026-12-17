@@ -21,7 +21,7 @@ module thrift.dynamic;
 /**
  * An immutable Thrift value with its type, equivalent to C++ `DynamicValue`.
  * A primitive is a `ThriftDynamicPrimitive` of its kind's class
- * (`ThriftDynamicI32`, ...); lists, structs and unions have a class each.
+ * (`ThriftDynamicI32`, ...); containers, structs and unions have a class each.
  * Inside a container, primitives are stored as raw Hack values and
  * everything else as its value object, so reading a nested value back
  * doesn't copy or rewrap it. Values are checked against their type when
@@ -32,11 +32,7 @@ module thrift.dynamic;
  */
 <<
   // @oss-disable: Oncalls('thrift'),
-  __Sealed(
-    ThriftDynamicPrimitive::class,
-    ThriftDynamicList::class,
-    IThriftDynamicStructured::class,
-  ),
+  __Sealed(ThriftDynamicPrimitive::class, IThriftDynamicComposite::class),
 >>
 abstract class IThriftDynamicValue {
 
@@ -45,6 +41,20 @@ abstract class IThriftDynamicValue {
   final public function type()[]: ThriftTypeRef {
     return $this->type;
   }
+
+  /**
+   * Whether `$other` has the same type and an equal value: `-0.0` equals
+   * `0.0`, sets and maps ignore order, and a value holding NaN equals
+   * nothing, as C++ `DynamicValue` equality does.
+   */
+  abstract public function isEqualTo(
+    IThriftDynamicValue $other,
+  )[write_props]: bool;
+
+  /**
+   * A hash of this value, equal for values `isEqualTo` finds equal.
+   */
+  abstract public function hash()[write_props]: int;
 
   public function asBool()[write_props]: bool {
     throw new ThriftInvalidValueException('Value is not a bool');
@@ -88,6 +98,14 @@ abstract class IThriftDynamicValue {
 
   public function asList()[write_props]: ThriftDynamicList {
     throw new ThriftInvalidValueException('Value is not a list');
+  }
+
+  public function asSet()[write_props]: IThriftDynamicSet {
+    throw new ThriftInvalidValueException('Value is not a set');
+  }
+
+  public function asMap()[write_props]: IThriftDynamicMap {
+    throw new ThriftInvalidValueException('Value is not a map');
   }
 
   public function asStruct()[write_props]: ThriftDynamicStruct {

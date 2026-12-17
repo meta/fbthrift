@@ -218,13 +218,15 @@ final class ThriftDynamicValueTest extends WWWTest {
       )->asList()->elements(),
     )->toEqual(vec[]);
     expect(
-      () ==> ThriftDynamicValue::makeDefault(
+      ThriftDynamicValue::makeDefault(
         ThriftTypeSystem::setOf(ThriftTypeSystem::i32()),
-      ),
-    )->toThrow(
-      nameof ThriftInvalidValueException,
-      "Values of type 'set<i32>' aren't supported yet",
-    );
+      )->asSet()->elements(),
+    )->toEqual(vec[]);
+    expect(() ==> ThriftDynamicValue::makeDefault(ThriftTypeSystem::any()))
+      ->toThrow(
+        nameof ThriftInvalidValueException,
+        "Values of type 'any' aren't supported yet",
+      );
   }
 
   public function testStructDefaults(): void {
@@ -302,6 +304,8 @@ final class ThriftDynamicValueTest extends WWWTest {
    *   4: Shape shape = {"radius": 1.5};
    *   5: optional i32 maybe = 5;
    * }
+   *
+   * Config also has `6: set<i32> ids` and `7: map<string, i32> counts`.
    */
   public function testCustomDefaults(): void {
     $config = self::config(dict[
@@ -474,6 +478,315 @@ final class ThriftDynamicValueTest extends WWWTest {
     );
   }
 
+  public function testSetKeepsFirstOfRepeatedElements(): void {
+    $type = ThriftTypeSystem::setOf(ThriftTypeSystem::i32());
+    $set = ThriftDynamicValue::makeSet(
+      $type,
+      Vec\map(vec[3, 1, 3, 2], $i ==> ThriftDynamicValue::makeI32($i)),
+    );
+    expect(Vec\map($set->asSet()->elements(), $e ==> $e->asI32()))->toEqual(
+      vec[3, 1, 2],
+    );
+    expect($set->count())->toEqual(3);
+    expect($set->contains(ThriftDynamicValue::makeI32(1)))->toBeTrue();
+    expect($set->contains(ThriftDynamicValue::makeI32(5)))->toBeFalse();
+    expect(() ==> $set->contains(ThriftDynamicValue::makeI64(1)))->toThrow(
+      nameof ThriftInvalidValueException,
+      "Value of type 'i64' doesn't match type 'i32'",
+    );
+  }
+
+  public function testFloatElementsCompareAsCpp(): void {
+    $set = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+      Vec\map(
+        vec[(float)'-0', 0.0, Math\NAN, Math\NAN],
+        $d ==> ThriftDynamicValue::makeDouble($d),
+      ),
+    );
+    expect($set->count())->toEqual(3);
+    expect($set->contains(ThriftDynamicValue::makeDouble(0.0)))->toBeTrue();
+    expect($set->contains(ThriftDynamicValue::makeDouble(Math\NAN)))
+      ->toBeFalse();
+  }
+
+  public function testStructAndContainerElements(): void {
+    $point = self::point();
+    $points = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf($point),
+      vec[
+        ThriftDynamicValue::makeDefault($point),
+        ThriftDynamicValue::makeStruct($point, dict[
+          'label' => ThriftDynamicValue::makeString(''),
+        ]),
+        ThriftDynamicValue::makeDefault($point),
+      ],
+    );
+    expect($points->count())->toEqual(2);
+
+    $inner = ThriftTypeSystem::setOf(ThriftTypeSystem::i32());
+    $make_inner = (vec<int> $ints) ==> ThriftDynamicValue::makeSet(
+      $inner,
+      Vec\map($ints, $i ==> ThriftDynamicValue::makeI32($i)),
+    );
+    $sets = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf($inner),
+      vec[$make_inner(vec[1, 2]), $make_inner(vec[2, 1])],
+    );
+    expect($sets->count())->toEqual(1);
+    expect($sets->contains($make_inner(vec[2, 1])))->toBeTrue();
+  }
+
+  public function testMapAndUnionElements(): void {
+    $map_type =
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
+    $map = (vec<(int, int)> $entries) ==> ThriftDynamicValue::makeMap(
+      $map_type,
+      Vec\map(
+        $entries,
+        $e ==> tuple(
+          ThriftDynamicValue::makeI32($e[0]),
+          ThriftDynamicValue::makeI32($e[1]),
+        ),
+      ),
+    );
+    $maps = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf($map_type),
+      vec[
+        $map(vec[tuple(1, 10), tuple(2, 20)]),
+        $map(vec[tuple(2, 20), tuple(1, 10)]),
+        $map(vec[tuple(1, 10), tuple(2, 21)]),
+      ],
+    );
+    expect($maps->count())->toEqual(2);
+
+    $shape = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::SHAPE) as ThriftUnionTypeRef;
+    $radius = (float $r) ==> ThriftDynamicValue::makeUnion(
+      $shape,
+      'radius',
+      ThriftDynamicValue::makeDouble($r),
+    );
+    $shapes = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf($shape),
+      vec[
+        ThriftDynamicValue::makeDefault($shape),
+        $radius(1.0),
+        ThriftDynamicValue::makeDefault($shape),
+        $radius(1.0),
+        $radius(2.0),
+      ],
+    );
+    expect($shapes->count())->toEqual(3);
+    expect($shapes->contains(ThriftDynamicValue::makeDefault($shape)))
+      ->toBeTrue();
+  }
+
+  public function testFindReturnsTheStoredElement(): void {
+    $negative_zero = (float)'-0';
+    $set = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+      vec[ThriftDynamicValue::makeDouble($negative_zero)],
+    );
+    expect(
+      PHP\pack(
+        'E',
+        $set->find(ThriftDynamicValue::makeDouble(0.0))?->asDouble() ?? 1.0,
+      ),
+    )->toEqual(PHP\pack('E', $negative_zero));
+    expect($set->find(ThriftDynamicValue::makeDouble(1.0)))->toBeNull();
+    $map = ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf(
+        ThriftTypeSystem::double(),
+        ThriftTypeSystem::i32(),
+      ),
+      vec[tuple(
+        ThriftDynamicValue::makeDouble($negative_zero),
+        ThriftDynamicValue::makeI32(1),
+      )],
+    );
+    expect(
+      PHP\pack(
+        'E',
+        $map->findKey(ThriftDynamicValue::makeDouble(0.0))?->asDouble() ?? 1.0,
+      ),
+    )->toEqual(PHP\pack('E', $negative_zero));
+    expect($map->findKey(ThriftDynamicValue::makeDouble(1.0)))->toBeNull();
+  }
+
+  public function testBoolElements(): void {
+    $set = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::bool()),
+      Vec\map(vec[true, false, true], $b ==> ThriftDynamicValue::makeBool($b)),
+    );
+    expect($set->count())->toEqual(2);
+    expect($set->contains(ThriftDynamicValue::makeBool(false)))->toBeTrue();
+    expect(Vec\map($set->elements(), $e ==> $e->asBool()))->toEqual(
+      vec[true, false],
+    );
+  }
+
+  public static function providerEqualValues(): dict<string, shape(
+    'left' => IThriftDynamicValue,
+    'right' => IThriftDynamicValue,
+  )> {
+    $map_type =
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
+    $set_type = ThriftTypeSystem::setOf(ThriftTypeSystem::double());
+    return dict[
+      '-0.0 and 0.0' => shape(
+        'left' => ThriftDynamicValue::makeDouble(-0.0),
+        'right' => ThriftDynamicValue::makeDouble(0.0),
+      ),
+      'sets in another order' => shape(
+        'left' => ThriftDynamicValue::makeSet($set_type, vec[1.0, 2.0]),
+        'right' => ThriftDynamicValue::makeSet($set_type, vec[2.0, 1.0]),
+      ),
+      'maps in another order' => shape(
+        'left' => ThriftDynamicValue::makeMap(
+          $map_type,
+          vec[tuple(1, 10), tuple(2, 20)],
+        ),
+        'right' => ThriftDynamicValue::makeMap(
+          $map_type,
+          vec[tuple(2, 20), tuple(1, 10)],
+        ),
+      ),
+    ];
+  }
+
+  <<DataProvider('providerEqualValues')>>
+  public function testEqualValuesHashAlike(
+    IThriftDynamicValue $left,
+    IThriftDynamicValue $right,
+  ): void {
+    expect($left->isEqualTo($right))->toBeTrue();
+    expect($left->hash())->toEqual($right->hash());
+  }
+
+  public function testMapReplacesRepeatedKeysInPlace(): void {
+    $type = ThriftTypeSystem::mapOf(
+      ThriftTypeSystem::string(),
+      ThriftTypeSystem::i32(),
+    );
+    $map = ThriftDynamicValue::makeMap($type, Vec\map(
+      vec[tuple('a', 1), tuple('b', 2), tuple('a', 3)],
+      $e ==> tuple(
+        ThriftDynamicValue::makeString($e[0]),
+        ThriftDynamicValue::makeI32($e[1]),
+      ),
+    ));
+    expect(
+      Vec\map(
+        $map->asMap()->entries(),
+        $e ==> tuple($e[0]->asString(), $e[1]->asI32()),
+      ),
+    )->toEqual(vec[tuple('a', 3), tuple('b', 2)]);
+    expect($map->get(ThriftDynamicValue::makeString('a'))?->asI32())
+      ->toEqual(3);
+    expect($map->get(ThriftDynamicValue::makeString('z')))->toBeNull();
+    expect($map->contains(ThriftDynamicValue::makeString('b')))->toBeTrue();
+  }
+
+  public function testMapKeepsFirstOfEqualKeys(): void {
+    $map = ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf(
+        ThriftTypeSystem::double(),
+        ThriftTypeSystem::i32(),
+      ),
+      vec[
+        tuple(
+          ThriftDynamicValue::makeDouble((float)'-0'),
+          ThriftDynamicValue::makeI32(1),
+        ),
+        tuple(
+          ThriftDynamicValue::makeDouble(0.0),
+          ThriftDynamicValue::makeI32(2),
+        ),
+      ],
+    );
+    $entries = $map->entries();
+    expect(C\count($entries))->toEqual(1);
+    expect(PHP\pack('E', $entries[0][0]->asDouble()))
+      ->toEqual(PHP\pack('E', (float)'-0'));
+    expect($entries[0][1]->asI32())->toEqual(2);
+  }
+
+  public function testListKeys(): void {
+    $key_type = ThriftTypeSystem::listOf(ThriftTypeSystem::i32());
+    $key = (vec<int> $ints) ==> ThriftDynamicValue::makeList(
+      $key_type,
+      Vec\map($ints, $i ==> ThriftDynamicValue::makeI32($i)),
+    );
+    $map = ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf($key_type, ThriftTypeSystem::bool()),
+      vec[
+        tuple($key(vec[1, 2]), ThriftDynamicValue::makeBool(true)),
+        tuple($key(vec[2, 1]), ThriftDynamicValue::makeBool(false)),
+      ],
+    );
+    expect($map->count())->toEqual(2);
+    expect($map->get($key(vec[2, 1]))?->asBool())->toBeFalse();
+  }
+
+  public function testContainerErrors(): void {
+    expect(() ==> ThriftDynamicValue::makeI32(1)->asList())->toThrow(
+      nameof ThriftInvalidValueException,
+      'Value is not a list',
+    );
+    expect(
+      () ==> ThriftDynamicValue::makeDefault(
+        ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+      )->asSet(),
+    )->toThrow(nameof ThriftInvalidValueException, 'Value is not a set');
+  }
+
+  public function testSetAndMapCustomDefaults(): void {
+    $one = facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('int32Datum' => 1),
+    );
+    $two = facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('int32Datum' => 2),
+    );
+    $config = self::config(dict[
+      'ids' => shape('setDatum' => vec[$two, $one]),
+      'counts' => shape(
+        'mapDatum' => vec[
+          facebook\thrift\type_system\SerializableRecordMapEntry::fromShape(
+            shape(
+              'key' =>
+                facebook\thrift\type_system\SerializableRecord::fromShape(
+                  shape('textDatum' => 'a'),
+                ),
+              'value' => $one,
+            ),
+          ),
+        ],
+      ),
+    ]);
+    $value = ThriftDynamicValue::makeDefault($config);
+    expect(
+      Vec\map(
+        $value->asStructured()->getField('ids')?->asSet()?->elements() ?? vec[],
+        $e ==> $e->asI32(),
+      ),
+    )->toEqual(vec[2, 1]);
+    expect(
+      $value->asStructured()
+        ->getField('counts')
+        ?->asMap()
+        ?->get(ThriftDynamicValue::makeString('a'))
+        ?->asI32(),
+    )->toEqual(1);
+    expect(
+      ThriftDynamicValue::makeDefault(self::config(dict[]))
+        ->asStructured()
+        ->getField('counts')
+        ?->asMap()
+        ?->count(),
+    )->toEqual(0);
+  }
+
   private static function point(): ThriftStructTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::POINT) as ThriftStructTypeRef;
@@ -506,6 +819,13 @@ final class ThriftDynamicValueTest extends WWWTest {
         'shape',
         $unqualified,
         ThriftTypeIds::uri(ThriftTypeSystemTestFixture::SHAPE),
+      ),
+      tuple(6, 'ids', $unqualified, ThriftTypeIds::set(ThriftTypeIds::i32())),
+      tuple(
+        7,
+        'counts',
+        $unqualified,
+        ThriftTypeIds::map(ThriftTypeIds::string(), ThriftTypeIds::i32()),
       ),
       tuple(
         5,

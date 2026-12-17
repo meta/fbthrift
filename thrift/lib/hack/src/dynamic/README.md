@@ -30,15 +30,15 @@ $copy = ThriftDynamicCodec::deserialize($type, $protocol);
 | string, binary | `string` |
 | enum | `int`, including values the enum doesn't define |
 | list | `vec` of element data |
-| set | elements in insertion order, plus an index on a canonical form of each element |
-| map | entries in insertion order, plus an index on a canonical form of each key |
+| set | elements in insertion order: a `keyset` for integer, enum, string and binary elements, otherwise a `vec` plus positions by hash |
+| map | entries in insertion order: a `dict` for integer, enum, string and binary keys, otherwise key and value `vec`s plus positions by hash |
 | struct | `dict` from field id to data; every non-optional field present, optional fields only when set |
 | union | empty, or a field id and its data |
 | any | a copy of the standard `AnyStruct` |
 
 - **A class per kind.** Values are sealed under `IThriftDynamicValue`: a class per primitive kind (`ThriftDynamicBool`, `ThriftDynamicI32`, …, grouped under `ThriftDynamicPrimitive`) and one per other kind. An operation that starts from a value is a method on its class. One that starts from a type, such as `makeDefault`, looks up the kind's class in `ThriftDynamicData` and calls its static method. Nothing switches on the kind.
 - **Presence follows C++:** every non-optional field always holds a value, so there is no null unqualified field.
-- **Canonical keys:** `int` and `string` keys index directly. Other keys (`bool`, `float`, structs, containers) are indexed by their compact encoding, since Hack arrays key only on `int` and `string`.
+- **Keys:** sets and maps compare elements and keys as C++ `DatumEqual` does. Integer, enum, string and binary keys are their own `keyset` or `dict` keys; other keys (`bool`, `float`, structs, containers) are found by hash and then equality, since Hack arrays key only on `int` and `string`. `-0.0` equals `0.0`, set and map order is ignored, and a value holding NaN equals nothing. A repeated set element is dropped and a repeated map key replaces the value in place, keeping the first key, as C++ `insert` does.
 - **Immutable.** Building a value copies its input; nothing can change it afterwards.
 
 ### Codec
@@ -68,7 +68,7 @@ Values are `[write_props]`: they hold types, and a type lookup can return a shar
 
 ## Not provided
 
-Mutable values (`DynamicRef`), records (`protocol::Object`) and operations (equality beyond value comparison, hashing, ordering, validation). Each is added with a consumer.
+Mutable values (`DynamicRef`), records (`protocol::Object`) and operations (ordering, validation). Each is added with a consumer.
 
 ## Changing this code
 

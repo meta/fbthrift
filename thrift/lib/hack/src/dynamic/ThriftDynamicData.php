@@ -102,6 +102,8 @@ internal abstract final class ThriftDynamicData {
    */
   const dict<ThriftTypeRefKind, class<IThriftDynamicValue>> COMPOSITES = dict[
     ThriftTypeRefKind::LIST => ThriftDynamicList::class,
+    ThriftTypeRefKind::SET => IThriftDynamicSet::class,
+    ThriftTypeRefKind::MAP => IThriftDynamicMap::class,
     ThriftTypeRefKind::STRUCT => ThriftDynamicStruct::class,
     ThriftTypeRefKind::UNION => ThriftDynamicUnion::class,
   ];
@@ -170,4 +172,64 @@ internal abstract final class ThriftDynamicData {
     }
   }
 
+  /**
+   * Whether set elements or map keys of `$type` are their own dict keys:
+   * integers, enums, strings and binaries. Others are found by hash.
+   */
+  public static function isNativeKey(ThriftTypeRef $type)[]: bool {
+    $class = self::PRIMITIVES[$type->kind()] ?? null;
+    return $class is nonnull && $class::NATIVE_KEY;
+  }
+
+  /**
+   * Equality of stored data: `-0.0` equals `0.0` and NaN equals nothing.
+   */
+  public static function equals(mixed $a, mixed $b)[write_props]: bool {
+    if ($a is IThriftDynamicValue) {
+      return $b is IThriftDynamicValue && $a->isEqualTo($b);
+    }
+    return $a === $b;
+  }
+
+  /**
+   * A hash of stored data, equal for data `equals` finds equal.
+   */
+  public static function hash(mixed $data)[write_props]: int {
+    if ($data is IThriftDynamicValue) {
+      return $data->hash();
+    }
+    if ($data is string) {
+      return PHP\xxhash3($data);
+    }
+    if ($data is int) {
+      return self::hashCombine(vec[$data]);
+    }
+    if ($data is float) {
+      return PHP\xxhash3(PHP\pack('e', $data == 0.0 ? 0.0 : $data));
+    }
+    return self::hashCombine(vec[($data as bool) ? 1 : 0]);
+  }
+
+  /**
+   * The first of `$positions` whose data in `$data` equals `$value`, or null.
+   */
+  public static function positionOf(
+    vec<mixed> $data,
+    vec<int> $positions,
+    mixed $value,
+  )[write_props]: ?int {
+    foreach ($positions as $at) {
+      if (self::equals($data[$at], $value)) {
+        return $at;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Combines ints, such as child hashes, into one 64-bit hash.
+   */
+  public static function hashCombine(vec<int> $values)[]: int {
+    return PHP\xxhash3(PHP\pack('q*', ...$values));
+  }
 }
