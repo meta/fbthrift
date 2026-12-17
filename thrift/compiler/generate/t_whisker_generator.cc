@@ -30,6 +30,8 @@
 #include <array>
 #include <cassert>
 #include <fstream>
+#include <memory>
+#include <unordered_map>
 
 #include <fmt/ranges.h>
 
@@ -122,9 +124,20 @@ prototype<t_named>::ptr t_whisker_generator::make_prototype_for_named(
   });
   def.property("uri", mem_fn(&t_named::uri));
 
-  def.property("definition_key", [this](const t_named& named) {
+  // Reuses one schematizer per global scope so that each program's checksum is
+  // computed once per prototype instead of on every lookup.
+  auto schematizers = std::make_shared<
+      std::unordered_map<const t_global_scope*, detail::schematizer>>();
+  def.property("definition_key", [this, schematizers](const t_named& named) {
     map::raw m;
-    detail::schematizer s(*named.program()->global_scope(), source_mgr_, {});
+    const t_global_scope& global_scope = *named.program()->global_scope();
+    detail::schematizer& s = schematizers
+                                 ->try_emplace(
+                                     &global_scope,
+                                     global_scope,
+                                     source_mgr_,
+                                     detail::schematizer::options{})
+                                 .first->second;
     auto unescaped = s.identify_definition(named);
     std::string escaped;
     for (unsigned char chr : unescaped) {
