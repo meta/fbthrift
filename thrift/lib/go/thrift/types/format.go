@@ -221,7 +221,7 @@ func Skip(self Decoder, fieldType Type, maxDepth int) error {
 			if err != nil {
 				return err
 			}
-			if err := self.Skip(valueType); err != nil {
+			if err := Skip(self, valueType, maxDepth-1); err != nil {
 				return err
 			}
 		}

@@ -18,6 +18,7 @@ package format
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 
 	"github.com/facebook/fbthrift/thrift/lib/go/thrift/types"
@@ -36,5 +37,20 @@ func TestCompactSkipTruncatedContainers(t *testing.T) {
 			err := NewCompactDecoder(bytes.NewReader(tc.data)).Skip(tc.typ)
 			require.Error(t, err)
 		})
+	}
+}
+
+func TestCompactSkipNestedMapDepth(t *testing.T) {
+	for _, depth := range []int{types.DEFAULT_RECURSION_DEPTH - 1, types.DEFAULT_RECURSION_DEPTH} {
+		// depth nested one-entry maps with i32 keys; the innermost map holds an i32 value.
+		data := append(bytes.Repeat([]byte{0x01, 0x5b, 0x00}, depth-1), 0x01, 0x55, 0x00, 0x00)
+		err := NewCompactDecoder(bytes.NewReader(data)).Skip(types.MAP)
+		if depth == types.DEFAULT_RECURSION_DEPTH {
+			limit, ok := errors.AsType[*types.ProtocolException](err)
+			require.True(t, ok)
+			require.Equal(t, types.DEPTH_LIMIT, limit.TypeID())
+		} else {
+			require.NoError(t, err)
+		}
 	}
 }
