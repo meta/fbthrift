@@ -13,7 +13,7 @@ Only what Thrift Path needs: immutable values, the codec for SimpleJSON, compact
 | `SimpleJSONProtocolWriter` output | `TSimpleJSONProtocol` with C++ switches |
 | `toDynamicValue` | `ThriftDynamicBridge::toDynamicValue` |
 
-Later, with a consumer: `fromDynamicValue`, mutable values, records.
+Later, with a consumer: `fromDynamicValue`, mutable values, `protocol::Object` records.
 
 ## Commits
 

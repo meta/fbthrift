@@ -99,6 +99,27 @@ abstract class IThriftDynamicMap
     return true;
   }
 
+  <<__Override>>
+  final public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    $key_type = $this->mapType->keyType();
+    $value_type = $this->mapType->valueType();
+    $key_class = ThriftDynamicData::classOf($key_type);
+    $value_class = ThriftDynamicData::classOf($value_type);
+    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
+      'mapDatum' => Vec\map(
+        $this->data(),
+        $entry ==>
+          facebook\thrift\type_system\SerializableRecordMapEntry::fromShape(
+            shape(
+              'key' => $key_class::dataToRecord($key_type, $entry[0]),
+              'value' => $value_class::dataToRecord($value_type, $entry[1]),
+            ),
+          ),
+      ),
+    ));
+  }
+
   final protected function mapType()[]: ThriftMapTypeRef {
     return $this->mapType;
   }

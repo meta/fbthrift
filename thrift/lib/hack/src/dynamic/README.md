@@ -15,7 +15,8 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 
 | Hack | C++ | Role |
 |---|---|---|
-| `ThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus plain Thrift-level data, checked when built. `writeTo` and `readFrom` write and read values (`serializeValue`, `deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. Writing sets and maps with protocols that require stable ordering is not yet supported. |
+| `IThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus its data, checked when built. Sealed, with a class per kind of value (`ThriftDynamicPrimitive`, `ThriftDynamicList`, …). `writeTo` writes it (`serializeValue`); `toRecord` gives its `SerializableRecord` (`toSerializableRecord`). |
+| `ThriftDynamicValue` | `DynamicValue` factories | Makes values: `make*`, `makeDefault`, `fromRecord`, and `readFrom` (`deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. Writing sets and maps with protocols that require stable ordering is not yet supported. |
 | `ThriftDynamicBridge` | `toDynamicValue`, `fromDynamicValue` | Converts generated objects and Hack values through the existing serializers. |
 
 ## How it works
@@ -69,7 +70,7 @@ Values are `[write_props]`: they hold types, and a type lookup can return a shar
 
 ## Not provided
 
-Mutable values (`DynamicRef`), records (`protocol::Object`) and operations (ordering, validation). Each is added with a consumer.
+Mutable values (`DynamicRef`), `protocol::Object` records (`SerializableRecord` conversion is provided) and operations (ordering, validation). Each is added with a consumer.
 
 ## Changing this code
 

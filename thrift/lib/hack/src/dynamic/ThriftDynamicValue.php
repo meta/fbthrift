@@ -218,6 +218,22 @@ abstract final class ThriftDynamicValue {
   }
 
   /**
+   * The value a `SerializableRecord` denotes as `$type`. Gives custom
+   * defaults and annotation values their type. As in C++ `fromRecord` for
+   * unions (`Union.h`), a union record with an unknown field id or more than
+   * one field throws.
+   */
+  public static function fromRecord(
+    facebook\thrift\type_system\SerializableRecord $record,
+    ThriftTypeRef $type,
+  )[write_props]: IThriftDynamicValue {
+    return ThriftDynamicData::wrap(
+      $type,
+      ThriftDynamicData::fromRecord($type, $record),
+    );
+  }
+
+  /**
    * `$supplied` field data by id, with every other non-optional field at its
    * custom or intrinsic default, in field order.
    */

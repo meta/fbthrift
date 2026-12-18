@@ -49,6 +49,14 @@ abstract class IThriftDynamicComposite extends IThriftDynamicValue {
   abstract protected function computeHash()[write_props]: int;
 
   <<__Override>>
+  final internal static function dataToRecord(
+    ThriftTypeRef $_type,
+    mixed $data,
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    return ($data as IThriftDynamicValue)->toRecord();
+  }
+
+  <<__Override>>
   final internal static function writeData(
     ThriftTypeRef $_type,
     mixed $data,

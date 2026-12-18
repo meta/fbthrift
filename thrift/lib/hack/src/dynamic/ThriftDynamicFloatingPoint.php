@@ -16,10 +16,13 @@
  *
  */
 
+use namespace FlibSL\Math; // @oss-enable
+
 module thrift.dynamic;
 
 /**
- * A `float` or `double` value.
+ * A `float` or `double` value. Records can't hold NaN or `-0.0`, as C++
+ * `SerializableRecord` can't; values can.
  */
 <<
   __Sealed(ThriftDynamicFloat::class, ThriftDynamicDouble::class),
@@ -32,5 +35,15 @@ abstract class ThriftDynamicFloatingPoint
   <<__Override>>
   final internal static function defaultData(ThriftTypeRef $_type)[]: float {
     return 0.0;
+  }
+
+  final protected static function recordFloat(float $value)[]: float {
+    if (Math\is_nan($value)) {
+      throw new ThriftInvalidValueException('NaN is not a valid Thrift datum');
+    }
+    if ($value === 0.0 && ThriftFloatText::bits($value) < 0) {
+      throw new ThriftInvalidValueException('-0.0 is not a valid Thrift datum');
+    }
+    return $value;
   }
 }

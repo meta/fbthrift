@@ -59,6 +59,16 @@ final class ThriftDynamicBool extends ThriftDynamicPrimitive<bool> {
   }
 
   <<__Override>>
+  internal static function dataToRecord(
+    ThriftTypeRef $_type,
+    mixed $data,
+  )[]: facebook\thrift\type_system\SerializableRecord {
+    return facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('boolDatum' => $data as bool),
+    );
+  }
+
+  <<__Override>>
   internal static function readData(
     ThriftTypeRef $_type,
     TProtocol $protocol,

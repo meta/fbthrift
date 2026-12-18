@@ -213,6 +213,17 @@ internal abstract final class ThriftDynamicData {
     return $class::dataFromRecord($type, $record);
   }
 
+  /**
+   * The `SerializableRecord` of stored data of `$type`.
+   */
+  public static function toRecord(
+    ThriftTypeRef $type,
+    mixed $data,
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    $class = self::classOf($type);
+    return $class::dataToRecord($type, $data);
+  }
+
   public static function expectRecord(
     facebook\thrift\type_system\SerializableRecord $record,
     facebook\thrift\type_system\SerializableRecordEnum $kind,

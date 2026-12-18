@@ -89,6 +89,17 @@ abstract class IThriftDynamicSet
     return true;
   }
 
+  <<__Override>>
+  final public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    $type = $this->setType->elementType();
+    $class = ThriftDynamicData::classOf($type);
+    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
+      'setDatum' =>
+        Vec\map($this->data(), $data ==> $class::dataToRecord($type, $data)),
+    ));
+  }
+
   final protected function setType()[]: ThriftSetTypeRef {
     return $this->setType;
   }

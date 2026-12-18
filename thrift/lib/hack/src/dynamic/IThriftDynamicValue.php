@@ -56,6 +56,15 @@ abstract class IThriftDynamicValue {
    */
   abstract public function hash()[write_props]: int;
 
+  /**
+   * This value as a `SerializableRecord`, the form definitions store custom
+   * defaults and annotations in: enums as their i32, struct fields by id
+   * without unset optional fields, a union as a field set of its active field
+   * (none when empty). Sets and maps keep the value's order.
+   */
+  abstract public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord;
+
   public function asBool()[write_props]: bool {
     throw new ThriftInvalidValueException('Value is not a bool');
   }
@@ -155,6 +164,14 @@ abstract class IThriftDynamicValue {
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: mixed;
+
+  /**
+   * The `SerializableRecord` of stored data of a `$type` of this class's kind.
+   */
+  abstract internal static function dataToRecord(
+    ThriftTypeRef $type,
+    mixed $data,
+  )[write_props]: facebook\thrift\type_system\SerializableRecord;
 
   /**
    * Reads stored data of a `$type` of this class's kind: raw data for a

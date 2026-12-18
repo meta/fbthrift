@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\C; // @oss-enable
+use namespace FlibSL\{C, Dict}; // @oss-enable
 
 module thrift.dynamic;
 
@@ -59,6 +59,21 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
       }
     }
     return true;
+  }
+
+  <<__Override>>
+  public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    // `$fields` holds only the set fields, in field order; records list them
+    // by id.
+    $records = Dict\map_with_key(
+      $this->fields,
+      ($id, $data) ==>
+        ThriftDynamicData::toRecord($this->fieldWithId($id)->type(), $data),
+    );
+    return facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('fieldSetDatum' => Dict\sort_by_key($records)),
+    );
   }
 
   <<__Override>>

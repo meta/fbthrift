@@ -52,6 +52,16 @@ final class ThriftDynamicDouble extends ThriftDynamicFloatingPoint {
   }
 
   <<__Override>>
+  internal static function dataToRecord(
+    ThriftTypeRef $_type,
+    mixed $data,
+  )[]: facebook\thrift\type_system\SerializableRecord {
+    return facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('float64Datum' => self::recordFloat($data as float)),
+    );
+  }
+
+  <<__Override>>
   internal static function readData(
     ThriftTypeRef $_type,
     TProtocol $protocol,

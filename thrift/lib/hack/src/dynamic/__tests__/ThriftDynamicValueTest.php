@@ -787,6 +787,120 @@ final class ThriftDynamicValueTest extends WWWTest {
     )->toEqual(0);
   }
 
+  public function testRecordsRoundTrip(): void {
+    $types = ThriftDynamicJson5TestTypes::typeSystem();
+    $nested =
+      ThriftDynamicJson5TestTypes::struct(ThriftDynamicJson5TestTypes::NESTED);
+    $nested_value = (string $s) ==> ThriftDynamicValue::makeStruct(
+      $nested,
+      dict['nested' => ThriftDynamicValue::makeString($s)],
+    );
+    $values = vec[
+      ThriftDynamicValue::makeList(
+        ThriftTypeSystem::listOf($nested),
+        vec[$nested_value('a')],
+      ),
+      ThriftDynamicValue::makeSet(
+        ThriftTypeSystem::setOf($nested),
+        vec[$nested_value('a'), $nested_value('b')],
+      ),
+      ThriftDynamicValue::makeMap(
+        ThriftTypeSystem::mapOf($nested, ThriftTypeSystem::i32()),
+        vec[tuple($nested_value('a'), ThriftDynamicValue::makeI32(1))],
+      ),
+    ];
+    foreach (ThriftDynamicJson5TestTypes::unionMembers() as $member) {
+      $values[] = $member['value'];
+    }
+    foreach ($values as $value) {
+      $record = $value->toRecord();
+      expect(
+        ThriftDynamicValue::fromRecord($record, $value->type())
+          ->isEqualTo($value),
+      )->toBeTrue();
+    }
+    $empty = ThriftDynamicValue::makeDefault(
+      $types->userDefined(ThriftDynamicJson5TestTypes::UNION),
+    );
+    expect($empty->toRecord()->getx_fieldSetDatum())->toEqual(dict[]);
+    $zero = ThriftDynamicValue::makeUnion(
+      $types->userDefined(ThriftDynamicJson5TestTypes::UNION)
+        as ThriftUnionTypeRef,
+      'i32Value',
+      ThriftDynamicValue::makeI32(0),
+    );
+    expect(Vec\keys($zero->toRecord()->getx_fieldSetDatum()))->toEqual(vec[7]);
+  }
+
+  public function testRecordsTakeTheirType(): void {
+    expect(
+      ThriftDynamicValue::fromRecord(
+        facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape('float32Datum' => 0.1),
+        ),
+        ThriftTypeSystem::float(),
+      )->isEqualTo(ThriftDynamicValue::makeFloat(0.1)),
+    )->toBeTrue();
+    expect(
+      () ==> ThriftDynamicValue::fromRecord(
+        facebook\thrift\type_system\SerializableRecord::fromShape(shape(
+          'fieldSetDatum' => dict[
+            99 => facebook\thrift\type_system\SerializableRecord::fromShape(
+              shape('int32Datum' => 1),
+            ),
+          ],
+        )),
+        ThriftDynamicJson5TestTypes::typeSystem()
+          ->userDefined(ThriftDynamicJson5TestTypes::UNION),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      'Unknown field id 99 in union record',
+    );
+    $i32_record = facebook\thrift\type_system\SerializableRecord::fromShape(
+      shape('int32Datum' => 1),
+    );
+    expect(
+      () ==> ThriftDynamicValue::fromRecord(
+        facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape('fieldSetDatum' => dict[6 => $i32_record, 7 => $i32_record]),
+        ),
+        ThriftDynamicJson5TestTypes::typeSystem()
+          ->userDefined(ThriftDynamicJson5TestTypes::UNION),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      'Union cannot have more than one active field in record',
+    );
+  }
+
+  public function testStructRecordsListFieldsById(): void {
+    $i32 = (int $i) ==> ThriftDynamicValue::makeI32($i);
+    $record = ThriftDynamicValue::makeStruct(
+      ThriftDynamicJson5TestTypes::struct(
+        ThriftDynamicJson5TestTypes::OUT_OF_ORDER,
+      ),
+      dict['One' => $i32(1), 'Two' => $i32(2), 'Three' => $i32(3)],
+    )->toRecord();
+    expect(Vec\keys($record->getx_fieldSetDatum()))->toEqual(vec[1, 2, 3]);
+
+    $point = ThriftDynamicValue::makeDefault(self::point())->toRecord();
+    expect(Vec\keys($point->getx_fieldSetDatum()))->toEqual(vec[1, 3, 5]);
+  }
+
+  public function testRecordsCantHoldNaNOrNegativeZero(): void {
+    expect(() ==> ThriftDynamicValue::makeDouble(Math\NAN)->toRecord())
+      ->toThrow(
+        nameof ThriftInvalidValueException,
+        'NaN is not a valid Thrift datum',
+      );
+    expect(() ==> ThriftDynamicValue::makeFloat((float)'-0')->toRecord())
+      ->toThrow(
+        nameof ThriftInvalidValueException,
+        '-0.0 is not a valid Thrift datum',
+      );
+  }
+
   private static function point(): ThriftStructTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::POINT) as ThriftStructTypeRef;

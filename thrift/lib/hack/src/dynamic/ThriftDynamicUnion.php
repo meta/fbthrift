@@ -70,6 +70,22 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   }
 
   <<__Override>>
+  public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    $active = $this->active;
+    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
+      'fieldSetDatum' => $active is null
+        ? dict[]
+        : dict[
+            $active[0] => ThriftDynamicData::toRecord(
+              $this->unionType->atId($active[0])->type(),
+              $active[1],
+            ),
+          ],
+    ));
+  }
+
+  <<__Override>>
   protected function fieldValue(
     ThriftFieldDefinition $field,
   )[write_props]: ?IThriftDynamicValue {

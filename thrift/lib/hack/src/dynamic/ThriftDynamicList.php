@@ -83,6 +83,17 @@ final class ThriftDynamicList
   }
 
   <<__Override>>
+  public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    $type = $this->listType->elementType();
+    $class = ThriftDynamicData::classOf($type);
+    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
+      'listDatum' =>
+        Vec\map($this->elements, $data ==> $class::dataToRecord($type, $data)),
+    ));
+  }
+
+  <<__Override>>
   protected function computeHash()[write_props]: int {
     return ThriftDynamicData::hashCombine(
       Vec\map($this->elements, $element ==> ThriftDynamicData::hash($element)),
