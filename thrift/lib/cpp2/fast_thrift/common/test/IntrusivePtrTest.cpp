@@ -230,12 +230,12 @@ std::vector<std::string> deleted(const std::string& name) {
   return {name, name + " part"};
 }
 
-class RefCountedTest : public Test {
+class IntrusivePtrTest : public Test {
  protected:
   std::vector<std::string> log_;
 };
 
-TEST_F(RefCountedTest, LastReferenceDeletesTheObject) {
+TEST_F(IntrusivePtrTest, LastReferenceDeletesTheObject) {
   IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "object");
   IntrusivePtr<Object> second = first;
 
@@ -248,7 +248,7 @@ TEST_F(RefCountedTest, LastReferenceDeletesTheObject) {
       Eq(std::tuple(std::vector<std::string>{}, deleted("object"))));
 }
 
-TEST_F(RefCountedTest, CopyOfAnObjectHasItsOwnReferences) {
+TEST_F(IntrusivePtrTest, CopyOfAnObjectHasItsOwnReferences) {
   const IntrusivePtr<Object> original =
       makeIntrusive<Object>(&log_, "original");
   const IntrusivePtr<Object> secondReference = original;
@@ -267,7 +267,7 @@ TEST_F(RefCountedTest, CopyOfAnObjectHasItsOwnReferences) {
           "copy", "copy part", "assigned", "assigned part"}));
 }
 
-TEST_F(RefCountedTest, MoveOfAnObjectHasItsOwnReferences) {
+TEST_F(IntrusivePtrTest, MoveOfAnObjectHasItsOwnReferences) {
   IntrusivePtr<Object> source = makeIntrusive<Object>(&log_, "source");
   const IntrusivePtr<Object> secondReference = source;
   IntrusivePtr<Object> moved = makeIntrusive<Object>(std::move(*source));
@@ -287,7 +287,7 @@ TEST_F(RefCountedTest, MoveOfAnObjectHasItsOwnReferences) {
           "moved", "moved part", "assigned", "assigned part"}));
 }
 
-TEST_F(RefCountedTest, MoveKeepsTheReferenceAndCopyAssignmentAddsOne) {
+TEST_F(IntrusivePtrTest, MoveKeepsTheReferenceAndCopyAssignmentAddsOne) {
   IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "first");
   IntrusivePtr<Object> second = makeIntrusive<Object>(&log_, "second");
 
@@ -307,7 +307,8 @@ TEST_F(RefCountedTest, MoveKeepsTheReferenceAndCopyAssignmentAddsOne) {
               "second", "second part", "first", "first part"})));
 }
 
-TEST_F(RefCountedTest, EmptyPtrsStayNullAndMoveAssignmentReplacesTheReference) {
+TEST_F(
+    IntrusivePtrTest, EmptyPtrsStayNullAndMoveAssignmentReplacesTheReference) {
   const IntrusivePtr<Object> empty;
   const IntrusivePtr<Object> copyOfEmpty = empty;
   const IntrusivePtr<Object> adoptedNull = IntrusivePtr<Object>::adopt(nullptr);
@@ -328,7 +329,7 @@ TEST_F(RefCountedTest, EmptyPtrsStayNullAndMoveAssignmentReplacesTheReference) {
               "target", "target part", "source", "source part"})));
 }
 
-TEST_F(RefCountedTest, DetachAndAdoptKeepTheReference) {
+TEST_F(IntrusivePtrTest, DetachAndAdoptKeepTheReference) {
   IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "object");
 
   Object* const object = ptr.detach();
@@ -341,7 +342,7 @@ TEST_F(RefCountedTest, DetachAndAdoptKeepTheReference) {
       Eq(std::tuple(nullptr, std::vector<std::string>{}, deleted("object"))));
 }
 
-TEST_F(RefCountedTest, PtrFromAReferenceAddsAReference) {
+TEST_F(IntrusivePtrTest, PtrFromAReferenceAddsAReference) {
   IntrusivePtr<Object> owner = makeIntrusive<Object>(&log_, "object");
   IntrusivePtr<Object> held(*owner);
 
@@ -354,7 +355,7 @@ TEST_F(RefCountedTest, PtrFromAReferenceAddsAReference) {
       Eq(std::tuple(std::vector<std::string>{}, deleted("object"))));
 }
 
-TEST_F(RefCountedTest, SelfAssignmentKeepsTheLastReference) {
+TEST_F(IntrusivePtrTest, SelfAssignmentKeepsTheLastReference) {
   IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "object");
   IntrusivePtr<Object>& alias = ptr;
 
@@ -368,7 +369,7 @@ TEST_F(RefCountedTest, SelfAssignmentKeepsTheLastReference) {
       Eq(std::tuple(std::vector<std::string>{}, deleted("object"))));
 }
 
-TEST_F(RefCountedTest, PtrToADerivedTypeDeletesItAsThatType) {
+TEST_F(IntrusivePtrTest, PtrToADerivedTypeDeletesItAsThatType) {
   IntrusivePtr<DerivedObject> first =
       makeIntrusive<DerivedObject>(&log_, "object");
   IntrusivePtr<DerivedObject> second = first;
@@ -386,7 +387,8 @@ TEST_F(RefCountedTest, PtrToADerivedTypeDeletesItAsThatType) {
 }
 
 TEST_F(
-    RefCountedTest, PtrToAVirtualObjectTakesAReferenceFromAPtrToADerivedType) {
+    IntrusivePtrTest,
+    PtrToAVirtualObjectTakesAReferenceFromAPtrToADerivedType) {
   IntrusivePtr<DerivedVirtualObject> derived =
       makeIntrusive<DerivedVirtualObject>(&log_, "object");
   IntrusivePtr<VirtualObject> copied = derived;
@@ -404,7 +406,7 @@ TEST_F(
               "object derived", "object", "object part"})));
 }
 
-TEST_F(RefCountedTest, EachConstructorTakesTheFirstReferenceToANewObject) {
+TEST_F(IntrusivePtrTest, EachConstructorTakesTheFirstReferenceToANewObject) {
   IntrusivePtr<Object> made = makeIntrusive<Object>(&log_, "made");
   IntrusivePtr<Object> fromPointer(new Object(&log_, "pointer"));
   IntrusivePtr<Object> fromReference(*new Object(&log_, "reference"));
@@ -424,7 +426,7 @@ TEST_F(RefCountedTest, EachConstructorTakesTheFirstReferenceToANewObject) {
           "reference part"}));
 }
 
-TEST_F(RefCountedTest, NullptrMakesAnEmptyIntrusivePtrAndEndsAReference) {
+TEST_F(IntrusivePtrTest, NullptrMakesAnEmptyIntrusivePtrAndEndsAReference) {
   const IntrusivePtr<Object> fromNullptr = nullptr;
   IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "object");
 
@@ -435,7 +437,7 @@ TEST_F(RefCountedTest, NullptrMakesAnEmptyIntrusivePtrAndEndsAReference) {
       Eq(std::tuple(nullptr, nullptr, deleted("object"))));
 }
 
-TEST_F(RefCountedTest, EqualIntrusivePtrsHoldTheSameObject) {
+TEST_F(IntrusivePtrTest, EqualIntrusivePtrsHoldTheSameObject) {
   const IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "first");
   const IntrusivePtr<Object> sameObject = first;
   const IntrusivePtr<Object> second = makeIntrusive<Object>(&log_, "second");
@@ -452,7 +454,7 @@ TEST_F(RefCountedTest, EqualIntrusivePtrsHoldTheSameObject) {
       Each(IsTrue()));
 }
 
-TEST_F(RefCountedTest, ComparisonOfTwoPointerTypesTakesNoReference) {
+TEST_F(IntrusivePtrTest, ComparisonOfTwoPointerTypesTakesNoReference) {
   // adopt() takes no reference, so these pointers hold objects whose count is
   // zero. A comparison that took and ended a reference would delete them.
   Object* const object = new Object(&log_, "object");
@@ -485,7 +487,7 @@ TEST_F(RefCountedTest, ComparisonOfTwoPointerTypesTakesNoReference) {
       Eq(std::tuple(std::vector<bool>(4, true), std::vector<std::string>{})));
 }
 
-TEST_F(RefCountedTest, ConvertsToTrueOnlyWhenItHoldsAnObject) {
+TEST_F(IntrusivePtrTest, ConvertsToTrueOnlyWhenItHoldsAnObject) {
   const IntrusivePtr<Object> empty;
   const IntrusivePtr<Object> holding = makeIntrusive<Object>(&log_, "object");
 
@@ -494,7 +496,7 @@ TEST_F(RefCountedTest, ConvertsToTrueOnlyWhenItHoldsAnObject) {
       Eq(std::vector<bool>{false, true}));
 }
 
-TEST_F(RefCountedTest, UseCountCountsTheReferences) {
+TEST_F(IntrusivePtrTest, UseCountCountsTheReferences) {
   Object* const object = new Object(&log_, "object");
   IntrusivePtr<Object> first(object);
   const std::uint32_t afterFirst = object->use_count();
@@ -514,7 +516,7 @@ TEST_F(RefCountedTest, UseCountCountsTheReferences) {
       Eq(std::vector<std::uint32_t>{1, 3, 3, 2}));
 }
 
-TEST_F(RefCountedTest, UseCountIsZeroDuringTheDelete) {
+TEST_F(IntrusivePtrTest, UseCountIsZeroDuringTheDelete) {
   std::uint32_t countWhenDeleted = 1;
 
   makeIntrusive<RecordsItsCountWhenDeleted>(&countWhenDeleted);
@@ -522,7 +524,7 @@ TEST_F(RefCountedTest, UseCountIsZeroDuringTheDelete) {
   EXPECT_THAT(countWhenDeleted, Eq(std::uint32_t{0}));
 }
 
-TEST_F(RefCountedTest, ResetToAnObjectThatOnlyTheOldObjectOwnsKeepsIt) {
+TEST_F(IntrusivePtrTest, ResetToAnObjectThatOnlyTheOldObjectOwnsKeepsIt) {
   IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "old");
   ptr->next = makeIntrusive<Object>(&log_, "new");
 
@@ -539,7 +541,7 @@ TEST_F(RefCountedTest, ResetToAnObjectThatOnlyTheOldObjectOwnsKeepsIt) {
           std::vector<std::string>{"old", "old part", "new", "new part"})));
 }
 
-TEST_F(RefCountedTest, AssignmentKeepsAnObjectThatOnlyTheOldObjectOwns) {
+TEST_F(IntrusivePtrTest, AssignmentKeepsAnObjectThatOnlyTheOldObjectOwns) {
   IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "old");
   ptr->next = makeIntrusive<Object>(&log_, "new");
 
@@ -556,7 +558,7 @@ TEST_F(RefCountedTest, AssignmentKeepsAnObjectThatOnlyTheOldObjectOwns) {
           std::vector<std::string>{"old", "old part", "new", "new part"})));
 }
 
-TEST_F(RefCountedTest, SwapExchangesTheObjects) {
+TEST_F(IntrusivePtrTest, SwapExchangesTheObjects) {
   IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "object");
   IntrusivePtr<Object> second;
   Object* const object = first.get();
@@ -569,12 +571,14 @@ TEST_F(RefCountedTest, SwapExchangesTheObjects) {
           nullptr, object, std::uint32_t{1}, std::vector<std::string>{})));
 }
 
-TEST(RefCountedDeathTest, ReferenceDuringTheDeleteFailsADebugCheck) {
+TEST(IntrusivePtrDeathTest, ReferenceDuringTheDeleteFailsADebugCheck) {
   EXPECT_DEBUG_DEATH(makeIntrusive<TakesItselfWhenDeleted>(), "kDying");
   EXPECT_DEBUG_DEATH(makeIntrusive<TakesItsPointerWhenDeleted>(), "kDying");
 }
 
-TEST(RefCountedDeathTest, NullDereferenceFailsACheckInDebugAndSanitizerBuilds) {
+TEST(
+    IntrusivePtrDeathTest,
+    NullDereferenceFailsACheckInDebugAndSanitizerBuilds) {
   const IntrusivePtr<Object> empty;
 
   // Other builds have no check, and there a null dereference is undefined
