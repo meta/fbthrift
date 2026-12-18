@@ -51,11 +51,43 @@ abstract final class ThriftFloatText {
     if (Math\is_nan($value) || !PHP\is_finite($value)) {
       return Str\format('%g', $value);
     }
+    // From the sign bit, which `%e` drops from -0.0.
+    $sign = Str::ord(PHP\pack('E', $value)[0]) >= 0x80 ? '-' : '';
+    $first_length = 1;
+    $magnitude = Math\abs($value);
+    if (!$single && $magnitude >= self::MIN_NORMAL_DOUBLE) {
+      // No two decimals of 15 or fewer significant digits read back as the
+      // same normal double (DBL_DIG is 15). So if the 15-digit rounding reads
+      // back, it is the shortest candidate once its trailing zeros are dropped,
+      // and otherwise the shortest has 16 or 17 digits. The nearest 17-digit
+      // decimal always reads back, and the nearest 16-digit one does whenever
+      // any does, except at a power of two, below which doubles are twice as
+      // dense.
+      $power_of_two = (self::bits($magnitude) & 0xFFFFFFFFFFFFF) === 0;
+      for ($length = 15; $length <= ($power_of_two ? 15 : 17); $length++) {
+        $rounded = $length === 15
+          ? Str\format('%.14e', $magnitude)
+          : (
+              $length === 16
+                ? Str\format('%.15e', $magnitude)
+                : Str\format('%.16e', $magnitude)
+            );
+        if ((float)$rounded === $magnitude) {
+          $e = Str\search($rounded, 'e') as nonnull;
+          return self::formatDecimal(
+            $sign,
+            Str\replace(Str\slice($rounded, 0, $e), '.', '')
+              |> Str\trim_right($$, '0'),
+            (int)Str\slice($rounded, $e + 1),
+            $scientific_from_exponent,
+          );
+        }
+      }
+      $first_length = 16;
+    }
     // 40 correctly rounded digits, enough to round to the 17 or fewer that
     // read back as the same double without rounding twice.
     $body = Str\format('%.39e', Math\abs($value));
-    // From the sign bit, which `%e` drops from -0.0.
-    $sign = Str::ord(PHP\pack('E', $value)[0]) >= 0x80 ? '-' : '';
     $e = Str\search($body, 'e') as nonnull;
     $digits = Str\replace(Str\slice($body, 0, $e), '.', '');
     $exponent = (int)Str\slice($body, $e + 1);
@@ -75,7 +107,7 @@ abstract final class ThriftFloatText {
       ) ===
         Math\abs($target);
     };
-    for ($length = 1; $length <= 17; $length++) {
+    for ($length = $first_length; $length <= 17; $length++) {
       // The two `$length`-digit neighbours of the value. Either can be the
       // only one that reads back: just below a power of two, the values are
       // twice as dense on one side.

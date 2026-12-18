@@ -57,6 +57,65 @@ final class ThriftFloatTextTest extends WWWTest {
     ))->toEqual('1234567.0');
   }
 
+  public static function providerRenderDouble(
+  ): dict<string, shape('value' => float, 'expected' => string)> {
+    return dict[
+      'short' => shape('value' => -1.5, 'expected' => '-1.5'),
+      '15 digits' =>
+        shape('value' => 123456789012345.0, 'expected' => '123456789012345.0'),
+      '16 digits' => shape(
+        'value' => 1234567890123456.0,
+        'expected' => '1234567890123456.0',
+      ),
+      '17 digits' =>
+        shape('value' => 0.1 + 0.2, 'expected' => '0.30000000000000004'),
+      'power of two' => shape(
+        'value' => 1152921504606846976.0,
+        'expected' => '1.152921504606847e+18',
+      ),
+      'below a power of two' => shape(
+        'value' => 1152921504606846848.0,
+        'expected' => '1.1529215046068468e+18',
+      ),
+      // The nearest 16-digit decimal, ...6901e+26, is below 2^89, where the
+      // doubles are twice as dense, and does not read back.
+      'power of two whose nearer 16-digit candidate does not read back' =>
+        shape(
+          'value' => 618970019642690137449562112.0,
+          'expected' => '6.189700196426902e+26',
+        ),
+      // Exactly halfway between two candidates that both read back.
+      '16-digit tie' => shape(
+        'value' => 8.0000152587890625,
+        'expected' => '8.000015258789062',
+      ),
+      '17-digit tie' => shape(
+        'value' => 1.00000762939453125,
+        'expected' => '1.0000076293945312',
+      ),
+      'rounding carries into the next power of ten' =>
+        shape('value' => 1e23, 'expected' => '1e+23'),
+      'DBL_MAX' => shape(
+        'value' => 1.7976931348623157e308,
+        'expected' => '1.7976931348623157e+308',
+      ),
+      'smallest normal' => shape(
+        'value' => 2.2250738585072014e-308,
+        'expected' => '2.2250738585072014e-308',
+      ),
+      'largest subnormal' => shape(
+        'value' => 2.225073858507201e-308,
+        'expected' => '2.225073858507201e-308',
+      ),
+      'smallest subnormal' => shape('value' => 5e-324, 'expected' => '5e-324'),
+    ];
+  }
+
+  <<DataProvider('providerRenderDouble')>>
+  public function testRenderDouble(float $value, string $expected): void {
+    expect(ThriftFloatText::renderFloat($value, false))->toEqual($expected);
+  }
+
   public static function providerDecimalToFloat(): dict<string, shape(
     'negative' => bool,
     'digits' => string,
