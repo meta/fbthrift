@@ -63,6 +63,10 @@ final class TJson5Value {
   // The text as a JSON5 number literal, or null if it is not one.
   <<__Memoize>>
   public function literal()[]: ?self::TNumberLiteral {
+    $plain = self::plainLiteral($this->text);
+    if ($plain is nonnull) {
+      return $plain;
+    }
     // HSL gives a group that took no part in the match as `''`.
     $match = Regex\first_match(
       $this->text,
@@ -96,6 +100,52 @@ final class TJson5Value {
       'integer' => $match['word'] === '' &&
         $match['fraction'] === '' &&
         $match['exponent'] === '',
+    );
+  }
+
+  // The literal of a plain JSON number, like `-12.5e3`, without the regex,
+  // which takes far longer; null for any other text.
+  private static function plainLiteral(string $text)[]: ?self::TNumberLiteral {
+    $negative = Str\starts_with($text, '-');
+    $start = $negative ? 1 : 0;
+    $int_end = $start + PHP\strspn($text, '0123456789', $start);
+    if (
+      $int_end === $start || ($int_end > $start + 1 && $text[$start] === '0')
+    ) {
+      return null;
+    }
+    $end = $int_end;
+    if (Str\slice($text, $end, 1) === '.') {
+      $fraction_length = PHP\strspn($text, '0123456789', $end + 1);
+      if ($fraction_length === 0) {
+        return null;
+      }
+      $end += 1 + $fraction_length;
+    }
+    $digits = Str\slice($text, $start, $end - $start);
+    $exponent = 0;
+    $has_exponent = $end < Str\length($text);
+    if ($has_exponent) {
+      if ($text[$end] !== 'e' && $text[$end] !== 'E') {
+        return null;
+      }
+      $sign = Str\slice($text, $end + 1, 1);
+      $exponent_start = $end + ($sign === '+' || $sign === '-' ? 2 : 1);
+      $exponent_digits = Str\slice($text, $exponent_start);
+      if (!PHP\ctype_digit($exponent_digits)) {
+        return null;
+      }
+      // As in `literal()`, `(int)` saturates.
+      $exponent =
+        $sign === '-' ? -(int)$exponent_digits : (int)$exponent_digits;
+    }
+    return shape(
+      'negative' => $negative,
+      'word' => '',
+      'hex' => '',
+      'digits' => $digits,
+      'exponent' => $exponent,
+      'integer' => $end === $int_end && !$has_exponent,
     );
   }
 
