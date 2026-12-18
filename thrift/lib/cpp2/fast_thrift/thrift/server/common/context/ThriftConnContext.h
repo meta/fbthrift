@@ -30,7 +30,7 @@
 
 #include <folly/CppAttributes.h>
 
-#include <thrift/lib/cpp2/fast_thrift/common/detail/IntrusivePtr.h>
+#include <thrift/lib/cpp2/fast_thrift/common/IntrusivePtr.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/common/TypeErasedPtr.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ReadBackpressureArbiter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/CachedEkmExtension.h>
@@ -41,7 +41,7 @@ namespace apache::thrift::fast_thrift::thrift {
 
 // Per-connection context. Lives for the duration of one accepted connection.
 //
-// Refcount is non-atomic (fast_thrift::detail::NonAtomicRefCounted), which
+// Refcount is non-atomic (fast_thrift::IntrusiveRefCounter), which
 // avoids an atomic op every time the context is shared into a per-request
 // handle. The invariant that makes this sound is that every increment and
 // decrement happens on the connection's EventBase.
@@ -57,8 +57,7 @@ namespace apache::thrift::fast_thrift::thrift {
 // Handler code must therefore not copy a ThriftConnContextPtr to this object
 // off the EventBase. getConnectionContext() hands back a raw pointer
 // precisely so the safe usage is the obvious one.
-class ThriftConnContext
-    : public fast_thrift::detail::NonAtomicRefCounted<ThriftConnContext> {
+class ThriftConnContext : public IntrusiveRefCounter<ThriftConnContext> {
  public:
   using PeerIdentitiesPtr = std::unique_ptr<void, void (*)(void*)>;
 
@@ -312,7 +311,6 @@ class ThriftConnContext
 
 // Owning handle to a ThriftConnContext. Name the context's owners through this
 // alias rather than through the smart pointer type it stands for.
-using ThriftConnContextPtr =
-    fast_thrift::detail::IntrusivePtr<ThriftConnContext>;
+using ThriftConnContextPtr = IntrusivePtr<ThriftConnContext>;
 
 } // namespace apache::thrift::fast_thrift::thrift

@@ -85,8 +85,9 @@ concept RefusedDerived = std::is_base_of_v<T, U> &&
 
 } // namespace detail
 
-// A base that puts a non-atomic reference count inside Derived, on the root
-// of its hierarchy. Every reference to one object stays on one thread.
+// A base that puts a non-atomic count inside Derived, on the root of its
+// hierarchy. Every change to the count of one object runs on one thread.
+// use_count() reads the count, so it runs on that thread too.
 //
 //   struct A : IntrusiveRefCounter<A> { virtual ~A(); };
 //   struct B : IntrusiveRefCounter<B> { virtual ~B(); };
@@ -132,6 +133,14 @@ class IntrusiveRefCounter : public detail::RefCountTag {
 // A copyable owner of a RefCountedObject object, as boost::intrusive_ptr with a
 // count that is not atomic. Each IntrusivePtr that is not null holds one
 // reference.
+//
+// The count changes in:
+// - construction from an object, copy construction, copy assignment, both
+//   reset() overloads and makeIntrusive();
+// - the destructor and the move assignment of a pointer that holds an object.
+//
+// Move construction, adopt(), detach(), swap(), get(), `*`, `->`, `bool` and
+// `==` change no count, so a moved pointer can cross threads.
 template <typename T>
 class IntrusivePtr {
  public:
@@ -204,6 +213,9 @@ class IntrusivePtr {
   /* implicit */ IntrusivePtr(IntrusivePtr<U>&& other) noexcept
       : object_(other.detach()) {}
 
+  // Both assignments take the new reference, or take it over from `other`,
+  // before they end the old one. So `other` may hold an object that only the
+  // old object keeps alive.
   IntrusivePtr& operator=(const IntrusivePtr& other) noexcept {
     IntrusivePtr copy(other);
     std::swap(object_, copy.object_);

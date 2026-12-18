@@ -36,7 +36,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
-#include <thrift/lib/cpp2/fast_thrift/common/detail/IntrusivePtr.h>
+#include <thrift/lib/cpp2/fast_thrift/common/IntrusivePtr.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ConnectionPayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
@@ -73,8 +73,7 @@ struct TProcessorEventHandlerBridgeConfig {
 };
 
 struct TProcessorEventHandlerBridgeRequestStateOwner
-    : fast_thrift::detail::NonAtomicRefCounted<
-          TProcessorEventHandlerBridgeRequestStateOwner> {
+    : IntrusiveRefCounter<TProcessorEventHandlerBridgeRequestStateOwner> {
   // Request contexts acquire and release this only on their connection's
   // EventBase, the same invariant that permits ThriftConnContext's non-atomic
   // intrusive refcount.
@@ -87,8 +86,7 @@ struct TProcessorEventHandlerBridgeRequestStateOwner
 };
 
 using TProcessorEventHandlerBridgeRequestStateOwnerPtr =
-    fast_thrift::detail::IntrusivePtr<
-        TProcessorEventHandlerBridgeRequestStateOwner>;
+    IntrusivePtr<TProcessorEventHandlerBridgeRequestStateOwner>;
 struct TProcessorEventHandlerBridgeRequestState {
   explicit TProcessorEventHandlerBridgeRequestState(
       TProcessorEventHandlerBridgeRequestStateOwnerPtr owner)
