@@ -409,7 +409,10 @@ fn chunk_timed_out(error: &anyhow::Error) -> bool {
     matches!(
         error.thrift_error(),
         Some(nativeclient::ThriftError::Transport(
-            nativeclient::TransportError::StreamTimeout { .. }
+            nativeclient::TransportError::StreamTimeout {
+                deadline: nativeclient::ChunkDeadline::Chunk,
+                ..
+            }
         ))
     )
 }

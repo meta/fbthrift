@@ -1168,6 +1168,39 @@ Test createStreamChunkTimeoutWithoutCreditTest() {
   return ret;
 }
 
+Test createStreamChunkTimeoutBeforeFirstChunkTest() {
+  Test ret;
+  ret.name() = "StreamChunkTimeoutBeforeFirstChunkTest";
+  ret.tags()->emplace("spec/protocol/interface/#stream-chunk-timeout");
+
+  auto& testCase = ret.testCases()->emplace_back();
+  testCase.name() = "StreamChunkTimeoutBeforeFirstChunk/Success";
+
+  auto& rpcTest = testCase.rpc().emplace();
+  auto& clientInstruction =
+      rpcTest.clientInstruction().emplace().streamChunkTimeout().emplace();
+  clientInstruction.request().emplace().data() = "hello";
+  clientInstruction.chunkTimeoutMs() = 100;
+
+  auto& serverInstruction =
+      rpcTest.serverInstruction().emplace().streamChunkTimeout().emplace();
+  serverInstruction.chunkTimeoutMs() = 150;
+
+  auto& clientTestResult =
+      rpcTest.clientTestResult().emplace().streamChunkTimeout().emplace();
+  clientTestResult.chunkTimeoutException() = true;
+
+  rpcTest.serverTestResult()
+      .emplace()
+      .streamChunkTimeout()
+      .emplace()
+      .request()
+      .emplace()
+      .data() = "hello";
+
+  return ret;
+}
+
 Test createStreamFragmentationTest() {
   Test ret;
   ret.name() = "StreamFragmentationTest";
@@ -3790,6 +3823,7 @@ TestSuite createRPCClientExtendedTestSuite() {
   suite.tests()->push_back(createStreamUnexpectedErrorCodeTest());
   suite.tests()->push_back(createStreamMemoryBufferSizeTest());
   suite.tests()->push_back(createStreamChunkTimeoutWithoutCreditTest());
+  suite.tests()->push_back(createStreamChunkTimeoutBeforeFirstChunkTest());
   suite.tests()->push_back(createSinkChunkTimeoutTest());
   suite.tests()->push_back(createSinkEarlyFinalResponseTest());
   suite.tests()->push_back(createSinkAbortTest());
@@ -3878,6 +3912,7 @@ TestSuite createRPCClientHTTP2TestSuite() {
   addCommonStreamTests(suite);
   suite.tests()->push_back(createStreamChunkTimeoutTest());
   suite.tests()->push_back(createStreamChunkTimeoutWithoutCreditTest());
+  suite.tests()->push_back(createStreamChunkTimeoutBeforeFirstChunkTest());
   suite.tests()->push_back(createStreamInitialTimeoutTest());
   suite.tests()->push_back(createStreamCancelTest());
   suite.tests()->push_back(createStreamCancelBeforeInitialResponseTest());
