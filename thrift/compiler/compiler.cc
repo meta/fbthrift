@@ -953,11 +953,6 @@ std::string parse_args(
       apache::thrift::detail::split_if(
           validators, *arg, [](char c) { return c == ','; });
       for (const std::string& validator : validators) {
-        if (validator == "unstructured_annotations") {
-          // No-op: unstructured annotations are now always rejected at
-          // parse time.
-          continue;
-        }
         if (validator == "warn_on_redundant_custom_default_values") {
           sparams.redundant_custom_default_values =
               sema_params::validation_level::warn;
