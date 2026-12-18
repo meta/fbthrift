@@ -87,7 +87,7 @@ bool isIdentifierPart(char c) {
 
 // Messages may echo input bytes, but must stay valid UTF-8 (thrift-python
 // decodes them strictly).
-[[noreturn]] void throwParseError(const std::string& msg) {
+[[noreturn]] void throwParseError(std::string_view msg) {
   throw protocol::TProtocolException(
       protocol::TProtocolException::INVALID_DATA,
       "Json5Reader: " + folly::backslashify(msg));
