@@ -427,8 +427,12 @@ final class TJson5Reader {
     }
     // The input is valid UTF-8, so the lead byte gives the length. A `u` regex
     // would check the whole input again on every call.
-    $lead = PHP\ord($this->input[$this->pos]);
-    $length = $lead < 0x80 ? 1 : ($lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4));
+    $c = $this->input[$this->pos];
+    $lead = PHP\ord($c);
+    if ($lead < 0x80) {
+      return $c;
+    }
+    $length = $lead < 0xE0 ? 2 : ($lead < 0xF0 ? 3 : 4);
     return Str\slice($this->input, $this->pos, $length);
   }
 
@@ -481,7 +485,10 @@ final class TJson5Reader {
     // The `u` regex below checks that the whole input is UTF-8 on every match,
     // so ASCII whitespace followed by an ASCII character skips it.
     $this->pos += PHP\strspn($this->input, " \t\n\x0B\x0C\r", $this->pos);
-    $next = Str\slice($this->input, $this->pos, 1);
+    if ($this->isAtEnd()) {
+      return;
+    }
+    $next = $this->input[$this->pos];
     if ($next !== '/' && PHP\ord($next) < 0x80) {
       return;
     }
