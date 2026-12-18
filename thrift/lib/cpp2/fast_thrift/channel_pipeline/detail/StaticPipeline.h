@@ -21,7 +21,6 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/EndpointSource.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedRun.h>
@@ -79,12 +78,6 @@ class StaticPipelineImpl final {
           Allocator,
           StateTuple,
           Policy>>;
-  static_assert(
-      std::is_same_v<
-          decltype(Resources::bindings_),
-          StaticPipelineBinding<Policy::enableBinding>>,
-      "the resources must bind adapters exactly when Policy::enableBinding is "
-      "true");
   using Readiness =
       std::conditional_t<kUniformHandlers, IntrusiveReadyWaiters, ReadyWaiters>;
   using ExecutionDomainType = typename Resources::ExecutionDomainType;
@@ -100,8 +93,20 @@ class StaticPipelineImpl final {
   static constexpr std::size_t kStaticHandlerIndex =
       ErasedRun<StaticHandlerConfig>::kStaticHandlerIndex;
   static_assert(!kHasStaticHandlers || kStaticHandlerIndex <= kHandlerCount);
-  using EndpointContext =
-      StaticContext<Self, D, kHandlerCount, 0, StateTuple, /*IsEndpoint=*/true>;
+  using HeadContext = StaticContext<
+      Self,
+      D,
+      kHandlerCount,
+      0,
+      StateTuple,
+      StaticContextRole::Head>;
+  using TailContext = StaticContext<
+      Self,
+      D,
+      kHandlerCount,
+      0,
+      StateTuple,
+      StaticContextRole::Tail>;
 
   class Guard {
    public:
@@ -153,7 +158,8 @@ class StaticPipelineImpl final {
              ValidEndpointPair<
                  HeadHandler,
                  TailHandler,
-                 EndpointContext,
+                 HeadContext,
+                 TailContext,
                  /*AllowTailContextOnAdded=*/true>)
       : resources_(
             std::move(domain),
@@ -164,7 +170,8 @@ class StaticPipelineImpl final {
         handlers_(this, factories),
         staticHandlers_(std::move(staticHandlers)),
         staticSegments_(std::move(staticSegments)),
-        endpointContext_(this) {
+        headContext_(this),
+        tailContext_(this) {
     // Construct any pipeline-owned endpoints in place; external components keep
     // the raw pointer set above.
     if constexpr (Policy::ownHead) {
@@ -202,7 +209,8 @@ class StaticPipelineImpl final {
         handlers_(this, factories),
         staticHandlers_({}),
         staticSegments_({}),
-        endpointContext_(this) {}
+        headContext_(this),
+        tailContext_(this) {}
 
   StaticPipelineImpl(const StaticPipelineImpl&) = delete;
   StaticPipelineImpl& operator=(const StaticPipelineImpl&) = delete;
@@ -217,10 +225,6 @@ class StaticPipelineImpl final {
       return;
     }
     state_ = State::Active;
-    notifyWriteAdapter<&AdapterStorage::onPipelineActive>();
-    if (state_ != State::Active) {
-      return;
-    }
     if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->onPipelineActive();
     }
@@ -228,9 +232,6 @@ class StaticPipelineImpl final {
         [this] { erasedRun().activateStaticHandlers(); });
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->onPipelineActive();
-    }
-    if (state_ == State::Active) {
-      notifyReadAdapter<&AdapterStorage::onPipelineActive>();
     }
   }
 
@@ -304,10 +305,9 @@ class StaticPipelineImpl final {
   Result fireReadTypedAt(TypeErasedBox&& msg) noexcept {
     if constexpr (Index == kHandlerCount) {
       if constexpr (!kHasTailEndpoint) {
-        return invokeAdapter<true>(std::move(msg));
+        return Result::Error;
       } else {
-        return resources_.tailHandler_->onRead(
-            endpointContext_, std::move(msg));
+        return resources_.tailHandler_->onRead(tailContext_, std::move(msg));
       }
     } else {
       auto& slot = handlerAt<Index>();
@@ -343,10 +343,9 @@ class StaticPipelineImpl final {
   Result fireWriteTypedAt(TypeErasedBox&& msg) noexcept {
     if constexpr (Count == 0) {
       if constexpr (!kHasHeadEndpoint) {
-        return invokeAdapter<false>(std::move(msg));
+        return Result::Error;
       } else {
-        return resources_.headHandler_->onWrite(
-            endpointContext_, std::move(msg));
+        return resources_.headHandler_->onWrite(headContext_, std::move(msg));
       }
     } else {
       auto& slot = handlerAt<Count - 1>();
@@ -378,8 +377,6 @@ class StaticPipelineImpl final {
     if constexpr (Index == kHandlerCount) {
       if constexpr (kHasTailEndpoint) {
         resources_.tailHandler_->onException(std::move(e));
-      } else {
-        resources_.bindings_.onExceptionPastTail(std::move(e));
       }
     } else {
       auto& slot = handlerAt<Index>();
@@ -449,7 +446,6 @@ class StaticPipelineImpl final {
     state_ = State::Closing;
     invalidateFusedCloseLinks();
     if (wasActive || kUniformHandlers) {
-      notifyReadAdapter<&AdapterStorage::onPipelineInactive>();
       if constexpr (kHasTailEndpoint) {
         resources_.tailHandler_->onPipelineInactive();
       }
@@ -457,7 +453,6 @@ class StaticPipelineImpl final {
       if constexpr (kHasHeadEndpoint) {
         resources_.headHandler_->onPipelineInactive();
       }
-      notifyWriteAdapter<&AdapterStorage::onPipelineInactive>();
     }
     state_ = State::Closed;
     writeReadyWaiters_.clear();
@@ -565,8 +560,7 @@ class StaticPipelineImpl final {
   }
 
   BoundEventRoute bindEvent(EventKey key) noexcept {
-    if constexpr (
-        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments) {
+    if constexpr (kHasStaticHandlers && !kHasStaticSegments) {
       return bindStaticEventRoute(key);
     }
     return BoundEventRoute{key};
@@ -574,8 +568,7 @@ class StaticPipelineImpl final {
 
   void fireBoundEventFused(
       BoundEventRoute route, const void* payload) noexcept {
-    if constexpr (
-        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments) {
+    if constexpr (kHasStaticHandlers && !kHasStaticSegments) {
       using BoundEventSlot =
           typename ErasedStaticHandlerStorage<true>::BoundEventSlot;
       const auto* slot = static_cast<const BoundEventSlot*>(route.value);
@@ -602,8 +595,7 @@ class StaticPipelineImpl final {
   }
 
   void fireBoundEvent(BoundEventRoute route, const void* payload) noexcept {
-    if constexpr (
-        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments) {
+    if constexpr (kHasStaticHandlers && !kHasStaticSegments) {
       using BoundEventSlot =
           typename ErasedStaticHandlerStorage<true>::BoundEventSlot;
       const auto* slot = static_cast<const BoundEventSlot*>(route.value);
@@ -660,47 +652,44 @@ class StaticPipelineImpl final {
     fireEvent<E>(std::forward<Args>(args)...);
   }
 
-  template <std::size_t Index>
+  // The tail receives write-ready at the end of a pass without registering.
+  template <std::size_t Index, StaticContextRole Role>
   void awaitWriteReady() noexcept {
     if (!isClosed()) {
-      if constexpr (Index == kHandlerCount) {
-        if constexpr (kHeadHandlesWriteReady) {
-          writeReadyWaiters_.arm(handlerCount());
-        }
-      } else {
+      if constexpr (Role == StaticContextRole::Head && kHeadHandlesWriteReady) {
+        writeReadyWaiters_.arm(handlerCount());
+      } else if constexpr (Role == StaticContextRole::Handler) {
         handlers_.template awaitReady<true, Index>(
             writeReadyWaiters_,
             erasedRun().template logicalHandlerIndex<Index>());
       }
     }
   }
-  template <std::size_t Index>
+  template <std::size_t Index, StaticContextRole Role>
   void cancelAwaitWriteReady() noexcept {
-    if constexpr (Index == kHandlerCount) {
-      if constexpr (kHeadHandlesWriteReady) {
-        writeReadyWaiters_.cancel(handlerCount());
-      }
-    } else {
+    if constexpr (Role == StaticContextRole::Head && kHeadHandlesWriteReady) {
+      writeReadyWaiters_.cancel(handlerCount());
+    } else if constexpr (Role == StaticContextRole::Handler) {
       handlers_.template cancelReady<true, Index>(
           writeReadyWaiters_,
           erasedRun().template logicalHandlerIndex<Index>());
     }
   }
-  template <std::size_t Index>
+  template <std::size_t Index, StaticContextRole Role>
   bool isAwaitingWriteReady() const noexcept {
-    if constexpr (Index == kHandlerCount) {
-      return kHeadHandlesWriteReady &&
-          writeReadyWaiters_.isArmed(handlerCount());
-    } else {
+    if constexpr (Role == StaticContextRole::Head && kHeadHandlesWriteReady) {
+      return writeReadyWaiters_.isArmed(handlerCount());
+    } else if constexpr (Role == StaticContextRole::Handler) {
       return handlers_.template isAwaitingReady<true, Index>(
           writeReadyWaiters_,
           erasedRun().template logicalHandlerIndex<Index>());
     }
+    return false;
   }
-  // The head endpoint never waits for read ready.
-  template <std::size_t Index>
+  // The head receives read-ready at the end of a pass without registering.
+  template <std::size_t Index, StaticContextRole Role>
   void awaitReadReady() noexcept {
-    if constexpr (Index < kHandlerCount) {
+    if constexpr (Role == StaticContextRole::Handler) {
       if (!isClosed()) {
         handlers_.template awaitReady<false, Index>(
             readReadyWaiters_,
@@ -708,16 +697,16 @@ class StaticPipelineImpl final {
       }
     }
   }
-  template <std::size_t Index>
+  template <std::size_t Index, StaticContextRole Role>
   void cancelAwaitReadReady() noexcept {
-    if constexpr (Index < kHandlerCount) {
+    if constexpr (Role == StaticContextRole::Handler) {
       handlers_.template cancelReady<false, Index>(
           readReadyWaiters_, erasedRun().template logicalHandlerIndex<Index>());
     }
   }
-  template <std::size_t Index>
+  template <std::size_t Index, StaticContextRole Role>
   bool isAwaitingReadReady() const noexcept {
-    if constexpr (Index < kHandlerCount) {
+    if constexpr (Role == StaticContextRole::Handler) {
       return handlers_.template isAwaitingReady<false, Index>(
           readReadyWaiters_, erasedRun().template logicalHandlerIndex<Index>());
     } else {
@@ -753,9 +742,6 @@ class StaticPipelineImpl final {
                     dispatchWriteReadyTarget(index);
                   },
                   [this] { return isClosed(); });
-              if (!isClosed()) {
-                notifyReadAdapter<&AdapterStorage::onWriteReady>();
-              }
               return true;
             } else {
               // Write capacity originates at the head endpoint. Let it consume
@@ -769,11 +755,10 @@ class StaticPipelineImpl final {
                   [this](std::size_t index) {
                     dispatchWriteReadyTarget(index);
                   });
-              if (finished) {
-                if constexpr (kHasTailEndpoint) {
+              if constexpr (kHasTailEndpoint) {
+                if (finished) {
                   resources_.tailHandler_->onWriteReady();
                 }
-                notifyReadAdapter<&AdapterStorage::onWriteReady>();
               }
               return finished;
             }
@@ -791,9 +776,6 @@ class StaticPipelineImpl final {
               readReadyWaiters_.notify(
                   [this](std::size_t index) { dispatchReadReadyTarget(index); },
                   [this] { return isClosed(); });
-              if (!isClosed()) {
-                resources_.bindings_.onReadReady();
-              }
             } else {
               runReadPass(
                   readReadyWaiters_,
@@ -802,11 +784,10 @@ class StaticPipelineImpl final {
                   [this](std::size_t index) {
                     dispatchReadReadyTarget(index);
                   });
-              if (!isClosed()) {
-                if constexpr (kHasHeadEndpoint) {
+              if constexpr (kHasHeadEndpoint) {
+                if (!isClosed()) {
                   resources_.headHandler_->onReadReady();
                 }
-                resources_.bindings_.onReadReady();
               }
             }
             return true;
@@ -815,104 +796,10 @@ class StaticPipelineImpl final {
     }
   }
 
-  // === Pipeline composition (binding) ===
-
-  // Binds a borrowed adapter to the read side, or with adaptWrite() to the
-  // write side, and returns whether it is bound. The pipeline must be built
-  // from PipelineSpec or withBinding(), and the rules of
-  // PipelineRef::adaptRead(A&) apply.
-  template <ReadAdapter A>
-    requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
-        !HasCountBase<A>)
-  bool adaptRead(A& adapter) noexcept {
-    return bindReadAdapter(detail::AdapterStorage::forRead(adapter));
-  }
-
-  // Binds an owned adapter to the read side, or with adaptWrite() to the write
-  // side, and returns whether it is bound, with the rules of
-  // PipelineRef::adaptRead() and adaptRead(IntrusivePtr).
-  template <ReadAdapter A>
-    requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
-        RefCountedObject<A>)
-  bool adaptRead(IntrusivePtr<A> adapter) noexcept {
-    return bindReadAdapter(detail::AdapterStorage::forRead(std::move(adapter)));
-  }
-
-  template <WriteAdapter A>
-    requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
-        !HasCountBase<A>)
-  bool adaptWrite(A& adapter) noexcept {
-    return bindWriteAdapter(detail::AdapterStorage::forWrite(adapter));
-  }
-
-  template <WriteAdapter A>
-    requires(
-        Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
-        RefCountedObject<A>)
-  bool adaptWrite(IntrusivePtr<A> adapter) noexcept {
-    return bindWriteAdapter(
-        detail::AdapterStorage::forWrite(std::move(adapter)));
-  }
-
  private:
   friend class channel_pipeline::PipelineRef;
   friend class ErasedRun<StaticHandlerConfig>;
 
-  bool bindReadAdapter(detail::AdapterStorage adapter) noexcept {
-    return bindAdapter<true>(std::move(adapter));
-  }
-
-  bool bindWriteAdapter(detail::AdapterStorage adapter) noexcept {
-    return bindAdapter<false>(std::move(adapter));
-  }
-
-  template <bool Read>
-  bool bindAdapter(AdapterStorage adapter) noexcept {
-    if constexpr (!Policy::enableBinding) {
-      return false;
-    } else {
-      if (!adapter || state_ != State::Inactive || guardCount_ != 0) {
-        return false;
-      }
-      Guard guard(this);
-      return resources_.bindings_.template bind<Read>(
-          std::move(adapter), [this] { return state_ == State::Inactive; });
-    }
-  }
-
-  template <auto Hook>
-  void notifyReadAdapter() noexcept {
-    resources_.bindings_.template notifyRead<Hook>();
-  }
-
-  template <auto Hook>
-  void notifyWriteAdapter() noexcept {
-    resources_.bindings_.template notifyWrite<Hook>();
-  }
-
-  void fireReadAdapterEvent(EventKey key, const void* payload) noexcept {
-    resources_.bindings_.fireReadEvent(key, payload);
-  }
-
-  void fireWriteAdapterEvent(EventKey key, const void* payload) noexcept {
-    resources_.bindings_.fireWriteEvent(key, payload);
-  }
-
- public:
-  // Terminal dispatch for propagation past the tail/head endpoint — where the
-  // endpoint context's fireRead/fireWrite land. Unadapted directions return
-  // Error.
-  Result forwardReadPastTail(TypeErasedBox&& msg) noexcept {
-    return invokeAdapter<true>(std::move(msg));
-  }
-  Result forwardWritePastHead(TypeErasedBox&& msg) noexcept {
-    return invokeAdapter<false>(std::move(msg));
-  }
-
- private:
   enum class State : std::uint8_t { Inactive, Active, Closing, Closed };
 
   ~StaticPipelineImpl() {
@@ -931,27 +818,12 @@ class StaticPipelineImpl final {
       return;
     }
     state_ = nextState;
-    notifyReadAdapter<&AdapterStorage::onPipelineInactive>();
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->onPipelineInactive();
     }
     deactivateFrom<kHandlerCount>();
     if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->onPipelineInactive();
-    }
-    notifyWriteAdapter<&AdapterStorage::onPipelineInactive>();
-  }
-
-  template <bool Read>
-  Result invokeAdapter(TypeErasedBox&& msg) noexcept {
-    if constexpr (!Policy::enableBinding) {
-      return Result::Error;
-    } else {
-      if (isClosed()) {
-        return Result::Error;
-      }
-      Guard guard(this);
-      return resources_.bindings_.template invoke<Read>(std::move(msg));
     }
   }
 
@@ -1054,17 +926,14 @@ class StaticPipelineImpl final {
         .template callHandlerAdded<kHasStaticHandlers, kStaticHandlerIndex>(
             [this] { erasedRun().callStaticHandlersAdded(); });
     if constexpr (kHasTailEndpoint) {
-      if constexpr (EndpointHandlerAddedWithContext<
-                        TailHandler,
-                        EndpointContext>) {
-        resources_.tailHandler_->handlerAdded(endpointContext_);
+      if constexpr (EndpointHandlerAddedWithContext<TailHandler, TailContext>) {
+        resources_.tailHandler_->handlerAdded(tailContext_);
       } else {
         resources_.tailHandler_->handlerAdded();
       }
     }
   }
   void callHandlerRemovedImpl() noexcept {
-    notifyReadAdapter<&AdapterStorage::handlerRemoved>();
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->handlerRemoved();
     }
@@ -1074,16 +943,15 @@ class StaticPipelineImpl final {
     if constexpr (kHasHeadEndpoint) {
       resources_.headHandler_->handlerRemoved();
     }
-    notifyWriteAdapter<&AdapterStorage::handlerRemoved>();
   }
 
   // The head endpoint may wait for write ready only if it has onWriteReady().
   static constexpr bool kHeadHandlesWriteReady = !kUniformHandlers &&
-      requires(HeadHandler& h, EndpointContext& ctx) { h.onWriteReady(ctx); };
+      requires(HeadHandler& h, HeadContext& ctx) { h.onWriteReady(ctx); };
 
   void dispatchHeadWriteReady() noexcept {
     if constexpr (kHeadHandlesWriteReady) {
-      resources_.headHandler_->onWriteReady(endpointContext_);
+      resources_.headHandler_->onWriteReady(headContext_);
     }
   }
 
@@ -1133,11 +1001,6 @@ class StaticPipelineImpl final {
       const void* payload,
       DispatchEndpoint dispatchEndpoint,
       DispatchHandler dispatchHandler) noexcept {
-    fireReadAdapterEvent(key, payload);
-    if (isClosed()) {
-      return;
-    }
-
     visitInEventOrder<Policy::eventOrder, kHandlerCount, kStaticHandlerIndex>(
         EventVisitors{
             .visitHead =
@@ -1165,10 +1028,6 @@ class StaticPipelineImpl final {
                   }
                 },
         });
-
-    if (!isClosed()) {
-      fireWriteAdapterEvent(key, payload);
-    }
   }
 
   template <typename H, typename TargetVec>
@@ -1207,8 +1066,7 @@ class StaticPipelineImpl final {
   }
 
   FOLLY_NOINLINE BoundEventRoute bindStaticEventRoute(EventKey key) noexcept
-    requires(
-        !Policy::enableBinding && kHasStaticHandlers && !kHasStaticSegments)
+    requires(kHasStaticHandlers && !kHasStaticSegments)
   {
     if (const auto* existing = staticHandlers_.findBoundEvent(key)) {
       return BoundEventRoute{existing};
@@ -1340,9 +1198,13 @@ class StaticPipelineImpl final {
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] ErasedStaticSegmentStorage<
       kHasStaticSegments> staticSegments_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] std::conditional_t<
-      kUniformHandlers,
-      NoStaticPipelineEndpointContext,
-      EndpointContext> endpointContext_;
+      kHasHeadEndpoint,
+      HeadContext,
+      NoStaticPipelineEndpointContext<StaticEndpointRole::Head>> headContext_;
+  [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] std::conditional_t<
+      kHasTailEndpoint,
+      TailContext,
+      NoStaticPipelineEndpointContext<StaticEndpointRole::Tail>> tailContext_;
   // The write set has one more index, handlerCount(), for the head endpoint.
   Readiness writeReadyWaiters_;
   Readiness readReadyWaiters_;

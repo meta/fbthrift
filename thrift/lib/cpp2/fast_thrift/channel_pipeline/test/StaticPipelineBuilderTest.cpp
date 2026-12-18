@@ -479,31 +479,50 @@ TEST(StaticPipelineTest, HandlerOverridesStayOutOfPipelineType) {
   EXPECT_THAT((std::is_same_v<decltype(plain), decltype(replaced)>), IsTrue());
 }
 
-class ForwardingPolicyTail : public StaticTailHandler {
+class ReplyingPolicyTail : public StaticTailHandler {
  public:
   template <typename Context>
   Result onRead(Context& ctx, TypeErasedBox&& msg) noexcept {
-    return ctx.fireRead(std::move(msg));
+    return ctx.fireWrite(std::move(msg));
   }
 };
+
+class ForwardingHeadEndpoint : public StaticHeadHandler {
+ public:
+  template <typename Context>
+  Result onWrite(Context& ctx, TypeErasedBox&& msg) noexcept {
+    ++writes;
+    return ctx.fireWrite(std::move(msg));
+  }
+
+  int writes{0};
+};
+
+TEST(StaticPipelineTest, TailWriteStartsAtHeadWhenThereAreNoHandlers) {
+  folly::EventBase eventBase;
+  SimpleBufferAllocator allocator;
+  ForwardingHeadEndpoint head;
+  ReplyingPolicyTail tail;
+  auto pipeline =
+      StaticPipelineBuilder<ForwardingHeadEndpoint, ReplyingPolicyTail>(
+          EvbExecutionDomain(eventBase))
+          .setHead(&head)
+          .setTail(&tail)
+          .setAllocator(&allocator)
+          .build();
+
+  // The tail starts a write and the head's attempt to forward past itself
+  // terminates it.
+  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{17}), Result::Error);
+  EXPECT_EQ(head.writes, 1);
+}
 
 TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
   OwnedStaticHead::reset();
   OwnedStaticAllocator::reset();
   staticTeardownLog().clear();
   folly::EventBase eventBase;
-  StaticHeadHandler peerHead;
-  StaticTailHandler peerTail;
-  TestAllocator peerAllocator;
-  auto peer = StaticPipelineBuilder<
-                  StaticHeadHandler,
-                  StaticTailHandler,
-                  TestAllocator>(EvbExecutionDomain(eventBase))
-                  .setHead(&peerHead)
-                  .setTail(&peerTail)
-                  .setAllocator(&peerAllocator)
-                  .build();
-  ForwardingPolicyTail tail;
+  ReplyingPolicyTail tail;
   std::vector<std::string> trace;
   std::vector<detail::ErasedStaticSegment> segments;
   segments.push_back(
@@ -511,36 +530,25 @@ TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
           .addHandler<SegmentTraceHandler>(
               first_erased_static_tag.id, &trace, "segment")
           .build());
-  struct PolicyReadAdapter {
-    PipelineRef peer;
-    Result adaptRead(TypeErasedBox&& message) noexcept {
-      return peer.fireRead(std::move(message));
-    }
-  } adapter{PipelineRef(*peer)};
   {
     auto pipeline =
         StaticPipelineBuilder<
             OwnedStaticHead,
-            ForwardingPolicyTail,
+            ReplyingPolicyTail,
             OwnedStaticAllocator>(EvbExecutionDomain(eventBase))
             .emplaceHead(42, std::string("owned"))
             .setTail(&tail)
             .emplaceAllocator()
-            .withBinding()
             .addState<PipelineState>()
             .withHandlerOverrides<DoubleStatefulHandler>()
             .addNextDuplexTemplate<StatefulHandler>(state_static_tag)
             .addStaticSegments(std::move(segments))
             .addNextDuplex<TraceHandler>(second_static_tag, &trace, "after")
             .build();
-    ASSERT_TRUE(pipeline->adaptRead(adapter));
     trace.clear();
 
     EXPECT_EQ(pipeline->fireRead(TypeErasedBox{17}), Result::Success);
     EXPECT_EQ(pipeline->state<PipelineState>().reads, 2);
-    EXPECT_EQ(peerTail.readCount(), 1);
-    EXPECT_THAT(trace, ElementsAre("segment.read", "after.read"));
-    EXPECT_EQ(pipeline->fireWrite(TypeErasedBox{23}), Result::Success);
     EXPECT_THAT(
         trace,
         ElementsAre(
@@ -552,6 +560,29 @@ TEST(StaticPipelineTest, StoragePoliciesSurviveStateAndHandlerRebinding) {
   EXPECT_EQ(OwnedStaticAllocator::destructions, 1);
   ASSERT_FALSE(staticTeardownLog().empty());
   EXPECT_EQ(staticTeardownLog().back(), "allocator");
+}
+
+TEST(StaticPipelineTest, TypedRefsDistinguishDifferentDomains) {
+  folly::EventBase firstEventBase;
+  folly::EventBase secondEventBase;
+  SimpleBufferAllocator allocator;
+  StaticHeadHandler firstHead;
+  StaticTailHandler firstTail;
+  StaticHeadHandler secondHead;
+  StaticTailHandler secondTail;
+  auto build = [&allocator](auto& eventBase, auto& head, auto& tail) {
+    return GateBuilder<PrivateEventBaseDomain>(
+               PrivateEventBaseDomain(eventBase))
+        .setHead(&head)
+        .setTail(&tail)
+        .setAllocator(&allocator)
+        .build();
+  };
+  auto first = build(firstEventBase, firstHead, firstTail);
+  auto second = build(secondEventBase, secondHead, secondTail);
+  EXPECT_NE(
+      PipelineRef(*first).executionDomain<PrivateEventBaseDomain>(),
+      PipelineRef(*second).executionDomain<PrivateEventBaseDomain>());
 }
 
 struct DomainTrace {

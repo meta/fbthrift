@@ -22,7 +22,6 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineFwd.h>
 
 #include <array>
@@ -396,59 +395,6 @@ class PipelineRef {
     return ops_->fireWrite(instance_, std::move(message));
   }
 
-  // Binds a borrowed adapter to the read side, or with adaptWrite() to the
-  // write side, and returns whether it is bound. The pipeline must be inactive,
-  // have no live guard, and have adapter support.
-  //
-  // A rejected bind keeps the old binding, unless the pipeline is not inactive
-  // when the old adapter's handlerRemoved() returns. Then the side stays empty.
-  //
-  // The adapter must outlive every call into it, also under a guard after
-  // owner release. This bind refuses every type with a count base.
-  template <ReadAdapter A>
-    requires(!requires {
-      typename A::ExecutionDomainType;
-    } && !detail::HasCountBase<A>)
-  bool adaptRead(A& adapter) const noexcept {
-    return ops_->adaptRead(instance_, detail::AdapterStorage::forRead(adapter));
-  }
-
-  // Binds an owned adapter to the read side, or with adaptWrite() to the write
-  // side, and returns whether it is bound. The rules of adaptRead(A&) on the
-  // pipeline state and on a rejected bind apply. A null pointer is rejected.
-  //
-  // The side holds one reference until a later bind takes the adapter off the
-  // side, or until the pipeline is destroyed. A rejection ends the pointer's
-  // reference. So does an accepted bind of the object that the side holds at
-  // the same address, also as another type such as a base: it returns true,
-  // and the side keeps its own reference.
-  template <ReadAdapter A>
-    requires(!requires {
-      typename A::ExecutionDomainType;
-    } && RefCountedObject<A>)
-  bool adaptRead(IntrusivePtr<A> adapter) const noexcept {
-    return ops_->adaptRead(
-        instance_, detail::AdapterStorage::forRead(std::move(adapter)));
-  }
-
-  template <WriteAdapter A>
-    requires(!requires {
-      typename A::ExecutionDomainType;
-    } && !detail::HasCountBase<A>)
-  bool adaptWrite(A& adapter) const noexcept {
-    return ops_->adaptWrite(
-        instance_, detail::AdapterStorage::forWrite(adapter));
-  }
-
-  template <WriteAdapter A>
-    requires(!requires {
-      typename A::ExecutionDomainType;
-    } && RefCountedObject<A>)
-  bool adaptWrite(IntrusivePtr<A> adapter) const noexcept {
-    return ops_->adaptWrite(
-        instance_, detail::AdapterStorage::forWrite(std::move(adapter)));
-  }
-
   void fireException(folly::exception_wrapper&& exception) const noexcept {
     ops_->fireException(instance_, std::move(exception));
   }
@@ -488,8 +434,6 @@ class PipelineRef {
     Result (*fireWriteFused)(void*, TypeErasedBox&&) noexcept;
     void (*fireBoundEventFused)(void*, BoundEventRoute, const void*) noexcept;
     bool (*registerCloseLink)(void*, detail::FusedCloseNode*) noexcept;
-    bool (*adaptRead)(void*, detail::AdapterStorage) noexcept;
-    bool (*adaptWrite)(void*, detail::AdapterStorage) noexcept;
     void (*fireException)(void*, folly::exception_wrapper&&) noexcept;
     void (*activate)(void*) noexcept;
     void (*deactivate)(void*) noexcept;
@@ -602,28 +546,6 @@ class PipelineRef {
             return nullptr;
           }
         }(),
-        .adaptRead =
-            +[](void* p, detail::AdapterStorage adapter) noexcept {
-              if constexpr (requires(P& pipeline) {
-                              {
-                                pipeline.bindReadAdapter(std::move(adapter))
-                              } noexcept -> std::same_as<bool>;
-                            }) {
-                return static_cast<P*>(p)->bindReadAdapter(std::move(adapter));
-              }
-              return false;
-            },
-        .adaptWrite =
-            +[](void* p, detail::AdapterStorage adapter) noexcept {
-              if constexpr (requires(P& pipeline) {
-                              {
-                                pipeline.bindWriteAdapter(std::move(adapter))
-                              } noexcept -> std::same_as<bool>;
-                            }) {
-                return static_cast<P*>(p)->bindWriteAdapter(std::move(adapter));
-              }
-              return false;
-            },
         .fireException =
             +[](void* p, folly::exception_wrapper&& exception) noexcept {
               static_cast<P*>(p)->fireException(std::move(exception));

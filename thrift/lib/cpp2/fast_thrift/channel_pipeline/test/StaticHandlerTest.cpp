@@ -83,27 +83,27 @@ struct FakePipeline {
   }
   EvbExecutionDomain& executionDomain() noexcept { return domain; }
   void close() noexcept { ++closes; }
-  template <std::size_t>
+  template <std::size_t, detail::StaticContextRole>
   void awaitWriteReady() noexcept {
     awaitingWrite = true;
   }
-  template <std::size_t>
+  template <std::size_t, detail::StaticContextRole>
   void cancelAwaitWriteReady() noexcept {
     awaitingWrite = false;
   }
-  template <std::size_t>
+  template <std::size_t, detail::StaticContextRole>
   bool isAwaitingWriteReady() const noexcept {
     return awaitingWrite;
   }
-  template <std::size_t>
+  template <std::size_t, detail::StaticContextRole>
   void awaitReadReady() noexcept {
     awaitingRead = true;
   }
-  template <std::size_t>
+  template <std::size_t, detail::StaticContextRole>
   void cancelAwaitReadReady() noexcept {
     awaitingRead = false;
   }
-  template <std::size_t>
+  template <std::size_t, detail::StaticContextRole>
   bool isAwaitingReadReady() const noexcept {
     return awaitingRead;
   }

@@ -16,10 +16,8 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/FollyExecutorDomain.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 
 #include <concepts>
 #include <cstddef>
@@ -33,8 +31,6 @@
 
 #include <folly/ExceptionWrapper.h>
 #include <folly/Executor.h>
-#include <folly/executors/ManualExecutor.h>
-#include <folly/io/async/EventBase.h>
 #include <folly/portability/GTest.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
@@ -319,14 +315,14 @@ struct PipelineSizeHandler : MiddleHandler {
     CountingBase::handlerAdded(ctx);
     using Pipeline = std::remove_pointer_t<decltype(ctx.pipeline())>;
     if constexpr (sizeof(void*) == 8) {
-      static_assert(sizeof(typename Pipeline::Resources) == 40);
-      static_assert(sizeof(Pipeline) == 128);
+      static_assert(sizeof(typename Pipeline::Resources) == 8);
+      static_assert(sizeof(Pipeline) == 96);
     }
     ctx.taskState().counters->pipelineSize = sizeof(*ctx.pipeline());
   }
 };
 
-TEST(PipelineSpecTest, ThreeHandlerSpecFits128ByteAllocation) {
+TEST(PipelineSpecTest, ThreeHandlerSpecFits96ByteAllocation) {
   if constexpr (sizeof(void*) != 8) {
     GTEST_SKIP() << "Allocation budget applies to 64-bit pipelines";
   }
@@ -337,7 +333,7 @@ TEST(PipelineSpecTest, ThreeHandlerSpecFits128ByteAllocation) {
                       .add<PipelineSizeHandler>(mid_tag)
                       .add<TailHandler>(tail_tag)
                       .build();
-  EXPECT_LE(counters.pipelineSize, 128);
+  EXPECT_LE(counters.pipelineSize, 96);
 }
 
 TEST(PipelineSpecTest, BuildYieldsErasedOwner) {
@@ -404,9 +400,7 @@ TEST(PipelineSpecTest, SpecBuildsMoreThanOnce) {
   EXPECT_EQ(counters.readsAtTail, 2);
 }
 
-// Firing past the tail (a forwarding tail) crosses the seam, which is unbound
-// on this base and returns Error rather than crashing.
-TEST(PipelineSpecTest, ForwardPastTailHitsUnboundSeam) {
+TEST(PipelineSpecTest, ReadPastLastHandlerReturnsError) {
   Counters counters;
   PipelineOwner pipeline =
       PipelineSpec()
@@ -639,13 +633,6 @@ struct ResourceLifetimeHandler : StatelessEcho {
   }
 };
 
-struct AdapterResource {
-  explicit AdapterResource(std::vector<std::string>& lifetime)
-      : lifetime(&lifetime) {}
-  ~AdapterResource() { lifetime->emplace_back("adapter"); }
-  std::vector<std::string>* lifetime;
-};
-
 struct AllocatorResource {
   std::vector<std::string>* lifetime;
   ~AllocatorResource() { lifetime->emplace_back("allocator"); }
@@ -655,23 +642,7 @@ struct OwnedBufferAllocator : SimpleBufferAllocator {
   std::unique_ptr<AllocatorResource> resource;
 };
 
-template <bool kCounted>
-struct LifetimeReadAdapterT
-    : test::CountBase<LifetimeReadAdapterT<kCounted>, kCounted> {
-  explicit LifetimeReadAdapterT(
-      std::unique_ptr<AdapterResource> resource) noexcept
-      : resource(std::move(resource)) {}
-  Result adaptRead(TypeErasedBox&&) noexcept { return Result::Success; }
-
-  std::unique_ptr<AdapterResource> resource;
-};
-
-using LifetimeReadAdapter = LifetimeReadAdapterT<false>;
-using CountedLifetimeReadAdapter = LifetimeReadAdapterT<true>;
-
-TEST(
-    PipelineSpecTest,
-    GuardRetainsAdaptersStateAndAllocatorThroughHandlerDestruction) {
+TEST(PipelineSpecTest, GuardRetainsStateAndAllocatorThroughHandlerDestruction) {
   std::vector<std::string> lifetime;
   auto pipeline = PipelineSpec()
                       .state(
@@ -683,9 +654,6 @@ TEST(
                                   new AllocatorResource{&lifetime})})
                       .add<ResourceLifetimeHandler>(head_tag)
                       .build();
-  ASSERT_TRUE(pipeline->adaptRead(
-      makeIntrusive<CountedLifetimeReadAdapter>(
-          std::make_unique<AdapterResource>(lifetime))));
   auto guard = pipeline->guard();
   pipeline.reset();
   EXPECT_TRUE(lifetime.empty());
@@ -693,10 +661,10 @@ TEST(
   EXPECT_EQ(
       lifetime,
       (std::vector<std::string>{
-          "removed", "handler", "adapter", "resource", "allocator"}));
+          "removed", "handler", "resource", "allocator"}));
 }
 
-TEST(PipelineSpecTest, GuardRetainsStateWhileAdapterRemainsExternal) {
+TEST(PipelineSpecTest, MovedGuardRetainsStateAfterOwnerReset) {
   std::vector<std::string> lifetime;
   auto pipeline = PipelineSpec()
                       .state(
@@ -704,8 +672,6 @@ TEST(PipelineSpecTest, GuardRetainsStateWhileAdapterRemainsExternal) {
                               new OwnedTaskResource{&lifetime})})
                       .add<ResourceLifetimeHandler>(head_tag)
                       .build();
-  LifetimeReadAdapter adapter{std::make_unique<AdapterResource>(lifetime)};
-  ASSERT_TRUE(pipeline->adaptRead(adapter));
   auto moved = std::move(pipeline);
   // NOLINTNEXTLINE(bugprone-use-after-move): verifies the moved-from contract.
   EXPECT_FALSE(pipeline);
@@ -723,10 +689,6 @@ TEST(PipelineSpecTest, GuardRetainsStateWhileAdapterRemainsExternal) {
   movedGuard.reset();
   EXPECT_EQ(
       lifetime, (std::vector<std::string>{"removed", "handler", "resource"}));
-  adapter.resource.reset();
-  EXPECT_EQ(
-      lifetime,
-      (std::vector<std::string>{"removed", "handler", "resource", "adapter"}));
 }
 
 // Outbound-only endpoint: terminates writes, has no onRead. Satisfies
@@ -770,16 +732,6 @@ TEST(PipelineSpecTest, AsymmetricHandlersSkipOppositeDirection) {
   EXPECT_EQ(counters.readsAtTail, 1);
 }
 
-struct MessageSink {
-  std::vector<std::unique_ptr<int>> messages;
-  Result result{Result::Success};
-
-  Result accept(TypeErasedBox&& msg) noexcept {
-    messages.push_back(msg.take<std::unique_ptr<int>>());
-    return result;
-  }
-};
-
 struct ForwardingHandler : StatelessEcho {
   template <typename C>
   Result onRead(C& ctx, TypeErasedBox&& msg) noexcept {
@@ -790,86 +742,6 @@ struct ForwardingHandler : StatelessEcho {
     return ctx.fireWrite(std::move(msg));
   }
 };
-
-struct EventBaseReadAdapter {
-  folly::EventBase* eventBase;
-  MessageSink* sink;
-
-  Result adaptRead(TypeErasedBox&& msg) noexcept {
-    eventBase->runInLoop([sink = sink, msg = std::move(msg)]() mutable {
-      static_cast<void>(sink->accept(std::move(msg)));
-    });
-    return Result::Success;
-  }
-};
-
-TEST(PipelineSpecTest, ReadAdapterCanQueueDeliveryOnExternalEventBase) {
-  MessageSink sink;
-  folly::EventBase eventBase;
-  const auto spec = PipelineSpec()
-                        .state(StatelessTaskState{})
-                        .add<ForwardingHandler>(tail_tag);
-  auto pipeline = spec.build();
-  EventBaseReadAdapter adapter{&eventBase, &sink};
-  ASSERT_TRUE(pipeline->adaptRead(adapter));
-  pipeline->activate();
-  auto message = std::make_unique<int>(42);
-  auto* original = message.get();
-  EXPECT_EQ(
-      pipeline->fireRead(erase_and_box(std::move(message))), Result::Success);
-  EXPECT_TRUE(sink.messages.empty());
-  pipeline.reset();
-
-  EXPECT_TRUE(eventBase.loopOnce());
-  ASSERT_EQ(sink.messages.size(), 1);
-  EXPECT_EQ(sink.messages.front().get(), original);
-  EXPECT_EQ(*sink.messages.front(), 42);
-}
-
-struct ExecutorReadAdapter {
-  folly::Executor* executor;
-  MessageSink* sink;
-
-  Result adaptRead(TypeErasedBox&& msg) noexcept {
-    executor->add([sink = sink, msg = std::move(msg)]() mutable {
-      static_cast<void>(sink->accept(std::move(msg)));
-    });
-    return Result::Success;
-  }
-};
-
-TEST(PipelineSpecTest, SpecInstancesCanBindDifferentExecutorAdapters) {
-  MessageSink a;
-  MessageSink b;
-  folly::ManualExecutor executorA;
-  folly::ManualExecutor executorB;
-  const auto spec = PipelineSpec()
-                        .state(StatelessTaskState{})
-                        .add<ForwardingHandler>(tail_tag);
-  auto p1 = spec.build();
-  auto p2 = spec.build();
-  ExecutorReadAdapter adapterA{&executorA, &a};
-  ExecutorReadAdapter adapterB{&executorB, &b};
-  ASSERT_TRUE(p1->adaptRead(adapterA));
-  ASSERT_TRUE(p2->adaptRead(adapterB));
-  p1->activate();
-  p2->activate();
-  EXPECT_EQ(
-      p1->fireRead(erase_and_box(std::make_unique<int>(11))), Result::Success);
-  EXPECT_EQ(
-      p2->fireRead(erase_and_box(std::make_unique<int>(22))), Result::Success);
-  EXPECT_TRUE(a.messages.empty());
-  EXPECT_TRUE(b.messages.empty());
-
-  EXPECT_EQ(executorA.drain(), 1);
-  ASSERT_EQ(a.messages.size(), 1);
-  EXPECT_EQ(*a.messages.front(), 11);
-  EXPECT_TRUE(b.messages.empty());
-
-  EXPECT_EQ(executorB.drain(), 1);
-  ASSERT_EQ(b.messages.size(), 1);
-  EXPECT_EQ(*b.messages.front(), 22);
-}
 
 struct CountingBufferAllocator : SimpleBufferAllocator {
   int* copies;
@@ -920,449 +792,6 @@ TEST(PipelineSpecTest, SpecCopiesConfiguredAllocator) {
   auto buffer = p1->allocate(32);
   ASSERT_TRUE(buffer);
   EXPECT_GE(buffer->capacity(), 32);
-}
-
-struct SinkTaskState {
-  MessageSink* reads;
-  MessageSink* writes;
-};
-
-struct CollectingEndpoint : StatelessEcho {
-  template <typename C>
-  Result onRead(C& ctx, TypeErasedBox&& msg) noexcept {
-    return ctx.taskState().reads->accept(std::move(msg));
-  }
-  template <typename C>
-  Result onWrite(C& ctx, TypeErasedBox&& msg) noexcept {
-    return ctx.taskState().writes->accept(std::move(msg));
-  }
-};
-
-struct ForwardingReadAdapter {
-  // The destination owner must outlive this adapter's use of the reference.
-  PipelineRef destination;
-  std::unique_ptr<int> calls;
-
-  Result adaptRead(TypeErasedBox&& msg) noexcept {
-    ++*calls;
-    return destination.fireRead(std::move(msg));
-  }
-};
-
-struct ForwardingWriteAdapter {
-  PipelineRef destination;
-  std::unique_ptr<int> calls;
-
-  Result adaptWrite(TypeErasedBox&& msg) noexcept {
-    ++*calls;
-    return destination.fireWrite(std::move(msg));
-  }
-};
-
-static_assert(ReadAdapter<ForwardingReadAdapter>);
-static_assert(!WriteAdapter<ForwardingReadAdapter>);
-static_assert(WriteAdapter<ForwardingWriteAdapter>);
-static_assert(!ReadAdapter<ForwardingWriteAdapter>);
-
-struct ThrowingReadAdapter {
-  Result adaptRead(TypeErasedBox&&);
-};
-struct WrongResultWriteAdapter {
-  void adaptWrite(TypeErasedBox&&) noexcept;
-};
-static_assert(!ReadAdapter<ThrowingReadAdapter>);
-static_assert(!WriteAdapter<WrongResultWriteAdapter>);
-
-TEST(PipelineSpecTest, ReadAdapterContinuesMessagesToAnotherPipeline) {
-  MessageSink reads;
-  MessageSink writes;
-  auto destination =
-      PipelineSpec()
-          .state(SinkTaskState{.reads = &reads, .writes = &writes})
-          .add<CollectingEndpoint>(tail_tag)
-          .build();
-  auto source = PipelineSpec()
-                    .state(StatelessTaskState{})
-                    .add<ForwardingHandler>(tail_tag)
-                    .build();
-  auto calls = std::make_unique<int>(0);
-  auto* observedCalls = calls.get();
-  ForwardingReadAdapter adapter{destination.ref(), std::move(calls)};
-  ASSERT_TRUE(source->adaptRead(adapter));
-  destination->activate();
-  source->activate();
-
-  for (auto result : {Result::Success, Result::Backpressure, Result::Error}) {
-    reads.result = result;
-    auto message = std::make_unique<int>(42);
-    auto* original = message.get();
-    EXPECT_EQ(source->fireRead(erase_and_box(std::move(message))), result);
-    ASSERT_FALSE(reads.messages.empty());
-    EXPECT_EQ(reads.messages.back().get(), original);
-    EXPECT_EQ(*reads.messages.back(), 42);
-  }
-  EXPECT_EQ(reads.messages.size(), 3);
-  EXPECT_EQ(*observedCalls, 3);
-  EXPECT_TRUE(writes.messages.empty());
-  source.reset();
-}
-
-TEST(PipelineSpecTest, WriteAdapterContinuesMessagesToAnotherPipeline) {
-  MessageSink reads;
-  MessageSink writes;
-  auto destination =
-      PipelineSpec()
-          .state(SinkTaskState{.reads = &reads, .writes = &writes})
-          .add<CollectingEndpoint>(head_tag)
-          .build();
-  auto source = PipelineSpec()
-                    .state(StatelessTaskState{})
-                    .add<ForwardingHandler>(head_tag)
-                    .build();
-  auto calls = std::make_unique<int>(0);
-  auto* observedCalls = calls.get();
-  ForwardingWriteAdapter adapter{destination.ref(), std::move(calls)};
-  ASSERT_TRUE(source->adaptWrite(adapter));
-  destination->activate();
-  source->activate();
-
-  for (auto result : {Result::Success, Result::Backpressure, Result::Error}) {
-    writes.result = result;
-    auto message = std::make_unique<int>(7);
-    auto* original = message.get();
-    EXPECT_EQ(source->fireWrite(erase_and_box(std::move(message))), result);
-    ASSERT_FALSE(writes.messages.empty());
-    EXPECT_EQ(writes.messages.back().get(), original);
-    EXPECT_EQ(*writes.messages.back(), 7);
-  }
-  EXPECT_EQ(writes.messages.size(), 3);
-  EXPECT_EQ(*observedCalls, 3);
-  EXPECT_TRUE(reads.messages.empty());
-  source.reset();
-}
-
-struct AdapterObservation {
-  int reads{0};
-  int writes{0};
-  int destroyed{0};
-  Result result{Result::Success};
-};
-
-struct AdapterState {
-  explicit AdapterState(AdapterObservation& observation)
-      : observation(&observation) {}
-  ~AdapterState() { ++observation->destroyed; }
-  AdapterObservation* observation;
-};
-
-struct CountingAdapter {
-  std::unique_ptr<AdapterState> state;
-
-  Result adaptRead(TypeErasedBox&&) noexcept {
-    ++state->observation->reads;
-    return state->observation->result;
-  }
-  Result adaptWrite(TypeErasedBox&&) noexcept {
-    ++state->observation->writes;
-    return state->observation->result;
-  }
-};
-
-TEST(PipelineSpecTest, ReadAndWriteAdaptersRetainExternalMoveOnlyState) {
-  AdapterObservation reads;
-  AdapterObservation writes;
-  auto pipeline = PipelineSpec()
-                      .state(StatelessTaskState{})
-                      .add<ForwardingHandler>(head_tag)
-                      .build();
-  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Error);
-  EXPECT_EQ(pipeline->fireWrite(TypeErasedBox{}), Result::Error);
-  CountingAdapter readAdapter{std::make_unique<AdapterState>(reads)};
-  CountingAdapter writeAdapter{std::make_unique<AdapterState>(writes)};
-  ASSERT_TRUE(pipeline->adaptRead(readAdapter));
-  ASSERT_TRUE(pipeline->adaptWrite(writeAdapter));
-  pipeline->activate();
-
-  for (auto result : {Result::Success, Result::Backpressure, Result::Error}) {
-    reads.result = result;
-    writes.result = result;
-    EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), result);
-    EXPECT_EQ(pipeline->fireWrite(TypeErasedBox{}), result);
-  }
-  EXPECT_EQ(reads.reads, 3);
-  EXPECT_EQ(reads.writes, 0);
-  EXPECT_EQ(writes.reads, 0);
-  EXPECT_EQ(writes.writes, 3);
-  EXPECT_EQ(reads.destroyed, 0);
-  EXPECT_EQ(writes.destroyed, 0);
-  pipeline.reset();
-  EXPECT_EQ(reads.destroyed, 0);
-  EXPECT_EQ(writes.destroyed, 0);
-  readAdapter.state.reset();
-  writeAdapter.state.reset();
-  EXPECT_EQ(reads.destroyed, 1);
-  EXPECT_EQ(writes.destroyed, 1);
-}
-
-TEST(PipelineSpecTest, InactiveInstanceCanReplaceAdapterAfterGuardsRelease) {
-  AdapterObservation original;
-  AdapterObservation replacement;
-  AdapterObservation rejected;
-  auto pipeline = PipelineSpec()
-                      .state(StatelessTaskState{})
-                      .add<ForwardingHandler>(head_tag)
-                      .build();
-  CountingAdapter originalAdapter{std::make_unique<AdapterState>(original)};
-  ASSERT_TRUE(pipeline->adaptRead(originalAdapter));
-  auto guard = pipeline->guard();
-  CountingAdapter rejectedAdapter{std::make_unique<AdapterState>(rejected)};
-  EXPECT_FALSE(pipeline->adaptRead(rejectedAdapter));
-  EXPECT_EQ(rejected.destroyed, 0);
-  EXPECT_EQ(original.destroyed, 0);
-  guard.reset();
-
-  CountingAdapter replacementAdapter{
-      std::make_unique<AdapterState>(replacement)};
-  ASSERT_TRUE(pipeline->adaptRead(replacementAdapter));
-  EXPECT_EQ(original.destroyed, 0);
-  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Success);
-  EXPECT_EQ(original.reads, 0);
-  EXPECT_EQ(replacement.reads, 1);
-  pipeline.reset();
-  EXPECT_EQ(replacement.destroyed, 0);
-}
-
-TEST(PipelineSpecTest, ActiveAndClosedInstancesRejectAdapters) {
-  AdapterObservation original;
-  AdapterObservation rejected;
-  auto pipeline = PipelineSpec()
-                      .state(StatelessTaskState{})
-                      .add<ForwardingHandler>(head_tag)
-                      .build();
-  CountingAdapter originalAdapter{std::make_unique<AdapterState>(original)};
-  CountingAdapter rejectedAdapter{std::make_unique<AdapterState>(rejected)};
-  ASSERT_TRUE(pipeline->adaptRead(originalAdapter));
-  pipeline->activate();
-  EXPECT_FALSE(pipeline->adaptRead(rejectedAdapter));
-  EXPECT_FALSE(pipeline->adaptWrite(rejectedAdapter));
-  EXPECT_EQ(rejected.destroyed, 0);
-  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Success);
-  EXPECT_EQ(original.reads, 1);
-
-  pipeline->close();
-  EXPECT_FALSE(pipeline->adaptRead(rejectedAdapter));
-  EXPECT_FALSE(pipeline->adaptWrite(rejectedAdapter));
-  EXPECT_EQ(rejected.destroyed, 0);
-  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Error);
-  EXPECT_EQ(pipeline->fireWrite(TypeErasedBox{}), Result::Error);
-  EXPECT_EQ(original.reads, 1);
-  pipeline.reset();
-}
-
-struct RebindingReadAdapter {
-  PipelineRef pipeline;
-  AdapterObservation* candidate{nullptr};
-  bool* accepted{nullptr};
-
-  Result adaptRead(TypeErasedBox&&) noexcept {
-    CountingAdapter adapter{std::make_unique<AdapterState>(*candidate)};
-    *accepted = pipeline.adaptRead(adapter);
-    return Result::Backpressure;
-  }
-};
-
-TEST(PipelineSpecTest, AdapterCannotReplaceItselfDuringDispatch) {
-  AdapterObservation candidate;
-  bool accepted{true};
-  auto pipeline = PipelineSpec()
-                      .state(StatelessTaskState{})
-                      .add<ForwardingHandler>(head_tag)
-                      .build();
-  RebindingReadAdapter adapter{pipeline.ref(), &candidate, &accepted};
-  ASSERT_TRUE(pipeline->adaptRead(adapter));
-  // Even an inactive instance is guarded while delivering a message.
-  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Backpressure);
-  EXPECT_FALSE(accepted);
-  EXPECT_EQ(candidate.destroyed, 1);
-  EXPECT_EQ(pipeline->fireRead(TypeErasedBox{}), Result::Backpressure);
-  EXPECT_EQ(candidate.destroyed, 2);
-  EXPECT_EQ(candidate.reads, 0);
-  pipeline.reset();
-}
-
-struct ReleasingReadAdapter {
-  PipelineOwner* owner;
-  std::unique_ptr<AdapterResource> resource;
-
-  Result adaptRead(TypeErasedBox&&) noexcept {
-    owner->reset();
-    resource->lifetime->emplace_back("callback finished");
-    return Result::Backpressure;
-  }
-};
-
-TEST(PipelineSpecTest, AdapterSurvivesOwnerReleaseInsideCallback) {
-  std::vector<std::string> lifetime;
-  auto pipeline = PipelineSpec()
-                      .state(StatelessTaskState{})
-                      .add<ForwardingHandler>(head_tag)
-                      .build();
-  ReleasingReadAdapter adapter{
-      &pipeline, std::make_unique<AdapterResource>(lifetime)};
-  ASSERT_TRUE(pipeline->adaptRead(adapter));
-  auto ref = pipeline.ref();
-  EXPECT_EQ(ref.fireRead(TypeErasedBox{}), Result::Backpressure);
-  EXPECT_FALSE(pipeline);
-  EXPECT_EQ(lifetime, (std::vector<std::string>{"callback finished"}));
-  adapter.resource.reset();
-  EXPECT_EQ(
-      lifetime, (std::vector<std::string>{"callback finished", "adapter"}));
-}
-
-struct OwningReadAdapter {
-  PipelineOwner destination;
-  Result adaptRead(TypeErasedBox&& msg) noexcept {
-    return destination->fireRead(std::move(msg));
-  }
-};
-
-TEST(PipelineSpecTest, AdapterCanOwnDestinationPipeline) {
-  MessageSink reads;
-  MessageSink writes;
-  auto destination = PipelineSpec()
-                         .state(SinkTaskState{&reads, &writes})
-                         .add<CollectingEndpoint>(head_tag)
-                         .build();
-  destination->activate();
-  auto source = PipelineSpec()
-                    .state(StatelessTaskState{})
-                    .add<ForwardingHandler>(head_tag)
-                    .build();
-  OwningReadAdapter adapter{std::move(destination)};
-  ASSERT_TRUE(source->adaptRead(adapter));
-  // NOLINTNEXTLINE(bugprone-use-after-move): verifies the moved-from contract.
-  EXPECT_FALSE(destination);
-  EXPECT_EQ(
-      source->fireRead(erase_and_box(std::make_unique<int>(7))),
-      Result::Success);
-  ASSERT_EQ(reads.messages.size(), 1);
-  EXPECT_EQ(*reads.messages.front(), 7);
-  EXPECT_TRUE(writes.messages.empty());
-}
-
-struct RoutedRequest {
-  std::unique_ptr<int> payload;
-  PipelineRef replyTo;
-};
-static_assert(sizeof(RoutedRequest) <= 120);
-static_assert(alignof(RoutedRequest) <= 8);
-static_assert(std::is_nothrow_move_constructible_v<RoutedRequest>);
-
-struct SharedApplicationTaskState {
-  std::vector<RoutedRequest> pending;
-};
-struct ReplyPending : EventTag<> {};
-
-struct SharedApplicationHandler : ForwardingHandler {
-  using SubscribedEvents = Events<ReplyPending>;
-
-  template <typename C>
-  Result onRead(C& ctx, TypeErasedBox&& msg) noexcept {
-    ctx.taskState().pending.push_back(msg.template take<RoutedRequest>());
-    return Result::Success;
-  }
-
-  template <typename E, typename C>
-    requires std::same_as<E, ReplyPending>
-  void on(C& ctx) noexcept {
-    auto& pending = ctx.taskState().pending;
-    while (!pending.empty()) {
-      auto reply = std::move(pending.back());
-      pending.pop_back();
-      static_cast<void>(ctx.fireWrite(erase_and_box(std::move(reply))));
-    }
-  }
-};
-
-struct ConnectionReplyState {
-  MessageSink* replies;
-};
-
-struct ConnectionHandler : ForwardingHandler {
-  template <typename C>
-  Result onWrite(C& ctx, TypeErasedBox&& msg) noexcept {
-    return ctx.taskState().replies->accept(std::move(msg));
-  }
-};
-
-struct RequestRouter {
-  PipelineRef application;
-  PipelineRef replyTo;
-
-  Result adaptRead(TypeErasedBox&& msg) noexcept {
-    return application.fireRead(erase_and_box(
-        RoutedRequest{msg.take<std::unique_ptr<int>>(), replyTo}));
-  }
-};
-
-struct ReplyRouter {
-  std::vector<int>* order;
-
-  Result adaptWrite(TypeErasedBox&& msg) noexcept {
-    auto reply = msg.take<RoutedRequest>();
-    order->push_back(*reply.payload);
-    return reply.replyTo.fireWrite(erase_and_box(std::move(reply.payload)));
-  }
-};
-
-TEST(PipelineSpecTest, SharedApplicationRoutesOutOfOrderRepliesToConnections) {
-  std::vector<int> order;
-  MessageSink repliesA;
-  MessageSink repliesB;
-  auto application = PipelineSpec()
-                         .state(SharedApplicationTaskState{})
-                         .add<SharedApplicationHandler>(head_tag)
-                         .build();
-  ReplyRouter replyRouter{&order};
-  ASSERT_TRUE(application->adaptWrite(replyRouter));
-  auto makeConnection = [](MessageSink& replies) {
-    return PipelineSpec()
-        .state(ConnectionReplyState{&replies})
-        .add<ConnectionHandler>(head_tag)
-        .build();
-  };
-  auto connectionA = makeConnection(repliesA);
-  auto connectionB = makeConnection(repliesB);
-  RequestRouter requestRouterA{application.ref(), connectionA.ref()};
-  RequestRouter requestRouterB{application.ref(), connectionB.ref()};
-  ASSERT_TRUE(connectionA->adaptRead(requestRouterA));
-  ASSERT_TRUE(connectionB->adaptRead(requestRouterB));
-  application->activate();
-  connectionA->activate();
-  connectionB->activate();
-
-  auto requestA = std::make_unique<int>(11);
-  auto requestB = std::make_unique<int>(22);
-  auto* originalA = requestA.get();
-  auto* originalB = requestB.get();
-  EXPECT_EQ(
-      connectionA->fireRead(erase_and_box(std::move(requestA))),
-      Result::Success);
-  EXPECT_EQ(
-      connectionB->fireRead(erase_and_box(std::move(requestB))),
-      Result::Success);
-  EXPECT_TRUE(repliesA.messages.empty());
-  EXPECT_TRUE(repliesB.messages.empty());
-
-  application->bindEvents<Events<ReplyPending>>().fire<ReplyPending>();
-  EXPECT_EQ(order, (std::vector<int>{22, 11}));
-  ASSERT_EQ(repliesA.messages.size(), 1);
-  ASSERT_EQ(repliesB.messages.size(), 1);
-  EXPECT_EQ(repliesA.messages.front().get(), originalA);
-  EXPECT_EQ(repliesB.messages.front().get(), originalB);
-  connectionA.reset();
-  connectionB.reset();
-  application.reset();
 }
 
 // Exceptions are delivered only to handlers satisfying the full InboundHandler

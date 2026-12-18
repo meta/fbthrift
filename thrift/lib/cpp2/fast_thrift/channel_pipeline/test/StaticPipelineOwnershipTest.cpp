@@ -209,19 +209,19 @@ consteval bool hasPipelineLayout(
 // the enclosing pipeline can reuse through [[no_unique_address]].
 using BorrowedLayoutPolicy = detail::StaticPipelinePolicy<>;
 using OwnedLayoutPolicy = detail::StaticPipelinePolicy<true, true, true>;
-static_assert(hasPipelineLayout<std::tuple<>, BorrowedLayoutPolicy>(32, 80, 8));
+static_assert(hasPipelineLayout<std::tuple<>, BorrowedLayoutPolicy>(32, 88, 8));
 static_assert(
-    hasPipelineLayout<std::tuple<std::byte>, BorrowedLayoutPolicy>(40, 80, 8));
+    hasPipelineLayout<std::tuple<std::byte>, BorrowedLayoutPolicy>(40, 88, 8));
 static_assert(hasPipelineLayout<std::tuple<std::size_t>, BorrowedLayoutPolicy>(
-    40, 88, 8));
+    40, 96, 8));
 static_assert(
     hasPipelineLayout<std::tuple<PipelineLayoutState>, BorrowedLayoutPolicy>(
         128, 192, 64));
-static_assert(hasPipelineLayout<std::tuple<>, OwnedLayoutPolicy>(112, 152, 8));
+static_assert(hasPipelineLayout<std::tuple<>, OwnedLayoutPolicy>(112, 160, 8));
 static_assert(
-    hasPipelineLayout<std::tuple<std::byte>, OwnedLayoutPolicy>(120, 160, 8));
+    hasPipelineLayout<std::tuple<std::byte>, OwnedLayoutPolicy>(120, 168, 8));
 static_assert(
-    hasPipelineLayout<std::tuple<std::size_t>, OwnedLayoutPolicy>(120, 160, 8));
+    hasPipelineLayout<std::tuple<std::size_t>, OwnedLayoutPolicy>(120, 168, 8));
 static_assert(
     hasPipelineLayout<std::tuple<PipelineLayoutState>, OwnedLayoutPolicy>(
         192, 256, 64));
@@ -245,11 +245,7 @@ static_assert(hasPipelineLayout<
               detail::StaticPipelinePolicy<false, false, true>,
               StaticHeadHandler,
               StaticTailHandler,
-              EmptyAllocator>(48, 88, 8));
-static_assert(
-    hasPipelineLayout<
-        std::tuple<>,
-        detail::StaticPipelinePolicy<false, false, false, true>>(64, 112, 8));
+              EmptyAllocator>(48, 96, 8));
 
 template <typename Head, typename Tail, typename Allocator>
 auto makeBorrowedStoragePipeline(

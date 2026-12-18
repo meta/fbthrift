@@ -47,6 +47,24 @@ class WriteReadyRecordingStaticTail : public StaticTailHandler {
   std::vector<std::string>* readiness_;
 };
 
+enum class WriteReadyRegistration { Arm, Cancel };
+
+class WriteReadyRegisteringStaticTail : public WriteReadyRecordingStaticTail {
+ public:
+  using WriteReadyRecordingStaticTail::WriteReadyRecordingStaticTail;
+
+  Result onRead(auto& ctx, TypeErasedBox&& message) noexcept {
+    EXPECT_FALSE(ctx.isAwaitingWriteReady());
+    if (message.get<WriteReadyRegistration>() == WriteReadyRegistration::Arm) {
+      ctx.awaitWriteReady();
+    } else {
+      ctx.cancelAwaitWriteReady();
+    }
+    EXPECT_FALSE(ctx.isAwaitingWriteReady());
+    return Result::Success;
+  }
+};
+
 HANDLER_TAG(await_before_forward_static);
 
 // Head whose every write leaves it blocked until its next onWriteReady(). With
@@ -398,6 +416,40 @@ class NestedWriteReadyThenWriteHandler {
     (void)ctx.fireWrite(erase_and_box(folly::IOBuf::create(0)));
   }
 };
+
+TEST(StaticPipelineTest, TailCannotArmOrCancelHeadWriteReadiness) {
+  folly::EventBase eventBase;
+  std::vector<std::string> readiness;
+  BlockingStaticHead head(&readiness);
+  WriteReadyRegisteringStaticTail tail(&readiness);
+  TestAllocator allocator;
+  auto pipeline = StaticPipelineBuilder<
+                      BlockingStaticHead,
+                      WriteReadyRegisteringStaticTail,
+                      TestAllocator>(EvbExecutionDomain(eventBase))
+                      .setHead(&head)
+                      .setTail(&tail)
+                      .setAllocator(&allocator)
+                      .build();
+
+  EXPECT_EQ(
+      pipeline->fireRead(TypeErasedBox{WriteReadyRegistration::Arm}),
+      Result::Success);
+  EXPECT_FALSE(pipeline->isHeadWriteBackpressured());
+
+  EXPECT_EQ(
+      pipeline->fireWrite(erase_and_box(folly::IOBuf::create(0))),
+      Result::Backpressure);
+  ASSERT_TRUE(pipeline->isHeadWriteBackpressured());
+  EXPECT_EQ(
+      pipeline->fireRead(TypeErasedBox{WriteReadyRegistration::Cancel}),
+      Result::Success);
+  EXPECT_TRUE(pipeline->isHeadWriteBackpressured());
+  pipeline->onWriteReady();
+
+  EXPECT_THAT(readiness, ElementsAre("head", "tail"));
+  EXPECT_FALSE(pipeline->isHeadWriteBackpressured());
+}
 
 TEST(StaticPipelineTest, HeadReceivesWriteReadyBeforeHandlers) {
   folly::EventBase eventBase;

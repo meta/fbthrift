@@ -65,9 +65,8 @@ inline constexpr bool kOverriddenHandlersBuilt<std::tuple<Tag...>, Entry...> =
  * Builder for a pipeline whose handler types, IDs, and order are fixed.
  *
  * Rvalue emplace* calls select owning storage. Before lvalue emplace* calls,
- * enable the corresponding with*Ownership() capability. withBinding() enables
- * external adapters; event APIs are available by default. Select
- * NoPipelineEndpoint for an end served directly by an adapter.
+ * enable the corresponding with*Ownership() capability. Select
+ * NoPipelineEndpoint to omit an endpoint.
  * Supply the execution domain at construction; build() moves it into the
  * pipeline.
  *
@@ -159,8 +158,7 @@ class StaticPipelineBuilder {
         .template rebindPolicy<detail::StaticPipelinePolicy<
             true,
             Policy::ownTail,
-            Policy::ownAllocator,
-            Policy::enableBinding>>();
+            Policy::ownAllocator>>();
   }
 
   auto withTailOwnership() &&
@@ -171,8 +169,7 @@ class StaticPipelineBuilder {
         .template rebindPolicy<detail::StaticPipelinePolicy<
             Policy::ownHead,
             true,
-            Policy::ownAllocator,
-            Policy::enableBinding>>();
+            Policy::ownAllocator>>();
   }
 
   auto withAllocatorOwnership() &&
@@ -180,20 +177,9 @@ class StaticPipelineBuilder {
         std::is_destructible_v<Allocator> && !std::is_abstract_v<Allocator>)
   {
     return std::move(*this)
-        .template rebindPolicy<detail::StaticPipelinePolicy<
-            Policy::ownHead,
-            Policy::ownTail,
-            true,
-            Policy::enableBinding>>();
-  }
-
-  auto withBinding() && {
-    return std::move(*this)
-        .template rebindPolicy<detail::StaticPipelinePolicy<
-            Policy::ownHead,
-            Policy::ownTail,
-            Policy::ownAllocator,
-            true>>();
+        .template rebindPolicy<
+            detail::
+                StaticPipelinePolicy<Policy::ownHead, Policy::ownTail, true>>();
   }
 
   /**

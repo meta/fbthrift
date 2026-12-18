@@ -37,24 +37,16 @@ struct StaticTupleTypeCount<std::tuple<Ts...>, T>
           std::size_t,
           (std::size_t{0} + ... + std::same_as<T, Ts>)> {};
 
-/**
- * Per-handler context whose pipeline and position are compile-time types.
- *
- * `IsEndpoint` marks the single context shared by the head and tail endpoints.
- * For an endpoint, `fireRead`/`fireWrite` mean "propagate past me": the tail's
- * `fireRead` routes to `forwardReadPastTail` and the head's `fireWrite` to
- * `forwardWritePastHead` (a bound peer, else `Result::Error`). An endpoint only
- * ever propagates in its own direction — the head never calls `fireRead`, the
- * tail never `fireWrite` — so one shared context serves both. An internal
- * handler (`IsEndpoint == false`) forwards to its neighbor as usual.
- */
+enum class StaticContextRole { Handler, Head, Tail };
+
+// The role and position determine where reads and writes resume.
 template <
     typename Pipeline,
     typename Domain,
     std::size_t Index,
     HandlerId Id,
     typename StateTuple = std::tuple<>,
-    bool IsEndpoint = false>
+    StaticContextRole Role = StaticContextRole::Handler>
 class StaticContext {
  public:
   using ExecutionDomainType = Domain;
@@ -69,16 +61,18 @@ class StaticContext {
   void activate() noexcept {}
 
   FOLLY_ALWAYS_INLINE Result fireRead(TypeErasedBox&& msg) noexcept {
-    if constexpr (IsEndpoint) {
-      return pipeline_->forwardReadPastTail(std::move(msg));
+    if constexpr (Role == StaticContextRole::Tail) {
+      return Result::Error;
+    } else if constexpr (Role == StaticContextRole::Head) {
+      return pipeline_->template fireReadFrom<0>(std::move(msg));
     } else {
       return pipeline_->template fireReadFrom<Index + 1>(std::move(msg));
     }
   }
 
   FOLLY_ALWAYS_INLINE Result fireWrite(TypeErasedBox&& msg) noexcept {
-    if constexpr (IsEndpoint) {
-      return pipeline_->forwardWritePastHead(std::move(msg));
+    if constexpr (Role == StaticContextRole::Head) {
+      return Result::Error;
     } else {
       return pipeline_->template fireWriteFrom<Index>(std::move(msg));
     }
@@ -86,7 +80,11 @@ class StaticContext {
 
   FOLLY_ALWAYS_INLINE void fireException(
       folly::exception_wrapper&& e) noexcept {
-    pipeline_->template fireExceptionFrom<Index + 1>(std::move(e));
+    if constexpr (Role == StaticContextRole::Head) {
+      pipeline_->template fireExceptionFrom<0>(std::move(e));
+    } else if constexpr (Role == StaticContextRole::Handler) {
+      pipeline_->template fireExceptionFrom<Index + 1>(std::move(e));
+    }
   }
 
   template <PipelineEvent E>
@@ -167,23 +165,23 @@ class StaticContext {
   void close() noexcept { pipeline_->close(); }
 
   void awaitWriteReady() noexcept {
-    pipeline_->template awaitWriteReady<Index>();
+    pipeline_->template awaitWriteReady<Index, Role>();
   }
   void cancelAwaitWriteReady() noexcept {
-    pipeline_->template cancelAwaitWriteReady<Index>();
+    pipeline_->template cancelAwaitWriteReady<Index, Role>();
   }
   bool isAwaitingWriteReady() const noexcept {
-    return pipeline_->template isAwaitingWriteReady<Index>();
+    return pipeline_->template isAwaitingWriteReady<Index, Role>();
   }
 
   void awaitReadReady() noexcept {
-    pipeline_->template awaitReadReady<Index>();
+    pipeline_->template awaitReadReady<Index, Role>();
   }
   void cancelAwaitReadReady() noexcept {
-    pipeline_->template cancelAwaitReadReady<Index>();
+    pipeline_->template cancelAwaitReadReady<Index, Role>();
   }
   bool isAwaitingReadReady() const noexcept {
-    return pipeline_->template isAwaitingReadReady<Index>();
+    return pipeline_->template isAwaitingReadReady<Index, Role>();
   }
 
   template <typename T>

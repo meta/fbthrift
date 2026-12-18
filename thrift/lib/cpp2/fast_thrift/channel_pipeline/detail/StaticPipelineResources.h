@@ -21,7 +21,6 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/EndpointSource.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/StaticPipelineBinding.h>
 
 #include <folly/CppAttributes.h>
 #include <folly/Utility.h>
@@ -35,11 +34,7 @@
 
 namespace apache::thrift::fast_thrift::channel_pipeline::detail {
 
-template <
-    bool OwnHead = false,
-    bool OwnTail = false,
-    bool OwnAllocator = false,
-    bool EnableBinding = false>
+template <bool OwnHead = false, bool OwnTail = false, bool OwnAllocator = false>
 struct StaticPipelinePolicy {
   static constexpr bool uniformHandlers = false;
   static constexpr EventOrder eventOrder = EventOrder::TailToHead;
@@ -48,7 +43,6 @@ struct StaticPipelinePolicy {
   static constexpr bool ownHead = OwnHead;
   static constexpr bool ownTail = OwnTail;
   static constexpr bool ownAllocator = OwnAllocator;
-  static constexpr bool enableBinding = EnableBinding;
 };
 
 template <typename Policy, ExecutionDomain D>
@@ -139,10 +133,6 @@ struct StaticPipelineEndpointResources {
   TailHandler* tailHandler_;
   Allocator* allocator_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] StateTuple stateStorage_;
-  // Endpoints outlive handler slots; adapters and their dependencies outlive
-  // both. The allocator is destroyed last.
-  [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]]
-  StaticPipelineBinding<Policy::enableBinding> bindings_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] OptionalOwnedEndpointSlot<
       TailHandler,
       Policy::ownTail,
@@ -155,7 +145,7 @@ struct StaticPipelineEndpointResources {
 
 struct NoSpecAllocator {};
 
-/** Resources outlive adapters and handlers; the allocator is destroyed last. */
+/** Resources outlive handlers; the allocator is destroyed last. */
 template <
     typename TaskState,
     ExecutionDomain Domain,
@@ -172,7 +162,6 @@ struct SpecPipelineResources {
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Allocator allocator_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] Domain executionDomain_;
   [[FOLLY_ATTR_NO_UNIQUE_ADDRESS]] TaskState taskState_;
-  StaticPipelineBinding<true> bindings_;
 };
 
 template <
@@ -180,7 +169,7 @@ template <
     ExecutionDomain Domain,
     typename Allocator,
     EventOrder Order>
-struct SpecPipelinePolicy : StaticPipelinePolicy<false, false, false, true> {
+struct SpecPipelinePolicy : StaticPipelinePolicy<> {
   static constexpr bool uniformHandlers = true;
   static constexpr EventOrder eventOrder = Order;
   using Resources = SpecPipelineResources<TaskState, Domain, Allocator>;
@@ -189,6 +178,7 @@ struct SpecPipelinePolicy : StaticPipelinePolicy<false, false, false, true> {
 
 using NoStaticPipelineEndpoint = channel_pipeline::NoPipelineEndpoint;
 
+template <StaticEndpointRole Role>
 struct NoStaticPipelineEndpointContext {
   template <typename Pipeline>
   explicit NoStaticPipelineEndpointContext(Pipeline*) noexcept {}
