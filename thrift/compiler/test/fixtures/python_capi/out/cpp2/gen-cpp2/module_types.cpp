@@ -2240,10 +2240,20 @@ void swap(SomeBinary& a, SomeBinary& b) {
 
 namespace test::fixtures::python_capi { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::StringPair, 2, ::std::string>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::AdaptedFields, 1, ::apache::thrift::type::ExternId>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::AdaptedFields, 4, ::apache::thrift::type::ExternId>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::Shallot, 10, ::apache::thrift::type::ExternId>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::MyDataItem>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::TransitiveDoubler>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::detail::DoubledPair>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::StringPair>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::VapidStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::PrimitiveStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::AdaptedFields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::ListStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::SetStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::MapStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::ComposeStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::Shallot>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::SomeBinary>();
 }
 }} // namespace test::fixtures::python_capi
 namespace apache::thrift::detail::annotation {

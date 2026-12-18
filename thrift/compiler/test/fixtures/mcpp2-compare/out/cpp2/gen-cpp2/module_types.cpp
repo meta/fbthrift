@@ -3568,11 +3568,21 @@ void swap([[maybe_unused]] AllRequiredNoExceptMoveCtrStruct& a, [[maybe_unused]]
 
 namespace some::valid::ns { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::MyStruct, 10, ::some::valid::ns::IOBuf>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::MyStruct, 11, ::some::valid::ns::IOBuf>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::ComplexUnion, 27, ::some::valid::ns::IOBuf>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::AnException, 20, ::some::valid::ns::IOBuf>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::AnException, 21, ::some::valid::ns::IOBuf>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::Empty>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::ASimpleStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::ASimpleStructNoexcept>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::SimpleUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::ComplexUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::AnException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::AnotherException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::ContainerStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::MyIncludedStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::AnnotatedStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::ComplexContainerStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::FloatStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::FloatUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::valid::ns::AllRequiredNoExceptMoveCtrStruct>();
 }
 }} // namespace some::valid::ns
 namespace apache::thrift::detail::annotation {

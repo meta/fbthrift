@@ -141,6 +141,8 @@ void swap([[maybe_unused]] EchoResponse& a, [[maybe_unused]] EchoResponse& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::EchoRequest>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::EchoResponse>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

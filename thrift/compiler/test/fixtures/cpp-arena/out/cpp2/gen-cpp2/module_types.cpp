@@ -820,6 +820,12 @@ void swap(WholeUnion& a, WholeUnion& b) {
 
 namespace test::fixtures::cpp_arena { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_arena::Inner>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_arena::Fields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_arena::WholeStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_arena::HoldsWholeStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_arena::ArenaMember>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_arena::WholeUnion>();
 }
 }} // namespace test::fixtures::cpp_arena
 namespace apache::thrift::detail::annotation {

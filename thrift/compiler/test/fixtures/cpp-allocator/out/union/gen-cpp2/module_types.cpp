@@ -234,6 +234,7 @@ void swap(AllocUnion& a, AllocUnion& b) {
 
 namespace test::fixtures::cpp_allocator_union { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_allocator_union::AllocUnion>();
 }
 }} // namespace test::fixtures::cpp_allocator_union
 namespace apache::thrift::detail::annotation {

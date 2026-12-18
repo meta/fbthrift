@@ -748,6 +748,9 @@ static_assert(
 
 namespace test::fixtures::tablebased { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::tablebased::TrivialTypesStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::tablebased::ContainerStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::tablebased::ExampleUnion>();
 }
 }} // namespace test::fixtures::tablebased
 

@@ -787,6 +787,13 @@ static_assert(
 
 namespace test::fixtures::python_capi { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::TemplateLists>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::TemplateSets>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::TemplateMaps>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::TWrapped>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::IndirectionA>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::IndirectionB>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::IndirectionC>();
 }
 }} // namespace test::fixtures::python_capi
 namespace apache::thrift::detail::annotation {

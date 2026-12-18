@@ -3612,6 +3612,22 @@ static_assert(
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyStructFloatFieldThrowExp>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyStructMapFloatThrowExp>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SimpleStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::defaultStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyStructTypeDef>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyDataItem>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyUnionFloatFieldThrowExp>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ComplexNestedStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::TypeRemapped>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::emptyXcep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::reqXcep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::optXcep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::complexException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Containers>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

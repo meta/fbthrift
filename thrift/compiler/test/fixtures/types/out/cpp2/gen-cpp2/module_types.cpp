@@ -2879,7 +2879,41 @@ void swap([[maybe_unused]] StructWithDoubleUnderscores& a, [[maybe_unused]] Stru
 
 namespace apache::thrift::fixtures::types { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::fixtures::types::MinPaddingWithCustomType, 3, ::std::int16_t>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::empty_struct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::decorated_struct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::ContainerStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::CppTypeStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::VirtualStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::MyStructWithForwardRefEnum>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::TrivialNumeric>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::TrivialNestedWithDefault>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::ComplexString>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::ComplexNestedWithDefault>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::MinPadding>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::MinPaddingWithCustomType>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::MyDataItem>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::Renamed>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::AnnotatedTypes>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::ForwardUsageRoot>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::ForwardUsageStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::ForwardUsageByRef>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::IncompleteMap>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::IncompleteMapDep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::CompleteMap>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::CompleteMapDep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::IncompleteList>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::IncompleteListDep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::CompleteList>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::CompleteListDep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::AdaptedList>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::detail::AdaptedListDep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::DependentAdaptedList>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::detail::DependentAdaptedListDep>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::AllocatorAware>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::AllocatorAware2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::TypedefStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::fixtures::types::StructWithDoubleUnderscores>();
 }
 }} // namespace apache::thrift::fixtures::types
 namespace apache::thrift::detail::annotation {

@@ -439,6 +439,8 @@ void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
 
 namespace test::fixtures::enums { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::enums::SomeStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::enums::MyStruct>();
 }
 }} // namespace test::fixtures::enums
 namespace apache::thrift::detail::annotation {

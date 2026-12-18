@@ -246,6 +246,9 @@ void swap([[maybe_unused]] MyException& a, [[maybe_unused]] MyException& b) {
 
 namespace facebook::thrift::compiler::test::fixtures::any { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::any::detail::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::any::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::any::MyException>();
 }
 }} // namespace facebook::thrift::compiler::test::fixtures::any
 namespace apache::thrift::detail::annotation {

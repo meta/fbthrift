@@ -109,6 +109,7 @@ static_assert(
 
 namespace facebook::thrift::compiler::test::fixtures::aliasing { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::aliasing::Foo>();
 }
 }} // namespace facebook::thrift::compiler::test::fixtures::aliasing
 namespace apache::thrift::detail::annotation {

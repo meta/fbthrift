@@ -326,6 +326,7 @@ void swap([[maybe_unused]] StructWithDefaultStruct& a, [[maybe_unused]] StructWi
 
 namespace apache::thrift::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::StructWithDefaultStruct>();
 }
 }} // namespace apache::thrift::test
 namespace apache::thrift::detail::annotation {

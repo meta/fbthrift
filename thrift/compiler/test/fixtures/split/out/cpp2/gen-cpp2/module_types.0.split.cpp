@@ -80,6 +80,7 @@ void swap([[maybe_unused]] MyDataItem& a, [[maybe_unused]] MyDataItem& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyDataItem>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

@@ -147,6 +147,7 @@ void swap([[maybe_unused]] DataItem& a, [[maybe_unused]] DataItem& b) {
 
 namespace cpp2::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::test::DataItem>();
 }
 }} // namespace cpp2::test
 namespace apache::thrift::detail::annotation {

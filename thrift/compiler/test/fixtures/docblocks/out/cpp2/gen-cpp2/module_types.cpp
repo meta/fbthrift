@@ -248,6 +248,10 @@ void swap([[maybe_unused]] Undocumented& a, [[maybe_unused]] Undocumented& b) {
 
 namespace facebook::thrift::test::fixtures::docblocks { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::docblocks::Escapes>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::docblocks::CppRenamed>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::docblocks::Retyped>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::docblocks::Undocumented>();
 }
 }} // namespace facebook::thrift::test::fixtures::docblocks
 namespace apache::thrift::detail::annotation {

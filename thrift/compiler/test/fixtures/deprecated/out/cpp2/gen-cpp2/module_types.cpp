@@ -279,6 +279,8 @@ void swap(ExampleUnion& a, ExampleUnion& b) {
 
 namespace apache::thrift::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::User>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::ExampleUnion>();
 }
 }} // namespace apache::thrift::test
 namespace apache::thrift::detail::annotation {

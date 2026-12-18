@@ -198,6 +198,7 @@ void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
 
 namespace test::fixtures::enumstrict { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::enumstrict::MyStruct>();
 }
 }} // namespace test::fixtures::enumstrict
 namespace apache::thrift::detail::annotation {

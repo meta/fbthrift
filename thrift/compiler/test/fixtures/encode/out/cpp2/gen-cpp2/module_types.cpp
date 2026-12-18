@@ -538,8 +538,10 @@ static_assert(
 
 namespace facebook::thrift::test::fixtures::encode { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::encode::OpEncodeStruct, 4, ::facebook::thrift::test::fixtures::encode::Foo>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::encode::OpEncodeStruct, 12, ::std::vector<::facebook::thrift::test::fixtures::encode::Foo>>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::encode::Foo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::encode::Bar>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::encode::Baz>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::encode::OpEncodeStruct>();
 }
 }} // namespace facebook::thrift::test::fixtures::encode
 namespace apache::thrift::detail::annotation {

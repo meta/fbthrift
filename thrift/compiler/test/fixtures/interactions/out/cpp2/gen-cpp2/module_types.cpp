@@ -141,6 +141,8 @@ void swap([[maybe_unused]] ShouldBeBoxed& a, [[maybe_unused]] ShouldBeBoxed& b) 
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::CustomException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ShouldBeBoxed>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

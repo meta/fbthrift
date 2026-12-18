@@ -145,6 +145,8 @@ void swap([[maybe_unused]] Annotated& a, [[maybe_unused]] Annotated& b) {
 
 namespace facebook::thrift::test::fixtures::schema_byte_annotation { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::schema_byte_annotation::ByteAnnotation>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::schema_byte_annotation::Annotated>();
 }
 }} // namespace facebook::thrift::test::fixtures::schema_byte_annotation
 namespace apache::thrift::detail::annotation {

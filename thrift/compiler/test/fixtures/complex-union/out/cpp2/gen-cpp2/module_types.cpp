@@ -902,6 +902,14 @@ static_assert(
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ComplexUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ListUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::DataUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Val>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ValUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::VirtualComplexUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::NonCopyableStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::NonCopyableUnion>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

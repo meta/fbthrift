@@ -975,6 +975,14 @@ void swap(UnionToBeRenamed& a, UnionToBeRenamed& b) {
 
 namespace test::fixtures::basic { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::Containers>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::MyDataItem>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::MyException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::MyExceptionWithMessage>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::ReservedKeyword>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic::UnionToBeRenamed>();
 }
 }} // namespace test::fixtures::basic
 namespace apache::thrift::detail::annotation {

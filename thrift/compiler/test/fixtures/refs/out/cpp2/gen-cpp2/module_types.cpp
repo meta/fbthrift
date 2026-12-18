@@ -2026,10 +2026,26 @@ void swap([[maybe_unused]] StructWithString& a, [[maybe_unused]] StructWithStrin
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithInternBox, 1, ::cpp2::Empty>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithInternBox, 2, ::cpp2::MyField>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithTerseInternBox, 1, ::cpp2::Empty>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithTerseInternBox, 2, ::cpp2::MyField>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::NonTriviallyDestructibleUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyField>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::RecursiveStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithContainers>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithSharedConst>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Empty>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithRef>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithBox>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithInternBox>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithTerseInternBox>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::AdaptedStructWithInternBox>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::AdaptedStructWithTerseInternBox>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithRefTypeUnique>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithRefTypeShared>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithRefTypeSharedConst>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithRefAndAnnotCppNoexceptMoveCtor>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StructWithString>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

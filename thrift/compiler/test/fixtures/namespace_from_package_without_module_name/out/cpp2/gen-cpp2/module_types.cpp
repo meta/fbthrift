@@ -68,6 +68,7 @@ void swap([[maybe_unused]] Foo& a, [[maybe_unused]] Foo& b) {
 
 namespace test::namespace_from_package_without_module_name { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::namespace_from_package_without_module_name::Foo>();
 }
 }} // namespace test::namespace_from_package_without_module_name
 namespace apache::thrift::detail::annotation {

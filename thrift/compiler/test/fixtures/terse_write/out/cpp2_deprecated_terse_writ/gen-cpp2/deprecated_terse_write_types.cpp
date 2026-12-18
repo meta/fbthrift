@@ -1581,6 +1581,13 @@ void swap([[maybe_unused]] DeprecatedTerseWriteWithRedundantCustomDefault& a, [[
 
 namespace facebook::thrift::test::fixtures::terse_write::deprecated { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::deprecated::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::deprecated::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::deprecated::StructLevelTerseStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::deprecated::FieldLevelTerseStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::deprecated::CppRefStructFields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::deprecated::DeprecatedTerseWriteWithCustomDefault>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::deprecated::DeprecatedTerseWriteWithRedundantCustomDefault>();
 }
 }} // namespace facebook::thrift::test::fixtures::terse_write::deprecated
 namespace apache::thrift::detail::annotation {

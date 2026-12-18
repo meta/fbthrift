@@ -201,6 +201,7 @@ void swap([[maybe_unused]] Limits& a, [[maybe_unused]] Limits& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Limits>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

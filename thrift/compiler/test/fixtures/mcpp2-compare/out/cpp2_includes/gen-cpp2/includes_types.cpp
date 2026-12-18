@@ -160,6 +160,8 @@ static_assert(
 
 namespace a::different::ns { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::a::different::ns::AStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::a::different::ns::AStructB>();
 }
 }} // namespace a::different::ns
 namespace apache::thrift::detail::annotation {

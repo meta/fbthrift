@@ -518,6 +518,13 @@ void swap([[maybe_unused]] Banal& a, [[maybe_unused]] Banal& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Fiery>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Serious>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ComplexFieldNames>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::CustomFieldNames>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ExceptionWithPrimitiveField>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ExceptionWithStructuredAnnotation>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Banal>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

@@ -982,6 +982,10 @@ static_assert(
 
 namespace apache::thrift::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::EmptiableStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::EmptiableTerseStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::NotEmptiableStruct>();
 }
 }} // namespace apache::thrift::test
 namespace apache::thrift::detail::annotation {

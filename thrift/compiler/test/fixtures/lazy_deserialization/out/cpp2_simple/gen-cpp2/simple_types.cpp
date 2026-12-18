@@ -1428,6 +1428,16 @@ void swap([[maybe_unused]] Empty& a, [[maybe_unused]] Empty& b) {
 
 namespace apache::thrift::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::Foo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::LazyFoo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::OptionalFoo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::OptionalLazyFoo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::TerseLazyFooNoChecksum>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::OptionalBoxedLazyFoo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::LazyCppRef>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::IndexedFoo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::OptionalIndexedFoo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::Empty>();
 }
 }} // namespace apache::thrift::test
 namespace apache::thrift::detail::annotation {

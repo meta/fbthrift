@@ -340,6 +340,10 @@ static_assert(
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Mixin1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Mixin2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Mixin3Base>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Foo>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

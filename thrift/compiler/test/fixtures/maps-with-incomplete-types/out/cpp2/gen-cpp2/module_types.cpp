@@ -153,6 +153,8 @@ void swap([[maybe_unused]] B& a, [[maybe_unused]] B& b) {
 
 namespace apache::thrift::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::A>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::apache::thrift::test::B>();
 }
 }} // namespace apache::thrift::test
 namespace apache::thrift::detail::annotation {

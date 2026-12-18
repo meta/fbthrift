@@ -975,6 +975,14 @@ void swap(UnionToBeRenamed& a, UnionToBeRenamed& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Containers>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyDataItem>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyExceptionWithMessage>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::ReservedKeyword>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::UnionToBeRenamed>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

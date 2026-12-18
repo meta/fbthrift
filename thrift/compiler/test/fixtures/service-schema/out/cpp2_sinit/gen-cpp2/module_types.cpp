@@ -128,6 +128,7 @@ void swap([[maybe_unused]] CustomException& a, [[maybe_unused]] CustomException&
 
 namespace facebook::thrift::test::fixtures::service_schema { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::service_schema::CustomException>();
 }
 }} // namespace facebook::thrift::test::fixtures::service_schema
 namespace apache::thrift::detail::annotation {

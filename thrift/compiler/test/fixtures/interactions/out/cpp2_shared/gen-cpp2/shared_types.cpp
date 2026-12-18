@@ -99,6 +99,7 @@ void swap([[maybe_unused]] DoSomethingResult& a, [[maybe_unused]] DoSomethingRes
 
 namespace thrift::shared_interactions { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::thrift::shared_interactions::DoSomethingResult>();
 }
 }} // namespace thrift::shared_interactions
 namespace apache::thrift::detail::annotation {

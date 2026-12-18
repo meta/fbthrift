@@ -652,6 +652,17 @@ void swap([[maybe_unused]] StreamItem& a, [[maybe_unused]] StreamItem& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::FooStreamEx>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::FooEx>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::FooEx2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::InitialResponse>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::FinalResponse>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SinkPayload>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::CompatibleWithKeywordSink>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::InitialException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SinkException1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SinkException2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::StreamItem>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

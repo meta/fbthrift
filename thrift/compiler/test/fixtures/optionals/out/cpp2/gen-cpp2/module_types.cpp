@@ -534,6 +534,9 @@ static_assert(
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Color>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Vehicle>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Person>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

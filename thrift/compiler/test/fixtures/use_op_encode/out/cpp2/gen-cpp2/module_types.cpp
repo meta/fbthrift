@@ -103,6 +103,7 @@ void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
 
 namespace facebook::thrift::compiler::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::MyStruct>();
 }
 }} // namespace facebook::thrift::compiler::test
 namespace apache::thrift::detail::annotation {

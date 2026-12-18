@@ -633,6 +633,12 @@ void swap([[maybe_unused]] MarshalError& a, [[maybe_unused]] MarshalError& b) {
 
 namespace test::fixtures::python_capi { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::SerializedStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::SerializedUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::SerializedError>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::MarshalStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::MarshalUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::python_capi::MarshalError>();
 }
 }} // namespace test::fixtures::python_capi
 namespace apache::thrift::detail::annotation {

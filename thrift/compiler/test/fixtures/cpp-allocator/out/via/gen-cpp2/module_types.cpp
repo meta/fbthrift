@@ -154,6 +154,7 @@ void swap([[maybe_unused]] AllocatorVia& a, [[maybe_unused]] AllocatorVia& b) {
 
 namespace test::fixtures::cpp_allocator_via { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_allocator_via::AllocatorVia>();
 }
 }} // namespace test::fixtures::cpp_allocator_via
 namespace apache::thrift::detail::annotation {

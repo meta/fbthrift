@@ -89,6 +89,7 @@ void swap([[maybe_unused]] Data& a, [[maybe_unused]] Data& b) {
 
 namespace facebook::thrift::test::iobuf_chain { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::iobuf_chain::Data>();
 }
 }} // namespace facebook::thrift::test::iobuf_chain
 namespace apache::thrift::detail::annotation {

@@ -520,7 +520,11 @@ void swap([[maybe_unused]] SecretStruct& a, [[maybe_unused]] SecretStruct& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::detail::YourStruct, 9, ::cpp2::detail::YourUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::MyStructNestedAnnotation>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::detail::YourUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::detail::YourException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::detail::YourStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SecretStruct>();
   ::apache::thrift::adapt_detail::validateAdapter<::StaticCast, ::cpp2::detail::YourStruct>();
   ::apache::thrift::adapt_detail::validateAdapter<::StaticCast, ::cpp2::detail::YourStruct>();
 }

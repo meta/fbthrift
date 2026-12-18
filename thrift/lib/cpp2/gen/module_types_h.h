@@ -200,6 +200,8 @@ struct TagAdapter {
 template <typename Adapter, typename Tag>
 struct TagAdapter<type::adapted<Adapter, Tag>> {
   using type = Adapter;
+  // The type tag of the value the adapter adapts.
+  using thrift_tag = Tag;
 };
 template <typename T, typename Tag>
 struct TagAdapter<type::cpp_type<T, Tag>> : TagAdapter<Tag> {};
@@ -261,13 +263,20 @@ constexpr void clear(T& field, Struct& object, MakeDefault makeDefault) {
   }
 }
 
-template <typename Struct, int16_t FieldId, typename ThriftT>
-void validateFieldAdapter() {
-  validateFieldAdapter<
-      field_adapter_t<Struct, FieldId>,
-      FieldId,
-      ThriftT,
-      Struct>();
+// Checks the adapter of each field whose type tag names one.
+template <typename Struct>
+void validateFieldAdapters() {
+  op::for_each_ordinal<Struct>([](auto ord) {
+    using Ord = decltype(ord);
+    using Tag = TagAdapter<op::get_type_tag<Struct, Ord>>;
+    if constexpr (!std::is_void_v<typename Tag::type>) {
+      validateFieldAdapter<
+          typename Tag::type,
+          folly::to_underlying(op::get_field_id_v<Struct, Ord>),
+          type::native_type<typename Tag::thrift_tag>,
+          Struct>();
+    }
+  });
 }
 
 } // namespace adapt_detail

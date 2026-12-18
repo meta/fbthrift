@@ -123,6 +123,7 @@ void swap([[maybe_unused]] InterceptedFields& a, [[maybe_unused]] InterceptedFie
 
 namespace facebook::thrift::test::fixtures::field_interceptor { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::field_interceptor::InterceptedFields>();
 }
 }} // namespace facebook::thrift::test::fixtures::field_interceptor
 namespace apache::thrift::detail::annotation {

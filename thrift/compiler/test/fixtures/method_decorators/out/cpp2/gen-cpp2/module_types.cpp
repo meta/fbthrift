@@ -204,6 +204,9 @@ void swap([[maybe_unused]] Response& a, [[maybe_unused]] Response& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Request>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::detail::AdaptedRequest>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Response>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

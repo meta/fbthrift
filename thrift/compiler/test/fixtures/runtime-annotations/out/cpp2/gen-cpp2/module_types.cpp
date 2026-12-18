@@ -262,6 +262,10 @@ void swap([[maybe_unused]] MyException& a, [[maybe_unused]] MyException& b) {
 
 namespace facebook::thrift::test::fixtures::runtime_annotations { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::runtime_annotations::MyAnnotation>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::runtime_annotations::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::runtime_annotations::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::runtime_annotations::MyException>();
 }
 }} // namespace facebook::thrift::test::fixtures::runtime_annotations
 namespace apache::thrift::detail::annotation {

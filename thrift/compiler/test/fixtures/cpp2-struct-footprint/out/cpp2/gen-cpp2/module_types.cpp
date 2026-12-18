@@ -465,6 +465,15 @@ static_assert(
 
 namespace cpp2_struct_footprint { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::SimpleStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::ComplexStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::Struct1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::Struct2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::Struct3>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::Struct4>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::Struct5>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::ExStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2_struct_footprint::TestUnion>();
 }
 }} // namespace cpp2_struct_footprint
 namespace apache::thrift::detail::annotation {

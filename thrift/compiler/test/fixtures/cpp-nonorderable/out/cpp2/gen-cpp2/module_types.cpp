@@ -407,6 +407,10 @@ void swap(OrderableUnion& a, OrderableUnion& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::NonOrderableStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::NonOrderableUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::OrderableStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::OrderableUnion>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

@@ -412,6 +412,10 @@ void swap([[maybe_unused]] CppRef& a, [[maybe_unused]] CppRef& b) {
 
 namespace some::ns { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::ns::ModuleA>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::ns::ModuleB>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::ns::detail::DirectlyAdapted>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::ns::CppRef>();
 }
 }} // namespace some::ns
 namespace apache::thrift::detail::annotation {

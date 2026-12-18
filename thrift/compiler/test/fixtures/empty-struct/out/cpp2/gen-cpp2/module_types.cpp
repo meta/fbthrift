@@ -138,6 +138,8 @@ void swap(Nada& a, Nada& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Empty>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Nada>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

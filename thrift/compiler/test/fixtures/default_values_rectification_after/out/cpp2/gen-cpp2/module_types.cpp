@@ -265,6 +265,8 @@ static_assert(
 
 namespace facebook::thrift::compiler::test::fixtures::default_values_rectification_after { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::EmptyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::default_values_rectification_after::TestStruct>();
 }
 }} // namespace facebook::thrift::compiler::test::fixtures::default_values_rectification_after
 namespace apache::thrift::detail::annotation {

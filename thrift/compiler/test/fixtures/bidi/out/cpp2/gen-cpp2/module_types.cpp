@@ -202,6 +202,9 @@ void swap([[maybe_unused]] BiDiMethodException& a, [[maybe_unused]] BiDiMethodEx
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::BiDiSinkException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::BiDiStreamException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::BiDiMethodException>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

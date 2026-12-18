@@ -595,6 +595,11 @@ void swap([[maybe_unused]] StructWithCollectionDefaultValues& a, [[maybe_unused]
 
 namespace facebook::thrift::compiler::test::fixtures::default_values { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::default_values::StructWithNoCustomDefaultValues>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::default_values::StructWithCustomDefaultValues>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::compiler::test::fixtures::default_values::StructWithCollectionDefaultValues>();
 }
 }} // namespace facebook::thrift::compiler::test::fixtures::default_values
 namespace apache::thrift::detail::annotation {

@@ -120,6 +120,7 @@ void swap([[maybe_unused]] Foo& a, [[maybe_unused]] Foo& b) {
 
 namespace test::fixtures::frozen_isset { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::frozen_isset::Foo>();
 }
 }} // namespace test::fixtures::frozen_isset
 namespace apache::thrift::detail::annotation {

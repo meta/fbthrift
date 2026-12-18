@@ -212,12 +212,7 @@ static_assert(
 namespace {{program.cpp_qualified_namespace}} { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
   {{#each program.current_split_structured_definitions as |struct|}}
-    {{#each struct.fields as |field|}}
-      {{#if (object.notnull? field.cpp_first_adapter)}}
-  ::apache::thrift::adapt_detail::validateFieldAdapter<{{!
-      }}{{struct.cpp_fullname}}, {{field.id}}, {{field.cpp_standard_type}}>();
-      {{/if (object.notnull? field.cpp_first_adapter)}}
-    {{/each}}
+  ::apache::thrift::adapt_detail::validateFieldAdapters<{{struct.cpp_fullname}}>();
   {{/each}}
   {{#each program.typedefs as |typedef|}}
     {{#if (object.notnull? typedef.resolved.cpp_adapter)}}

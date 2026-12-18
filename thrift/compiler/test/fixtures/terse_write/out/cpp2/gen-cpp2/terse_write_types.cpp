@@ -1245,9 +1245,13 @@ void swap([[maybe_unused]] TerseException& a, [[maybe_unused]] TerseException& b
 
 namespace facebook::thrift::test::fixtures::terse_write { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::terse_write::AdaptedFields, 1, ::std::int32_t>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::terse_write::AdaptedFields, 2, ::std::int32_t>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::terse_write::AdaptedFields, 3, ::std::int32_t>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::MyUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::MyStructWithCustomDefault>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::StructLevelTerseStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::FieldLevelTerseStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::AdaptedFields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::thrift::test::fixtures::terse_write::TerseException>();
 }
 }} // namespace facebook::thrift::test::fixtures::terse_write
 namespace apache::thrift::detail::annotation {

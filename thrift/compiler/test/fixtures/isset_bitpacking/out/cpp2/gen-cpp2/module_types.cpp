@@ -591,6 +591,10 @@ void swap([[maybe_unused]] AtomicFoo& a, [[maybe_unused]] AtomicFoo& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Default>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::NonAtomic>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Atomic>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::AtomicFoo>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

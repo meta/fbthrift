@@ -2096,18 +2096,21 @@ void swap(StringAdaptedUnion& a, StringAdaptedUnion& b) {
 
 namespace py3::simple { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::HiddenTypeFieldsStruct, 1, ::py3::simple::SimpleStruct>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 1, bool>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 2, ::std::int64_t>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 3, double>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 4, ::std::string>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 5, ::std::string>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 6, ::std::vector<::std::int32_t>>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 7, ::std::set<::std::int32_t>>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 8, ::std::map<::std::int32_t, ::std::int32_t>>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 9, ::py3::simple::SimpleStruct>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::StringAdaptedUnion, 1, ::std::string>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::StringAdaptedUnion, 2, ::std::string>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::SimpleException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::OptionalRefStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::SimpleStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::Float32Struct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::IssetInspectionStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::HiddenTypeFieldsStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::detail::AdaptedUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::HiddenException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::ComplexStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::BinaryUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::BinaryUnionStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::CustomFields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::CustomTypedefFields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::AdaptedTypedefFields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::py3::simple::StringAdaptedUnion>();
   ::apache::thrift::adapt_detail::validateAdapter<Adapter, ::py3::simple::detail::AdaptedUnion>();
 }
 }} // namespace py3::simple

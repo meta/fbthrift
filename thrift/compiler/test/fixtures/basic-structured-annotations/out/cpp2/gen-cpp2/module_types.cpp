@@ -755,6 +755,15 @@ void swap(MyUnion& a, MyUnion& b) {
 
 namespace test::fixtures::basic_structured_annotations { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::runtime_annotation>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::structured_annotation_inline>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::structured_annotation_with_default>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::structured_annotation_recursive>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::structured_annotation_forward>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::structured_annotation_nested>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::MyStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::MyException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::basic_structured_annotations::MyUnion>();
 }
 }} // namespace test::fixtures::basic_structured_annotations
 namespace apache::thrift::detail::annotation {

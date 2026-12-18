@@ -456,6 +456,13 @@ void swap([[maybe_unused]] SinkException2& a, [[maybe_unused]] SinkException2& b
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::InitialResponse>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::FinalResponse>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SinkPayload>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::CompatibleWithKeywordSink>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::InitialException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SinkException1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::SinkException2>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

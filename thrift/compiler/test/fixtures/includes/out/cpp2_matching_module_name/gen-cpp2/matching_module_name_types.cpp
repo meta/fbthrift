@@ -73,6 +73,7 @@ static_assert(
 
 namespace matching_module_name { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::matching_module_name::MyStruct>();
 }
 }} // namespace matching_module_name
 namespace apache::thrift::detail::annotation {

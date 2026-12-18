@@ -194,6 +194,8 @@ static_assert(
 
 namespace module2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::module2::Struct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::module2::BigStruct>();
 }
 }} // namespace module2
 namespace apache::thrift::detail::annotation {

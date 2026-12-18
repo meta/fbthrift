@@ -213,6 +213,7 @@ void swap([[maybe_unused]] SomeStruct& a, [[maybe_unused]] SomeStruct& b) {
 
 namespace facebook::ns::qwerty { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::facebook::ns::qwerty::SomeStruct>();
 }
 }} // namespace facebook::ns::qwerty
 namespace apache::thrift::detail::annotation {

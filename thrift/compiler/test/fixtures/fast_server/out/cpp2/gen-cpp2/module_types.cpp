@@ -527,6 +527,10 @@ void swap([[maybe_unused]] LargePayload& a, [[maybe_unused]] LargePayload& b) {
 
 namespace cpp2::test { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::test::DataItem>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::test::NotFoundException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::test::PermissionDeniedException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::test::LargePayload>();
 }
 }} // namespace cpp2::test
 namespace apache::thrift::detail::annotation {

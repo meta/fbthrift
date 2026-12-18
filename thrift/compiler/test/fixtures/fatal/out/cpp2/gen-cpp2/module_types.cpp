@@ -3855,8 +3855,26 @@ void swap(UnionWithTypedefFieldAdapter& a, UnionWithTypedefFieldAdapter& b) {
 
 namespace test_cpp2::cpp_reflection { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::test_cpp2::cpp_reflection::StructWithFieldAdapter, 1, ::std::int32_t>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::test_cpp2::cpp_reflection::UnionWithTypedefFieldAdapter, 1, ::std::int32_t>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::union1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::union2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::union3>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::structA>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::unionA>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::structB>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::structC>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::struct1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::struct2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::struct3>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::struct4>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::struct5>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::struct_binary>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::dep_A_struct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::dep_B_struct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::annotated>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::union_with_special_names>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::struct_with_special_names>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::StructWithFieldAdapter>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test_cpp2::cpp_reflection::UnionWithTypedefFieldAdapter>();
 }
 }} // namespace test_cpp2::cpp_reflection
 namespace apache::thrift::detail::annotation {

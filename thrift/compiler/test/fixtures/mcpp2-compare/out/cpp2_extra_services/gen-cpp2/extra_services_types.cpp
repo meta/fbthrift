@@ -289,6 +289,7 @@ void swap([[maybe_unused]] containerStruct2& a, [[maybe_unused]] containerStruct
 
 namespace extra::svc { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::extra::svc::containerStruct2>();
 }
 }} // namespace extra::svc
 namespace apache::thrift::detail::annotation {

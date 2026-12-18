@@ -99,6 +99,7 @@ void swap([[maybe_unused]] IncludedA& a, [[maybe_unused]] IncludedA& b) {
 
 namespace some::ns { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::some::ns::IncludedA>();
 }
 }} // namespace some::ns
 namespace apache::thrift::detail::annotation {

@@ -983,6 +983,14 @@ static_assert(
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Internship>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::Range>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::struct1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::struct2>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::struct3>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::struct4>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::union1>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::cpp2::union2>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

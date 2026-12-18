@@ -220,6 +220,8 @@ static_assert(
 
 namespace test::fixtures::cpp_allocator_ref { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_allocator_ref::Child>();
+  ::apache::thrift::adapt_detail::validateFieldAdapters<::test::fixtures::cpp_allocator_ref::FieldUseAllocatorRef>();
 }
 }} // namespace test::fixtures::cpp_allocator_ref
 namespace apache::thrift::detail::annotation {
