@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <functional>
+
 #include <gtest/gtest.h>
 
 #include <folly/SocketAddress.h>
@@ -512,6 +514,112 @@ class MessageEOFTest : public SocketPairTest<Cpp2Channel, Cpp2Channel>,
 
 TEST(Channel, MessageEOFTest) {
   MessageEOFTest().run();
+}
+
+class HookedSendCallback : public MessageCallback {
+ public:
+  void messageSent() override {
+    MessageCallback::messageSent();
+    if (onSent_) {
+      onSent_();
+    }
+  }
+
+  void messageSendError(folly::exception_wrapper&& ew) override {
+    MessageCallback::messageSendError(std::move(ew));
+    if (onSendError_) {
+      onSendError_();
+    }
+  }
+
+  std::function<void()> onSent_;
+  std::function<void()> onSendError_;
+};
+
+// first_ and second_ go out in one buffered write. first_'s completion queues
+// third_ and closes the channel before second_'s completion runs.
+class CloseFromSendCompletionTest
+    : public SocketPairTest<Cpp2Channel, Cpp2Channel> {
+ public:
+  void preLoop() override {
+    first_.onSent_ = [this] {
+      channel0_->sendMessage(&third_, makeTestBuf(10), &header_);
+      channel0_->closeNow();
+    };
+    channel0_->sendMessage(&first_, makeTestBuf(10), &header_);
+    channel0_->sendMessage(&second_, makeTestBuf(10), &header_);
+  }
+
+  void postLoop() override {
+    EXPECT_EQ(first_.sent_, 1);
+    EXPECT_EQ(first_.sendError_, 0);
+    EXPECT_EQ(second_.sent_, 1);
+    EXPECT_EQ(second_.sendError_, 0);
+    EXPECT_EQ(third_.sent_, 0);
+    EXPECT_EQ(third_.sendError_, 1);
+  }
+
+ private:
+  THeader header_;
+  HookedSendCallback first_;
+  HookedSendCallback second_;
+  HookedSendCallback third_;
+};
+
+TEST(Channel, CloseFromSendCompletion) {
+  CloseFromSendCompletionTest().run();
+}
+
+// Closing the channel fails a buffered send, and that send's error callback
+// closes the channel again.
+class CloseFromBufferedSendErrorTest
+    : public SocketPairTest<Cpp2Channel, Cpp2Channel> {
+ public:
+  void preLoop() override {
+    sendCallback_.onSendError_ = [this] { channel0_->closeNow(); };
+    channel0_->sendMessage(&sendCallback_, makeTestBuf(10), &header_);
+    channel0_->closeNow();
+  }
+
+  void postLoop() override {
+    EXPECT_EQ(sendCallback_.sent_, 0);
+    EXPECT_EQ(sendCallback_.sendError_, 1);
+    EXPECT_FALSE(channel0_->getTransport()->good());
+  }
+
+ private:
+  THeader header_;
+  HookedSendCallback sendCallback_;
+};
+
+TEST(Channel, CloseFromBufferedSendError) {
+  CloseFromBufferedSendErrorTest().run();
+}
+
+// The EOF callback closes the channel again and then detaches itself while the
+// outer close has not yet reached the transport.
+class CloseFromChannelEOFTest : public SocketPairTest<Cpp2Channel, Cpp2Channel>,
+                                public MessageCallback {
+ public:
+  void preLoop() override {
+    channel0_->setReceiveCallback(this);
+    channel0_->closeNow();
+  }
+
+  void messageChannelEOF() override {
+    MessageCallback::messageChannelEOF();
+    channel0_->closeNow();
+    channel0_->setReceiveCallback(nullptr);
+  }
+
+  void postLoop() override {
+    EXPECT_EQ(recvEOF_, 1);
+    EXPECT_FALSE(channel0_->getTransport()->good());
+  }
+};
+
+TEST(Channel, CloseFromChannelEOF) {
+  CloseFromChannelEOFTest().run();
 }
 
 class HeaderChannelTest

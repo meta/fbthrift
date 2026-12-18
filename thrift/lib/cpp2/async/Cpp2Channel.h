@@ -17,7 +17,6 @@
 #ifndef THRIFT_ASYNC_CPP2CHANNEL_H_
 #define THRIFT_ASYNC_CPP2CHANNEL_H_ 1
 
-#include <deque>
 #include <memory>
 #include <vector>
 
@@ -98,11 +97,6 @@ class Cpp2Channel
     return ctx->fireWrite(std::move(bufAndHeader));
   }
 
-  void writeSuccess() noexcept;
-  void writeError(
-      size_t bytesWritten,
-      const apache::thrift::transport::TTransportException& ex) noexcept;
-
   void processReadEOF() noexcept;
 
   // Interface from MessageChannel
@@ -131,7 +125,6 @@ class Cpp2Channel
  private:
   std::shared_ptr<folly::AsyncTransport> transport_;
   folly::EventBase* evb_;
-  std::deque<SendCallback*> sendCallbacks_;
 
   RecvCallback* recvCallback_;
   bool eofInvoked_;

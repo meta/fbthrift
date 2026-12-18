@@ -27,6 +27,36 @@ using folly::EventBase;
 
 namespace apache::thrift {
 
+namespace {
+
+// Reports one write's outcome to the callback passed with that write.
+void completeSend(
+    MessageChannel::SendCallback* cb, folly::Try<folly::Unit>&& t) noexcept {
+  if (!t.hasException()) {
+    if (cb) {
+      cb->messageSent();
+    }
+    return;
+  }
+  VLOG(5) << "Got a write error: " << folly::exceptionStr(t.exception());
+  if (!cb) {
+    return;
+  }
+  auto& ew = t.exception();
+  if (ew.is_compatible_with<TTransportException>()) {
+    cb->messageSendError(std::move(ew));
+  } else if (auto* ex = ew.get_exception<std::exception>()) {
+    cb->messageSendError(
+        folly::make_exception_wrapper<TTransportException>(ex->what()));
+  } else {
+    cb->messageSendError(
+        folly::make_exception_wrapper<TTransportException>(
+            "Unknown write error"));
+  }
+}
+
+} // namespace
+
 Cpp2Channel::Cpp2Channel(
     const std::shared_ptr<folly::AsyncTransport>& transport,
     std::unique_ptr<FramingHandler> framingHandler)
@@ -66,14 +96,15 @@ void Cpp2Channel::closeNow() {
   // closeNow can invoke callbacks
   DestructorGuard dg(this);
 
-  if (pipeline_) {
-    pipeline_->close();
+  // close() runs callbacks inline, and they may close the channel again. Only
+  // this outermost call owns the pipeline: a nested call must not clear
+  // transportHandler_, because the transport stays open until close() reaches
+  // the transport handler.
+  auto pipeline = std::move(pipeline_);
+  if (!pipeline) {
+    return;
   }
-
-  // Note that close() above might kill the pipeline_, so let's check again.
-  if (pipeline_) {
-    pipeline_.reset();
-  }
+  pipeline->close();
   // Freed with the pipeline.
   transportHandler_ = nullptr;
 }
@@ -138,33 +169,6 @@ void Cpp2Channel::readException(Context*, folly::exception_wrapper e) {
   processReadEOF();
 }
 
-void Cpp2Channel::writeSuccess() noexcept {
-  assert(sendCallbacks_.size() > 0);
-
-  DestructorGuard dg(this);
-  auto* cb = sendCallbacks_.front();
-  sendCallbacks_.pop_front();
-  if (cb) {
-    cb->messageSent();
-  }
-}
-
-void Cpp2Channel::writeError(
-    size_t /* bytesWritten */, const TTransportException& ex) noexcept {
-  assert(sendCallbacks_.size() > 0);
-
-  // Pop last write request, call error callback
-
-  DestructorGuard dg(this);
-  VLOG(5) << "Got a write error: " << folly::exceptionStr(ex);
-  auto* cb = sendCallbacks_.front();
-  sendCallbacks_.pop_front();
-  if (cb) {
-    cb->messageSendError(
-        folly::make_exception_wrapper<TTransportException>(ex));
-  }
-}
-
 void Cpp2Channel::processReadEOF() noexcept {
   transport_->setReadCB(nullptr);
 
@@ -209,19 +213,9 @@ void Cpp2Channel::sendMessage(
     return;
   }
 
-  sendCallbacks_.push_back(callback);
-
   auto future = pipeline_->write(std::make_pair(std::move(buf), header));
-  std::move(future).thenTry([this, dg](folly::Try<folly::Unit>&& t) {
-    if (t.withException<TTransportException>(
-            [&](const TTransportException& ex) { writeError(0, ex); }) ||
-        t.withException<std::exception>([&](const std::exception& ex) {
-          writeError(0, TTransportException(ex.what()));
-        })) {
-      return;
-    } else {
-      writeSuccess();
-    }
+  std::move(future).thenTry([dg, callback](folly::Try<folly::Unit>&& t) {
+    completeSend(callback, std::move(t));
   });
 }
 
