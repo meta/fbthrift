@@ -463,6 +463,12 @@ class StaticPipelineImpl final {
   FOLLY_ALWAYS_INLINE bool isClosed() const noexcept {
     return state_ == State::Closing || state_ == State::Closed;
   }
+  bool canAcquireContextHandle() const noexcept {
+    return state_ == State::Active && !destroyPending_;
+  }
+  bool canResumeContext() const noexcept {
+    return !isClosed() && !destroyPending_;
+  }
   std::size_t handlerCount() const noexcept {
     return kHandlerCount + erasedRun().staticHandlerCount();
   }
