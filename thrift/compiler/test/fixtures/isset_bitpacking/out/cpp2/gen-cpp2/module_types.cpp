@@ -82,10 +82,10 @@ Default::Default(apache::thrift::FragileConstructor, ::std::int32_t field1__arg,
 
 void Default::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = ::std::int32_t();
-  this->__fbthrift_field_field3 = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_field4 = double();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this, [&] { return double(); });
   __isset = {};
 }
 
@@ -223,10 +223,10 @@ NonAtomic::NonAtomic(apache::thrift::FragileConstructor, ::std::int32_t field1__
 
 void NonAtomic::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = ::std::int32_t();
-  this->__fbthrift_field_field3 = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_field4 = double();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this, [&] { return double(); });
   __isset = {};
 }
 
@@ -364,10 +364,10 @@ Atomic::Atomic(apache::thrift::FragileConstructor, ::std::int32_t field1__arg, :
 
 void Atomic::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = ::std::int32_t();
-  this->__fbthrift_field_field3 = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_field4 = double();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this, [&] { return double(); });
   __isset = {};
 }
 
@@ -505,10 +505,10 @@ AtomicFoo::AtomicFoo(apache::thrift::FragileConstructor, ::std::int32_t field1__
 
 void AtomicFoo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = ::std::int32_t();
-  this->__fbthrift_field_field3 = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_field4 = double();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this, [&] { return double(); });
   __isset = {};
 }
 

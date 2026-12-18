@@ -664,7 +664,7 @@ void StructWithUnion::__fbthrift_clear() {
   // clear all fields
   if (this->__fbthrift_field_u) ::apache::thrift::clear(*this->__fbthrift_field_u);
   this->__fbthrift_field_aDouble = ::apache::thrift::detail::make_mutable_smart_ptr<::std::unique_ptr<double>>();
-  ::apache::thrift::clear(this->__fbthrift_field_f);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_f, *this);
   __isset = {};
 }
 
@@ -745,7 +745,7 @@ RecursiveStruct::RecursiveStruct(apache::thrift::FragileConstructor, ::std::vect
 
 void RecursiveStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_mes.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_mes, *this);
   __isset = {};
 }
 

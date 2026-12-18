@@ -53,8 +53,8 @@ Struct::Struct(apache::thrift::FragileConstructor, ::module0::Struct first__arg,
 
 void Struct::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_first);
-  ::apache::thrift::clear(this->__fbthrift_field_second);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_first, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_second, *this);
   __isset = {};
 }
 
@@ -141,8 +141,8 @@ BigStruct::BigStruct(apache::thrift::FragileConstructor, ::module2::Struct s__ar
 
 void BigStruct::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_s);
-  this->__fbthrift_field_id = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_id, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

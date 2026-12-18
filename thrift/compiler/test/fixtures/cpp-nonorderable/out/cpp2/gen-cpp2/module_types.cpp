@@ -66,8 +66,8 @@ NonOrderableStruct::NonOrderableStruct(apache::thrift::FragileConstructor, ::std
 
 void NonOrderableStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -254,8 +254,8 @@ OrderableStruct::OrderableStruct(apache::thrift::FragileConstructor, ::std::int3
 
 void OrderableStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

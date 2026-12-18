@@ -139,12 +139,12 @@ TestStruct::TestStruct(apache::thrift::FragileConstructor, ::std::int32_t unqual
 
 void TestStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_unqualified_int_field = ::std::int32_t();
-  this->__fbthrift_field_unqualified_bool_field = bool();
-  this->__fbthrift_field_unqualified_list_field.clear();
-  this->__fbthrift_field_optional_int_field = ::std::int32_t();
-  this->__fbthrift_field_optional_bool_field = bool();
-  this->__fbthrift_field_optional_list_field.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_unqualified_int_field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_unqualified_bool_field, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_unqualified_list_field, *this);
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_optional_int_field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_optional_bool_field, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_optional_list_field, *this);
   __isset = {};
 }
 

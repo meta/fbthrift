@@ -73,10 +73,10 @@ Color::Color(apache::thrift::FragileConstructor, double red__arg, double green__
 
 void Color::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_red = double();
-  this->__fbthrift_field_green = double();
-  this->__fbthrift_field_blue = double();
-  this->__fbthrift_field_alpha = double();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_red, *this, [&] { return double(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_green, *this, [&] { return double(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_blue, *this, [&] { return double(); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_alpha, *this, [&] { return double(); });
   __isset = {};
 }
 
@@ -203,11 +203,11 @@ Vehicle::Vehicle(apache::thrift::FragileConstructor, ::cpp2::Color color__arg, :
 
 void Vehicle::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_color);
-  this->__fbthrift_field_licensePlate = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_description = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_hasAC = bool();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_color, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_licensePlate, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_description, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_hasAC, *this, [&] { return bool(); });
   __isset = {};
 }
 
@@ -388,16 +388,16 @@ Person::Person(apache::thrift::FragileConstructor, ::cpp2::PersonID id__arg, ::s
 
 void Person::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_id = ::cpp2::PersonID();
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_age = ::std::int16_t();
-  this->__fbthrift_field_address = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  ::apache::thrift::clear(this->__fbthrift_field_favoriteColor);
-  this->__fbthrift_field_friends.clear();
-  this->__fbthrift_field_bestFriend = ::cpp2::PersonID();
-  this->__fbthrift_field_petNames.clear();
-  this->__fbthrift_field_afraidOfAnimal = ::cpp2::Animal();
-  this->__fbthrift_field_vehicles.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_id, *this, [&] { return ::cpp2::PersonID(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_age, *this, [&] { return ::std::int16_t(); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_address, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_favoriteColor, *this);
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_friends, *this);
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_bestFriend, *this, [&] { return ::cpp2::PersonID(); });
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_petNames, *this);
+  ::apache::thrift::adapt_detail::clear<9>(__fbthrift_field_afraidOfAnimal, *this, [&] { return ::cpp2::Animal(); });
+  ::apache::thrift::adapt_detail::clear<10>(__fbthrift_field_vehicles, *this);
   __isset = {};
 }
 

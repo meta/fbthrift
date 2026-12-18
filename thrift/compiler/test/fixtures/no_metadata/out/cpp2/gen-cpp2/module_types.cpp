@@ -108,9 +108,9 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int64_t MyIntField
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_MyIntField = ::std::int64_t();
-  this->__fbthrift_field_MyStringField = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_myEnum = ::cpp2::MyEnum();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_MyIntField, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_MyStringField, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_myEnum, *this, [&] { return ::cpp2::MyEnum(); });
   __isset = {};
 }
 

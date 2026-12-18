@@ -68,8 +68,8 @@ Foo::Foo(apache::thrift::FragileConstructor, ::std::int32_t unqualified__arg, ::
 
 void Foo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_unqualified = ::std::int32_t();
-  this->__fbthrift_field_opt = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_unqualified, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_opt, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

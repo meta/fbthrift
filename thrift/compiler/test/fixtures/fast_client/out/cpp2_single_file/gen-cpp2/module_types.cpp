@@ -97,9 +97,9 @@ DataItem::DataItem(apache::thrift::FragileConstructor, ::std::int32_t id__arg, :
 
 void DataItem::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_id = ::std::int32_t();
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_value = double();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_id, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_value, *this, [&] { return double(); });
   __isset = {};
 }
 

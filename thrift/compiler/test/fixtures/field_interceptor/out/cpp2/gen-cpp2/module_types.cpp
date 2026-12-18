@@ -85,7 +85,7 @@ InterceptedFields::InterceptedFields(apache::thrift::FragileConstructor, ::std::
 
 void InterceptedFields::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_access_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_access_field, *this, [&] { return ::std::int32_t(); });
   this->__fbthrift_field_access_shared_field = ::apache::thrift::detail::make_mutable_smart_ptr<::std::shared_ptr<::std::int32_t>>();
   this->__fbthrift_field_access_optional_shared_field.reset();
   this->__fbthrift_field_access_shared_const_field = ::apache::thrift::detail::make_mutable_smart_ptr<::std::shared_ptr<const ::std::int32_t>>();

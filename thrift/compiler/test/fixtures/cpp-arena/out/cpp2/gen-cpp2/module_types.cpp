@@ -62,7 +62,7 @@ Inner::Inner(apache::thrift::FragileConstructor, ::std::string name__arg) :
 
 void Inner::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -233,11 +233,11 @@ Fields& Fields::operator=([[maybe_unused]] Fields&& other) {
 
 void Fields::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::apache::thrift::pmr::Rebind<::std::string>::type>::fromStringLiteral("");
-  this->__fbthrift_field_groups.clear();
-  this->__fbthrift_field_inners.clear();
-  this->__fbthrift_field_id = ::std::int64_t();
-  this->__fbthrift_field_custom.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::apache::thrift::pmr::Rebind<::std::string>::type>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_groups, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_inners, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_id, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_custom, *this);
   __isset = {};
 }
 
@@ -397,8 +397,8 @@ WholeStruct& WholeStruct::operator=([[maybe_unused]] WholeStruct&& other) {
 
 void WholeStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_names.clear();
-  this->__fbthrift_field_id = ::std::int64_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_names, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_id, *this, [&] { return ::std::int64_t(); });
   __isset = {};
 }
 
@@ -469,7 +469,7 @@ HoldsWholeStruct::HoldsWholeStruct(apache::thrift::FragileConstructor, ::test::f
 
 void HoldsWholeStruct::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_whole);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_whole, *this);
   __isset = {};
 }
 
@@ -594,8 +594,8 @@ ArenaMember& ArenaMember::operator=([[maybe_unused]] ArenaMember&& other) {
 
 void ArenaMember::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_arena);
-  ::apache::thrift::clear(this->__fbthrift_field_plain);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_arena, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_plain, *this);
   __isset = {};
 }
 

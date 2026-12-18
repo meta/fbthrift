@@ -178,19 +178,19 @@ StructWithDefaultStruct::StructWithDefaultStruct(apache::thrift::FragileConstruc
 
 void StructWithDefaultStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_bool_field = true;
-  this->__fbthrift_field_byte_field = static_cast<::std::int8_t>(1);
-  this->__fbthrift_field_short_field = static_cast<::std::int16_t>(1);
-  this->__fbthrift_field_int_field = static_cast<::std::int32_t>(1);
-  this->__fbthrift_field_long_field = static_cast<::std::int64_t>(1);
-  this->__fbthrift_field_float_field = static_cast<float>(1);
-  this->__fbthrift_field_double_field = static_cast<double>(1);
-  this->__fbthrift_field_string_field = apache::thrift::StringTraits<::std::string>::fromStringLiteral("1");
-  this->__fbthrift_field_binary_field = apache::thrift::StringTraits<::std::string>::fromStringLiteral("1");
-  this->__fbthrift_field_enum_field =  ::apache::thrift::test::MyEnum::ME1;
-  this->__fbthrift_field_list_field.clear();
-  this->__fbthrift_field_set_field.clear();
-  this->__fbthrift_field_map_field.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_bool_field, *this, [&] { return true; });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_byte_field, *this, [&] { return static_cast<::std::int8_t>(1); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_short_field, *this, [&] { return static_cast<::std::int16_t>(1); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_int_field, *this, [&] { return static_cast<::std::int32_t>(1); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_long_field, *this, [&] { return static_cast<::std::int64_t>(1); });
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_float_field, *this, [&] { return static_cast<float>(1); });
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_double_field, *this, [&] { return static_cast<double>(1); });
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_string_field, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral("1"); });
+  ::apache::thrift::adapt_detail::clear<9>(__fbthrift_field_binary_field, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral("1"); });
+  ::apache::thrift::adapt_detail::clear<10>(__fbthrift_field_enum_field, *this, [&] { return  ::apache::thrift::test::MyEnum::ME1; });
+  ::apache::thrift::adapt_detail::clear<11>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::clear<12>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::clear<13>(__fbthrift_field_map_field, *this);
   __isset = {};
 }
 

@@ -31,7 +31,7 @@ Foo::Foo(apache::thrift::FragileConstructor, ::std::int64_t MyInt__arg) :
 
 void Foo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_MyInt = ::std::int64_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_MyInt, *this, [&] { return ::std::int64_t(); });
   __isset = {};
 }
 

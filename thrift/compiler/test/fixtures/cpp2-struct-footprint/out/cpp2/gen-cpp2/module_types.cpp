@@ -47,7 +47,7 @@ SimpleStruct::SimpleStruct(apache::thrift::FragileConstructor, ::std::int32_t fi
 
 void SimpleStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 
@@ -94,7 +94,7 @@ ComplexStruct::ComplexStruct(apache::thrift::FragileConstructor, ::cpp2_struct_f
 
 void ComplexStruct::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_nested);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_nested, *this);
   __isset = {};
 }
 
@@ -317,7 +317,7 @@ ExStruct::ExStruct(apache::thrift::FragileConstructor, ::std::string message__ar
 
 void ExStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_message = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_message, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

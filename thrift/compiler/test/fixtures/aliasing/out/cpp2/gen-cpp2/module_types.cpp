@@ -51,8 +51,8 @@ Foo::Foo(apache::thrift::FragileConstructor, ::facebook::thrift::compiler::test:
 
 void Foo::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_other_foo);
-  ::apache::thrift::clear(this->__fbthrift_field_yet_another_foo);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_other_foo, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_yet_another_foo, *this);
   __isset = {};
 }
 

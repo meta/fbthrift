@@ -57,7 +57,7 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::string myString__a
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_myString = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_myString, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -218,7 +218,7 @@ MyException::MyException(apache::thrift::FragileConstructor, ::std::string myStr
 
 void MyException::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_myString = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_myString, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

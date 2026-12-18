@@ -81,7 +81,7 @@ Child& Child::operator=([[maybe_unused]] Child&& other) noexcept(::apache::thrif
 
 void Child::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_value = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_value, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

@@ -476,9 +476,9 @@ Val::Val(apache::thrift::FragileConstructor, ::std::string strVal__arg, ::std::i
 
 void Val::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_strVal = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_intVal = ::std::int32_t();
-  this->__fbthrift_field_typedefValue.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_strVal, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_intVal, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<9>(__fbthrift_field_typedefValue, *this);
   __isset = {};
 }
 
@@ -775,7 +775,7 @@ NonCopyableStruct::NonCopyableStruct(apache::thrift::FragileConstructor, ::std::
 
 void NonCopyableStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_num = ::std::int64_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_num, *this, [&] { return ::std::int64_t(); });
   __isset = {};
 }
 

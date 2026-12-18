@@ -238,9 +238,27 @@ constexpr void construct_pointee(Ptr& field, Struct& object) {
   }
 }
 
+// Clears the field with its adapter, if it has one, else with `op::clear`.
 template <int16_t FieldId, typename T, typename Struct>
 constexpr void clear(T& field, Struct& object) {
-  clear<field_adapter_t<Struct, FieldId>, FieldId>(field, object);
+  using Adapter = field_adapter_t<Struct, FieldId>;
+  if constexpr (!std::is_void_v<Adapter>) {
+    clear<Adapter, FieldId>(field, object);
+  } else {
+    op::clear<op::get_type_tag<Struct, field_id<FieldId>>>(field);
+  }
+}
+
+// Clears the field with its adapter, if it has one. Otherwise assigns
+// `makeDefault()`, the value generated code clears the field to.
+template <int16_t FieldId, typename T, typename Struct, typename MakeDefault>
+constexpr void clear(T& field, Struct& object, MakeDefault makeDefault) {
+  using Adapter = field_adapter_t<Struct, FieldId>;
+  if constexpr (!std::is_void_v<Adapter>) {
+    clear<Adapter, FieldId>(field, object);
+  } else {
+    field = makeDefault();
+  }
 }
 
 template <typename Struct, int16_t FieldId, typename ThriftT>

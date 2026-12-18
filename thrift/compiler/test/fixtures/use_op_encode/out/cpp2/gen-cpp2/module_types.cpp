@@ -38,10 +38,10 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int32_t def_field_
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_def_field = ::std::int32_t();
-  this->__fbthrift_field_opt_field = ::std::int32_t();
-  this->__fbthrift_field_req_field = ::std::int32_t();
-  this->__fbthrift_field_terse_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_def_field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_opt_field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_req_field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_terse_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

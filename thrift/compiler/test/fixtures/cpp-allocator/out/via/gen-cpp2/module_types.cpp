@@ -105,9 +105,9 @@ AllocatorVia& AllocatorVia::operator=([[maybe_unused]] AllocatorVia&& other) noe
 
 void AllocatorVia::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_aa_string = apache::thrift::StringTraits<::test::fixtures::cpp_allocator_via::PmrString>::fromStringLiteral("");
-  this->__fbthrift_field_aa_list.clear();
-  this->__fbthrift_field_plain_int = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_aa_string, *this, [&] { return apache::thrift::StringTraits<::test::fixtures::cpp_allocator_via::PmrString>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_aa_list, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_plain_int, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

@@ -57,9 +57,9 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::cpp2::Included MyInclud
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::clear(this->__fbthrift_field_MyIncludedField);
-  ::apache::thrift::clear(this->__fbthrift_field_MyOtherIncludedField);
-  this->__fbthrift_field_MyIncludedInt = ::cpp2::IncludedInt64();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_MyIncludedField, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_MyOtherIncludedField, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_MyIncludedInt, *this, [&] { return ::cpp2::IncludedInt64(); });
   __isset = {};
 }
 

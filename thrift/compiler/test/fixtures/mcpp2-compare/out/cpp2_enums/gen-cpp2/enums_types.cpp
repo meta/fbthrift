@@ -176,7 +176,7 @@ SomeStruct::SomeStruct(apache::thrift::FragileConstructor, ::std::int32_t fieldA
 
 void SomeStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_fieldA = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_fieldA, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

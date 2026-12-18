@@ -62,7 +62,7 @@ AStruct::AStruct(apache::thrift::FragileConstructor, ::std::int32_t FieldA__arg)
 
 void AStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_FieldA = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_FieldA, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

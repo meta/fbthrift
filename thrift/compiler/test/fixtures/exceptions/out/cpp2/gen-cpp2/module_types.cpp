@@ -65,7 +65,7 @@ Fiery::Fiery(apache::thrift::FragileConstructor, ::std::string message__arg) :
 
 void Fiery::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_message = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_message, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
 }
 
 bool Fiery::__fbthrift_is_empty() const {
@@ -126,7 +126,7 @@ Serious::Serious(apache::thrift::FragileConstructor, ::std::string sonnet__arg) 
 
 void Serious::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_sonnet = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_sonnet, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -209,8 +209,8 @@ ComplexFieldNames::ComplexFieldNames(apache::thrift::FragileConstructor, ::std::
 
 void ComplexFieldNames::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_error_message = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_internal_error_message = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_error_message, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_internal_error_message, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -281,8 +281,8 @@ CustomFieldNames::CustomFieldNames(apache::thrift::FragileConstructor, ::std::st
 
 void CustomFieldNames::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_error_message = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_internal_error_message = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_error_message, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_internal_error_message, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -354,8 +354,8 @@ ExceptionWithPrimitiveField::ExceptionWithPrimitiveField(apache::thrift::Fragile
 
 void ExceptionWithPrimitiveField::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_message = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_error_code = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_message, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_error_code, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 
@@ -436,8 +436,8 @@ ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation(apache::thr
 
 void ExceptionWithStructuredAnnotation::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_message_field = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_error_code = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_message_field, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_error_code, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

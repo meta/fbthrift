@@ -91,10 +91,10 @@ Foo::Foo(apache::thrift::FragileConstructor, ::std::vector<double> field1__arg, 
 
 void Foo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1.clear();
-  this->__fbthrift_field_field2.clear();
-  this->__fbthrift_field_field3.clear();
-  this->__fbthrift_field_field4.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this);
   __isset = {};
 }
 
@@ -267,10 +267,10 @@ LazyFoo::LazyFoo(apache::thrift::FragileConstructor, ::std::vector<double> field
 
 void LazyFoo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1.clear();
-  this->__fbthrift_field_field2.clear();
-  this->__fbthrift_field_field3.clear();
-  this->__fbthrift_field_field4.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this);
   __fbthrift_serializedData_ = {};
   __fbthrift_isDeserialized_.~__fbthrift_IsDeserialized();
   new (&__fbthrift_isDeserialized_) __fbthrift_IsDeserialized();
@@ -377,10 +377,10 @@ OptionalFoo::OptionalFoo(apache::thrift::FragileConstructor, ::std::vector<doubl
 
 void OptionalFoo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1.clear();
-  this->__fbthrift_field_field2.clear();
-  this->__fbthrift_field_field3.clear();
-  this->__fbthrift_field_field4.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this);
   __isset = {};
 }
 
@@ -556,10 +556,10 @@ OptionalLazyFoo::OptionalLazyFoo(apache::thrift::FragileConstructor, ::std::vect
 
 void OptionalLazyFoo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1.clear();
-  this->__fbthrift_field_field2.clear();
-  this->__fbthrift_field_field3.clear();
-  this->__fbthrift_field_field4.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this);
   __fbthrift_serializedData_ = {};
   __fbthrift_isDeserialized_.~__fbthrift_IsDeserialized();
   new (&__fbthrift_isDeserialized_) __fbthrift_IsDeserialized();
@@ -712,9 +712,9 @@ TerseLazyFooNoChecksum::TerseLazyFooNoChecksum(apache::thrift::FragileConstructo
 
 void TerseLazyFooNoChecksum::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1.clear();
-  this->__fbthrift_field_field2.clear();
-  this->__fbthrift_field_field3.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
   __fbthrift_serializedData_ = {};
   __fbthrift_isDeserialized_.~__fbthrift_IsDeserialized();
   new (&__fbthrift_isDeserialized_) __fbthrift_IsDeserialized();
@@ -1157,12 +1157,12 @@ IndexedFoo::IndexedFoo(apache::thrift::FragileConstructor, double serialized_dat
 
 void IndexedFoo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_serialized_data_size = double();
-  this->__fbthrift_field_field1.clear();
-  this->__fbthrift_field_field2.clear();
-  this->__fbthrift_field_field3.clear();
-  this->__fbthrift_field_field4.clear();
-  this->__fbthrift_field_field_id_to_size.clear();
+  ::apache::thrift::adapt_detail::clear<100>(__fbthrift_field_serialized_data_size, *this, [&] { return double(); });
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::clear<101>(__fbthrift_field_field_id_to_size, *this);
   __isset = {};
 }
 
@@ -1311,12 +1311,12 @@ OptionalIndexedFoo::OptionalIndexedFoo(apache::thrift::FragileConstructor, doubl
 
 void OptionalIndexedFoo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_serialized_data_size = double();
-  this->__fbthrift_field_field1.clear();
-  this->__fbthrift_field_field2.clear();
-  this->__fbthrift_field_field3.clear();
-  this->__fbthrift_field_field4.clear();
-  this->__fbthrift_field_field_id_to_size.clear();
+  ::apache::thrift::adapt_detail::clear<100>(__fbthrift_field_serialized_data_size, *this, [&] { return double(); });
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::clear<101>(__fbthrift_field_field_id_to_size, *this);
   __isset = {};
 }
 

@@ -59,8 +59,8 @@ Data::Data(apache::thrift::FragileConstructor, ::facebook::thrift::test::iobuf_c
 
 void Data::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_payload = apache::thrift::StringTraits<::facebook::thrift::test::iobuf_chain::IOBufChainBinary>::fromStringLiteral("");
-  this->__fbthrift_field_text = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_payload, *this, [&] { return apache::thrift::StringTraits<::facebook::thrift::test::iobuf_chain::IOBufChainBinary>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_text, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

@@ -89,7 +89,7 @@ MyStructNestedAnnotation::MyStructNestedAnnotation(apache::thrift::FragileConstr
 
 void MyStructNestedAnnotation::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -366,14 +366,14 @@ YourStruct::YourStruct(apache::thrift::FragileConstructor, ::std::int64_t majorV
 
 void YourStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_majorVer = ::std::int64_t();
-  this->__fbthrift_field_abstract = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_annotation_with_quote = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_class_ = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_annotation_with_trailing_comma = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_empty_annotations = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_my_enum = ::cpp2::YourEnum();
-  this->__fbthrift_field_cpp_type_annotation.clear();
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_majorVer, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_abstract, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_annotation_with_quote, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_class_, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_annotation_with_trailing_comma, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_empty_annotations, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_my_enum, *this, [&] { return ::cpp2::YourEnum(); });
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_cpp_type_annotation, *this);
   __isset = {};
 }
 
@@ -481,8 +481,8 @@ SecretStruct::SecretStruct(apache::thrift::FragileConstructor, ::std::int64_t id
 
 void SecretStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_id = ::std::int64_t();
-  this->__fbthrift_field_password = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_id, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_password, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

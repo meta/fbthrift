@@ -109,7 +109,7 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int32_t field__arg
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 
@@ -156,7 +156,7 @@ MyUnion::MyUnion(apache::thrift::FragileConstructor, ::std::int32_t field__arg) 
 
 void MyUnion::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 
@@ -225,7 +225,7 @@ MyException::MyException(apache::thrift::FragileConstructor, ::std::int32_t fiel
 
 void MyException::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

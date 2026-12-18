@@ -39,9 +39,9 @@ Foo::Foo(apache::thrift::FragileConstructor, ::std::int32_t field1__arg, ::std::
 
 void Foo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = ::std::int32_t();
-  this->__fbthrift_field_field3 = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field2, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field3, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 
@@ -114,9 +114,9 @@ Foo2::Foo2(apache::thrift::FragileConstructor, ::std::int32_t field1__arg, ::std
 
 void Foo2::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field1 = ::std::int32_t();
-  this->__fbthrift_field_field2 = ::std::int32_t();
-  this->__fbthrift_field_field3 = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field1, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field2, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field3, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

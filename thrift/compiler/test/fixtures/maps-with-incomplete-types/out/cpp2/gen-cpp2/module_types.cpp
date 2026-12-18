@@ -54,7 +54,7 @@ A::A(apache::thrift::FragileConstructor, std::unordered_map<::std::int32_t, ::ap
 
 void A::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_some_map.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_some_map, *this);
   __isset = {};
 }
 
@@ -107,7 +107,7 @@ B::B(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
 
 void B::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

@@ -60,8 +60,8 @@ IncludedB::IncludedB(apache::thrift::FragileConstructor, ::std::int32_t i32Field
 
 void IncludedB::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_i32Field = ::std::int32_t();
-  this->__fbthrift_field_strField = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_i32Field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_strField, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

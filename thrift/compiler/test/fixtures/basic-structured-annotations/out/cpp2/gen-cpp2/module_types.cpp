@@ -136,8 +136,8 @@ structured_annotation_inline::structured_annotation_inline(apache::thrift::Fragi
 
 void structured_annotation_inline::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_count = ::std::int64_t();
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_count, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -207,7 +207,7 @@ structured_annotation_with_default::structured_annotation_with_default(apache::t
 
 void structured_annotation_with_default::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -295,9 +295,9 @@ structured_annotation_recursive::structured_annotation_recursive(apache::thrift:
 
 void structured_annotation_recursive::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   this->__fbthrift_field_recurse.reset();
-  ::apache::thrift::clear(this->__fbthrift_field_forward);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_forward, *this);
   __isset = {};
 }
 
@@ -357,7 +357,7 @@ structured_annotation_forward::structured_annotation_forward(apache::thrift::Fra
 
 void structured_annotation_forward::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_count = ::std::int64_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_count, *this, [&] { return ::std::int64_t(); });
   __isset = {};
 }
 
@@ -432,8 +432,8 @@ structured_annotation_nested::structured_annotation_nested(apache::thrift::Fragi
 
 void structured_annotation_nested::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  ::apache::thrift::clear(this->__fbthrift_field_nest);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_nest, *this);
   __isset = {};
 }
 
@@ -530,10 +530,10 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int64_t annotated_
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_annotated_field = ::std::int64_t();
-  this->__fbthrift_field_annotated_type = apache::thrift::StringTraits<::test::fixtures::basic_structured_annotations::annotated_inline_string>::fromStringLiteral("");
-  this->__fbthrift_field_annotated_recursive = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_annotated_nested = ::std::int64_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_annotated_field, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_annotated_type, *this, [&] { return apache::thrift::StringTraits<::test::fixtures::basic_structured_annotations::annotated_inline_string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_annotated_recursive, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_annotated_nested, *this, [&] { return ::std::int64_t(); });
   __isset = {};
 }
 
@@ -613,7 +613,7 @@ MyException::MyException(apache::thrift::FragileConstructor, ::std::string conte
 
 void MyException::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_context = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_context, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

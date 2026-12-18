@@ -123,12 +123,12 @@ ModuleA::ModuleA(apache::thrift::FragileConstructor, ::std::int32_t i32Field__ar
 
 void ModuleA::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_i32Field = ::std::int32_t();
-  this->__fbthrift_field_strField = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_listField.clear();
-  this->__fbthrift_field_mapField.clear();
-  ::apache::thrift::clear(this->__fbthrift_field_inclAField);
-  ::apache::thrift::clear(this->__fbthrift_field_inclBField);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_i32Field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_strField, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_listField, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_mapField, *this);
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_inclAField, *this);
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_inclBField, *this);
   __isset = {};
 }
 
@@ -227,8 +227,8 @@ ModuleB::ModuleB(apache::thrift::FragileConstructor, ::std::int32_t i32Field__ar
 
 void ModuleB::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_i32Field = ::std::int32_t();
-  this->__fbthrift_field_inclEnumB = ::some::ns::EnumB();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_i32Field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_inclEnumB, *this, [&] { return ::some::ns::EnumB(); });
   __isset = {};
 }
 
@@ -286,7 +286,7 @@ DirectlyAdapted::DirectlyAdapted(apache::thrift::FragileConstructor, ::std::int3
 
 void DirectlyAdapted::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

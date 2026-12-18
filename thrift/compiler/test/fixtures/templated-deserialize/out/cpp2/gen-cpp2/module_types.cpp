@@ -65,8 +65,8 @@ SmallStruct::SmallStruct(apache::thrift::FragileConstructor, bool small_A__arg, 
 
 void SmallStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_small_A = bool();
-  this->__fbthrift_field_small_B = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_small_A, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_small_B, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 
@@ -336,20 +336,20 @@ containerStruct::containerStruct(apache::thrift::FragileConstructor, bool fieldA
 
 void containerStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_fieldA = bool();
-  this->__fbthrift_field_fieldB.clear();
-  this->__fbthrift_field_fieldC.clear();
-  this->__fbthrift_field_fieldD = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_fieldE = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_fieldF.clear();
-  this->__fbthrift_field_fieldG.clear();
-  this->__fbthrift_field_fieldH.clear();
-  this->__fbthrift_field_fieldI = bool();
-  this->__fbthrift_field_fieldJ.clear();
-  this->__fbthrift_field_fieldK.clear();
-  this->__fbthrift_field_fieldL.clear();
-  this->__fbthrift_field_fieldM.clear();
-  this->__fbthrift_field_fieldQ = ::cpp2::MyEnumA();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_fieldA, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_fieldB, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_fieldC, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_fieldD, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_fieldE, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_fieldF, *this);
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_fieldG, *this);
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_fieldH, *this);
+  ::apache::thrift::adapt_detail::clear<9>(__fbthrift_field_fieldI, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<10>(__fbthrift_field_fieldJ, *this);
+  ::apache::thrift::adapt_detail::clear<11>(__fbthrift_field_fieldK, *this);
+  ::apache::thrift::adapt_detail::clear<12>(__fbthrift_field_fieldL, *this);
+  ::apache::thrift::adapt_detail::clear<13>(__fbthrift_field_fieldM, *this);
+  ::apache::thrift::adapt_detail::clear<17>(__fbthrift_field_fieldQ, *this, [&] { return ::cpp2::MyEnumA(); });
   this->__fbthrift_field_fieldR = ::apache::thrift::detail::make_mutable_smart_ptr<::std::unique_ptr<::std::map<::std::string, bool>>>();
   if (this->__fbthrift_field_fieldS) ::apache::thrift::clear(*this->__fbthrift_field_fieldS);
   if (this->__fbthrift_field_fieldT) this->__fbthrift_field_fieldT = ::apache::thrift::detail::make_mutable_smart_ptr<::std::shared_ptr<::cpp2::SmallStruct>>();

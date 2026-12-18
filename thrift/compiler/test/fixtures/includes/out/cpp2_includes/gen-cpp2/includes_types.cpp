@@ -34,8 +34,8 @@ Included::Included(apache::thrift::FragileConstructor, ::std::int64_t MyIntField
 
 void Included::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_MyIntField = ::std::int64_t();
-  ::apache::thrift::clear(this->__fbthrift_field_MyTransitiveField);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_MyIntField, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_MyTransitiveField, *this);
   __isset = {};
 }
 

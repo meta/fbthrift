@@ -89,8 +89,8 @@ CustomException::CustomException(apache::thrift::FragileConstructor, ::std::stri
 
 void CustomException::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_name = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_result = ::facebook::thrift::test::fixtures::service_schema::Result();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_name, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_result, *this, [&] { return ::facebook::thrift::test::fixtures::service_schema::Result(); });
   __isset = {};
 }
 

@@ -185,14 +185,14 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int64_t MyIntField
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_MyIntField = ::std::int64_t();
-  this->__fbthrift_field_MyStringField = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_myEnum = ::cpp2::MyEnum();
-  this->__fbthrift_field_oneway = bool();
-  this->__fbthrift_field_readonly = bool();
-  this->__fbthrift_field_idempotent = bool();
-  this->__fbthrift_field_floatSet.clear();
-  this->__fbthrift_field_no_hack_codegen_field = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_MyIntField, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_MyStringField, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_myEnum, *this, [&] { return ::cpp2::MyEnum(); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_oneway, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_readonly, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_idempotent, *this, [&] { return bool(); });
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_floatSet, *this);
+  ::apache::thrift::adapt_detail::clear<9>(__fbthrift_field_no_hack_codegen_field, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -340,9 +340,9 @@ Containers::Containers(apache::thrift::FragileConstructor, ::std::vector<::std::
 
 void Containers::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_I32List.clear();
-  this->__fbthrift_field_StringSet.clear();
-  this->__fbthrift_field_StringToI64Map.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_I32List, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_StringSet, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_StringToI64Map, *this);
   __isset = {};
 }
 
@@ -631,10 +631,10 @@ MyException::MyException(apache::thrift::FragileConstructor, ::std::int64_t MyIn
 
 void MyException::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_MyIntField = ::std::int64_t();
-  this->__fbthrift_field_MyStringField = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  ::apache::thrift::clear(this->__fbthrift_field_myStruct);
-  ::apache::thrift::clear(this->__fbthrift_field_myUnion);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_MyIntField, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_MyStringField, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_myUnion, *this);
   __isset = {};
 }
 
@@ -759,10 +759,10 @@ MyExceptionWithMessage::MyExceptionWithMessage(apache::thrift::FragileConstructo
 
 void MyExceptionWithMessage::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_MyIntField = ::std::int64_t();
-  this->__fbthrift_field_MyStringField = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  ::apache::thrift::clear(this->__fbthrift_field_myStruct);
-  ::apache::thrift::clear(this->__fbthrift_field_myUnion);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_MyIntField, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_MyStringField, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_myUnion, *this);
   __isset = {};
 }
 
@@ -840,7 +840,7 @@ ReservedKeyword::ReservedKeyword(apache::thrift::FragileConstructor, ::std::int3
 
 void ReservedKeyword::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_reserved_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_reserved_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

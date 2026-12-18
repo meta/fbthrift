@@ -281,10 +281,10 @@ SomeStruct::SomeStruct(apache::thrift::FragileConstructor, ::test::fixtures::enu
 
 void SomeStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_reasonable = ::test::fixtures::enums::Metasyntactic();
-  this->__fbthrift_field_fine = ::test::fixtures::enums::Metasyntactic();
-  this->__fbthrift_field_questionable = ::test::fixtures::enums::Metasyntactic();
-  this->__fbthrift_field_tags.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_reasonable, *this, [&] { return ::test::fixtures::enums::Metasyntactic(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_fine, *this, [&] { return ::test::fixtures::enums::Metasyntactic(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_questionable, *this, [&] { return ::test::fixtures::enums::Metasyntactic(); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_tags, *this);
   __isset = {};
 }
 
@@ -369,10 +369,10 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::test::fixtures::enums::
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_me2_3 = ::test::fixtures::enums::MyEnum2();
-  this->__fbthrift_field_me3_n3 = ::test::fixtures::enums::MyEnum3();
-  this->__fbthrift_field_me1_t1 = ::test::fixtures::enums::MyEnum1();
-  this->__fbthrift_field_me1_t2 = ::test::fixtures::enums::MyEnum1();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_me2_3, *this, [&] { return ::test::fixtures::enums::MyEnum2(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_me3_n3, *this, [&] { return ::test::fixtures::enums::MyEnum3(); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_me1_t1, *this, [&] { return ::test::fixtures::enums::MyEnum1(); });
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_me1_t2, *this, [&] { return ::test::fixtures::enums::MyEnum1(); });
   __isset = {};
 }
 

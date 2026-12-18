@@ -30,7 +30,7 @@ Foo::Foo(apache::thrift::FragileConstructor, ::std::int32_t bar__arg) :
 
 void Foo::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_bar = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_bar, *this, [&] { return ::std::int32_t(); });
 }
 
 bool Foo::__fbthrift_is_empty() const {

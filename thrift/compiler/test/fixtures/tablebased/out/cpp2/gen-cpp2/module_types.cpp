@@ -197,11 +197,11 @@ TrivialTypesStruct::TrivialTypesStruct(apache::thrift::FragileConstructor, ::std
 
 void TrivialTypesStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_fieldA = ::std::int32_t();
-  this->__fbthrift_field_fieldB = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_fieldC = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_fieldD = apache::thrift::StringTraits<::test::fixtures::tablebased::IOBufPtr>::fromStringLiteral("");
-  this->__fbthrift_field_fieldE = ::test::fixtures::tablebased::ExampleEnum();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_fieldA, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_fieldB, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_fieldC, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_fieldD, *this, [&] { return apache::thrift::StringTraits<::test::fixtures::tablebased::IOBufPtr>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_fieldE, *this, [&] { return ::test::fixtures::tablebased::ExampleEnum(); });
   __isset = {};
 }
 
@@ -409,14 +409,14 @@ ContainerStruct::ContainerStruct(apache::thrift::FragileConstructor, ::std::vect
 
 void ContainerStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_fieldA.clear();
-  this->__fbthrift_field_fieldB.clear();
-  this->__fbthrift_field_fieldC.clear();
-  this->__fbthrift_field_fieldD.clear();
-  this->__fbthrift_field_fieldE.clear();
-  this->__fbthrift_field_fieldF.clear();
-  this->__fbthrift_field_fieldG.clear();
-  this->__fbthrift_field_fieldH.clear();
+  ::apache::thrift::adapt_detail::clear<12>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_fieldB, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_fieldC, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_fieldD, *this);
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_fieldE, *this);
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_fieldF, *this);
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_fieldG, *this);
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_fieldH, *this);
   __isset = {};
 }
 

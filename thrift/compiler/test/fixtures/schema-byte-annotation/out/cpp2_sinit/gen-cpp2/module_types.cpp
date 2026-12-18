@@ -47,7 +47,7 @@ ByteAnnotation::ByteAnnotation(apache::thrift::FragileConstructor, ::std::int8_t
 
 void ByteAnnotation::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_value = ::std::int8_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_value, *this, [&] { return ::std::int8_t(); });
   __isset = {};
 }
 
@@ -108,7 +108,7 @@ Annotated::Annotated(apache::thrift::FragileConstructor, ::std::int8_t field__ar
 
 void Annotated::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_field = ::std::int8_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this, [&] { return ::std::int8_t(); });
   __isset = {};
 }
 

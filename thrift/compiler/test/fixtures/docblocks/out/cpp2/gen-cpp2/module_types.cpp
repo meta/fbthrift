@@ -65,8 +65,8 @@ Escapes::Escapes(apache::thrift::FragileConstructor, ::std::string quotes__arg, 
 
 void Escapes::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_quotes = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_backslash = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_quotes, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_backslash, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -105,7 +105,7 @@ CppRenamed::CppRenamed(apache::thrift::FragileConstructor, ::std::int32_t cpp_fi
 
 void CppRenamed::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_cpp_field = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_cpp_field, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 
@@ -173,7 +173,7 @@ Retyped::Retyped(apache::thrift::FragileConstructor, std::pmr::string retyped__a
 
 void Retyped::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_retyped = apache::thrift::StringTraits<std::pmr::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_retyped, *this, [&] { return apache::thrift::StringTraits<std::pmr::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -211,7 +211,7 @@ Undocumented::Undocumented(apache::thrift::FragileConstructor, ::std::int32_t pl
 
 void Undocumented::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_plain = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_plain, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

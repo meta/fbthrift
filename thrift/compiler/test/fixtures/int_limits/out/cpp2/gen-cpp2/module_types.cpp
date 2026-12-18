@@ -87,14 +87,14 @@ Limits::Limits(apache::thrift::FragileConstructor, ::std::int64_t max_i64_field_
 
 void Limits::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_max_i64_field = ::std::int64_t();
-  this->__fbthrift_field_min_i64_field = ::std::int64_t();
-  this->__fbthrift_field_max_i32_field = ::std::int32_t();
-  this->__fbthrift_field_min_i32_field = ::std::int32_t();
-  this->__fbthrift_field_max_i16_field = ::std::int16_t();
-  this->__fbthrift_field_min_i16_field = ::std::int16_t();
-  this->__fbthrift_field_max_byte_field = ::std::int8_t();
-  this->__fbthrift_field_min_byte_field = ::std::int8_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_max_i64_field, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_min_i64_field, *this, [&] { return ::std::int64_t(); });
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_max_i32_field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_min_i32_field, *this, [&] { return ::std::int32_t(); });
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_max_i16_field, *this, [&] { return ::std::int16_t(); });
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_min_i16_field, *this, [&] { return ::std::int16_t(); });
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_max_byte_field, *this, [&] { return ::std::int8_t(); });
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_min_byte_field, *this, [&] { return ::std::int8_t(); });
   __isset = {};
 }
 

@@ -60,8 +60,8 @@ DoSomethingResult::DoSomethingResult(apache::thrift::FragileConstructor, ::std::
 
 void DoSomethingResult::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_s_res = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_i_res = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_s_res, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_i_res, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

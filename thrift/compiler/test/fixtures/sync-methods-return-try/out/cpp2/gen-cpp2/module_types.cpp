@@ -201,7 +201,7 @@ InitialResponse::InitialResponse(apache::thrift::FragileConstructor, ::std::stri
 
 void InitialResponse::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_content = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_content, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -260,7 +260,7 @@ FinalResponse::FinalResponse(apache::thrift::FragileConstructor, ::std::string c
 
 void FinalResponse::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_content = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_content, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -319,7 +319,7 @@ SinkPayload::SinkPayload(apache::thrift::FragileConstructor, ::std::string conte
 
 void SinkPayload::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_content = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_content, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -378,7 +378,7 @@ CompatibleWithKeywordSink::CompatibleWithKeywordSink(apache::thrift::FragileCons
 
 void CompatibleWithKeywordSink::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_sink = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_sink, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -437,7 +437,7 @@ InitialException::InitialException(apache::thrift::FragileConstructor, ::std::st
 
 void InitialException::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_reason = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_reason, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -496,7 +496,7 @@ SinkException1::SinkException1(apache::thrift::FragileConstructor, ::std::string
 
 void SinkException1::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_reason = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_reason, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -556,7 +556,7 @@ SinkException2::SinkException2(apache::thrift::FragileConstructor, ::std::int64_
 
 void SinkException2::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_reason = ::std::int64_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_reason, *this, [&] { return ::std::int64_t(); });
   __isset = {};
 }
 
@@ -624,7 +624,7 @@ StreamItem::StreamItem(apache::thrift::FragileConstructor, ::std::string content
 
 void StreamItem::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_content = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_content, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 

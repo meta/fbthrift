@@ -31,7 +31,7 @@ ReflectionStruct::ReflectionStruct(apache::thrift::FragileConstructor, ::std::in
 
 void ReflectionStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_fieldA = ::std::int32_t();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_fieldA, *this, [&] { return ::std::int32_t(); });
   __isset = {};
 }
 

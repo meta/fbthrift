@@ -92,11 +92,11 @@ TemplateLists::TemplateLists(apache::thrift::FragileConstructor, std::vector<::s
 
 void TemplateLists::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_std_string.clear();
-  this->__fbthrift_field_deque_string.clear();
-  this->__fbthrift_field_small_vector_iobuf.clear();
-  this->__fbthrift_field_nested_small_vector.clear();
-  this->__fbthrift_field_small_vector_tensor.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_std_string, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_deque_string, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_small_vector_iobuf, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_nested_small_vector, *this);
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_small_vector_tensor, *this);
   __isset = {};
 }
 
@@ -235,13 +235,13 @@ TemplateSets::TemplateSets(apache::thrift::FragileConstructor, std::set<::std::s
 
 void TemplateSets::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_std_set.clear();
-  this->__fbthrift_field_std_unordered.clear();
-  this->__fbthrift_field_folly_fast.clear();
-  this->__fbthrift_field_folly_node.clear();
-  this->__fbthrift_field_folly_value.clear();
-  this->__fbthrift_field_folly_vector.clear();
-  this->__fbthrift_field_folly_sorted_vector.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_std_set, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_folly_sorted_vector, *this);
   __isset = {};
 }
 
@@ -404,13 +404,13 @@ TemplateMaps::TemplateMaps(apache::thrift::FragileConstructor, std::map<::std::s
 
 void TemplateMaps::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_std_map.clear();
-  this->__fbthrift_field_std_unordered.clear();
-  this->__fbthrift_field_folly_fast.clear();
-  this->__fbthrift_field_folly_node.clear();
-  this->__fbthrift_field_folly_value.clear();
-  this->__fbthrift_field_folly_vector.clear();
-  this->__fbthrift_field_folly_sorted_vector.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_std_map, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_folly_sorted_vector, *this);
   __isset = {};
 }
 
@@ -538,8 +538,8 @@ TWrapped::TWrapped(apache::thrift::FragileConstructor, ::std::string fieldA__arg
 
 void TWrapped::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_fieldA = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  this->__fbthrift_field_fieldB = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_fieldA, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_fieldB, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -599,7 +599,7 @@ IndirectionA::IndirectionA(apache::thrift::FragileConstructor, ::test::fixtures:
 
 void IndirectionA::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_lst.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_lst, *this);
   __isset = {};
 }
 
@@ -672,7 +672,7 @@ IndirectionB::IndirectionB(apache::thrift::FragileConstructor, ::test::fixtures:
 
 void IndirectionB::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_lst.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_lst, *this);
   __isset = {};
 }
 
@@ -745,7 +745,7 @@ IndirectionC::IndirectionC(apache::thrift::FragileConstructor, ::test::fixtures:
 
 void IndirectionC::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_lst.clear();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_lst, *this);
   __isset = {};
 }
 

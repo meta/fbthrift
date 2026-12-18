@@ -150,8 +150,8 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::test::fixtures::enumstr
 
 void MyStruct::__fbthrift_clear() {
   // clear all fields
-  this->__fbthrift_field_myEnum = ::test::fixtures::enumstrict::MyEnum();
-  this->__fbthrift_field_myBigEnum = ::test::fixtures::enumstrict::MyBigEnum();
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_myEnum, *this, [&] { return ::test::fixtures::enumstrict::MyEnum(); });
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_myBigEnum, *this, [&] { return ::test::fixtures::enumstrict::MyBigEnum(); });
   __isset = {};
 }
 
