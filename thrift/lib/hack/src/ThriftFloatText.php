@@ -205,6 +205,14 @@ abstract final class ThriftFloatText {
     // `1.25e-9223372036854775807` would wrap around to infinity.
     $exponent =
       Math\maxva(-self::MAX_SCALE, Math\minva($exponent, self::MAX_SCALE));
+    // The cast reads up to MAX_DIGITS digits as they are, point and zeros
+    // included, and rounds correctly to any normal double or zero.
+    if (!$single && Str\length($digits) <= self::MAX_DIGITS) {
+      $magnitude = (float)($digits.'e'.$exponent);
+      if ($magnitude >= self::MIN_NORMAL_DOUBLE || $magnitude === 0.0) {
+        return self::withSign($negative, $magnitude);
+      }
+    }
     $point = Str\search($digits, '.');
     $fraction = $point is null ? '' : Str\slice($digits, $point + 1);
     list($digits, $scale) = self::significantDigits(
@@ -222,6 +230,10 @@ abstract final class ThriftFloatText {
     ) {
       $magnitude = self::MIN_NORMAL_DOUBLE;
     }
+    return self::withSign($negative, $magnitude);
+  }
+
+  private static function withSign(bool $negative, float $magnitude)[]: float {
     if (!$negative) {
       return $magnitude;
     }
