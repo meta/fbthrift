@@ -78,7 +78,6 @@ static_assert(!RefCountedObject<TwoCounts>);
 static_assert(CanMakePtr<DefaultCounted>);
 static_assert(!CanMakePtr<Uncounted>);
 static_assert(!std::is_default_constructible_v<ForeignCount>);
-static_assert(!std::is_default_constructible_v<TwoCounts>);
 
 // A counted aggregate takes no braces outside its own class.
 template <typename T>

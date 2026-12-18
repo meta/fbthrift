@@ -96,18 +96,23 @@ class RefCounted : public detail::RefCountTag {
  private:
   friend Derived;
 
-  // Only Derived constructs this base, and only with one count base. A
-  // template, so that the compiler checks Derived where it is complete:
-  //
+  // Only Derived constructs this base, and only with one public count base.
+  // Access to this private constructor refuses another class's count base.
+  // The static_assert refuses a second or a private count base where Derived
+  // is complete, so std::is_default_constructible_v<T2> is still true:
   //   struct F : RefCounted<A> {};
   //   struct T2 : A, RefCounted<T2> {};
   //   struct G : RefCounted<G> { int v; };
   //   F f;    // does not compile: F is not A
   //   T2 t;   // does not compile: A is counted too
   //   G{};    // does not compile: G needs its own constructor
-  template <typename Self = Derived>
-    requires RefCountedObject<Self>
-  RefCounted() noexcept {}
+  RefCounted() noexcept {
+    // A constraint would refuse `X() = default;` in the body of X under GCC,
+    // which checks a constraint while X is still incomplete.
+    static_assert(
+        RefCountedObject<Derived>,
+        "Derived must have exactly one public RefCounted base");
+  }
 
   RefCounted(const RefCounted&) noexcept = default;
   RefCounted(RefCounted&&) noexcept = default;
