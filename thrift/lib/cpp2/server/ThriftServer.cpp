@@ -29,6 +29,7 @@
 #include <variant>
 
 #include <glog/logging.h>
+#include <folly/Lazy.h>
 #include <folly/Memory.h>
 #include <folly/ScopeGuard.h>
 #include <folly/String.h>
@@ -2111,14 +2112,8 @@ PreprocessResult ThriftServer::preprocess(
 folly::Optional<OverloadResult> ThriftServer::checkOverload(
     const transport::THeader::StringToStringMap& readHeaders,
     const std::string& method) {
-  folly::Optional<bool> bypassMaxRequestsLimit;
-  const auto methodBypassesLimits = [&] {
-    if (!bypassMaxRequestsLimit.hasValue()) {
-      bypassMaxRequestsLimit =
-          getMethodsBypassMaxRequestsLimit().contains(method);
-    }
-    return *bypassMaxRequestsLimit;
-  };
+  const auto methodBypassesLimits = folly::lazy(
+      [&] { return getMethodsBypassMaxRequestsLimit().contains(method); });
 
   if (UNLIKELY(
           isOverloaded_ && !methodBypassesLimits() &&
