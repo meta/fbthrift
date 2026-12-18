@@ -467,6 +467,34 @@ class HandlerCallback<TileAndResponse<InteractionIf, Response>> final
   DecoratorAfterCallback decoratorCallback_;
 };
 
+namespace detail {
+
+/**
+ * A HandlerCallback that owns per-request state, such as the memory resource
+ * that the arguments of an `@cpp.Arena` function are allocated from.
+ *
+ * An exception can be serialized on the EventBase thread after the callback is
+ * gone, so it must not refer to memory that the state owns.
+ */
+template <class Base, class State>
+class HandlerCallbackWithState final : public Base {
+ public:
+  using Ptr = util::IntrusiveSharedPtr<
+      HandlerCallbackWithState,
+      HandlerCallbackBase::IntrusiveSharedPtrAccess>;
+
+  template <class... Args>
+  explicit HandlerCallbackWithState(State state, Args&&... args)
+      : Base(std::forward<Args>(args)...), state_(std::move(state)) {}
+
+  State& state() noexcept { return state_; }
+
+ private:
+  State state_;
+};
+
+} // namespace detail
+
 ////
 // Implementation details
 ////
