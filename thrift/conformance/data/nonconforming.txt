@@ -344,6 +344,11 @@ rust[client=cpp,*]/ThriftRPCClientTest/SinkFinalResponseUnknownCompression/Succe
 # `rpc_client.rs` fails the call.
 rust[client=cpp,*]/ThriftRPCClientTest/RequestResponseFds/Success.RequestResponseFdsTest
 
+# nativeclient's HTTP transport refuses every stream with
+# `CodingError::NeedsRocket` before sending anything, so these cases fail where
+# C++ `HTTPClientChannel` streams over HTTP/2.
+rust[client=native,transport=http2]/ThriftRPCClientTest/Stream*
+
 ###
 # Transport: HTTP
 # Run every client test over HTTP/2

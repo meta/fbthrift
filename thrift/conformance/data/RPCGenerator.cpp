@@ -3513,9 +3513,7 @@ void addCommonRequestResponseTests(TestSuite& suite) {
   suite.tests()->push_back(createRequestResponseFragmentationTest());
 }
 
-void addCommonRPCTests(TestSuite& suite) {
-  // =================== Request-Response ===================
-  addCommonRequestResponseTests(suite);
+void addCommonStreamTests(TestSuite& suite) {
   // =================== Stream ===================
   suite.tests()->push_back(createStreamBasicTest());
   suite.tests()->push_back(createStreamFragmentationTest());
@@ -3525,6 +3523,12 @@ void addCommonRPCTests(TestSuite& suite) {
   suite.tests()->push_back(createStreamUndeclaredExceptionTest());
   suite.tests()->push_back(createStreamInitialDeclaredExceptionTest());
   suite.tests()->push_back(createStreamInitialUndeclaredExceptionTest());
+}
+
+void addCommonRPCTests(TestSuite& suite) {
+  // =================== Request-Response ===================
+  addCommonRequestResponseTests(suite);
+  addCommonStreamTests(suite);
   // =================== Sink ===================
   suite.tests()->push_back(createSinkBasicTest());
   suite.tests()->push_back(createSinkFragmentationTest());
@@ -3699,6 +3703,13 @@ TestSuite createRPCClientHTTP2TestSuite() {
   suite.name() = "ThriftRPCClientTest";
   suite.tags()->emplace("spec/protocol/interface/");
   suite.tests()->push_back(createRequestResponseBadContentLengthTest());
+  addCommonStreamTests(suite);
+  suite.tests()->push_back(createStreamChunkTimeoutTest());
+  suite.tests()->push_back(createStreamInitialTimeoutTest());
+  suite.tests()->push_back(createStreamCancelTest());
+  suite.tests()->push_back(createStreamCancelBeforeInitialResponseTest());
+  suite.tests()->push_back(createStreamCancelUnreadInitialResponseTest());
+  suite.tests()->push_back(createStreamMemoryBufferSizeTest());
   return suite;
 }
 
