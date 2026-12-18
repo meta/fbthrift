@@ -57,6 +57,22 @@ class TSimpleJSONProtocol extends TProtocol {
     $this->binaryAsBase64 = false;
   }
 
+  /**
+   * Configures C++-style SimpleJSON output: raw string bytes, unpadded base64,
+   * and fmt 12.2.0 float formatting. The reader also accepts a number at the
+   * end of input.
+   */
+  public static function cppCompatible(
+    TMemoryBuffer $buffer,
+  )[write_props]: TSimpleJSONProtocol {
+    return (new self($buffer))
+      ->setBinaryAsBase64(true)
+      ->setBase64Padding(false)
+      ->setRawStrings(true)
+      ->setCppFloats(true)
+      ->setSpecialHandlingForNumber(true);
+  }
+
   public function setSpecialHandlingForNumber(bool $value)[write_props]: this {
     $this->specialHandlingForNumber = $value;
     return $this;

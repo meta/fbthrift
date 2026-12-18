@@ -107,7 +107,10 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
   /**
    * Reads the next field's header: its definition, or null at the end of the
    * struct (`$wire_type` is `STOP`) or for an unknown field. Name-keyed
-   * protocols find fields by name.
+   * protocols find fields by name. A field reported without an id (always in
+   * SimpleJSON, for `name` keys in JSON5) is found by name only, and a wire
+   * type guessed from the JSON that C++ `isJsonTypeCompatible` accepts is
+   * reported as `VOID`, so it isn't checked again.
    */
   final protected static function readFieldBegin(
     ThriftStructuredTypeRef $type,
@@ -120,12 +123,26 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
     if ($wire_type === TType::STOP) {
       return null;
     }
+    if ($id is null) {
+      $field = $name is null ? null : $type->tryAtName($name);
+      if (
+        $field is nonnull &&
+        $wire_type is nonnull &&
+        self::isJsonTypeCompatible(
+          $wire_type,
+          ThriftDynamicData::wireType($field->type()),
+        )
+      ) {
+        $wire_type = TType::VOID;
+      }
+      return $field;
+    }
     if (!$protocol::USES_FIELD_NAMES || $name is null) {
-      return $id is null ? null : $type->tryAtId($id);
+      return $type->tryAtId($id);
     }
     $by_name = $type->tryAtName($name);
-    if ($id is null || ($by_name is null && $type->tryAtId($id) is null)) {
-      return $by_name;
+    if ($by_name is null && $type->tryAtId($id) is null) {
+      return null;
     }
     if ($by_name?->id() === $id) {
       return $by_name;
@@ -166,6 +183,41 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
     }
     $class = ThriftDynamicData::classOf($field_type);
     return $class::readData($field_type, $protocol);
+  }
+
+  /**
+   * Whether a JSON value whose wire type was guessed from its first character
+   * can be read as `$expected`, as C++ `isJsonTypeCompatible`. Strings are
+   * also accepted for floating-point fields; C++
+   * (`isPeekedJsonValueCompatible`) accepts only the non-finite strings `NaN`
+   * and the infinities. This checks the field's outer JSON kind only, not set
+   * elements or map entries, which C++ also checks.
+   */
+  private static function isJsonTypeCompatible(
+    TType $guessed,
+    TType $expected,
+  )[]: bool {
+    switch ($guessed) {
+      case TType::VOID:
+        return true;
+      case TType::DOUBLE:
+        return $expected === TType::DOUBLE ||
+          $expected === TType::FLOAT ||
+          $expected === TType::BYTE ||
+          $expected === TType::I16 ||
+          $expected === TType::I32 ||
+          $expected === TType::I64;
+      case TType::STRUCT:
+        return $expected === TType::STRUCT || $expected === TType::MAP;
+      case TType::LST:
+        return $expected === TType::LST || $expected === TType::SET;
+      case TType::STRING:
+        return $expected === TType::STRING ||
+          $expected === TType::DOUBLE ||
+          $expected === TType::FLOAT;
+      default:
+        return $guessed === $expected;
+    }
   }
 
   final protected static function writeField(

@@ -29,7 +29,7 @@ Commits 1–5 are checked in Hack and need nothing from conformance; 5b also wai
 | 5b | Bridge: field wrappers, collection options, non-struct values | Async unwrapping; non-struct values with their spec node from `ThriftLinkedTypeSystem` (type system phase 2). | Field-wrapper and collection-option fixtures. |
 | 6 | SimpleJSON: C++ string and binary output | Opt-in switches: raw bytes ≥ 0x20 except `"` and `\`; unpadded base64. | C++ writer output for every escape class, 0x7F, UTF-8 and non-UTF-8 bytes and every base64 remainder; default output unchanged. |
 | 7 | SimpleJSON: C++ float output | Opt-in switch: shortest round-trip doubles and floats, in scientific notation where fmt 12.2.0 switches (below 1e-4; from 1e16 for doubles, 1e7 for floats), as `fbcode/thrift` builds do. | C++ `path` case values and strings, notation boundaries, powers of two and floats given more than 32 bits, read back; non-finite values; default output unchanged. |
-| 8 | Codec: SimpleJSON | The codec over `TSimpleJSONProtocol` with the switches. | Conformance key cases. |
+| 8 | Codec: SimpleJSON | The codec over `TSimpleJSONProtocol` with the switches. | C++ `path` selector strings written exactly, read back alone and from a longer string; unions, unknown fields, JSON kinds each field type accepts and rejects. |
 
 ## Risks
 

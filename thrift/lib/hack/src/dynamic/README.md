@@ -15,7 +15,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 
 | Hack | C++ | Role |
 |---|---|---|
-| `ThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus plain Thrift-level data, checked when built. `writeTo` and `readFrom` write and read values (`serializeValue`, `deserializeValue`). Compact and Binary are supported. Writing sets and maps with protocols that require stable ordering is not yet supported. |
+| `ThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus plain Thrift-level data, checked when built. `writeTo` and `readFrom` write and read values (`serializeValue`, `deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. Writing sets and maps with protocols that require stable ordering is not yet supported. |
 | `ThriftDynamicBridge` | `toDynamicValue`, `fromDynamicValue` | Converts generated objects and Hack values through the existing serializers. |
 
 ## How it works
