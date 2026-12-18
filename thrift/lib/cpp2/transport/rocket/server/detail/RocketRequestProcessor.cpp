@@ -124,8 +124,10 @@ bool RocketRequestProcessor::validateRequestMetadata(
     expectedKind = RpcKind::BIDIRECTIONAL_STREAM;
   }
 
-  return metadata.protocol() && metadata.name() && metadata.kind() &&
-      metadata.kind() == expectedKind;
+  return metadata.protocol() &&
+      (*metadata.protocol() == ProtocolId::BINARY ||
+       *metadata.protocol() == ProtocolId::COMPACT) &&
+      metadata.name() && metadata.kind() && metadata.kind() == expectedKind;
 }
 
 std::string RocketRequestProcessor::processPayloadCompression(

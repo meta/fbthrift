@@ -38,6 +38,7 @@
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <thrift/lib/cpp2/async/RpcTypes.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
+#include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 
 using namespace apache::thrift;
 using namespace apache::thrift::transport;
@@ -751,6 +752,167 @@ class UnsupportedTransformTest
 // compression codec.
 TEST(Channel, UnsupportedTransformTest) {
   UnsupportedTransformTest().run();
+}
+
+// Drives HeaderServerChannel's frame-error recovery for one wire protocol. The
+// client writes a Header frame that names `protocolId_` and a ZSTD transform
+// the server cannot apply (the payload was never actually compressed), so
+// removeHeader() raises INVALID_TRANSFORM and the channel reaches
+// trySendFrameError(). Whether the server can answer depends on the protocol:
+// serializeError() only produces a reply for Binary/Compact, and returns a null
+// IOBuf for anything else.
+class FrameErrorProtocolTest
+    : public SocketPairTest<Cpp2Channel, HeaderServerChannel>,
+      public ResponseCallback,
+      public MessageChannel::RecvCallback {
+ public:
+  FrameErrorProtocolTest(uint16_t protocolId, bool protocolSupported)
+      : protocolId_(protocolId), protocolSupported_(protocolSupported) {}
+
+  void preLoop() override {
+    channel0_->setReceiveCallback(this);
+    channel1_->setCallback(this);
+
+    THeader header;
+    header.setClientType(THRIFT_HEADER_CLIENT_TYPE);
+    header.forceClientType(true);
+    header.setProtocolId(protocolId_);
+    header.setSequenceNumber(kSeqId);
+    header.setTTransform(TTransform::ZSTD);
+    // Same construction as UnsupportedTransformTest: passing false records the
+    // ZSTD transform in the header without applying it, so the payload the
+    // server receives cannot be untransformed -- a codec it cannot decode.
+    // NOLINTNEXTLINE(facebook-hte-Deprecated,clang-diagnostic-deprecated-declarations)
+    auto frame = header.addHeader(makeTestBuf(64), /* transform */ false);
+    frame->coalesce();
+
+    const auto len = frame->length();
+    ASSERT_EQ(len, folly::writeFull(getFd0(), frame->data(), len));
+  }
+
+  void messageReceived(
+      unique_ptr<IOBuf>&& buf, unique_ptr<THeader>&&) override {
+    replies_++;
+    replyExceptionType_ = readExceptionType(*buf, protocolId_);
+    detach();
+  }
+
+  void messageChannelEOF() override {
+    clientEOF_++;
+    detach();
+  }
+
+  void messageReceiveErrorWrapped(folly::exception_wrapper&&) override {
+    clientRecvError_++;
+    detach();
+  }
+
+  void postLoop() override {
+    if (protocolSupported_) {
+      // Binary/Compact: serializeError() produces a valid reply, so the client
+      // still learns the codec failure in-band and the connection stays up.
+      EXPECT_EQ(replies_, 1);
+      EXPECT_EQ(replyExceptionType_, TApplicationException::INVALID_TRANSFORM);
+      EXPECT_EQ(clientEOF_, 0);
+      EXPECT_EQ(clientRecvError_, 0);
+      EXPECT_FALSE(serverClosed_);
+    } else {
+      // Unsupported protocol: there is no reply serializeError() can build, so
+      // the server must decline recovery and drop the connection rather than
+      // dereference the null buffer it would otherwise hand to transform().
+      EXPECT_EQ(replies_, 0);
+      EXPECT_GE(clientEOF_ + clientRecvError_, 1u);
+    }
+    // The undecodable frame is never dispatched as a request either way.
+    EXPECT_EQ(request_, 0u);
+  }
+
+ private:
+  static constexpr int32_t kSeqId = 7;
+
+  void detach() {
+    // Drop both callbacks so the event loop can drain and the test can finish.
+    channel0_->setReceiveCallback(nullptr);
+    channel1_->setCallback(nullptr);
+  }
+
+  // Re-frames a response body so THeader can strip it, then returns the type of
+  // the TApplicationException it carries, decoded with the reply's protocol.
+  static TApplicationException::TApplicationExceptionType readExceptionType(
+      const IOBuf& frameBody, uint16_t protocolId) {
+    const auto bodyLen = frameBody.computeChainDataLength();
+    auto lengthPrefix = IOBuf::create(4);
+    lengthPrefix->append(4);
+    folly::io::RWPrivateCursor(lengthPrefix.get())
+        .writeBE<uint32_t>(folly::to_narrow(bodyLen));
+
+    IOBufQueue q(IOBufQueue::cacheChainLength());
+    q.append(std::move(lengthPrefix));
+    q.append(frameBody.clone());
+
+    THeader header;
+    size_t needed = 0;
+    THeader::StringToStringMap persistentHeaders;
+    auto payload = header.removeHeader(&q, needed, persistentHeaders);
+    EXPECT_TRUE(payload);
+
+    if (protocolId == protocol::T_COMPACT_PROTOCOL) {
+      return readExceptionTypeWith<CompactProtocolReader>(payload.get());
+    }
+    return readExceptionTypeWith<BinaryProtocolReader>(payload.get());
+  }
+
+  template <typename Reader>
+  static TApplicationException::TApplicationExceptionType readExceptionTypeWith(
+      IOBuf* payload) {
+    Reader reader;
+    reader.setInput(payload);
+    std::string methodName;
+    MessageType messageType;
+    int32_t seqId;
+    reader.readMessageBegin(methodName, messageType, seqId);
+    EXPECT_EQ(messageType, MessageType::T_EXCEPTION);
+    EXPECT_EQ(seqId, kSeqId);
+
+    TApplicationException ex;
+    apache::thrift::detail::deserializeExceptionBody(&reader, &ex);
+    return ex.getType();
+  }
+
+  const uint16_t protocolId_;
+  const bool protocolSupported_;
+  uint32_t replies_{0};
+  uint32_t clientEOF_{0};
+  uint32_t clientRecvError_{0};
+  TApplicationException::TApplicationExceptionType replyExceptionType_{
+      TApplicationException::UNKNOWN};
+};
+
+// Positive control. A Header frame in an unsupported protocol (SimpleJSON) with
+// a codec the server cannot decode. On the vulnerable code trySendFrameError()
+// proceeds, serializeError(SimpleJSON) returns a null IOBuf, and
+// ResponsePayload::transform() dereferences it in THeader::transform(),
+// crashing the process before postLoop() runs. The guard added to
+// trySendFrameError() -- returning false for any protocol other than
+// Binary/Compact -- makes the channel decline recovery, so removeFrame()
+// rethrows and the connection is dropped instead.
+// @remedimate-generated T285474858
+TEST(Channel, FrameErrorUnsupportedProtocolClosesConnection) {
+  FrameErrorProtocolTest(
+      protocol::T_SIMPLE_JSON_PROTOCOL, /* protocolSupported */ false)
+      .run();
+}
+
+// Negative control. The same recovery path with a supported protocol (Compact),
+// which predates and is untouched by the fix. Before and after,
+// serializeError() builds a valid reply, so the client receives an in-band
+// INVALID_TRANSFORM exception and the connection stays up. The guard admits
+// Compact, so this legitimate behavior is unchanged.
+// @remedimate-generated T285474858
+TEST(Channel, FrameErrorSupportedProtocolStillReplies) {
+  FrameErrorProtocolTest(
+      protocol::T_COMPACT_PROTOCOL, /* protocolSupported */ true)
+      .run();
 }
 
 class InOrderTest

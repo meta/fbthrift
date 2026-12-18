@@ -75,8 +75,10 @@ thread_local uint32_t ThriftRocketServerHandler::sample_{0};
 
 namespace {
 bool isMetadataValid(const RequestRpcMetadata& metadata, RpcKind expectedKind) {
-  return metadata.protocol() && metadata.name() && metadata.kind() &&
-      metadata.kind() == expectedKind;
+  return metadata.protocol() &&
+      (*metadata.protocol() == ProtocolId::BINARY ||
+       *metadata.protocol() == ProtocolId::COMPACT) &&
+      metadata.name() && metadata.kind() && metadata.kind() == expectedKind;
 }
 
 size_t unpackSetupMetadata(

@@ -421,6 +421,12 @@ bool HeaderServerChannel::trySendFrameError(
     std::unique_ptr<THeader> header, const TApplicationException& tae) {
   DestructorGuard dg(this);
 
+  const auto proto = header->getProtocolId();
+  if (proto != protocol::T_BINARY_PROTOCOL &&
+      proto != protocol::T_COMPACT_PROTOCOL) {
+    return false;
+  }
+
   // Mirror the ordering bookkeeping messageReceived() does, so the reply is
   // sequenced like any other response on this channel.
   const bool outOfOrder =
