@@ -21,6 +21,7 @@ struct groups;
 struct inners;
 struct id;
 struct custom;
+struct fbstring;
 struct names;
 struct id;
 struct whole;
@@ -53,6 +54,10 @@ APACHE_THRIFT_DEFINE_ACCESSOR(id);
 #ifndef APACHE_THRIFT_ACCESSOR_custom
 #define APACHE_THRIFT_ACCESSOR_custom
 APACHE_THRIFT_DEFINE_ACCESSOR(custom);
+#endif
+#ifndef APACHE_THRIFT_ACCESSOR_fbstring
+#define APACHE_THRIFT_ACCESSOR_fbstring
+APACHE_THRIFT_DEFINE_ACCESSOR(fbstring);
 #endif
 #ifndef APACHE_THRIFT_ACCESSOR_names
 #define APACHE_THRIFT_ACCESSOR_names
@@ -120,6 +125,10 @@ struct is_field_using_allocator<::test::fixtures::cpp_arena::WholeUnion,::apache
 // BEGIN hash_and_equal_to
 // END hash_and_equal_to
 namespace test::fixtures::cpp_arena {
+/* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/module.thrift", "name": "FbString", "kind": "typedef" } */
+
+/** typedef binary FbString */
+using FbString = ::apache::thrift::adapt_detail::adapted_t<::apache::thrift::StringTypeAdapter<folly::fbstring>, ::std::string>;
 
 /* Glean {"file": "thrift/compiler/test/fixtures/cpp-arena/src/module.thrift", "name": "Inner", "kind": "struct" } */
 class Inner final  {
@@ -292,22 +301,23 @@ class Fields final  {
   FOLLY_ERASE static constexpr std::string_view __fbthrift_get_module_name() noexcept {
     return "module";
   }
-  static constexpr std::size_t __fbthrift_num_fields = 5;
+  static constexpr std::size_t __fbthrift_num_fields = 6;
 
   static constexpr char __fbthrift_constexpr_class_name[] = "Fields";
   // Indexed by ordinal.
   static constexpr std::string_view __fbthrift_constexpr_field_names[] = {
-    {"", 0}, {"name", 4}, {"groups", 6}, {"inners", 6}, {"id", 2}, {"custom", 6}
+    {"", 0}, {"name", 4}, {"groups", 6}, {"inners", 6}, {"id", 2}, {"custom", 6}, {"fbstring", 8}
   };
 
-  static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5};
+  static constexpr const int16_t __fbthrift_reflection_field_ids[] = {0,1,2,3,4,5,6};
 
   using __fbthrift_reflection_idents = folly::tag_t<
     ::apache::thrift::ident::name,
     ::apache::thrift::ident::groups,
     ::apache::thrift::ident::inners,
     ::apache::thrift::ident::id,
-    ::apache::thrift::ident::custom
+    ::apache::thrift::ident::custom,
+    ::apache::thrift::ident::fbstring
   >;
 
   using __fbthrift_reflection_type_tags = folly::tag_t<
@@ -315,7 +325,8 @@ class Fields final  {
     ::apache::thrift::type::cpp_pmr_type<::apache::thrift::pmr::Rebind<::std::map<::std::string, ::std::set<::std::int32_t>>>::type, ::apache::thrift::type::map<::apache::thrift::type::string_t, ::apache::thrift::type::set<::apache::thrift::type::i32_t>>>,
     ::apache::thrift::type::cpp_pmr_type<::apache::thrift::pmr::Rebind<::std::vector<::test::fixtures::cpp_arena::Inner>>::type, ::apache::thrift::type::list<::apache::thrift::type::struct_t<::test::fixtures::cpp_arena::Inner>>>,
     ::apache::thrift::type::i64_t,
-    ::apache::thrift::type::cpp_pmr_type<::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type, ::apache::thrift::type::map<::apache::thrift::type::string_t, ::apache::thrift::type::string_t>>
+    ::apache::thrift::type::cpp_pmr_type<::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type, ::apache::thrift::type::map<::apache::thrift::type::string_t, ::apache::thrift::type::string_t>>,
+    ::apache::thrift::type::adapted<::apache::thrift::StringTypeAdapter<folly::fbstring>, ::apache::thrift::type::binary_t>
   >;
   void __fbthrift_clear();
   bool __fbthrift_is_empty() const;
@@ -369,7 +380,11 @@ class Fields final  {
     ::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type __fbthrift_field_custom;
   };
  private:
-  apache::thrift::detail::isset_bitset<5, apache::thrift::detail::IssetBitsetOption::Unpacked> __isset;
+  union {
+    ::test::fixtures::cpp_arena::FbString __fbthrift_field_fbstring;
+  };
+ private:
+  apache::thrift::detail::isset_bitset<6, apache::thrift::detail::IssetBitsetOption::Unpacked> __isset;
 
  public:
 
@@ -566,6 +581,54 @@ class Fields final  {
   template <typename..., typename fbthrift_T = ::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type>
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> custom() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_custom), __isset.at(4), __isset.bit(4)};
+  }
+
+  /* Glean { "field": "fbstring" } */
+
+  /** 6: FbString fbstring */
+  template <typename..., typename fbthrift_T = ::test::fixtures::cpp_arena::FbString>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> fbstring_ref() const& {
+    return {this->__fbthrift_field_fbstring, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "fbstring" } */
+
+  /** 6: FbString fbstring */
+  template <typename..., typename fbthrift_T = ::test::fixtures::cpp_arena::FbString>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> fbstring_ref() & {
+    return {this->__fbthrift_field_fbstring, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "fbstring" } */
+
+  /** 6: FbString fbstring */
+  template <typename..., typename fbthrift_T = ::test::fixtures::cpp_arena::FbString>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> fbstring_ref() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_fbstring), __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "fbstring" } */
+
+  /** 6: FbString fbstring */
+  template <typename..., typename fbthrift_T = ::test::fixtures::cpp_arena::FbString>
+  FOLLY_ERASE ::apache::thrift::field_ref<const fbthrift_T&> fbstring() const& {
+    return {this->__fbthrift_field_fbstring, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "fbstring" } */
+
+  /** 6: FbString fbstring */
+  template <typename..., typename fbthrift_T = ::test::fixtures::cpp_arena::FbString>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&> fbstring() & {
+    return {this->__fbthrift_field_fbstring, __isset.at(5), __isset.bit(5)};
+  }
+
+  /* Glean { "field": "fbstring" } */
+
+  /** 6: FbString fbstring */
+  template <typename..., typename fbthrift_T = ::test::fixtures::cpp_arena::FbString>
+  FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> fbstring() && {
+    return {static_cast<fbthrift_T&&>(this->__fbthrift_field_fbstring), __isset.at(5), __isset.bit(5)};
   }
 
   /* Glean { "field": "name" } */
@@ -1503,32 +1566,32 @@ template <> struct TEnumTraits<::test::fixtures::cpp_arena::WholeUnion::Type> {
 namespace apache::thrift::detail {
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::Inner, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -1801584939266521672;
-  static constexpr ::std::string_view definitionKey = {"\x23\xd4\xad\xb1\x16\x24\xc1\x9c\xfd\x6b\x2e\xc7\xa4\x43\xa6\x22", 16};
+  static constexpr int64_t programId = -7171380283451025181;
+  static constexpr ::std::string_view definitionKey = {"\x02\x6a\x5d\x02\x50\x6f\x7d\xd3\xb8\x08\x4e\x45\x41\x6b\xaa\xf8", 16};
 };
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::Fields, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -1801584939266521672;
-  static constexpr ::std::string_view definitionKey = {"\xb6\x3b\xf2\x04\xf8\x08\xf9\xf2\x80\xae\x35\x65\x62\x6b\x57\x6a", 16};
+  static constexpr int64_t programId = -7171380283451025181;
+  static constexpr ::std::string_view definitionKey = {"\xfa\xf9\xd6\xdd\x53\xec\xc1\x2e\x62\x58\xeb\x5d\x92\xb9\x99\x71", 16};
 };
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::WholeStruct, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -1801584939266521672;
-  static constexpr ::std::string_view definitionKey = {"\x4b\x75\xf7\xf8\x3f\x72\xe4\x14\x8f\xde\x84\x75\x05\x7a\x87\x95", 16};
+  static constexpr int64_t programId = -7171380283451025181;
+  static constexpr ::std::string_view definitionKey = {"\xf2\xb3\x11\x2c\xff\xc9\x24\xb5\x6c\x59\x47\xe9\x59\x70\x8b\xf6", 16};
 };
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::HoldsWholeStruct, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -1801584939266521672;
-  static constexpr ::std::string_view definitionKey = {"\x9b\x21\x31\x67\xe8\x18\x38\x16\xbb\x25\x29\xbc\x3e\xf5\xdb\x42", 16};
+  static constexpr int64_t programId = -7171380283451025181;
+  static constexpr ::std::string_view definitionKey = {"\x50\x15\xf2\x03\x98\x25\xda\xb0\x66\xe2\x6b\xb3\x99\xc0\xcd\x22", 16};
 };
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::ArenaMember, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -1801584939266521672;
-  static constexpr ::std::string_view definitionKey = {"\x53\x01\xfe\x4f\x36\xe6\x62\x44\xd4\x76\x17\x0c\x98\x1d\x92\xce", 16};
+  static constexpr int64_t programId = -7171380283451025181;
+  static constexpr ::std::string_view definitionKey = {"\x9f\x71\x99\x33\x1c\xdf\x46\xb1\xe5\x21\x2e\xc6\x23\xc1\x24\xf2", 16};
 };
 template <> struct TSchemaAssociation<::test::fixtures::cpp_arena::WholeUnion, false> {
   static ::folly::Range<const ::std::string_view*> bundle();
-  static constexpr int64_t programId = -1801584939266521672;
-  static constexpr ::std::string_view definitionKey = {"\xc1\xb9\xef\xa7\xe6\xaf\xc7\x4c\x4a\xb1\x92\xc3\x5b\xf5\x6f\x3b", 16};
+  static constexpr int64_t programId = -7171380283451025181;
+  static constexpr ::std::string_view definitionKey = {"\x64\xf9\xb2\x9c\xa2\x3e\x76\xbc\x9e\xf1\x5d\xdc\x3f\xe5\x5a\xcc", 16};
 };
 } // namespace apache::thrift::detail

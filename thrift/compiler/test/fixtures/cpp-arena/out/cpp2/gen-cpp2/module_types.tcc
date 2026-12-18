@@ -60,6 +60,14 @@ template <>
   return this->__isset.get(4);
 }
 template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& Fields::__fbthrift_get_field_storage<6>() const {
+  return this->__fbthrift_field_fbstring;
+}
+template <>
+[[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE bool Fields::__fbthrift_get_field_isset<6>() const {
+  return this->__isset.get(5);
+}
+template <>
 [[FOLLY_ATTR_GNU_NODEBUG]] FOLLY_ERASE const auto& WholeStruct::__fbthrift_get_field_storage<1>() const {
   return this->__fbthrift_field_names;
 }

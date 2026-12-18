@@ -215,6 +215,19 @@ _readField_custom:
   if (UNLIKELY(!_readState.advanceToNextField(
           iprot,
           5,
+          6,
+          apache::thrift::protocol::TType::T_STRING))) {
+    goto _advance_failure;
+  }
+_readField_fbstring:
+  {
+    ::apache::thrift::op::decode<::apache::thrift::type::adapted<::apache::thrift::StringTypeAdapter<folly::fbstring>, ::apache::thrift::type::binary_t>>(*iprot, this->__fbthrift_field_fbstring);
+  }
+ this->__isset.set(5, true);
+
+  if (UNLIKELY(!_readState.advanceToNextField(
+          iprot,
+          6,
           0,
           apache::thrift::protocol::T_STOP))) {
     goto _advance_failure;
@@ -272,6 +285,14 @@ _loop:
     {
       if (LIKELY(_readState.isCompatibleWithType(iprot, apache::thrift::protocol::TType::T_MAP))) {
         goto _readField_custom;
+      } else {
+        goto _skip;
+      }
+    }
+    case 6:
+    {
+      if (LIKELY(_readState.isCompatibleWithType(iprot, apache::thrift::protocol::TType::T_STRING))) {
+        goto _readField_fbstring;
       } else {
         goto _skip;
       }
@@ -343,6 +364,13 @@ uint32_t Fields::write(Protocol_* prot_) const {
     xfer += ::apache::thrift::detail::writeFieldBegin<apache::thrift::protocol::TType::T_MAP, 5, kPrevFieldId>(*prot_, "custom", previousFieldHasValue);
     previousFieldHasValue = true;
     xfer += ::apache::thrift::detail::pm::protocol_methods<::apache::thrift::type_class::map<::apache::thrift::type_class::string, ::apache::thrift::type_class::string>, ::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type, ::apache::thrift::type::cpp_pmr_type<::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type, ::apache::thrift::type::map<::apache::thrift::type::string_t, ::apache::thrift::type::string_t>>>::write(*prot_, this->__fbthrift_field_custom);
+    xfer += prot_->writeFieldEnd();
+  }
+  {
+    constexpr int16_t kPrevFieldId = 5;
+    xfer += ::apache::thrift::detail::writeFieldBegin<apache::thrift::protocol::TType::T_STRING, 6, kPrevFieldId>(*prot_, "fbstring", previousFieldHasValue);
+    previousFieldHasValue = true;
+    xfer += ::apache::thrift::op::encode<::apache::thrift::type::adapted<::apache::thrift::StringTypeAdapter<folly::fbstring>, ::apache::thrift::type::binary_t>>(*prot_, this->__fbthrift_field_fbstring);
     xfer += prot_->writeFieldEnd();
   }
   xfer += prot_->writeFieldStop();

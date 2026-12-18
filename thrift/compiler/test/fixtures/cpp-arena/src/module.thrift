@@ -20,6 +20,9 @@ package "facebook.com/thrift/test/fixtures/cpp_arena"
 
 namespace cpp2 test.fixtures.cpp_arena
 
+@cpp.Adapter{name = "::apache::thrift::StringTypeAdapter<folly::fbstring>"}
+typedef binary FbString
+
 struct Inner {
   1: string name;
 }
@@ -35,6 +38,7 @@ struct Fields {
   @cpp.Arena
   @cpp.Type{template = "std::unordered_map"}
   5: map<string, string> custom;
+  6: FbString fbstring;
 }
 
 @cpp.Arena

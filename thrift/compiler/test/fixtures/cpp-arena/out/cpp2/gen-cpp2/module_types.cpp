@@ -98,12 +98,14 @@ Fields::Fields(const Fields& srcObj) :
     __fbthrift_field_inners(srcObj.__fbthrift_field_inners),
     __fbthrift_field_id(srcObj.__fbthrift_field_id),
     __fbthrift_field_custom(srcObj.__fbthrift_field_custom),
+    __fbthrift_field_fbstring(srcObj.__fbthrift_field_fbstring),
     __isset(srcObj.__isset) {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
   ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
   ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
   ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fbstring, *this);
 }
 
 static void __fbthrift_swap(Fields& lhs, Fields& rhs) { swap(lhs, rhs); }
@@ -114,6 +116,7 @@ Fields& Fields::operator=(const Fields& other) {
     this->__fbthrift_field_inners = other.__fbthrift_field_inners;
     this->__fbthrift_field_id = other.__fbthrift_field_id;
     this->__fbthrift_field_custom = other.__fbthrift_field_custom;
+    this->__fbthrift_field_fbstring = other.__fbthrift_field_fbstring;
     __isset = other.__isset;
     ::apache::thrift::detail::copy_allocator(__fbthrift_alloc, other.__fbthrift_alloc);
     return *this;
@@ -130,17 +133,22 @@ Fields::Fields() :
     __fbthrift_field_groups(__fbthrift_alloc),
     __fbthrift_field_inners(__fbthrift_alloc),
     __fbthrift_field_id(),
-    __fbthrift_field_custom(__fbthrift_alloc) {
+    __fbthrift_field_custom(__fbthrift_alloc),
+    __fbthrift_field_fbstring() {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
   ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
   ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
   ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fbstring, *this);
 }
 
 
 Fields::~Fields() {
   const bool onArena = ::apache::thrift::pmr::isArenaResource(get_allocator());
+  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<6>>()) {
+    ::std::destroy_at(::std::addressof(this->__fbthrift_field_fbstring));
+  }
   if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<5>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_custom));
   }
@@ -164,12 +172,14 @@ Fields::Fields(const allocator_type& alloc) noexcept :
     __fbthrift_field_groups(alloc),
     __fbthrift_field_inners(alloc),
     __fbthrift_field_id(),
-    __fbthrift_field_custom(alloc) {
+    __fbthrift_field_custom(alloc),
+    __fbthrift_field_fbstring() {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
   ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
   ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
   ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fbstring, *this);
 }
 
 Fields::Fields(const Fields& other, const allocator_type& alloc) :
@@ -179,12 +189,14 @@ Fields::Fields(const Fields& other, const allocator_type& alloc) :
     __fbthrift_field_inners(other.__fbthrift_field_inners, alloc),
     __fbthrift_field_id(other.__fbthrift_field_id),
     __fbthrift_field_custom(other.__fbthrift_field_custom, alloc),
+    __fbthrift_field_fbstring(other.__fbthrift_field_fbstring),
     __isset(other.__isset) {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
   ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
   ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
   ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fbstring, *this);
 }
 
 Fields::Fields(Fields&& other, const allocator_type& alloc) :
@@ -194,12 +206,14 @@ Fields::Fields(Fields&& other, const allocator_type& alloc) :
     __fbthrift_field_inners(std::move(other.__fbthrift_field_inners), alloc),
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __fbthrift_field_custom(std::move(other.__fbthrift_field_custom), alloc),
+    __fbthrift_field_fbstring(std::move(other.__fbthrift_field_fbstring)),
     __isset(other.__isset) {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
   ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
   ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
   ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fbstring, *this);
 }
 Fields::Fields([[maybe_unused]] Fields&& other) noexcept :
     __fbthrift_alloc(std::move(other.__fbthrift_alloc)),
@@ -208,12 +222,14 @@ Fields::Fields([[maybe_unused]] Fields&& other) noexcept :
     __fbthrift_field_inners(std::move(other.__fbthrift_field_inners)),
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __fbthrift_field_custom(std::move(other.__fbthrift_field_custom)),
+    __fbthrift_field_fbstring(std::move(other.__fbthrift_field_fbstring)),
     __isset(other.__isset) {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
   ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
   ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
   ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fbstring, *this);
 }
 
 Fields& Fields::operator=([[maybe_unused]] Fields&& other) {
@@ -225,6 +241,7 @@ Fields& Fields::operator=([[maybe_unused]] Fields&& other) {
     ::apache::thrift::pmr::detail::moveAssignField<Fields, ::apache::thrift::field_id<3>>(this->__fbthrift_field_inners, std::move(other.__fbthrift_field_inners), canSkipDestroyingOldData);
     ::apache::thrift::pmr::detail::moveAssignField<Fields, ::apache::thrift::field_id<4>>(this->__fbthrift_field_id, std::move(other.__fbthrift_field_id), canSkipDestroyingOldData);
     ::apache::thrift::pmr::detail::moveAssignField<Fields, ::apache::thrift::field_id<5>>(this->__fbthrift_field_custom, std::move(other.__fbthrift_field_custom), canSkipDestroyingOldData);
+    ::apache::thrift::pmr::detail::moveAssignField<Fields, ::apache::thrift::field_id<6>>(this->__fbthrift_field_fbstring, std::move(other.__fbthrift_field_fbstring), canSkipDestroyingOldData);
     __isset = other.__isset;
   ::apache::thrift::detail::move_allocator(__fbthrift_alloc, other.__fbthrift_alloc);
     return *this;
@@ -238,6 +255,7 @@ void Fields::__fbthrift_clear() {
   ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_inners, *this);
   ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_id, *this, [&] { return ::std::int64_t(); });
   ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_custom, *this);
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_fbstring, *this, [&] { return apache::thrift::StringTraits<::std::string>::fromStringLiteral(""); });
   __isset = {};
 }
 
@@ -290,6 +308,7 @@ void swap([[maybe_unused]] Fields& a, [[maybe_unused]] Fields& b) {
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_inners, b.__fbthrift_field_inners);
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_id, b.__fbthrift_field_id);
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_custom, b.__fbthrift_field_custom);
+  ::apache::thrift::detail::swap_field(a.__fbthrift_field_fbstring, b.__fbthrift_field_fbstring);
   swap(a.__isset, b.__isset);
   ::apache::thrift::detail::swap_allocators(a.__fbthrift_alloc, b.__fbthrift_alloc);
 }

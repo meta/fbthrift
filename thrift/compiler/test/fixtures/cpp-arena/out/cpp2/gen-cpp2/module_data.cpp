@@ -27,33 +27,37 @@ THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int, 1> TStructDataStorage<:
 }};
 
 THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::string_view TStructDataStorage<::test::fixtures::cpp_arena::Fields>::name = "Fields";
-THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<std::string_view, 5> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::fields_names = { {
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<std::string_view, 6> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::fields_names = { {
   "name"sv,
   "groups"sv,
   "inners"sv,
   "id"sv,
   "custom"sv,
+  "fbstring"sv,
 }};
-THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int16_t, 5> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::fields_ids = { {
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int16_t, 6> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::fields_ids = { {
   1,
   2,
   3,
   4,
   5,
+  6,
 }};
-THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<protocol::TType, 5> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::fields_types = { {
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<protocol::TType, 6> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::fields_types = { {
   apache::thrift::protocol::TType::T_STRING,
   apache::thrift::protocol::TType::T_MAP,
   apache::thrift::protocol::TType::T_LIST,
   apache::thrift::protocol::TType::T_I64,
   apache::thrift::protocol::TType::T_MAP,
+  apache::thrift::protocol::TType::T_STRING,
 }};
-THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int, 5> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::isset_indexes = { {
+THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int, 6> TStructDataStorage<::test::fixtures::cpp_arena::Fields>::isset_indexes = { {
   0,
   1,
   2,
   3,
   4,
+  5,
 }};
 
 THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::string_view TStructDataStorage<::test::fixtures::cpp_arena::WholeStruct>::name = "WholeStruct";
@@ -127,27 +131,27 @@ THRIFT_DATA_MEMBER FOLLY_ATTR_WEAK const std::array<int, 2> TStructDataStorage<:
 namespace detail {
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::test::fixtures::cpp_arena::Inner, false>::bundle() {
-    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_e6ff7c0afe5345b8_includes();
+    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_9c7a23a0b7a958e3_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::test::fixtures::cpp_arena::Fields, false>::bundle() {
-    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_e6ff7c0afe5345b8_includes();
+    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_9c7a23a0b7a958e3_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::test::fixtures::cpp_arena::WholeStruct, false>::bundle() {
-    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_e6ff7c0afe5345b8_includes();
+    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_9c7a23a0b7a958e3_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::test::fixtures::cpp_arena::HoldsWholeStruct, false>::bundle() {
-    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_e6ff7c0afe5345b8_includes();
+    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_9c7a23a0b7a958e3_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::test::fixtures::cpp_arena::ArenaMember, false>::bundle() {
-    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_e6ff7c0afe5345b8_includes();
+    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_9c7a23a0b7a958e3_includes();
 }
 
 ::folly::Range<const ::std::string_view*> TSchemaAssociation<::test::fixtures::cpp_arena::WholeUnion, false>::bundle() {
-    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_e6ff7c0afe5345b8_includes();
+    return ::test::fixtures::cpp_arena::module_constants::_fbthrift_schema_9c7a23a0b7a958e3_includes();
 }
 
 } // namespace detail
