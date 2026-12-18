@@ -146,15 +146,21 @@ class HandlerCallback : public HandlerCallbackBase {
           DecoratorAfterCallback::noop());
 
 #if FOLLY_HAS_COROUTINES
+  // `callback` must be destroyed after `result`.
+  struct ResponseArgs {
+    Ptr callback;
+    std::decay_t<InputType> result;
+  };
   static folly::coro::Task<void> doInvokeServiceInterceptorsOnResponse(
-      Ptr callback, std::decay_t<InputType> result) {
+      ResponseArgs args) {
     folly::Try<void> onResponseResult = co_await folly::coro::co_awaitTry(
-        callback->processServiceInterceptorsOnResponse(
-            apache::thrift::util::TypeErasedRef::of<InnerType>(result)));
+        args.callback->processServiceInterceptorsOnResponse(
+            apache::thrift::util::TypeErasedRef::of<InnerType>(args.result)));
     if (onResponseResult.hasException()) {
-      callback->doException(onResponseResult.exception().to_exception_ptr());
+      args.callback->doException(
+          onResponseResult.exception().to_exception_ptr());
     } else {
-      callback->doResult(std::move(result));
+      args.callback->doResult(std::move(args.result));
     }
   }
 #endif
@@ -171,7 +177,7 @@ class HandlerCallback : public HandlerCallbackBase {
       doResult(std::forward<InputType>(r));
     } else {
       startOnExecutor(doInvokeServiceInterceptorsOnResponse(
-          sharedFromThis(), std::decay_t<InputType>(std::move(r))));
+          {sharedFromThis(), std::decay_t<InputType>(std::move(r))}));
     }
 #else
     doResult(std::forward<InputType>(r));
