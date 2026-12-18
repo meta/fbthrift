@@ -238,6 +238,9 @@ final class TJson5Reader {
     "'" => TJson5Token::STRING,
   ];
   const keyset<string> KEYWORDS = keyset['true', 'false', 'null'];
+  // What `peekWord()` takes.
+  const string WORD_CHARS =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_$.+-';
   const keyset<string> LINE_TERMINATORS =
     keyset["\n", "\r", "\u{2028}", "\u{2029}"];
   const dict<string, string> SINGLE_CHAR_ESCAPES = dict[
@@ -606,7 +609,11 @@ final class TJson5Reader {
   // The characters at the cursor that can be part of a number or an
   // identifier, as in C++ `isNumberPart()`, so `01` is one invalid number.
   private function peekWord()[]: string {
-    return $this->peekMatch(re"/\G[A-Za-z0-9_\$.+-]*/");
+    return Str\slice(
+      $this->input,
+      $this->pos,
+      PHP\strspn($this->input, self::WORD_CHARS, $this->pos),
+    );
   }
 
   // An unquoted member name: an ECMAScript 5.1 IdentifierName without escape
