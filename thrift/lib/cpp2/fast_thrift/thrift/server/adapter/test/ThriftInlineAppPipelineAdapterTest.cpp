@@ -21,11 +21,16 @@
 
 #include <gtest/gtest.h>
 
+#include <thread>
+
 #include <folly/io/async/EventBase.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/ExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticContextHandle.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftInlineAppPipelineAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ApplicationPipelineRequest.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
 
@@ -43,6 +48,8 @@ struct Observation {
   int removed{0};
   int exceptions{0};
   cp::Result readResult{cp::Result::Success};
+  bool retainReply{false};
+  std::optional<cp::StaticContextHandle> pendingReply;
 };
 
 class Application {
@@ -72,9 +79,12 @@ class Application {
 
   template <typename Context>
   cp::Result onRead(Context&, cp::TypeErasedBox&& box) noexcept {
-    auto request = box.take<ThriftServerRequestMessage>();
+    auto incoming = box.take<ApplicationPipelineRequestMessage>();
     ++observation_->requests;
-    observation_->streamId = request.streamId;
+    observation_->streamId = incoming.request.streamId;
+    if (observation_->retainReply) {
+      observation_->pendingReply.emplace(std::move(incoming.reply));
+    }
     return observation_->readResult;
   }
 
@@ -114,8 +124,10 @@ class Head {
   }
 
   template <typename Context>
-  cp::Result onWrite(Context&, cp::TypeErasedBox&&) noexcept {
-    return cp::Result::Error;
+  cp::Result onWrite(Context&, cp::TypeErasedBox&& box) noexcept {
+    auto response = box.take<int>();
+    writes += response;
+    return writeResult;
   }
   void handlerAdded() noexcept {}
   void handlerRemoved() noexcept {}
@@ -124,6 +136,8 @@ class Head {
   void onReadReady() noexcept {}
   int inactive{0};
   int closeRequests{0};
+  int writes{0};
+  cp::Result writeResult{cp::Result::Success};
 };
 
 class ThriftInlineAppPipelineAdapterTest : public ::testing::Test {
@@ -131,8 +145,7 @@ class ThriftInlineAppPipelineAdapterTest : public ::testing::Test {
   void SetUp() override {
     auto application = buildApplication(eventBase_, observation_);
     application_ = application.ref();
-    adapter_.emplace(std::move(application));
-    pipeline_ = buildPipeline();
+    pipeline_ = buildPipeline(std::move(application));
     pipeline_->activate();
   }
 
@@ -143,14 +156,14 @@ class ThriftInlineAppPipelineAdapterTest : public ::testing::Test {
         .build(cp::EvbExecutionDomain{eventBase});
   }
 
-  cp::PipelineOwner buildPipeline() {
+  cp::PipelineOwner buildPipeline(cp::PipelineOwner application) {
+    adapter_ = std::make_unique<ThriftInlineAppPipelineAdapter>(
+        std::move(application));
     auto pipeline =
-        cp::StaticPipelineBuilder<
-            Head,
-            ThriftInlineAppPipelineAdapter,
-            cp::SimpleBufferAllocator>(cp::EvbExecutionDomain{eventBase_})
+        cp::StaticPipelineBuilder<Head, ThriftInlineAppPipelineAdapter>(
+            cp::EvbExecutionDomain{eventBase_})
             .setHead(&head_)
-            .setTail(&*adapter_)
+            .setTail(adapter_.get())
             .setAllocator(&allocator_)
             .addNextInbound<Forwarding>(forwarding_tag)
             .build();
@@ -177,7 +190,7 @@ class ThriftInlineAppPipelineAdapterTest : public ::testing::Test {
   Head head_;
   cp::SimpleBufferAllocator allocator_;
   cp::PipelineRef application_;
-  std::optional<ThriftInlineAppPipelineAdapter> adapter_;
+  std::unique_ptr<ThriftInlineAppPipelineAdapter> adapter_;
   cp::PipelineOwner pipeline_;
 };
 
@@ -187,6 +200,47 @@ TEST_F(ThriftInlineAppPipelineAdapterTest, ForwardsRequestsToApplication) {
   EXPECT_EQ(observation_.streamId, 7);
   EXPECT_EQ(observation_.active, 1);
 }
+
+TEST(ThriftInlineAppPipelineAdapterExecutionTest, ForwardsOnInlineExecution) {
+  cp::InlineExecution domain;
+  Observation observation;
+  Head head;
+  cp::SimpleBufferAllocator allocator;
+  auto application = cp::PipelineSpec()
+                         .add<Application>(application_tag, &observation)
+                         .build(domain);
+  ThriftInlineAppPipelineAdapter adapter(std::move(application));
+  auto pipeline =
+      cp::StaticPipelineBuilder<Head, ThriftInlineAppPipelineAdapter>::
+          forExecutionDomain(domain)
+              .setHead(&head)
+              .setTail(&adapter)
+              .setAllocator(&allocator)
+              .build();
+  domain.post([&] {
+    pipeline->activate();
+    ThriftServerRequestMessage request;
+    request.streamId = 9;
+    request.payload = ThriftServerRequestResponsePayload{};
+    EXPECT_EQ(
+        pipeline->fireRead(cp::erase_and_box(std::move(request))),
+        cp::Result::Success);
+    pipeline->deactivate();
+  });
+  EXPECT_EQ(observation.requests, 1);
+  EXPECT_EQ(observation.streamId, 9);
+}
+
+#ifndef NDEBUG
+using ThriftInlineAppPipelineAdapterDeathTest =
+    ThriftInlineAppPipelineAdapterTest;
+
+TEST_F(ThriftInlineAppPipelineAdapterDeathTest, RejectsReadOutsideEventBase) {
+  EXPECT_DEATH_IF_SUPPORTED(
+      (void)pipeline_->fireRead(makeRequest()),
+      "Forward the request in the Thrift pipeline's execution domain");
+}
+#endif
 
 TEST_F(ThriftInlineAppPipelineAdapterTest, CloseRequestsDrainAndNotifiesOwner) {
   int closeCalls = 0;
@@ -221,9 +275,76 @@ TEST_F(
   EXPECT_EQ(observation_.removed, 1);
 }
 
-TEST_F(ThriftInlineAppPipelineAdapterTest, BackpressureAcceptsRequestOnce) {
+TEST_F(ThriftInlineAppPipelineAdapterTest, InlineReplyReturnsDownstreamResult) {
+  observation_.retainReply = true;
+  ASSERT_EQ(readRequest(), cp::Result::Success);
+  ASSERT_TRUE(observation_.pendingReply);
+  head_.writeResult = cp::Result::Backpressure;
+  eventBase_.runInLoop([&] {
+    EXPECT_EQ(
+        std::move(*observation_.pendingReply).fireWrite(cp::erase_and_box(7)),
+        cp::Result::Backpressure);
+    EXPECT_EQ(head_.writes, 7);
+  });
+  eventBase_.loopOnce();
+}
+
+TEST_F(ThriftInlineAppPipelineAdapterTest, PostsReplyFromAnotherThread) {
+  observation_.retainReply = true;
+  ASSERT_EQ(readRequest(), cp::Result::Success);
+  ASSERT_TRUE(observation_.pendingReply);
+  eventBase_.runInLoop([&] {
+    std::thread worker(
+        [reply = std::move(*observation_.pendingReply)]() mutable {
+          EXPECT_EQ(
+              std::move(reply).fireWrite(cp::erase_and_box(7)),
+              cp::Result::Success);
+        });
+    worker.join();
+    EXPECT_EQ(head_.writes, 0);
+  });
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_EQ(head_.writes, 7);
+}
+
+TEST_F(ThriftInlineAppPipelineAdapterTest, DropsQueuedReplyAfterTeardown) {
+  observation_.retainReply = true;
+  ASSERT_EQ(readRequest(), cp::Result::Success);
+  ASSERT_TRUE(observation_.pendingReply);
+  eventBase_.runInLoop([&] {
+    std::thread worker(
+        [reply = std::move(*observation_.pendingReply)]() mutable {
+          EXPECT_EQ(
+              std::move(reply).fireWrite(cp::erase_and_box(7)),
+              cp::Result::Success);
+        });
+    worker.join();
+    pipeline_.reset();
+    EXPECT_EQ(head_.writes, 0);
+  });
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+  eventBase_.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_EQ(head_.writes, 0);
+}
+
+TEST_F(ThriftInlineAppPipelineAdapterTest, ForwardsReplyAfterDeactivation) {
+  observation_.retainReply = true;
+  ASSERT_EQ(readRequest(), cp::Result::Success);
+  ASSERT_TRUE(observation_.pendingReply);
+  eventBase_.runInLoop([&] {
+    pipeline_->deactivate();
+    EXPECT_EQ(
+        std::move(*observation_.pendingReply).fireWrite(cp::erase_and_box(7)),
+        cp::Result::Success);
+  });
+  eventBase_.loopOnce();
+  EXPECT_EQ(head_.writes, 7);
+}
+
+TEST_F(ThriftInlineAppPipelineAdapterTest, RejectsApplicationReadBackpressure) {
   observation_.readResult = cp::Result::Backpressure;
-  EXPECT_EQ(readRequest(), cp::Result::Backpressure);
+  EXPECT_EQ(readRequest(), cp::Result::Error);
   EXPECT_EQ(observation_.requests, 1);
 }
 

@@ -212,12 +212,13 @@ class ThriftServerConnectionCloseHandler {
   // which skips our own onWrite). Decrement first, then decide whether
   // to forward. ClosedReaping bails out: the socket is gone, no wire
   // write is possible — but the decrement must still happen so
-  // maybeFinalize can drive the transition to Closed. Closed must
-  // never receive a write (inFlight_ is 0 and the owner is dropping
-  // the connection)
+  // maybeFinalize can drive the transition to Closed. Drop writes that
+  // arrive after Closed while the connection owner is still tearing down.
   channel_pipeline::Result onWrite(
       Context& ctx, channel_pipeline::TypeErasedBox&& msg) noexcept {
-    DCHECK(state_ != State::Closed) << "no writes expected after Closed";
+    if (state_ == State::Closed) [[unlikely]] {
+      return channel_pipeline::Result::Error;
+    }
     if (!isRequestWork(msg.get<ThriftServerResponseMessage>().payload))
         [[unlikely]] {
       return ctx.fireWrite(std::move(msg));
@@ -253,6 +254,9 @@ class ThriftServerConnectionCloseHandler {
   template <channel_pipeline::PipelineEvent E>
     requires std::same_as<E, ThriftServerRequestCompletedEvent>
   void on(Context& ctx, const ThriftServerRequestCompletedEvent&) noexcept {
+    if (state_ == State::Closed) [[unlikely]] {
+      return;
+    }
     DCHECK_GT(inFlight_, 0u);
     --inFlight_;
     maybeFinalize(ctx);

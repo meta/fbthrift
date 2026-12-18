@@ -223,6 +223,11 @@ struct ThriftServerConnection {
     if (thriftPipeline) {
       thriftPipeline->deactivate();
       forceClose();
+      if (std::holds_alternative<ApplicationPipelineTail>(tail)) {
+        // Outstanding reply guards can prolong pipeline storage. Remove all
+        // handlers before destroying the borrowed endpoints.
+        thriftPipeline->close();
+      }
     }
     // 1. Release every DG on thriftPipeline so the pipeline is fully
     //    ungated for step 3. Both the head (thriftTransportAdapter) and

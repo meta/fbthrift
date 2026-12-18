@@ -29,6 +29,7 @@
 
 #include <gtest/gtest.h>
 #include <folly/io/IOBuf.h>
+#include <folly/io/IOBufQueue.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/logging/LogCategory.h>
 #include <folly/logging/LogMessage.h>
@@ -40,19 +41,25 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticHandler.h>
+#include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
+#include <thrift/lib/cpp2/fast_thrift/frame/read/FrameParser.h>
+#include <thrift/lib/cpp2/fast_thrift/frame/write/FrameHeaders.h>
+#include <thrift/lib/cpp2/fast_thrift/frame/write/FrameWriter.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/FragmentCompletionTracker.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/InlineFrameFragmentationHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/common/RocketTransportLifecycle.h>
 #include <thrift/lib/cpp2/fast_thrift/rocket/server/RocketServerEventFactory.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/common/RequestMetadata.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/RocketServerPipeline.h>
-#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
-#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ApplicationPipelineRequest.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/CachedEkmExtension.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/event_handler/Cpp2BridgeExtension.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/event_handler/Cpp2ContextAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/extension/ThriftConnectionExtension.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/extension/ThriftExtensionPipelineHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/framework/FastServerModule.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponseMetadata.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponsePayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/test/TestAsyncTransport.h>
 #include <thrift/lib/cpp2/server/Cpp2ConnContext.h>
 
@@ -176,6 +183,20 @@ folly::AsyncTransport::UniquePtr makeTransport(folly::EventBase& eventBase) {
       new transport::test::TestAsyncTransport(&eventBase));
 }
 
+void injectFrame(
+    transport::test::TestAsyncTransport& transport,
+    std::unique_ptr<folly::IOBuf> frame) {
+  const auto length = frame->computeChainDataLength();
+  auto prefix = folly::IOBuf::create(frame::kMetadataLengthSize);
+  auto* bytes = prefix->writableData();
+  bytes[0] = static_cast<uint8_t>(length >> 16);
+  bytes[1] = static_cast<uint8_t>(length >> 8);
+  bytes[2] = static_cast<uint8_t>(length);
+  prefix->append(frame::kMetadataLengthSize);
+  prefix->appendChain(std::move(frame));
+  transport.injectReadData(std::move(prefix));
+}
+
 ThriftServerConnectionFactoryConfig makeConfig() {
   ThriftServerConnectionFactoryConfig config;
   config.handler = std::make_shared<TestAppAdapterFactory>();
@@ -186,7 +207,22 @@ struct ApplicationObservation {
   int activations{0};
   int deactivations{0};
   std::vector<std::string> requests;
+  bool deferReply{false};
+  std::optional<ApplicationPipelineRequestMessage> pendingRequest;
 };
+
+channel_pipeline::Result replyToApplicationRequest(
+    ApplicationPipelineRequestMessage&& incoming) {
+  auto metadata = std::make_unique<ResponseRpcMetadata>();
+  fillSuccessResponseMetadata(*metadata);
+  auto response = makeResponseMessage(
+      incoming.request.streamId,
+      folly::IOBuf::copyBuffer("reply"),
+      std::move(metadata));
+  response.requestContext = std::move(incoming.request.requestContext);
+  return std::move(incoming.reply)
+      .fireWrite(channel_pipeline::erase_and_box(std::move(response)));
+}
 
 class RecordingApplication {
  public:
@@ -213,9 +249,14 @@ class RecordingApplication {
   template <typename Context>
   channel_pipeline::Result onRead(
       Context&, channel_pipeline::TypeErasedBox&& message) noexcept {
-    const auto& request = message.get<ThriftServerRequestMessage>();
-    observation_.requests.emplace_back(request.requestContext->getMethodName());
-    return channel_pipeline::Result::Success;
+    auto incoming = message.take<ApplicationPipelineRequestMessage>();
+    observation_.requests.emplace_back(
+        incoming.request.requestContext->getMethodName());
+    if (observation_.deferReply) {
+      observation_.pendingRequest.emplace(std::move(incoming));
+      return channel_pipeline::Result::Success;
+    }
+    return replyToApplicationRequest(std::move(incoming));
   }
 
  private:
@@ -544,13 +585,14 @@ TEST(ThriftServerConnectionFactoryTest, DefaultBuildsNativeRocketTransport) {
   EXPECT_FALSE(rocketConnection.transportLifecycle);
 }
 
-TEST(ThriftServerConnectionFactoryTest, AttachesApplicationPerConnection) {
+TEST(ThriftServerConnectionFactoryTest, RepliesFromApplicationPerConnection) {
   folly::EventBase firstEventBase;
   folly::EventBase secondEventBase;
   ApplicationObservation firstApplication;
   ApplicationObservation secondApplication;
   std::vector<folly::EventBase*> applicationEventBases;
   ThriftServerConnectionFactoryConfig config;
+  config.enableCancellation = true;
   config.applicationPipelineFactory = [&](auto domain) {
     auto* eventBase = domain.getExecutor();
     applicationEventBases.push_back(eventBase);
@@ -561,8 +603,11 @@ TEST(ThriftServerConnectionFactoryTest, AttachesApplicationPerConnection) {
   ThriftServerConnectionFactory factory(std::move(config));
   const folly::SocketAddress peer("127.0.0.1", 1234);
 
-  auto first =
-      factory.getConnection(makeTransport(firstEventBase), peer, nullptr);
+  int closeCalls = 0;
+  auto firstSocket = makeTransport(firstEventBase);
+  auto& firstTransport =
+      static_cast<transport::test::TestAsyncTransport&>(*firstSocket);
+  auto first = factory.getConnection(std::move(firstSocket), peer, nullptr);
   auto second =
       factory.getConnection(makeTransport(secondEventBase), peer, nullptr);
   EXPECT_THAT(
@@ -574,28 +619,52 @@ TEST(ThriftServerConnectionFactoryTest, AttachesApplicationPerConnection) {
   EXPECT_EQ(firstApplication.activations, 1);
   EXPECT_EQ(secondApplication.activations, 0);
 
+  injectFrame(
+      firstTransport,
+      frame::write::serialize(
+          frame::write::SetupHeader{
+              .majorVersion = 1,
+              .minorVersion = 0,
+              .keepaliveTime = 30000,
+              .maxLifetime = 60000},
+          nullptr,
+          nullptr));
+  firstEventBase.loopOnce(EVLOOP_NONBLOCK);
+  firstTransport.clearWrittenData();
+
   constexpr uint32_t streamId = 1;
-  auto metadata = std::make_unique<RequestRpcMetadata>();
-  metadata->protocol() = ProtocolId::COMPACT;
-  metadata->kind() = RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE;
-  metadata->name() = "handleOnEventBase";
-  ThriftServerRequestMessage request;
-  request.streamId = streamId;
-  request.payload = ThriftServerRequestResponsePayload{
-      .data = folly::IOBuf::create(0), .metadata = std::move(metadata)};
+  RequestRpcMetadata metadata;
+  metadata.protocol() = ProtocolId::COMPACT;
+  metadata.kind() = RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE;
+  metadata.name() = "handleOnEventBase";
   firstEventBase.runInLoop([&] {
-    ASSERT_EQ(
-        first.thriftPipeline->fireRead(
-            channel_pipeline::erase_and_box(std::move(request))),
-        channel_pipeline::Result::Success);
-    first.thriftPipeline
-        ->bindEvents<
-            channel_pipeline::Events<ThriftServerRequestCompletedEvent>>()
-        .fire<ThriftServerRequestCompletedEvent>({.streamId = streamId});
+    injectFrame(
+        firstTransport,
+        frame::write::serialize(
+            frame::write::RequestResponseHeader{.streamId = streamId},
+            serializeRequestMetadata(metadata),
+            folly::IOBuf::copyBuffer("request")));
   });
   firstEventBase.loopOnce(EVLOOP_NONBLOCK);
+
   EXPECT_THAT(firstApplication.requests, ElementsAre("handleOnEventBase"));
   EXPECT_TRUE(secondApplication.requests.empty());
+  folly::IOBufQueue written(folly::IOBufQueue::cacheChainLength());
+  written.append(firstTransport.getWrittenData());
+  ASSERT_GT(written.chainLength(), frame::kMetadataLengthSize);
+  written.trimStart(frame::kMetadataLengthSize);
+  auto reply = frame::read::parseFrame(written.move());
+  ASSERT_TRUE(reply.isValid());
+  EXPECT_EQ(reply.type(), frame::FrameType::PAYLOAD);
+  EXPECT_EQ(reply.streamId(), streamId);
+  EXPECT_TRUE(reply.isComplete());
+  ASSERT_EQ(reply.dataSize(), 5);
+  EXPECT_EQ(reply.dataCursor().readFixedString(5), "reply");
+
+  first.setCloseCallback([&] { ++closeCalls; });
+  first.close();
+  firstEventBase.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_EQ(closeCalls, 1);
 }
 
 TEST(ThriftServerConnectionFactoryTest, ClosesApplicationConnectionOnce) {
@@ -607,10 +676,12 @@ TEST(ThriftServerConnectionFactoryTest, ClosesApplicationConnectionOnce) {
   };
   ThriftServerConnectionFactory factory(std::move(config));
   int closeCalls = 0;
-  std::optional<ThriftServerConnection> connection(factory.getConnection(
+  std::optional<ThriftServerConnection> source(factory.getConnection(
       makeTransport(eventBase),
       folly::SocketAddress("127.0.0.1", 1234),
       nullptr));
+  std::optional<ThriftServerConnection> connection(std::move(*source));
+  source.reset();
   connection->start();
   ASSERT_EQ(application.activations, 1);
 
@@ -627,6 +698,57 @@ TEST(ThriftServerConnectionFactoryTest, ClosesApplicationConnectionOnce) {
   if (connection) {
     connection->setCloseCallback({});
   }
+}
+
+TEST(ThriftServerConnectionFactoryTest, ReapsLateApplicationReply) {
+  folly::EventBase eventBase;
+  ApplicationObservation application;
+  application.deferReply = true;
+  ThriftServerConnectionFactoryConfig config;
+  config.enableCancellation = false;
+  config.applicationPipelineFactory = [&](auto domain) {
+    return buildRecordingApplication(std::move(domain), application);
+  };
+  ThriftServerConnectionFactory factory(std::move(config));
+  auto socket = makeTransport(eventBase);
+  auto& transport = static_cast<transport::test::TestAsyncTransport&>(*socket);
+  int closeCalls = 0;
+  auto connection = factory.getConnection(
+      std::move(socket), folly::SocketAddress("127.0.0.1", 1234), nullptr);
+  connection.setCloseCallback([&] { ++closeCalls; });
+  connection.start();
+  transport.clearWrittenData();
+
+  eventBase.runInLoop([&] {
+    auto metadata = std::make_unique<RequestRpcMetadata>();
+    metadata->protocol() = ProtocolId::COMPACT;
+    metadata->kind() = RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE;
+    metadata->name() = "deferred";
+    ThriftServerRequestMessage request;
+    request.streamId = 1;
+    request.payload = ThriftServerRequestResponsePayload{
+        .data = folly::IOBuf::create(0), .metadata = std::move(metadata)};
+    ASSERT_EQ(
+        connection.thriftPipeline->fireRead(
+            channel_pipeline::erase_and_box(std::move(request))),
+        channel_pipeline::Result::Success);
+    connection.thriftPipeline->deactivate();
+  });
+  eventBase.loopOnce(EVLOOP_NONBLOCK);
+  ASSERT_TRUE(application.pendingRequest);
+  EXPECT_EQ(closeCalls, 0);
+
+  eventBase.runInLoop([&] {
+    EXPECT_EQ(
+        replyToApplicationRequest(std::move(*application.pendingRequest)),
+        channel_pipeline::Result::Error);
+    application.pendingRequest.reset();
+  });
+  eventBase.loopOnce(EVLOOP_NONBLOCK);
+  eventBase.loopOnce(EVLOOP_NONBLOCK);
+  EXPECT_EQ(closeCalls, 1);
+  const auto written = transport.getWrittenData();
+  EXPECT_TRUE(!written || written->empty());
 }
 
 TEST(ThriftServerConnectionFactoryTest, ClearsPendingApplicationCloseCallback) {
