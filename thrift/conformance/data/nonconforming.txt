@@ -339,14 +339,6 @@ rust[client=cpp,*]/ThriftRPCClientTest/SinkUnknownCompression/Success.SinkUnknow
 rust[client=cpp,*]/ThriftRPCClientTest/StreamChunkUnknownCompression/Success.StreamChunkUnknownCompressionTest
 rust[client=cpp,*]/ThriftRPCClientTest/SinkFinalResponseUnknownCompression/Success.SinkFinalResponseUnknownCompressionTest
 
-# Over Rocket, nativeclient restarts a stream's chunk timeout with every chunk,
-# even one that leaves the server no credit, so a caller that holds its chunk
-# past the timeout fails the stream. C++ runs the timer only while the server
-# holds credit.
-rust[client=native]/ThriftRPCClientTest/StreamChunkTimeoutWithoutCredit/Success.StreamChunkTimeoutWithoutCreditTest
-rust[client=native,protocol=binary]/ThriftRPCClientTest/StreamChunkTimeoutWithoutCredit/Success.StreamChunkTimeoutWithoutCreditTest
-rust[client=native,tls]/ThriftRPCClientTest/StreamChunkTimeoutWithoutCredit/Success.StreamChunkTimeoutWithoutCreditTest
-
 # bareclient cannot pass file descriptors in any configuration: its Rust API
 # takes none and returns none, and its plaintext connection is a bare
 # AsyncSocket, so `rpc_client.rs` fails the call.
