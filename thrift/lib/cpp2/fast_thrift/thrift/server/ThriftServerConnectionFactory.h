@@ -18,6 +18,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <variant>
@@ -33,6 +34,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/ThriftConnContext.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/common/ServerStats.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/IntervalBatchingHandlerConfig.h>
@@ -164,6 +166,12 @@ struct ThriftServerConnectionFactoryConfig {
 
   // See FastThriftServerConfig::useAlignedParser.
   bool useAlignedParser{false};
+
+  // Builds one pipeline per connection. Accepting EventBases may call it
+  // concurrently.
+  std::function<channel_pipeline::PipelineOwner(
+      channel_pipeline::EvbExecutionDomain)>
+      applicationPipelineFactory{};
 };
 
 /**
@@ -234,19 +242,18 @@ class ThriftServerConnectionFactoryT {
       const folly::SocketAddress& clientAddr,
       ThriftConnContextPtr connContext);
 
-  // Shared body for the two builders above. Templated on the thrift-pipeline
+  ThriftServerConnection::ApplicationPipelineTail makeApplicationTail(
+      folly::EventBase& evb) const;
+
+  // Shared body for the connection builders. Templated on the thrift-pipeline
   // tail type because PipelineBuilder<Head, Tail, Allocator> needs the
   // concrete tail at build time. Defined in the .cpp; implicitly instantiated
-  // for ThriftServerAppAdapter and ThriftServerCompositeAppAdapter when
-  // buildSimpleConnection / buildCompositeConnection call it from the same TU.
+  // for the endpoint types in the same TU.
   template <typename TailAdapter, typename Storage>
   ThriftServerConnection buildConnectionImpl(
       folly::AsyncTransport::UniquePtr socket,
       const folly::SocketAddress& clientAddr,
-      std::variant<
-          std::monostate,
-          ThriftServerConnection::SimpleTail,
-          ThriftServerConnection::CompositeTail> tail,
+      ThriftServerConnection::Tail tail,
       TailAdapter* tailAdapter,
       ThriftConnContextPtr connContext);
 

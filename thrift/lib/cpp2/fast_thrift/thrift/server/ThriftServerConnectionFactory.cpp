@@ -52,6 +52,7 @@
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/RocketServerPipeline.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/SetupResponseBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/MetadataAppAdapter.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftInlineAppPipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerCompositeAppAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ReadBackpressureArbiter.h>
@@ -311,6 +312,10 @@ PipelineOwner buildStaticThriftPipeline(
           .setTail(tailAdapter)
           .setAllocator(allocator);
   auto& readBackpressureArbiter = connContext->readBackpressureArbiter();
+  const auto* methodMetadata =
+      std::same_as<TailAdapter, ThriftInlineAppPipelineAdapter>
+      ? nullptr
+      : config.methodMetadata.get();
   if constexpr (WithStats) {
     return addStaticCompression<WithChecksum, WithExtensions>(
         std::move(builder)
@@ -320,7 +325,7 @@ PipelineOwner buildStaticThriftPipeline(
             .template addNextDuplexTemplate<ThriftServerRequestContextHandler>(
                 thrift_server_request_context_handler_tag,
                 config.requestExtensionLayout.get(),
-                config.methodMetadata.get(),
+                methodMetadata,
                 std::move(connContext),
                 config.enableRequestHeaders,
                 config.resolvedMethods.get()),
@@ -334,7 +339,7 @@ PipelineOwner buildStaticThriftPipeline(
             .template addNextDuplexTemplate<ThriftServerRequestContextHandler>(
                 thrift_server_request_context_handler_tag,
                 config.requestExtensionLayout.get(),
-                config.methodMetadata.get(),
+                methodMetadata,
                 std::move(connContext),
                 config.enableRequestHeaders,
                 config.resolvedMethods.get()),
@@ -456,14 +461,22 @@ detail::ThriftServerConnectionFactoryT<Mode>::ThriftServerConnectionFactoryT(
     ThriftServerConnectionFactoryConfig config)
     : config_(std::move(config)),
       needsComposite_(
-          static_cast<bool>(config_.monitoringHandler) ||
-          static_cast<bool>(config_.statusHandler) ||
-          static_cast<bool>(config_.debugHandler) ||
-          static_cast<bool>(config_.controlHandler) ||
-          static_cast<bool>(config_.securityHandler) ||
-          static_cast<bool>(config_.metadataResponse)) {
-  CHECK(config_.handler)
-      << "ThriftServerConnectionFactory requires a non-null handler";
+          !config_.applicationPipelineFactory &&
+          (config_.monitoringHandler || config_.statusHandler ||
+           config_.debugHandler || config_.controlHandler ||
+           config_.securityHandler || config_.metadataResponse)) {
+  CHECK(config_.handler || config_.applicationPipelineFactory)
+      << "ThriftServerConnectionFactory requires a handler or an application pipeline";
+  if (config_.applicationPipelineFactory && config_.handler) {
+    throw std::invalid_argument(
+        "Configure either a handler or an application pipeline");
+  }
+  if constexpr (Mode != ChannelPipelineMode::Static) {
+    if (config_.applicationPipelineFactory) {
+      throw std::invalid_argument(
+          "EventBase application pipelines require static Thrift pipelines");
+    }
+  }
   if constexpr (Mode == ChannelPipelineMode::Static) {
     if (std::any_of(
             config_.thriftPipelineRegistrations.begin(),
@@ -632,9 +645,25 @@ detail::ThriftServerConnectionFactoryT<Mode>::getConnectionImpl(
     }
   }
 
-  ThriftServerConnection conn = needsComposite_
-      ? buildCompositeConnection(std::move(socket), clientAddr, connContext)
-      : buildSimpleConnection(std::move(socket), clientAddr, connContext);
+  auto conn = [&] {
+    if constexpr (Mode == ChannelPipelineMode::Static) {
+      if (config_.applicationPipelineFactory) {
+        auto tail = makeApplicationTail(*socket->getEventBase());
+        auto* adapter = tail.adapter.get();
+        return buildConnectionImpl<
+            ThriftInlineAppPipelineAdapter,
+            channel_pipeline::pipeline_storage::Automatic>(
+            std::move(socket),
+            clientAddr,
+            std::move(tail),
+            adapter,
+            connContext);
+      }
+    }
+    return needsComposite_
+        ? buildCompositeConnection(std::move(socket), clientAddr, connContext)
+        : buildSimpleConnection(std::move(socket), clientAddr, connContext);
+  }();
 
   // Expose the context on the connection so the connection-layer accept
   // callback can reach it post-construction.
@@ -648,6 +677,35 @@ detail::ThriftServerConnectionFactoryT<Mode>::getConnectionImpl(
   // (post-StopTLS handoff) and dispatch the first request before the
   // accept hook has populated per-connection state.
   return conn;
+}
+
+template <ChannelPipelineMode Mode>
+ThriftServerConnection::ApplicationPipelineTail
+detail::ThriftServerConnectionFactoryT<Mode>::makeApplicationTail(
+    folly::EventBase& evb) const {
+  DCHECK(evb.isInEventBaseThread());
+  // This path skips the monitoring and security interfaces for now.
+  // A follow-up will add them directly to the application pipeline.
+  auto application = config_.applicationPipelineFactory(
+      channel_pipeline::EvbExecutionDomain{evb});
+  if (!application) {
+    throw std::invalid_argument(
+        "Application pipeline factory returned no pipeline");
+  }
+  if (application->executionDomain<channel_pipeline::EvbExecutionDomain>()
+          .getExecutor() != &evb) {
+    throw std::invalid_argument(
+        "Application pipeline must use the connection's EventBase");
+  }
+  ThriftServerConnection::ApplicationPipelineTail tail{
+      .closeCallback = std::make_unique<
+          ThriftServerConnection::ApplicationPipelineCloseCallback>(evb),
+      .adapter = std::make_unique<ThriftInlineAppPipelineAdapter>(
+          std::move(application))};
+  tail.adapter->setOnClosed([closeCallback = tail.closeCallback.get()] {
+    closeCallback->schedule();
+  });
+  return tail;
 }
 
 template <ChannelPipelineMode Mode>
@@ -755,10 +813,7 @@ ThriftServerConnection
 detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
     folly::AsyncTransport::UniquePtr socket,
     const folly::SocketAddress& clientAddr,
-    std::variant<
-        std::monostate,
-        ThriftServerConnection::SimpleTail,
-        ThriftServerConnection::CompositeTail> tail,
+    ThriftServerConnection::Tail tail,
     TailAdapter* tailAdapter,
     ThriftConnContextPtr connContext) {
   folly::EventBase* const evb = socket->getEventBase();
@@ -952,7 +1007,9 @@ detail::ThriftServerConnectionFactoryT<Mode>::buildConnectionImpl(
     thriftPipeline = thriftPipelineBuilder.build();
   }
   transportAdapterPtr->setPipeline(thriftPipeline.get());
-  tailAdapter->setPipeline(thriftPipeline.get());
+  if constexpr (!std::same_as<TailAdapter, ThriftInlineAppPipelineAdapter>) {
+    tailAdapter->setPipeline(thriftPipeline.get());
+  }
   conn.thriftPipeline = std::move(thriftPipeline);
 
   return conn;

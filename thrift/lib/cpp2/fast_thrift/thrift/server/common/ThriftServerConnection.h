@@ -24,8 +24,11 @@
 
 #include <glog/logging.h>
 
+#include <folly/io/async/EventBase.h>
+
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftInlineAppPipelineAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerAppAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerCompositeAppAdapter.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/adapter/ThriftServerTransportAdapter.h>
@@ -68,10 +71,52 @@ struct ThriftServerConnection {
     ThriftServerCompositeAppAdapter::Ptr adapter;
   };
 
+  class ApplicationPipelineCloseCallback final
+      : private folly::EventBase::LoopCallback {
+   public:
+    explicit ApplicationPipelineCloseCallback(folly::EventBase& evb) noexcept
+        : evb_(evb) {}
+
+    ~ApplicationPipelineCloseCallback() override { cancelLoopCallback(); }
+
+    void set(std::function<void()> callback) {
+      callback_ = std::move(callback);
+      if (!callback_) {
+        cancelLoopCallback();
+      }
+    }
+
+    void schedule() noexcept {
+      if (callback_) {
+        evb_.runInLoop(this);
+      }
+    }
+
+   private:
+    void runLoopCallback() noexcept override {
+      auto callback = std::exchange(callback_, {});
+      callback();
+    }
+
+    folly::EventBase& evb_;
+    std::function<void()> callback_;
+  };
+
+  struct ApplicationPipelineTail {
+    std::unique_ptr<ApplicationPipelineCloseCallback> closeCallback;
+    std::unique_ptr<ThriftInlineAppPipelineAdapter> adapter;
+  };
+
+  using Tail = std::variant<
+      std::monostate,
+      SimpleTail,
+      CompositeTail,
+      ApplicationPipelineTail>;
+
   // Tail of the thrift pipeline. `std::monostate` is the empty state used
   // by the dtor to explicitly destroy the active alternative — declaration
   // order is NOT the source of truth for teardown sequencing; see ~dtor.
-  std::variant<std::monostate, SimpleTail, CompositeTail> tail;
+  Tail tail;
 
   // Buffer allocator used by the thrift pipeline.
   channel_pipeline::SimpleBufferAllocator thriftAllocator;
@@ -136,11 +181,17 @@ struct ThriftServerConnection {
 
   // Wire a callback fired once when the connection has fully closed
   // (all in-flight handler callbacks have settled or LOG(FATAL)'d).
-  // The cb lives on the pipeline tail adapter, which fires it in
-  // response to the ConnectionClosed inbound event from
-  // ThriftServerConnectionCloseHandler.
+  // The tail receives ConnectionClosed from the connection close handler.
   void setCloseCallback(std::function<void()> cb) {
-    visitTail([&](auto& t) { t.adapter->setCloseCallback(std::move(cb)); });
+    visitTail([&](auto& t) {
+      if constexpr (std::is_same_v<
+                        std::decay_t<decltype(t)>,
+                        ApplicationPipelineTail>) {
+        t.closeCallback->set(std::move(cb));
+      } else {
+        t.adapter->setCloseCallback(std::move(cb));
+      }
+    });
   }
 
   // Move-only. User-defined dtor below would otherwise suppress implicit
@@ -200,8 +251,7 @@ struct ThriftServerConnection {
     //    alive, so any handler-removed callback into them is safe.
     thriftPipeline.reset();
     // 4. Destroy the tail adapter(s). monostate is the empty state;
-    //    assigning it explicitly destroys the active SimpleTail /
-    //    CompositeTail (composite first, then its children).
+    //    assigning it explicitly destroys the active tail.
     tail = std::monostate{};
     // 5. Tear down the transport adapter (which owns the rocket
     //    connection: rocket pipeline, rocket adapter, transport).
