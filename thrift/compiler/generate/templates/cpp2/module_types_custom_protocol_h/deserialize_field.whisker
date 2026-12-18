@@ -27,7 +27,7 @@ auto ptr = ::apache::thrift::detail::make_mutable_smart_ptr<{{field.cpp_storage_
     {{#if field.cpp_exactly_one_adapter?}}
 if constexpr(::apache::thrift::adapt_detail::has_inplace_toThrift<{{field.cpp_first_adapter}}, {{field.cpp_type}}>::value) {
       {{#if (and (not field.cpp_ref?) field.type.container?)}}
-  ::apache::thrift::adapt_detail::clear<{{field.cpp_first_adapter}}, {{field.id}}>({{#partial custom_protocol.member_or_ptr field=field struct=struct}}, *this);
+  ::apache::thrift::adapt_detail::clear<{{field.id}}>({{#partial custom_protocol.member_or_ptr field=field struct=struct}}, *this);
       {{/if (and (not field.cpp_ref?) field.type.container?)}}
   {{#partial custom_protocol.protocol_methods field=field}}::read(*iprot, {{field.cpp_first_adapter}}::toThrift({{#partial custom_protocol.member_or_ptr field=field struct=struct}}));
 } else {

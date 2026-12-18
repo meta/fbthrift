@@ -3447,7 +3447,7 @@ namespace test_cpp2::cpp_reflection {
 StructWithFieldAdapter::StructWithFieldAdapter(const StructWithFieldAdapter& srcObj) :
     __fbthrift_field_field(srcObj.__fbthrift_field_field),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(__fbthrift_field_field, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
 }
 
 static void __fbthrift_swap(StructWithFieldAdapter& lhs, StructWithFieldAdapter& rhs) { swap(lhs, rhs); }
@@ -3460,13 +3460,13 @@ StructWithFieldAdapter& StructWithFieldAdapter::operator=(const StructWithFieldA
 
 StructWithFieldAdapter::StructWithFieldAdapter(apache::thrift::FragileConstructor, ::apache::thrift::adapt_detail::adapted_field_t<::my::Adapter1, 1, ::std::int32_t, StructWithFieldAdapter> field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(__fbthrift_field_field, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
 void StructWithFieldAdapter::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::adapt_detail::clear<::my::Adapter1, 1>(__fbthrift_field_field, *this);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field, *this);
   __isset = {};
 }
 
@@ -3595,8 +3595,8 @@ void swap(UnionWithTypedefFieldAdapter& a, UnionWithTypedefFieldAdapter& b) {
 
 namespace test_cpp2::cpp_reflection { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter1, 1, ::std::int32_t, ::test_cpp2::cpp_reflection::StructWithFieldAdapter>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter1, 1, ::std::int32_t, ::test_cpp2::cpp_reflection::UnionWithTypedefFieldAdapter>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::test_cpp2::cpp_reflection::StructWithFieldAdapter, 1, ::std::int32_t>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::test_cpp2::cpp_reflection::UnionWithTypedefFieldAdapter, 1, ::std::int32_t>();
 }
 }} // namespace test_cpp2::cpp_reflection
 namespace apache::thrift::detail::annotation {

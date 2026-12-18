@@ -22,7 +22,7 @@
     {{/each}}
     {{#each struct.fields as |field|}}
       {{#if (object.notnull? field.cpp_first_adapter)}}
-  {{#if field.opt_cpp_ref?}}if ({{field.cpp_storage_name}}) {{/if}}::apache::thrift::adapt_detail::construct<{{field.cpp_first_adapter}}, {{field.id}}>({{#if field.cpp_ref?}}*{{/if}}{{field.cpp_storage_name}}, *this);
+  {{#if field.opt_cpp_ref?}}if ({{field.cpp_storage_name}}) {{/if}}::apache::thrift::adapt_detail::construct<{{field.id}}>({{#if field.cpp_ref?}}*{{/if}}{{field.cpp_storage_name}}, *this);
       {{/if (object.notnull? field.cpp_first_adapter)}}
     {{/each}}
     {{#each (array.enumerate struct.isset_fields) as |field_index field|}}

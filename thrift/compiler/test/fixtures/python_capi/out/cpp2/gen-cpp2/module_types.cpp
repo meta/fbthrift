@@ -436,7 +436,7 @@ StringPair::StringPair(const StringPair& srcObj) :
     __fbthrift_field_normal(srcObj.__fbthrift_field_normal),
     __fbthrift_field_doubled(srcObj.__fbthrift_field_doubled),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::thrift::test::lib::StringDoubler, 2>(__fbthrift_field_doubled, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_doubled, *this);
 }
 
 static void __fbthrift_swap(StringPair& lhs, StringPair& rhs) { swap(lhs, rhs); }
@@ -447,7 +447,7 @@ StringPair& StringPair::operator=(const StringPair& other) {
 }
 
 StringPair::StringPair() {
-  ::apache::thrift::adapt_detail::construct<::thrift::test::lib::StringDoubler, 2>(__fbthrift_field_doubled, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_doubled, *this);
 }
 
 
@@ -457,7 +457,7 @@ StringPair::StringPair([[maybe_unused]] StringPair&& other) noexcept :
     __fbthrift_field_normal(std::move(other.__fbthrift_field_normal)),
     __fbthrift_field_doubled(std::move(other.__fbthrift_field_doubled)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::thrift::test::lib::StringDoubler, 2>(__fbthrift_field_doubled, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_doubled, *this);
 }
 
 StringPair& StringPair::operator=([[maybe_unused]] StringPair&& other) noexcept {
@@ -471,7 +471,7 @@ StringPair& StringPair::operator=([[maybe_unused]] StringPair&& other) noexcept 
 StringPair::StringPair(apache::thrift::FragileConstructor, ::std::string normal__arg, ::apache::thrift::adapt_detail::adapted_field_t<::thrift::test::lib::StringDoubler, 2, ::std::string, StringPair> doubled__arg) :
     __fbthrift_field_normal(std::move(normal__arg)),
     __fbthrift_field_doubled(std::move(doubled__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::thrift::test::lib::StringDoubler, 2>(__fbthrift_field_doubled, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_doubled, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -479,7 +479,7 @@ StringPair::StringPair(apache::thrift::FragileConstructor, ::std::string normal_
 void StringPair::__fbthrift_clear() {
   // clear all fields
   this->__fbthrift_field_normal = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
-  ::apache::thrift::adapt_detail::clear<::thrift::test::lib::StringDoubler, 2>(__fbthrift_field_doubled, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_doubled, *this);
   __isset = {};
 }
 
@@ -814,8 +814,8 @@ AdaptedFields::AdaptedFields(const AdaptedFields& srcObj) :
     __fbthrift_field_set_adapted_int(srcObj.__fbthrift_field_set_adapted_int),
     __fbthrift_field_inline_adapted_int(srcObj.__fbthrift_field_inline_adapted_int),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ProtocolId>, 1>(__fbthrift_field_adapted_int, *this);
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ValueId>, 4>(__fbthrift_field_inline_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_inline_adapted_int, *this);
 }
 
 static void __fbthrift_swap(AdaptedFields& lhs, AdaptedFields& rhs) { swap(lhs, rhs); }
@@ -828,8 +828,8 @@ AdaptedFields& AdaptedFields::operator=(const AdaptedFields& other) {
 AdaptedFields::AdaptedFields() :
     __fbthrift_field_adapted_int(),
     __fbthrift_field_inline_adapted_int() {
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ProtocolId>, 1>(__fbthrift_field_adapted_int, *this);
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ValueId>, 4>(__fbthrift_field_inline_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_inline_adapted_int, *this);
 }
 
 
@@ -841,8 +841,8 @@ AdaptedFields::AdaptedFields([[maybe_unused]] AdaptedFields&& other) noexcept :
     __fbthrift_field_set_adapted_int(std::move(other.__fbthrift_field_set_adapted_int)),
     __fbthrift_field_inline_adapted_int(std::move(other.__fbthrift_field_inline_adapted_int)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ProtocolId>, 1>(__fbthrift_field_adapted_int, *this);
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ValueId>, 4>(__fbthrift_field_inline_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_inline_adapted_int, *this);
 }
 
 AdaptedFields& AdaptedFields::operator=([[maybe_unused]] AdaptedFields&& other) noexcept {
@@ -860,8 +860,8 @@ AdaptedFields::AdaptedFields(apache::thrift::FragileConstructor, ::apache::thrif
     __fbthrift_field_list_adapted_int(std::move(list_adapted_int__arg)),
     __fbthrift_field_set_adapted_int(std::move(set_adapted_int__arg)),
     __fbthrift_field_inline_adapted_int(std::move(inline_adapted_int__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ProtocolId>, 1>(__fbthrift_field_adapted_int, *this);
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ValueId>, 4>(__fbthrift_field_inline_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_adapted_int, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_inline_adapted_int, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -870,10 +870,10 @@ AdaptedFields::AdaptedFields(apache::thrift::FragileConstructor, ::apache::thrif
 
 void AdaptedFields::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::adapt_detail::clear<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ProtocolId>, 1>(__fbthrift_field_adapted_int, *this);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_adapted_int, *this);
   this->__fbthrift_field_list_adapted_int.clear();
   this->__fbthrift_field_set_adapted_int.clear();
-  ::apache::thrift::adapt_detail::clear<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ValueId>, 4>(__fbthrift_field_inline_adapted_int, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_inline_adapted_int, *this);
   __isset = {};
 }
 
@@ -2013,10 +2013,10 @@ void swap(SomeBinary& a, SomeBinary& b) {
 
 namespace test::fixtures::python_capi { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::thrift::test::lib::StringDoubler, 2, ::std::string, ::test::fixtures::python_capi::StringPair>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ProtocolId>, 1, ::apache::thrift::type::ExternId, ::test::fixtures::python_capi::AdaptedFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ValueId>, 4, ::apache::thrift::type::ExternId, ::test::fixtures::python_capi::AdaptedFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::type::detail::StrongIntegerAdapter<::apache::thrift::type::ProtocolId>, 10, ::apache::thrift::type::ExternId, ::test::fixtures::python_capi::Shallot>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::StringPair, 2, ::std::string>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::AdaptedFields, 1, ::apache::thrift::type::ExternId>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::AdaptedFields, 4, ::apache::thrift::type::ExternId>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::test::fixtures::python_capi::Shallot, 10, ::apache::thrift::type::ExternId>();
 }
 }} // namespace test::fixtures::python_capi
 namespace apache::thrift::detail::annotation {

@@ -4253,7 +4253,7 @@ class B final  {
  public:
 
   B() {
-    ::apache::thrift::adapt_detail::construct<::my::Adapter, 1>(__fbthrift_field_a, *this);
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_a, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -7039,10 +7039,10 @@ class StructFieldAdaptedStruct final  {
  public:
 
   StructFieldAdaptedStruct() {
-    ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 1>(__fbthrift_field_adaptedStruct, *this);
-    ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 2>(__fbthrift_field_adaptedTypedef, *this);
-    ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 3>(__fbthrift_field_directlyAdapted, *this);
-    ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 4>(__fbthrift_field_typedefOfAdapted, *this);
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_adaptedStruct, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_adaptedTypedef, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_directlyAdapted, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_typedefOfAdapted, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -8893,7 +8893,7 @@ class Renamed final  {
 
   Renamed() :
       __fbthrift_field_field() {
-    ::apache::thrift::adapt_detail::construct<::apache::thrift::test::FieldAdapter, 1>(__fbthrift_field_field, *this);
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

@@ -18,7 +18,7 @@
   {{#if (or field.type.primitive? field.type.enum?)}}
     {{#if (not field.cpp_ref?)}}
       {{#if (object.notnull? field.cpp_first_adapter)}}
-  ::apache::thrift::adapt_detail::clear<{{field.cpp_first_adapter}}, {{field.id}}>({{field.cpp_storage_name}}, *this);
+  ::apache::thrift::adapt_detail::clear<{{field.id}}>({{field.cpp_storage_name}}, *this);
       {{#else}}
   {{#partial fields.member field=field struct=struct}} = {{#if (has_compiler_option? "deprecated_clear")}}{{#partial fields.default_value field=field}};{{#else}}{{#partial fields.intrinsic_default field=field}};{{/if}}
       {{/if (object.notnull? field.cpp_first_adapter)}}
@@ -28,7 +28,7 @@
   {{#partial fields.member field=field struct=struct}} = ::apache::thrift::detail::make_mutable_smart_ptr<{{field.cpp_storage_type}}>({{#if field.cpp_use_allocator?}}this->get_allocator(){{/if}});
     {{#else if field.boxed_ref?}}
       {{#if (object.notnull? field.cpp_first_adapter)}}
-  ::apache::thrift::adapt_detail::clear<{{field.cpp_first_adapter}}, {{field.id}}>(*{{field.cpp_storage_name}}, *this);
+  ::apache::thrift::adapt_detail::clear<{{field.id}}>(*{{field.cpp_storage_name}}, *this);
       {{#else}}
   {{#partial fields.member field=field struct=struct}} = {{#partial fields.default_value field=field}};
       {{/if (object.notnull? field.cpp_first_adapter)}}
@@ -37,7 +37,7 @@
     {{/if (not field.cpp_ref?)}}
   {{#else if field.type.container?}}
     {{#if (object.notnull? field.cpp_first_adapter)}}
-  ::apache::thrift::adapt_detail::clear<{{field.cpp_first_adapter}}, {{field.id}}>({{field.cpp_storage_name}}, *this);
+  ::apache::thrift::adapt_detail::clear<{{field.id}}>({{field.cpp_storage_name}}, *this);
     {{#else if (not field.cpp_ref?)}}
   {{#partial fields.member field=field struct=struct}}.clear();
     {{#else if field.optional?}}
@@ -52,7 +52,7 @@
   {{#else if field.type.non_empty_struct?}}
     {{#if (not field.cpp_ref?)}}
       {{#if (object.notnull? field.cpp_first_adapter)}}
-  ::apache::thrift::adapt_detail::clear<{{field.cpp_first_adapter}}, {{field.id}}>({{field.cpp_storage_name}}, *this);
+  ::apache::thrift::adapt_detail::clear<{{field.id}}>({{field.cpp_storage_name}}, *this);
       {{#else}}
   ::apache::thrift::clear({{#partial fields.member field=field struct=struct}});
       {{/if (object.notnull? field.cpp_first_adapter)}}
@@ -64,7 +64,7 @@
   if ({{#partial fields.member field=field struct=struct}}) {{#partial fields.member field=field struct=struct}} = ::apache::thrift::detail::make_mutable_smart_ptr<{{field.cpp_storage_type}}>({{#if field.cpp_use_allocator?}}this->get_allocator(){{/if}});
     {{#else if field.boxed_ref?}}
       {{#if (object.notnull? field.cpp_first_adapter)}}
-  ::apache::thrift::adapt_detail::clear<{{field.cpp_first_adapter}}, {{field.id}}>(*{{field.cpp_storage_name}}, *this);
+  ::apache::thrift::adapt_detail::clear<{{field.id}}>(*{{field.cpp_storage_name}}, *this);
       {{#else}}
   {{#partial fields.member field=field struct=struct}} = {{#partial fields.default_value field=field}};
       {{/if (object.notnull? field.cpp_first_adapter)}}

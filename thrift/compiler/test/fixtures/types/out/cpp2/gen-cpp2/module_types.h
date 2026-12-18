@@ -3153,7 +3153,7 @@ class MinPaddingWithCustomType final  {
       __fbthrift_field_biggish(),
       __fbthrift_field_small(),
       __fbthrift_field_tiny() {
-    ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_medium, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_medium, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

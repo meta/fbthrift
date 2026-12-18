@@ -259,7 +259,7 @@ YourStruct::YourStruct(const YourStruct& srcObj) :
     __fbthrift_field_cpp_type_annotation(srcObj.__fbthrift_field_cpp_type_annotation),
     __fbthrift_field_my_union(srcObj.__fbthrift_field_my_union),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::StaticCast, 9>(__fbthrift_field_my_union, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
 }
 
 static void __fbthrift_swap(YourStruct& lhs, YourStruct& rhs) { swap(lhs, rhs); }
@@ -272,7 +272,7 @@ YourStruct& YourStruct::operator=(const YourStruct& other) {
 YourStruct::YourStruct() :
     __fbthrift_field_majorVer(),
     __fbthrift_field_my_enum() {
-  ::apache::thrift::adapt_detail::construct<::StaticCast, 9>(__fbthrift_field_my_union, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
 }
 
 
@@ -289,7 +289,7 @@ YourStruct::YourStruct([[maybe_unused]] YourStruct&& other) noexcept :
     __fbthrift_field_cpp_type_annotation(std::move(other.__fbthrift_field_cpp_type_annotation)),
     __fbthrift_field_my_union(std::move(other.__fbthrift_field_my_union)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::StaticCast, 9>(__fbthrift_field_my_union, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
 }
 
 YourStruct& YourStruct::operator=([[maybe_unused]] YourStruct&& other) noexcept {
@@ -317,7 +317,7 @@ YourStruct::YourStruct(apache::thrift::FragileConstructor, ::std::int64_t majorV
     __fbthrift_field_my_enum(std::move(my_enum__arg)),
     __fbthrift_field_cpp_type_annotation(std::move(cpp_type_annotation__arg)),
     __fbthrift_field_my_union(std::move(my_union__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::StaticCast, 9>(__fbthrift_field_my_union, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -479,7 +479,7 @@ void swap([[maybe_unused]] SecretStruct& a, [[maybe_unused]] SecretStruct& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::StaticCast, 9, ::cpp2::detail::YourUnion, ::cpp2::detail::YourStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::detail::YourStruct, 9, ::cpp2::detail::YourUnion>();
   ::apache::thrift::adapt_detail::validateAdapter<::StaticCast, ::cpp2::detail::YourStruct>();
   ::apache::thrift::adapt_detail::validateAdapter<::StaticCast, ::cpp2::detail::YourStruct>();
 }

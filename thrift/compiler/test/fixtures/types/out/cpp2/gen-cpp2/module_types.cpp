@@ -994,7 +994,7 @@ MinPaddingWithCustomType::MinPaddingWithCustomType(const MinPaddingWithCustomTyp
     __fbthrift_field_biggish(srcObj.__fbthrift_field_biggish),
     __fbthrift_field_small(srcObj.__fbthrift_field_small),
     __fbthrift_field_tiny(srcObj.__fbthrift_field_tiny) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_medium, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_medium, *this);
 }
 
 static void __fbthrift_swap(MinPaddingWithCustomType& lhs, MinPaddingWithCustomType& rhs) { swap(lhs, rhs); }
@@ -1010,7 +1010,7 @@ MinPaddingWithCustomType::MinPaddingWithCustomType([[maybe_unused]] MinPaddingWi
     __fbthrift_field_biggish(std::move(other.__fbthrift_field_biggish)),
     __fbthrift_field_small(std::move(other.__fbthrift_field_small)),
     __fbthrift_field_tiny(std::move(other.__fbthrift_field_tiny)) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_medium, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_medium, *this);
 }
 
 MinPaddingWithCustomType& MinPaddingWithCustomType::operator=([[maybe_unused]] MinPaddingWithCustomType&& other) noexcept {
@@ -1029,14 +1029,14 @@ MinPaddingWithCustomType::MinPaddingWithCustomType(apache::thrift::FragileConstr
     __fbthrift_field_biggish(std::move(biggish__arg)),
     __fbthrift_field_small(std::move(small__arg)),
     __fbthrift_field_tiny(std::move(tiny__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_medium, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_medium, *this);
 }
 
 void MinPaddingWithCustomType::__fbthrift_clear() {
   // clear all fields
   this->__fbthrift_field_small = ::std::int8_t();
   this->__fbthrift_field_biggish = ::std::int32_t();
-  ::apache::thrift::adapt_detail::clear<::my::Adapter, 3>(__fbthrift_field_medium, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_medium, *this);
   this->__fbthrift_field_big = ::std::int64_t();
   this->__fbthrift_field_tiny = ::std::int8_t();
 }
@@ -2688,7 +2688,7 @@ void swap([[maybe_unused]] StructWithDoubleUnderscores& a, [[maybe_unused]] Stru
 
 namespace apache::thrift::fixtures::types { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter, 3, ::std::int16_t, ::apache::thrift::fixtures::types::MinPaddingWithCustomType>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::fixtures::types::MinPaddingWithCustomType, 3, ::std::int16_t>();
 }
 }} // namespace apache::thrift::fixtures::types
 namespace apache::thrift::detail::annotation {

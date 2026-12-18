@@ -969,9 +969,9 @@ AdaptedFields::AdaptedFields(const AdaptedFields& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
     __fbthrift_field_field2(srcObj.__fbthrift_field_field2),
     __fbthrift_field_field3(srcObj.__fbthrift_field_field3) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 1>(__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 2>(__fbthrift_field_field2, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 static void __fbthrift_swap(AdaptedFields& lhs, AdaptedFields& rhs) { swap(lhs, rhs); }
@@ -985,9 +985,9 @@ AdaptedFields::AdaptedFields([[maybe_unused]] AdaptedFields&& other) noexcept :
     __fbthrift_field_field1(std::move(other.__fbthrift_field_field1)),
     __fbthrift_field_field2(std::move(other.__fbthrift_field_field2)),
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 1>(__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 2>(__fbthrift_field_field2, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 AdaptedFields& AdaptedFields::operator=([[maybe_unused]] AdaptedFields&& other) noexcept {
@@ -1002,16 +1002,16 @@ AdaptedFields::AdaptedFields(apache::thrift::FragileConstructor, ::facebook::thr
     __fbthrift_field_field1(std::move(field1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 1>(__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 2>(__fbthrift_field_field2, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 void AdaptedFields::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::adapt_detail::clear<::my::Adapter, 1>(__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::clear<::my::Adapter, 2>(__fbthrift_field_field2, *this);
-  ::apache::thrift::adapt_detail::clear<::my::Adapter, 3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_field3, *this);
 }
 
 bool AdaptedFields::__fbthrift_is_empty() const {
@@ -1106,9 +1106,9 @@ void swap([[maybe_unused]] TerseException& a, [[maybe_unused]] TerseException& b
 
 namespace facebook::thrift::test::fixtures::terse_write { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter, 1, ::std::int32_t, ::facebook::thrift::test::fixtures::terse_write::AdaptedFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter, 2, ::std::int32_t, ::facebook::thrift::test::fixtures::terse_write::AdaptedFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter, 3, ::std::int32_t, ::facebook::thrift::test::fixtures::terse_write::AdaptedFields>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::terse_write::AdaptedFields, 1, ::std::int32_t>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::terse_write::AdaptedFields, 2, ::std::int32_t>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::terse_write::AdaptedFields, 3, ::std::int32_t>();
 }
 }} // namespace facebook::thrift::test::fixtures::terse_write
 namespace apache::thrift::detail::annotation {

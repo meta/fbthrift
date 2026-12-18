@@ -122,7 +122,7 @@ void swap(RefUnion& a, RefUnion& b) {
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter1, 1, ::std::string, ::cpp2::RefUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::RefUnion, 1, ::std::string>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {

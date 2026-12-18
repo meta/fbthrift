@@ -4019,9 +4019,9 @@ class AdaptedFields final  {
       __fbthrift_field_field1(),
       __fbthrift_field_field2(),
       __fbthrift_field_field3() {
-    ::apache::thrift::adapt_detail::construct<::my::Adapter, 1>(__fbthrift_field_field1, *this);
-    ::apache::thrift::adapt_detail::construct<::my::Adapter, 2>(__fbthrift_field_field2, *this);
-    ::apache::thrift::adapt_detail::construct<::my::Adapter, 3>(__fbthrift_field_field3, *this);
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

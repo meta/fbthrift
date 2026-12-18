@@ -297,8 +297,8 @@ MyStruct::MyStruct(const MyStruct& srcObj) :
     __fbthrift_field_MyCustomField(srcObj.__fbthrift_field_MyCustomField),
     __fbthrift_field_MyOptCustomField(srcObj.__fbthrift_field_MyOptCustomField),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 10>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 11>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_MyOptCustomField, *this);
 }
 
 static void __fbthrift_swap(MyStruct& lhs, MyStruct& rhs) { swap(lhs, rhs); }
@@ -315,8 +315,8 @@ MyStruct::MyStruct() :
     __fbthrift_field_MyMapEnumAndInt(std::initializer_list<::std::map<::some::valid::ns::MyEnumA, ::std::string>::value_type>{ {  ::some::valid::ns::MyEnumA::fieldA, apache::thrift::StringTraits<::std::string>::fromStringLiteral("fieldA") },
   {  ::some::valid::ns::MyEnumA::fieldC, apache::thrift::StringTraits<::std::string>::fromStringLiteral("fieldC") },
   { static_cast< ::some::valid::ns::MyEnumA>(9), apache::thrift::StringTraits<::std::string>::fromStringLiteral("nothing") } }) {
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 10>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 11>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_MyOptCustomField, *this);
 }
 
 
@@ -335,8 +335,8 @@ MyStruct::MyStruct([[maybe_unused]] MyStruct&& other) noexcept :
     __fbthrift_field_MyCustomField(std::move(other.__fbthrift_field_MyCustomField)),
     __fbthrift_field_MyOptCustomField(std::move(other.__fbthrift_field_MyOptCustomField)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 10>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 11>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_MyOptCustomField, *this);
 }
 
 MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
@@ -368,8 +368,8 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, bool MyBoolField__arg, ::
     __fbthrift_field_MyMapEnumAndInt(std::move(MyMapEnumAndInt__arg)),
     __fbthrift_field_MyCustomField(std::move(MyCustomField__arg)),
     __fbthrift_field_MyOptCustomField(std::move(MyOptCustomField__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 10>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 11>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_MyOptCustomField, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -393,8 +393,8 @@ void MyStruct::__fbthrift_clear() {
   this->__fbthrift_field_MyBinaryField3 = apache::thrift::StringTraits<::std::string>::fromStringLiteral("");
   this->__fbthrift_field_MyBinaryListField4.clear();
   this->__fbthrift_field_MyMapEnumAndInt.clear();
-  ::apache::thrift::adapt_detail::clear<::CustomProtocolAdapter, 10>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::clear<::CustomProtocolAdapter, 11>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::clear<10>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::clear<11>(__fbthrift_field_MyOptCustomField, *this);
   __isset = {};
 }
 
@@ -1139,8 +1139,8 @@ AnException::AnException(const AnException& srcObj) :
     __fbthrift_field_MyCustomField(srcObj.__fbthrift_field_MyCustomField),
     __fbthrift_field_MyOptCustomField(srcObj.__fbthrift_field_MyOptCustomField),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 20>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 21>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_MyOptCustomField, *this);
 }
 
 static void __fbthrift_swap(AnException& lhs, AnException& rhs) { swap(lhs, rhs); }
@@ -1157,8 +1157,8 @@ AnException::AnException() :
   static_cast<::std::int32_t>(2),
   static_cast<::std::int32_t>(3) }),
     __fbthrift_field_enum_field() {
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 20>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 21>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_MyOptCustomField, *this);
 }
 
 AnException::AnException(std::string __message) : AnException() {
@@ -1187,8 +1187,8 @@ AnException::AnException([[maybe_unused]] AnException&& other) noexcept :
     __fbthrift_field_MyCustomField(std::move(other.__fbthrift_field_MyCustomField)),
     __fbthrift_field_MyOptCustomField(std::move(other.__fbthrift_field_MyOptCustomField)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 20>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 21>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_MyOptCustomField, *this);
 }
 
 AnException& AnException::operator=([[maybe_unused]] AnException&& other) noexcept {
@@ -1232,8 +1232,8 @@ AnException::AnException(apache::thrift::FragileConstructor, ::std::int32_t code
     __fbthrift_field_a_union_typedef_list(std::move(a_union_typedef_list__arg)),
     __fbthrift_field_MyCustomField(std::move(MyCustomField__arg)),
     __fbthrift_field_MyOptCustomField(std::move(MyOptCustomField__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 20>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::construct<::CustomProtocolAdapter, 21>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_MyOptCustomField, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -1267,8 +1267,8 @@ void AnException::__fbthrift_clear() {
   this->__fbthrift_field_a_union_list.clear();
   this->__fbthrift_field_union_typedef.clear();
   this->__fbthrift_field_a_union_typedef_list.clear();
-  ::apache::thrift::adapt_detail::clear<::CustomProtocolAdapter, 20>(__fbthrift_field_MyCustomField, *this);
-  ::apache::thrift::adapt_detail::clear<::CustomProtocolAdapter, 21>(__fbthrift_field_MyOptCustomField, *this);
+  ::apache::thrift::adapt_detail::clear<20>(__fbthrift_field_MyCustomField, *this);
+  ::apache::thrift::adapt_detail::clear<21>(__fbthrift_field_MyOptCustomField, *this);
   __isset = {};
 }
 
@@ -3191,11 +3191,11 @@ void swap([[maybe_unused]] AllRequiredNoExceptMoveCtrStruct& a, [[maybe_unused]]
 
 namespace some::valid::ns { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::CustomProtocolAdapter, 10, ::some::valid::ns::IOBuf, ::some::valid::ns::MyStruct>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::CustomProtocolAdapter, 11, ::some::valid::ns::IOBuf, ::some::valid::ns::MyStruct>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::CustomProtocolAdapter, 27, ::some::valid::ns::IOBuf, ::some::valid::ns::ComplexUnion>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::CustomProtocolAdapter, 20, ::some::valid::ns::IOBuf, ::some::valid::ns::AnException>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::CustomProtocolAdapter, 21, ::some::valid::ns::IOBuf, ::some::valid::ns::AnException>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::MyStruct, 10, ::some::valid::ns::IOBuf>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::MyStruct, 11, ::some::valid::ns::IOBuf>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::ComplexUnion, 27, ::some::valid::ns::IOBuf>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::AnException, 20, ::some::valid::ns::IOBuf>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::some::valid::ns::AnException, 21, ::some::valid::ns::IOBuf>();
 }
 }} // namespace some::valid::ns
 namespace apache::thrift::detail::annotation {

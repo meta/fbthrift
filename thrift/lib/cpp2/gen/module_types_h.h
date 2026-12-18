@@ -39,6 +39,7 @@
 #include <thrift/lib/cpp2/TypeClass.h>
 #include <thrift/lib/cpp2/op/Clear.h>
 #include <thrift/lib/cpp2/op/Encode.h>
+#include <thrift/lib/cpp2/op/Get.h>
 #include <thrift/lib/cpp2/protocol/Cpp2Ops.h>
 #include <thrift/lib/cpp2/protocol/DebugProtocol.h>
 #include <thrift/lib/cpp2/protocol/Protocol.h>
@@ -189,6 +190,47 @@ using DeserializationMutex = std::shared_timed_mutex; // C++14
 } // namespace st
 
 } // namespace detail
+
+namespace adapt_detail {
+
+template <typename Tag>
+struct TagAdapter;
+template <typename Adapter, typename Tag>
+struct TagAdapter<type::adapted<Adapter, Tag>> {
+  using type = Adapter;
+};
+template <typename T, typename Tag>
+struct TagAdapter<type::cpp_type<T, Tag>> : TagAdapter<Tag> {};
+
+// The adapter that the type tag of field `FieldId` of `Struct` names.
+template <typename Struct, int16_t FieldId>
+using field_adapter_t =
+    typename TagAdapter<op::get_type_tag<Struct, field_id<FieldId>>>::type;
+
+// Like the overloads that name the adapter, with the field's adapter taken from
+// its type tag.
+
+template <int16_t FieldId, typename T, typename Struct>
+constexpr void construct(T& field, Struct& object) {
+  construct<field_adapter_t<Struct, FieldId>, FieldId>(field, object);
+}
+
+template <int16_t FieldId, typename T, typename Struct>
+constexpr void clear(T& field, Struct& object) {
+  clear<field_adapter_t<Struct, FieldId>, FieldId>(field, object);
+}
+
+template <typename Struct, int16_t FieldId, typename ThriftT>
+void validateFieldAdapter() {
+  validateFieldAdapter<
+      field_adapter_t<Struct, FieldId>,
+      FieldId,
+      ThriftT,
+      Struct>();
+}
+
+} // namespace adapt_detail
+
 namespace ident {
 template <class T>
 void __fbthrift_check_whether_type_is_ident_via_adl(T&&);

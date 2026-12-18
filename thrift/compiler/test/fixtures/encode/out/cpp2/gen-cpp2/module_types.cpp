@@ -259,8 +259,8 @@ OpEncodeStruct::OpEncodeStruct(const OpEncodeStruct& srcObj) :
     __fbthrift_field_bar_field(srcObj.__fbthrift_field_bar_field),
     __fbthrift_field_adapted_list_field(srcObj.__fbthrift_field_adapted_list_field),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 4>(__fbthrift_field_adapted_field, *this);
-  ::apache::thrift::adapt_detail::construct<::FieldAdapter, 12>(__fbthrift_field_adapted_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_adapted_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_adapted_list_field, *this);
 }
 
 static void __fbthrift_swap(OpEncodeStruct& lhs, OpEncodeStruct& rhs) { swap(lhs, rhs); }
@@ -273,8 +273,8 @@ OpEncodeStruct& OpEncodeStruct::operator=(const OpEncodeStruct& other) {
 OpEncodeStruct::OpEncodeStruct() :
     __fbthrift_field_int_field(),
     __fbthrift_field_enum_field() {
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 4>(__fbthrift_field_adapted_field, *this);
-  ::apache::thrift::adapt_detail::construct<::FieldAdapter, 12>(__fbthrift_field_adapted_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_adapted_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_adapted_list_field, *this);
 }
 
 
@@ -294,8 +294,8 @@ OpEncodeStruct::OpEncodeStruct([[maybe_unused]] OpEncodeStruct&& other) noexcept
     __fbthrift_field_bar_field(std::move(other.__fbthrift_field_bar_field)),
     __fbthrift_field_adapted_list_field(std::move(other.__fbthrift_field_adapted_list_field)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 4>(__fbthrift_field_adapted_field, *this);
-  ::apache::thrift::adapt_detail::construct<::FieldAdapter, 12>(__fbthrift_field_adapted_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_adapted_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_adapted_list_field, *this);
 }
 
 OpEncodeStruct& OpEncodeStruct::operator=([[maybe_unused]] OpEncodeStruct&& other) noexcept {
@@ -329,8 +329,8 @@ OpEncodeStruct::OpEncodeStruct(apache::thrift::FragileConstructor, ::std::int32_
     __fbthrift_field_nested_field(std::move(nested_field__arg)),
     __fbthrift_field_bar_field(std::move(bar_field__arg)),
     __fbthrift_field_adapted_list_field(std::move(adapted_list_field__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::apache::thrift::test::TemplatedTestAdapter, 4>(__fbthrift_field_adapted_field, *this);
-  ::apache::thrift::adapt_detail::construct<::FieldAdapter, 12>(__fbthrift_field_adapted_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_adapted_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_adapted_list_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -349,7 +349,7 @@ void OpEncodeStruct::__fbthrift_clear() {
   this->__fbthrift_field_int_field = ::std::int32_t();
   this->__fbthrift_field_enum_field = ::facebook::thrift::test::fixtures::encode::Enum();
   ::apache::thrift::clear(this->__fbthrift_field_foo_field);
-  ::apache::thrift::adapt_detail::clear<::apache::thrift::test::TemplatedTestAdapter, 4>(__fbthrift_field_adapted_field, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_adapted_field, *this);
   this->__fbthrift_field_list_field.clear();
   this->__fbthrift_field_list_shared_ptr_field.reset();
   this->__fbthrift_field_list_cpp_type_field.clear();
@@ -357,7 +357,7 @@ void OpEncodeStruct::__fbthrift_clear() {
   this->__fbthrift_field_map_field.clear();
   this->__fbthrift_field_nested_field.clear();
   ::apache::thrift::clear(this->__fbthrift_field_bar_field);
-  ::apache::thrift::adapt_detail::clear<::FieldAdapter, 12>(__fbthrift_field_adapted_list_field, *this);
+  ::apache::thrift::adapt_detail::clear<12>(__fbthrift_field_adapted_list_field, *this);
   __isset = {};
 }
 
@@ -488,8 +488,8 @@ static_assert(
 
 namespace facebook::thrift::test::fixtures::encode { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::test::TemplatedTestAdapter, 4, ::facebook::thrift::test::fixtures::encode::Foo, ::facebook::thrift::test::fixtures::encode::OpEncodeStruct>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::FieldAdapter, 12, ::std::vector<::facebook::thrift::test::fixtures::encode::Foo>, ::facebook::thrift::test::fixtures::encode::OpEncodeStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::encode::OpEncodeStruct, 4, ::facebook::thrift::test::fixtures::encode::Foo>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::facebook::thrift::test::fixtures::encode::OpEncodeStruct, 12, ::std::vector<::facebook::thrift::test::fixtures::encode::Foo>>();
 }
 }} // namespace facebook::thrift::test::fixtures::encode
 namespace apache::thrift::detail::annotation {

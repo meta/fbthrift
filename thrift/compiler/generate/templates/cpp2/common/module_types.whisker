@@ -109,7 +109,7 @@ class {{struct.cpp_underlying_name}};
 }}{{/if (and (object.notnull? struct.cpp_allocator) (object.eq? null struct.cpp_allocator_via))}} {
   {{#each struct.fields as |field|}}
     {{#if (and (object.notnull? field.cpp_first_adapter) (not field.opt_cpp_ref?) (not field.intern_boxed_ref?))}}
-  ::apache::thrift::adapt_detail::construct<{{field.cpp_first_adapter}}, {{field.id}}>({{#if field.cpp_ref?}}*{{/if}}{{field.cpp_storage_name}}, *this);
+  ::apache::thrift::adapt_detail::construct<{{field.id}}>({{#if field.cpp_ref?}}*{{/if}}{{field.cpp_storage_name}}, *this);
     {{/if (and (object.notnull? field.cpp_first_adapter) (not field.opt_cpp_ref?) (not field.intern_boxed_ref?))}}
   {{/each}}
 }{{!

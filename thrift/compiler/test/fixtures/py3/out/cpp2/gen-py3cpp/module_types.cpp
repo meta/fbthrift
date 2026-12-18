@@ -735,7 +735,7 @@ HiddenTypeFieldsStruct::HiddenTypeFieldsStruct(const HiddenTypeFieldsStruct& src
     __fbthrift_field_field2(srcObj.__fbthrift_field_field2),
     __fbthrift_field_field3(srcObj.__fbthrift_field_field3),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<Adapter, 1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
 }
 
 static void __fbthrift_swap(HiddenTypeFieldsStruct& lhs, HiddenTypeFieldsStruct& rhs) { swap(lhs, rhs); }
@@ -746,7 +746,7 @@ HiddenTypeFieldsStruct& HiddenTypeFieldsStruct::operator=(const HiddenTypeFields
 }
 
 HiddenTypeFieldsStruct::HiddenTypeFieldsStruct() {
-  ::apache::thrift::adapt_detail::construct<Adapter, 1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
 }
 
 
@@ -757,7 +757,7 @@ HiddenTypeFieldsStruct::HiddenTypeFieldsStruct([[maybe_unused]] HiddenTypeFields
     __fbthrift_field_field2(std::move(other.__fbthrift_field_field2)),
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<Adapter, 1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
 }
 
 HiddenTypeFieldsStruct& HiddenTypeFieldsStruct::operator=([[maybe_unused]] HiddenTypeFieldsStruct&& other) noexcept {
@@ -773,7 +773,7 @@ HiddenTypeFieldsStruct::HiddenTypeFieldsStruct(apache::thrift::FragileConstructo
     __fbthrift_field_field1(std::move(field1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)) { 
-  ::apache::thrift::adapt_detail::construct<Adapter, 1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -781,7 +781,7 @@ HiddenTypeFieldsStruct::HiddenTypeFieldsStruct(apache::thrift::FragileConstructo
 
 void HiddenTypeFieldsStruct::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::adapt_detail::clear<Adapter, 1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_field1, *this);
   this->__fbthrift_field_field2.clear();
   this->__fbthrift_field_field3.clear();
   __isset = {};
@@ -1664,15 +1664,15 @@ AdaptedTypedefFields::AdaptedTypedefFields(const AdaptedTypedefFields& srcObj) :
     __fbthrift_field_map_field(srcObj.__fbthrift_field_map_field),
     __fbthrift_field_struct_field(srcObj.__fbthrift_field_struct_field),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 1>(__fbthrift_field_bool_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 2>(__fbthrift_field_integer_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 3>(__fbthrift_field_double_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 4>(__fbthrift_field_string_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 5>(__fbthrift_field_binary_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 6>(__fbthrift_field_list_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 7>(__fbthrift_field_set_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 8>(__fbthrift_field_map_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 9>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 static void __fbthrift_swap(AdaptedTypedefFields& lhs, AdaptedTypedefFields& rhs) { swap(lhs, rhs); }
@@ -1686,15 +1686,15 @@ AdaptedTypedefFields::AdaptedTypedefFields() :
     __fbthrift_field_bool_field(),
     __fbthrift_field_integer_field(),
     __fbthrift_field_double_field() {
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 1>(__fbthrift_field_bool_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 2>(__fbthrift_field_integer_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 3>(__fbthrift_field_double_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 4>(__fbthrift_field_string_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 5>(__fbthrift_field_binary_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 6>(__fbthrift_field_list_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 7>(__fbthrift_field_set_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 8>(__fbthrift_field_map_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 9>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 
@@ -1711,15 +1711,15 @@ AdaptedTypedefFields::AdaptedTypedefFields([[maybe_unused]] AdaptedTypedefFields
     __fbthrift_field_map_field(std::move(other.__fbthrift_field_map_field)),
     __fbthrift_field_struct_field(std::move(other.__fbthrift_field_struct_field)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 1>(__fbthrift_field_bool_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 2>(__fbthrift_field_integer_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 3>(__fbthrift_field_double_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 4>(__fbthrift_field_string_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 5>(__fbthrift_field_binary_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 6>(__fbthrift_field_list_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 7>(__fbthrift_field_set_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 8>(__fbthrift_field_map_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 9>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 AdaptedTypedefFields& AdaptedTypedefFields::operator=([[maybe_unused]] AdaptedTypedefFields&& other) noexcept {
@@ -1747,15 +1747,15 @@ AdaptedTypedefFields::AdaptedTypedefFields(apache::thrift::FragileConstructor, :
     __fbthrift_field_set_field(std::move(set_field__arg)),
     __fbthrift_field_map_field(std::move(map_field__arg)),
     __fbthrift_field_struct_field(std::move(struct_field__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 1>(__fbthrift_field_bool_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 2>(__fbthrift_field_integer_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 3>(__fbthrift_field_double_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 4>(__fbthrift_field_string_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 5>(__fbthrift_field_binary_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 6>(__fbthrift_field_list_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 7>(__fbthrift_field_set_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 8>(__fbthrift_field_map_field, *this);
-  ::apache::thrift::adapt_detail::construct<::MyAdapter, 9>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -1769,15 +1769,15 @@ AdaptedTypedefFields::AdaptedTypedefFields(apache::thrift::FragileConstructor, :
 
 void AdaptedTypedefFields::__fbthrift_clear() {
   // clear all fields
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 1>(__fbthrift_field_bool_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 2>(__fbthrift_field_integer_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 3>(__fbthrift_field_double_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 4>(__fbthrift_field_string_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 5>(__fbthrift_field_binary_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 6>(__fbthrift_field_list_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 7>(__fbthrift_field_set_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 8>(__fbthrift_field_map_field, *this);
-  ::apache::thrift::adapt_detail::clear<::MyAdapter, 9>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::clear<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::clear<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::clear<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::clear<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::clear<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::clear<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::clear<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::clear<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::clear<9>(__fbthrift_field_struct_field, *this);
   __isset = {};
 }
 
@@ -1929,18 +1929,18 @@ void swap(StringAdaptedUnion& a, StringAdaptedUnion& b) {
 
 namespace py3::simple { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<Adapter, 1, ::py3::simple::SimpleStruct, ::py3::simple::HiddenTypeFieldsStruct>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 1, bool, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 2, ::std::int64_t, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 3, double, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 4, ::std::string, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 5, ::std::string, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 6, ::std::vector<::std::int32_t>, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 7, ::std::set<::std::int32_t>, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 8, ::std::map<::std::int32_t, ::std::int32_t>, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::MyAdapter, 9, ::py3::simple::SimpleStruct, ::py3::simple::AdaptedTypedefFields>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::StringTypeAdapter<folly::fbstring>, 1, ::std::string, ::py3::simple::StringAdaptedUnion>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::apache::thrift::StringTypeAdapter<folly::fbstring>, 2, ::std::string, ::py3::simple::StringAdaptedUnion>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::HiddenTypeFieldsStruct, 1, ::py3::simple::SimpleStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 1, bool>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 2, ::std::int64_t>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 3, double>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 4, ::std::string>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 5, ::std::string>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 6, ::std::vector<::std::int32_t>>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 7, ::std::set<::std::int32_t>>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 8, ::std::map<::std::int32_t, ::std::int32_t>>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::AdaptedTypedefFields, 9, ::py3::simple::SimpleStruct>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::StringAdaptedUnion, 1, ::std::string>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::py3::simple::StringAdaptedUnion, 2, ::std::string>();
   ::apache::thrift::adapt_detail::validateAdapter<Adapter, ::py3::simple::detail::AdaptedUnion>();
 }
 }} // namespace py3::simple

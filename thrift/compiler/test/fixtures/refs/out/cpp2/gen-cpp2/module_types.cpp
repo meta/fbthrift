@@ -1263,8 +1263,8 @@ AdaptedStructWithInternBox::AdaptedStructWithInternBox(const AdaptedStructWithIn
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
     __fbthrift_field_field2(srcObj.__fbthrift_field_field2),
     __isset(srcObj.__isset) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(*__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 2>(*__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<1>(*__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(*__fbthrift_field_field2, *this);
 }
 
 static void __fbthrift_swap(AdaptedStructWithInternBox& lhs, AdaptedStructWithInternBox& rhs) { swap(lhs, rhs); }
@@ -1286,8 +1286,8 @@ AdaptedStructWithInternBox::AdaptedStructWithInternBox([[maybe_unused]] AdaptedS
     __fbthrift_field_field1(std::move(other.__fbthrift_field_field1)),
     __fbthrift_field_field2(std::move(other.__fbthrift_field_field2)),
     __isset(other.__isset) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(*__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 2>(*__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<1>(*__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(*__fbthrift_field_field2, *this);
 }
 
 AdaptedStructWithInternBox& AdaptedStructWithInternBox::operator=([[maybe_unused]] AdaptedStructWithInternBox&& other) noexcept {
@@ -1301,8 +1301,8 @@ AdaptedStructWithInternBox& AdaptedStructWithInternBox::operator=([[maybe_unused
 AdaptedStructWithInternBox::AdaptedStructWithInternBox(apache::thrift::FragileConstructor, ::apache::thrift::detail::boxed_value<::apache::thrift::adapt_detail::adapted_field_t<::my::Adapter1, 1, ::cpp2::Empty, AdaptedStructWithInternBox>> field1__arg, ::apache::thrift::detail::boxed_value<::apache::thrift::adapt_detail::adapted_field_t<::my::Adapter1, 2, ::cpp2::MyField, AdaptedStructWithInternBox>> field2__arg) :
     __fbthrift_field_field1(std::move(field1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(*__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 2>(*__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<1>(*__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(*__fbthrift_field_field2, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -1354,8 +1354,8 @@ namespace cpp2 {
 AdaptedStructWithTerseInternBox::AdaptedStructWithTerseInternBox(const AdaptedStructWithTerseInternBox& srcObj) :
     __fbthrift_field_field1(srcObj.__fbthrift_field_field1),
     __fbthrift_field_field2(srcObj.__fbthrift_field_field2) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(*__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 2>(*__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<1>(*__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(*__fbthrift_field_field2, *this);
 }
 
 static void __fbthrift_swap(AdaptedStructWithTerseInternBox& lhs, AdaptedStructWithTerseInternBox& rhs) { swap(lhs, rhs); }
@@ -1376,8 +1376,8 @@ AdaptedStructWithTerseInternBox::~AdaptedStructWithTerseInternBox() {}
 AdaptedStructWithTerseInternBox::AdaptedStructWithTerseInternBox([[maybe_unused]] AdaptedStructWithTerseInternBox&& other) noexcept :
     __fbthrift_field_field1(std::move(other.__fbthrift_field_field1)),
     __fbthrift_field_field2(std::move(other.__fbthrift_field_field2)) {
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(*__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 2>(*__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<1>(*__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(*__fbthrift_field_field2, *this);
 }
 
 AdaptedStructWithTerseInternBox& AdaptedStructWithTerseInternBox::operator=([[maybe_unused]] AdaptedStructWithTerseInternBox&& other) noexcept {
@@ -1390,8 +1390,8 @@ AdaptedStructWithTerseInternBox& AdaptedStructWithTerseInternBox::operator=([[ma
 AdaptedStructWithTerseInternBox::AdaptedStructWithTerseInternBox(apache::thrift::FragileConstructor, ::apache::thrift::detail::boxed_value<::apache::thrift::adapt_detail::adapted_field_t<::my::Adapter1, 1, ::cpp2::Empty, AdaptedStructWithTerseInternBox>> field1__arg, ::apache::thrift::detail::boxed_value<::apache::thrift::adapt_detail::adapted_field_t<::my::Adapter1, 2, ::cpp2::MyField, AdaptedStructWithTerseInternBox>> field2__arg) :
     __fbthrift_field_field1(std::move(field1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)) { 
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 1>(*__fbthrift_field_field1, *this);
-  ::apache::thrift::adapt_detail::construct<::my::Adapter1, 2>(*__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<1>(*__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(*__fbthrift_field_field2, *this);
 }
 
 void AdaptedStructWithTerseInternBox::__fbthrift_clear() {
@@ -1847,10 +1847,10 @@ void swap([[maybe_unused]] StructWithString& a, [[maybe_unused]] StructWithStrin
 
 namespace cpp2 { namespace {
 [[maybe_unused]] FOLLY_ERASE void validateAdapters() {
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter1, 1, ::cpp2::Empty, ::cpp2::AdaptedStructWithInternBox>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter1, 2, ::cpp2::MyField, ::cpp2::AdaptedStructWithInternBox>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter1, 1, ::cpp2::Empty, ::cpp2::AdaptedStructWithTerseInternBox>();
-  ::apache::thrift::adapt_detail::validateFieldAdapter<::my::Adapter1, 2, ::cpp2::MyField, ::cpp2::AdaptedStructWithTerseInternBox>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithInternBox, 1, ::cpp2::Empty>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithInternBox, 2, ::cpp2::MyField>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithTerseInternBox, 1, ::cpp2::Empty>();
+  ::apache::thrift::adapt_detail::validateFieldAdapter<::cpp2::AdaptedStructWithTerseInternBox, 2, ::cpp2::MyField>();
 }
 }} // namespace cpp2
 namespace apache::thrift::detail::annotation {
