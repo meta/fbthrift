@@ -29,6 +29,7 @@
 #include <folly/File.h>
 #include <folly/FileUtil.h>
 #include <folly/MapUtil.h>
+#include <folly/Overload.h>
 #include <folly/base64.h>
 #include <folly/coro/AsyncGenerator.h>
 #include <folly/coro/BlockingWait.h>
@@ -473,6 +474,44 @@ requestResponseBadContentLengthTest(
 }
 
 // =================== Stream ===================
+std::vector<std::string> contentsOf(folly::SocketFds& fds) {
+  std::vector<std::string> contents;
+  if (fds.empty()) {
+    return contents;
+  }
+  for (const auto& file : fds.releaseReceived()) {
+    folly::readFile(file.fd(), contents.emplace_back());
+  }
+  return contents;
+}
+
+folly::coro::Task<StreamBasicClientTestResult> streamBasicFds(
+    Client<RPCConformanceService>& client,
+    RpcOptions& rpcOptions,
+    const Request& request) {
+  auto [stream, header] =
+      co_await client.header_semifuture_streamBasic(rpcOptions, request);
+  StreamBasicClientTestResult result;
+  result.firstResponseFds() = contentsOf(header->fds);
+  auto& chunkFds = result.chunkFds().emplace();
+  auto gen = std::move(stream).toAsyncGeneratorWithHeader();
+  while (auto next = co_await gen.next()) {
+    auto&& message = *next;
+    folly::variant_match(
+        message,
+        [&](Response& payload) {
+          result.streamPayloads()->push_back(std::move(payload));
+          chunkFds.emplace_back();
+        },
+        [&](ClientBufferedStream<Response>::RichPayloadReceived& rich) {
+          result.streamPayloads()->push_back(std::move(rich.payload));
+          chunkFds.push_back(contentsOf(rich.fds));
+        },
+        [](auto&) {});
+  }
+  co_return result;
+}
+
 StreamBasicClientTestResult streamBasicTest(
     StreamBasicClientInstruction& instruction) {
   auto client = createClient();
@@ -488,6 +527,11 @@ StreamBasicClientTestResult streamBasicTest(
   rpcOptions.setChecksum(
       static_cast<RpcOptions::Checksum>(
           instruction.checksum().value_or(ChecksumKind::NONE)));
+  rpcOptions.setFdsToSend(pipesHolding(instruction.fds().value_or({})));
+  if (instruction.receiveFds().value_or(false)) {
+    return folly::coro::blockingWait(
+        streamBasicFds(*client, rpcOptions, *instruction.request()));
+  }
   return folly::coro::blockingWait(
       [&]() -> folly::coro::Task<StreamBasicClientTestResult> {
         auto gen = (co_await client->co_streamBasic(
@@ -720,9 +764,12 @@ StreamInitialTimeoutClientTestResult streamInitialTimeoutTest(
 SinkBasicClientTestResult sinkBasicTest(
     SinkBasicClientInstruction& instruction) {
   auto client = createClient();
-  auto rpcOptions = RpcOptions().setChecksum(
-      static_cast<RpcOptions::Checksum>(
-          instruction.checksum().value_or(ChecksumKind::NONE)));
+  auto rpcOptions =
+      RpcOptions()
+          .setChecksum(
+              static_cast<RpcOptions::Checksum>(
+                  instruction.checksum().value_or(ChecksumKind::NONE)))
+          .setFdsToSend(pipesHolding(instruction.fds().value_or({})));
   return folly::coro::blockingWait(
       [&]() -> folly::coro::Task<SinkBasicClientTestResult> {
         auto sink =
@@ -890,9 +937,12 @@ SinkServerDeclaredExceptionClientTestResult sinkServerDeclaredExceptionTest(
 BidiBasicClientTestResult bidiBasicTest(
     BidiBasicClientInstruction& instruction) {
   auto client = createClient();
-  auto rpcOptions = RpcOptions().setChecksum(
-      static_cast<RpcOptions::Checksum>(
-          instruction.checksum().value_or(ChecksumKind::NONE)));
+  auto rpcOptions =
+      RpcOptions()
+          .setChecksum(
+              static_cast<RpcOptions::Checksum>(
+                  instruction.checksum().value_or(ChecksumKind::NONE)))
+          .setFdsToSend(pipesHolding(instruction.fds().value_or({})));
   return folly::coro::blockingWait(
       [&]() -> folly::coro::Task<BidiBasicClientTestResult> {
         auto bidi =

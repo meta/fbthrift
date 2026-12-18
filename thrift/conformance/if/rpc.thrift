@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+include "thrift/annotation/cpp.thrift"
 include "thrift/annotation/thrift.thrift"
 
 @thrift.AllowLegacyMissingUris
@@ -197,6 +198,7 @@ struct RequestResponseUnknownDeclaredExceptionServerTestResult {
 struct StreamBasicServerTestResult {
   1: Request request;
   2: optional ChecksumKind checksum;
+  3: optional list<string> fds;
 }
 
 struct StreamChunkTimeoutServerTestResult {
@@ -244,6 +246,7 @@ struct SinkBasicServerTestResult {
   1: Request request;
   2: list<Request> sinkPayloads;
   3: optional ChecksumKind checksum;
+  4: optional list<string> fds;
 }
 
 struct SinkChunkTimeoutServerTestResult {
@@ -300,6 +303,7 @@ struct BidiBasicServerTestResult {
   1: Request request;
   2: list<Request> sinkPayloads;
   3: optional ChecksumKind checksum;
+  4: optional list<string> fds;
 }
 
 struct BidiInitialResponseServerTestResult {
@@ -410,6 +414,8 @@ struct RequestResponseUnknownDeclaredExceptionClientTestResult {
 
 struct StreamBasicClientTestResult {
   1: list<Response> streamPayloads;
+  2: optional list<string> firstResponseFds;
+  3: optional list<list<string>> chunkFds;
 }
 
 struct StreamChunkTimeoutClientTestResult {
@@ -720,6 +726,8 @@ struct StreamBasicClientInstruction {
   2: i64 bufferSize;
   3: optional StreamMemoryBufferSize memoryBufferSize;
   4: optional ChecksumKind checksum;
+  5: optional bool receiveFds;
+  6: optional list<string> fds;
 }
 
 struct StreamMemoryBufferSize {
@@ -778,6 +786,7 @@ struct SinkBasicClientInstruction {
   1: Request request;
   2: list<Request> sinkPayloads;
   3: optional ChecksumKind checksum;
+  4: optional list<string> fds;
 }
 
 struct SinkChunkTimeoutClientInstruction {
@@ -840,6 +849,7 @@ struct BidiBasicClientInstruction {
   1: Request request;
   2: list<Request> sinkPayloads;
   3: optional ChecksumKind checksum;
+  4: optional list<string> fds;
 }
 
 struct BidiInitialResponseClientInstruction {
@@ -983,6 +993,8 @@ struct RequestResponseUnknownDeclaredExceptionServerInstruction {
 
 struct StreamBasicServerInstruction {
   1: list<Response> streamPayloads;
+  2: optional list<string> firstResponseFds;
+  3: optional list<list<string>> chunkFds;
 }
 
 struct StreamChunkTimeoutServerInstruction {
@@ -1170,6 +1182,7 @@ service RPCConformanceService {
   Response requestResponseTimeout(1: Request req);
 
   // =================== Stream ===================
+  @cpp.GenerateDeprecatedHeaderClientMethods
   stream<Response> streamBasic(1: Request req);
   stream<Response> streamChunkTimeout(1: Request req);
   Response, stream<Response> streamInitialResponse(1: Request req);

@@ -3329,6 +3329,136 @@ Test createRequestResponseFdsTest() {
   return ret;
 }
 
+Test createStreamResponseFdsTest() {
+  Test ret;
+  ret.name() = "StreamResponseFdsTest";
+  ret.tags()->emplace("spec/protocol/interface/#stream");
+
+  auto& testCase = ret.testCases()->emplace_back();
+  testCase.name() = "StreamResponseFds/Success";
+
+  const std::vector<std::string> firstResponseFds = {"first"};
+  const std::vector<std::vector<std::string>> chunkFds = {
+      {"zero"}, {}, {"two", "two again"}};
+  auto& rpcTest = testCase.rpc().emplace();
+  auto& clientInstruction =
+      rpcTest.clientInstruction().emplace().streamBasic().emplace();
+  clientInstruction.request().emplace().data() = "hello";
+  clientInstruction.bufferSize() = kDefaultBufferSize;
+  clientInstruction.receiveFds() = true;
+
+  auto& serverInstruction =
+      rpcTest.serverInstruction().emplace().streamBasic().emplace();
+  for (size_t i = 0; i < chunkFds.size(); i++) {
+    serverInstruction.streamPayloads()->emplace_back().data() =
+        folly::to<std::string>(i);
+  }
+  serverInstruction.firstResponseFds() = firstResponseFds;
+  serverInstruction.chunkFds() = chunkFds;
+
+  auto& clientTestResult =
+      rpcTest.clientTestResult().emplace().streamBasic().emplace();
+  clientTestResult.streamPayloads().copy_from(
+      serverInstruction.streamPayloads());
+  clientTestResult.firstResponseFds() = firstResponseFds;
+  clientTestResult.chunkFds() = chunkFds;
+
+  rpcTest.serverTestResult()
+      .emplace()
+      .streamBasic()
+      .emplace()
+      .request()
+      .emplace()
+      .data() = "hello";
+
+  return ret;
+}
+
+Test createStreamingRequestFdsTest() {
+  Test ret;
+  ret.name() = "StreamingRequestFdsTest";
+  ret.tags()->emplace("spec/protocol/interface/#stream");
+  ret.tags()->emplace("spec/protocol/interface/#sink");
+  ret.tags()->emplace("spec/protocol/interface/#bidi");
+
+  const std::vector<std::string> fds = {"first", "second"};
+  {
+    auto& testCase = ret.testCases()->emplace_back();
+    testCase.name() = "StreamRequestFds/Success";
+    auto& rpcTest = testCase.rpc().emplace();
+    auto& clientInstruction =
+        rpcTest.clientInstruction().emplace().streamBasic().emplace();
+    clientInstruction.request().emplace().data() = "hello";
+    clientInstruction.bufferSize() = kDefaultBufferSize;
+    clientInstruction.fds() = fds;
+    auto& serverInstruction =
+        rpcTest.serverInstruction().emplace().streamBasic().emplace();
+    serverInstruction.streamPayloads()->emplace_back().data() = "world";
+    rpcTest.clientTestResult()
+        .emplace()
+        .streamBasic()
+        .emplace()
+        .streamPayloads()
+        .copy_from(serverInstruction.streamPayloads());
+    auto& serverResult =
+        rpcTest.serverTestResult().emplace().streamBasic().emplace();
+    serverResult.request().emplace().data() = "hello";
+    serverResult.fds() = fds;
+  }
+  {
+    auto& testCase = ret.testCases()->emplace_back();
+    testCase.name() = "SinkRequestFds/Success";
+    auto& rpcTest = testCase.rpc().emplace();
+    auto& clientInstruction =
+        rpcTest.clientInstruction().emplace().sinkBasic().emplace();
+    clientInstruction.request().emplace().data() = "hello";
+    clientInstruction.sinkPayloads()->emplace_back().data() = "item";
+    clientInstruction.fds() = fds;
+    rpcTest.clientTestResult()
+        .emplace()
+        .sinkBasic()
+        .emplace()
+        .finalResponse()
+        .emplace()
+        .data() = "world";
+    auto& serverInstruction =
+        rpcTest.serverInstruction().emplace().sinkBasic().emplace();
+    serverInstruction.finalResponse().emplace().data() = "world";
+    serverInstruction.bufferSize() = kDefaultBufferSize;
+    auto& serverResult =
+        rpcTest.serverTestResult().emplace().sinkBasic().emplace();
+    serverResult.request().emplace().data() = "hello";
+    serverResult.sinkPayloads().copy_from(clientInstruction.sinkPayloads());
+    serverResult.fds() = fds;
+  }
+  {
+    auto& testCase = ret.testCases()->emplace_back();
+    testCase.name() = "BidiRequestFds/Success";
+    auto& rpcTest = testCase.rpc().emplace();
+    auto& clientInstruction =
+        rpcTest.clientInstruction().emplace().bidiBasic().emplace();
+    clientInstruction.request().emplace().data() = "hello";
+    clientInstruction.sinkPayloads()->emplace_back().data() = "item";
+    clientInstruction.fds() = fds;
+    auto& serverInstruction =
+        rpcTest.serverInstruction().emplace().bidiBasic().emplace();
+    serverInstruction.streamPayloads()->emplace_back().data() = "world";
+    rpcTest.clientTestResult()
+        .emplace()
+        .bidiBasic()
+        .emplace()
+        .streamPayloads()
+        .copy_from(serverInstruction.streamPayloads());
+    auto& serverResult =
+        rpcTest.serverTestResult().emplace().bidiBasic().emplace();
+    serverResult.request().emplace().data() = "hello";
+    serverResult.sinkPayloads().copy_from(clientInstruction.sinkPayloads());
+    serverResult.fds() = fds;
+  }
+
+  return ret;
+}
+
 // =================== Interactions ===================
 Test createInteractionConstructorTest() {
   Test ret;
@@ -3757,6 +3887,8 @@ TestSuite createRPCClientUDSTestSuite() {
   suite.tags()->emplace("spec/protocol/interface/");
   suite.tests()->push_back(createRequestResponseBasicTest());
   suite.tests()->push_back(createRequestResponseFdsTest());
+  suite.tests()->push_back(createStreamResponseFdsTest());
+  suite.tests()->push_back(createStreamingRequestFdsTest());
   return suite;
 }
 

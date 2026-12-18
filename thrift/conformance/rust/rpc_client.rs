@@ -723,6 +723,12 @@ async fn stream_basic(
     client: &dyn RPCConformanceServiceExt<thriftclient::ThriftChannel>,
     instr: &StreamBasicClientInstruction,
 ) -> Result<()> {
+    if instr.receiveFds == Some(true) {
+        anyhow::bail!("bareclient cannot hand file descriptors to its caller");
+    }
+    if instr.fds.is_some() {
+        anyhow::bail!("bareclient cannot pass file descriptors");
+    }
     let mut opts = rust_types::RpcOptions::default();
     match &instr.memoryBufferSize {
         Some(size) => {
@@ -998,6 +1004,9 @@ async fn sink_basic(
     client: &dyn RPCConformanceServiceExt<thriftclient::ThriftChannel>,
     instr: &SinkBasicClientInstruction,
 ) -> Result<()> {
+    if instr.fds.is_some() {
+        anyhow::bail!("bareclient cannot pass file descriptors");
+    }
     let sink_result = client.sinkBasic(&instr.request).await?;
     let final_response = (sink_result.sink)(
         futures::stream::iter(instr.sinkPayloads.clone())

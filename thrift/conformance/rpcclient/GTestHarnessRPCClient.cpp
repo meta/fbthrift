@@ -17,10 +17,13 @@
 #include <thrift/conformance/rpcclient/GTestHarnessRPCClient.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <memory>
 #include <stdexcept>
 #include <string_view>
+
+#include <unistd.h>
 
 // Sanitizers add 2-5x overhead to startup; use a longer timeout to avoid flakes
 #if __has_feature(address_sanitizer) || defined(__SANITIZE_ADDRESS__) || \
@@ -32,6 +35,8 @@ constexpr auto kClientTimeout = std::chrono::seconds(30);
 
 #include <fmt/core.h>
 #include <folly/CancellationToken.h>
+#include <folly/Exception.h>
+#include <folly/File.h>
 #include <folly/FileUtil.h>
 #include <folly/Range.h>
 #include <folly/ScopeGuard.h>
@@ -48,6 +53,7 @@ constexpr auto kClientTimeout = std::chrono::seconds(30);
 #include <folly/io/Cursor.h>
 #include <folly/io/IOBufQueue.h>
 #include <folly/io/async/DecoratedAsyncTransportWrapper.h>
+#include <folly/io/async/fdsock/SocketFds.h>
 #include <folly/synchronization/Baton.h>
 #include <folly/synchronization/CallOnce.h>
 #include <folly/testing/TestUtil.h>
@@ -80,6 +86,25 @@ constexpr auto kClientTimeout = std::chrono::seconds(30);
 #include <wangle/ssl/SSLContextConfig.h>
 
 namespace apache::thrift::conformance {
+
+namespace {
+
+folly::SocketFds::ToSend pipesHolding(
+    const std::vector<std::string>& contents) {
+  folly::SocketFds::ToSend fds;
+  for (const auto& data : contents) {
+    std::array<int, 2> ends{};
+    folly::checkUnixError(::pipe(ends.data()), "pipe");
+    auto readEnd = std::make_shared<folly::File>(ends[0], /* ownsFd */ true);
+    const folly::File writeEnd(ends[1], /* ownsFd */ true);
+    folly::checkUnixError(
+        folly::writeFull(writeEnd.fd(), data.data(), data.size()), "write");
+    fds.push_back(std::move(readEnd));
+  }
+  return fds;
+}
+
+} // namespace
 
 class ConformanceVerificationServer
     : public apache::thrift::ServiceHandler<RPCConformanceService> {
@@ -209,12 +234,37 @@ class ConformanceVerificationServer
       }
       co_return streamUntilCancelled();
     }
-    if (testCase_.serverInstruction()->streamBasic()) {
+    if (auto instruction = testCase_.serverInstruction()->streamBasic()) {
       auto& result = serverResult_.streamBasic().emplace();
       result.request() = *req;
       result.checksum().from_optional(requestChecksum());
+      result.fds().from_optional(requestFds());
+      if (auto fds = instruction->firstResponseFds()) {
+        getRequestContext()->getHeader()->fds.dcheckEmpty() =
+            folly::SocketFds{pipesHolding(*fds)};
+      }
+      if (auto chunkFds = instruction->chunkFds()) {
+        co_return streamWithFds(*instruction->streamPayloads(), *chunkFds);
+      }
     }
     co_return sync_streamBasic(std::move(req));
+  }
+
+  apache::thrift::ServerStream<Response> streamWithFds(
+      std::vector<Response> payloads,
+      std::vector<std::vector<std::string>> chunkFds) {
+    using Stream = apache::thrift::ServerStream<Response>;
+    return folly::coro::co_invoke(
+        [payloads = std::move(payloads), chunkFds = std::move(chunkFds)]()
+            -> folly::coro::AsyncGenerator<Stream::MessageVariant&&> {
+          for (size_t i = 0; i < payloads.size(); i++) {
+            co_yield Stream::RichPayloadToSend{
+                payloads[i],
+                {},
+                i < chunkFds.size() ? pipesHolding(chunkFds[i])
+                                    : folly::SocketFds::ToSend{}};
+          }
+        });
   }
 
   apache::thrift::ServerStream<Response> streamBasic(
@@ -349,6 +399,7 @@ class ConformanceVerificationServer
     auto& result = serverResult_.sinkBasic().emplace();
     result.request() = *req;
     result.checksum().from_optional(requestChecksum());
+    result.fds().from_optional(requestFds());
     return apache::thrift::SinkConsumer<Request, Response>{
         [&](folly::coro::AsyncGenerator<Request&&> gen)
             -> folly::coro::Task<Response> {
@@ -526,6 +577,7 @@ class ConformanceVerificationServer
     auto& result = serverResult_.bidiBasic().emplace();
     result.request() = *req;
     result.checksum().from_optional(requestChecksum());
+    result.fds().from_optional(requestFds());
     co_return apache::thrift::StreamTransformation<Request, Response>{
         [this](folly::coro::AsyncGenerator<Request&&> input)
             -> folly::coro::AsyncGenerator<Response&&> {

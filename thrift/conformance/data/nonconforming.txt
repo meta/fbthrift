@@ -340,9 +340,29 @@ rust[client=cpp,*]/ThriftRPCClientTest/StreamChunkUnknownCompression/Success.Str
 rust[client=cpp,*]/ThriftRPCClientTest/SinkFinalResponseUnknownCompression/Success.SinkFinalResponseUnknownCompressionTest
 
 # bareclient cannot pass file descriptors in any configuration: its Rust API
-# takes none and its plaintext connection is a bare AsyncSocket, so
-# `rpc_client.rs` fails the call.
+# takes none and returns none, and its plaintext connection is a bare
+# AsyncSocket, so `rpc_client.rs` fails the call.
 rust[client=cpp,*]/ThriftRPCClientTest/RequestResponseFds/Success.RequestResponseFdsTest
+rust[client=cpp,*]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseFdsTest
+rust[client=cpp,*]/ThriftRPCClientTest/StreamRequestFds/Success.StreamingRequestFdsTest
+rust[client=cpp,*]/ThriftRPCClientTest/SinkRequestFds/Success.StreamingRequestFdsTest
+
+# nativeclient sends `fds_to_send` with request-response calls only, and drops
+# it from a stream, sink, or bidirectional stream's opening request.
+rust[client=native,*]/ThriftRPCClientTest/StreamRequestFds/Success.StreamingRequestFdsTest
+rust[client=native,*]/ThriftRPCClientTest/SinkRequestFds/Success.StreamingRequestFdsTest
+rust[client=native,*]/ThriftRPCClientTest/BidiRequestFds/Success.StreamingRequestFdsTest
+
+# nativeclient claims descriptors only for request-response replies, so a
+# stream's first response and chunks arrive with `receive_fds` empty.
+rust[client=native,uds]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseFdsTest
+
+# A C++ server writes a frame carrying descriptors straight onto the unix socket
+# under its TLS session: `writeChainWithFds` takes the underlying
+# `AsyncFdSocket` (`FdSocket.cpp:98-115`). A client still on TLS then reads a
+# corrupt record. The C++ client does StopTLS first; nativeclient can't, since
+# rustls won't send its extension.
+rust[client=native,uds,tls]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseFdsTest
 
 # nativeclient's HTTP transport refuses every stream with
 # `CodingError::NeedsRocket` before sending anything, so these cases fail where

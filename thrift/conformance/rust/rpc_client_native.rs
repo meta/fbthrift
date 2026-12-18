@@ -462,6 +462,26 @@ fn pipe_holding(contents: &str) -> Result<nativeclient::Fd> {
     Ok(reader.into())
 }
 
+fn pipes_holding(contents: Option<&Vec<String>>) -> Result<Vec<nativeclient::Fd>> {
+    contents
+        .into_iter()
+        .flatten()
+        .map(|contents| pipe_holding(contents))
+        .collect()
+}
+
+fn contents_of(fds: Vec<nativeclient::Fd>) -> Result<Vec<String>> {
+    use std::io::Read;
+
+    fds.into_iter()
+        .map(|fd| {
+            let mut contents = String::new();
+            std::fs::File::from(fd).read_to_string(&mut contents)?;
+            Ok(contents)
+        })
+        .collect()
+}
+
 // ---
 
 async fn request_response_basic(
@@ -470,14 +490,7 @@ async fn request_response_basic(
 ) -> Result<()> {
     let opts = nativeclient::RpcOptions::builder()
         .checksum(checksum_of(instr.checksum))
-        .fds_to_send(
-            instr
-                .fds
-                .iter()
-                .flatten()
-                .map(|contents| pipe_holding(contents))
-                .collect::<Result<_>>()?,
-        )
+        .fds_to_send(pipes_holding(instr.fds.as_ref())?)
         .build();
     let test_result =
         ClientTestResult::requestResponseBasic(RequestResponseBasicClientTestResult {
@@ -872,7 +885,12 @@ async fn stream_basic(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &StreamBasicClientInstruction,
 ) -> Result<()> {
-    let builder = nativeclient::RpcOptions::builder().checksum(checksum_of(instr.checksum));
+    let fds = nativeclient::FdHandle::default();
+    let receive_fds = instr.receiveFds.unwrap_or(false);
+    let builder = nativeclient::RpcOptions::builder()
+        .checksum(checksum_of(instr.checksum))
+        .fds_to_send(pipes_holding(instr.fds.as_ref())?)
+        .maybe_receive_fds(receive_fds.then(|| fds.clone()));
     let opts = match &instr.memoryBufferSize {
         Some(size) => builder
             .memory_buffer_size(
@@ -891,8 +909,15 @@ async fn stream_basic(
         streamPayloads: vec![],
         ..Default::default()
     };
+    if receive_fds {
+        test_result.firstResponseFds = Some(contents_of(fds.take())?);
+        test_result.chunkFds = Some(vec![]);
+    }
     while let Some(response) = stream.next().await {
         test_result.streamPayloads.push(response?);
+        if let Some(chunk_fds) = &mut test_result.chunkFds {
+            chunk_fds.push(contents_of(fds.take())?);
+        }
     }
     client
         .sendTestResult(&ClientTestResult::streamBasic(test_result))
@@ -1191,6 +1216,7 @@ async fn sink_basic(
 ) -> Result<()> {
     let opts = nativeclient::RpcOptions::builder()
         .checksum(checksum_of(instr.checksum))
+        .fds_to_send(pipes_holding(instr.fds.as_ref())?)
         .build();
     let sink_result = client.sinkBasic_with_rpc_opts(&instr.request, opts).await?;
     let final_response = (sink_result.sink)(
@@ -1460,6 +1486,7 @@ async fn bidi_basic(
 ) -> Result<()> {
     let opts = nativeclient::RpcOptions::builder()
         .checksum(checksum_of(instr.checksum))
+        .fds_to_send(pipes_holding(instr.fds.as_ref())?)
         .build();
     let (stream, sink) = client.bidiBasic_with_rpc_opts(&instr.request, opts).await?;
     let payloads = instr.sinkPayloads.clone();
