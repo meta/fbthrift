@@ -117,6 +117,9 @@ final class TJson5DecodeTest extends WWWTest {
         }
       }
     }
+    // A name may not start with a digit, and the text is no id either.
+    $cases['field name starting with a digit'] =
+      shape('input' => '{"1abc": 1}');
     return $cases;
   }
 

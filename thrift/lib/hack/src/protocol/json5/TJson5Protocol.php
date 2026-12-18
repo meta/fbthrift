@@ -774,6 +774,14 @@ final class TJson5Protocol extends TProtocol {
   // and `"1"` give `(null, 1)`. Thrift names cannot hold `$`, though JSON5
   // identifiers can.
   private static function parseIdentifier(string $s)[]: (?string, ?int) {
+    // Most are a name alone, which this tells far faster than the regex.
+    if (
+      $s !== '' &&
+      PHP\strspn($s, self::NAME_CHARS) === Str\length($s) &&
+      !PHP\ctype_digit($s[0])
+    ) {
+      return tuple($s, null);
+    }
     // HSL gives a group that took no part in the match as `''`.
     $match = Regex\first_match(
       $s,
@@ -796,6 +804,9 @@ final class TJson5Protocol extends TProtocol {
     $name = $match['name_before_value'];
     return tuple($name === '' ? null : $name, $value);
   }
+
+  const string NAME_CHARS =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_';
 
   private static function checkRange(int $value, int $min, int $max)[]: void {
     if ($value > $max || $value < $min) {
