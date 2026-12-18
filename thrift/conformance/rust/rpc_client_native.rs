@@ -995,9 +995,12 @@ async fn stream_chunk_timeout(
     client: &dyn RPCConformanceServiceExt<nativeclient::NativeChannel>,
     instr: &StreamChunkTimeoutClientInstruction,
 ) -> Result<()> {
-    let opts = nativeclient::RpcOptions::builder()
-        .chunk_timeout(Duration::from_millis(instr.chunkTimeoutMs as u64))
-        .build();
+    let builder = nativeclient::RpcOptions::builder()
+        .chunk_timeout(Duration::from_millis(instr.chunkTimeoutMs as u64));
+    let opts = match instr.bufferSize {
+        Some(size) => builder.chunk_buffer_size(size as i32).build(),
+        None => builder.build(),
+    };
 
     let mut stream = client
         .streamChunkTimeout_with_rpc_opts(&instr.request, opts)
@@ -1012,6 +1015,11 @@ async fn stream_chunk_timeout(
         match response {
             Ok(r) => {
                 test_result.streamPayloads.push(r);
+                if let (Some(hold_ms), 1) =
+                    (instr.holdFirstChunkMs, test_result.streamPayloads.len())
+                {
+                    tokio::time::sleep(Duration::from_millis(hold_ms as u64)).await;
+                }
             }
             Err(StreamChunkTimeoutStreamError::ThriftError(exn)) => {
                 test_result.chunkTimeoutException |= chunk_timed_out(&exn);

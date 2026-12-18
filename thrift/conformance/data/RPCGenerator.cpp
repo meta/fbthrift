@@ -1127,6 +1127,47 @@ Test createStreamChunkTimeoutTest() {
   return ret;
 }
 
+Test createStreamChunkTimeoutWithoutCreditTest() {
+  Test ret;
+  ret.name() = "StreamChunkTimeoutWithoutCreditTest";
+  ret.tags()->emplace("spec/protocol/interface/#stream-chunk-timeout");
+
+  auto& testCase = ret.testCases()->emplace_back();
+  testCase.name() = "StreamChunkTimeoutWithoutCredit/Success";
+
+  auto& rpcTest = testCase.rpc().emplace();
+  auto& clientInstruction =
+      rpcTest.clientInstruction().emplace().streamChunkTimeout().emplace();
+  clientInstruction.request().emplace().data() = "hello";
+  clientInstruction.chunkTimeoutMs() = 100;
+  clientInstruction.bufferSize() = 1;
+  clientInstruction.holdFirstChunkMs() = 300;
+
+  auto& serverInstruction =
+      rpcTest.serverInstruction().emplace().streamChunkTimeout().emplace();
+  for (int i = 0; i < 2; i++) {
+    serverInstruction.streamPayloads()->emplace_back().data() =
+        folly::to<std::string>(i);
+  }
+  serverInstruction.chunkTimeoutMs() = 0;
+
+  auto& clientTestResult =
+      rpcTest.clientTestResult().emplace().streamChunkTimeout().emplace();
+  clientTestResult.streamPayloads().copy_from(
+      serverInstruction.streamPayloads());
+  clientTestResult.chunkTimeoutException() = false;
+
+  rpcTest.serverTestResult()
+      .emplace()
+      .streamChunkTimeout()
+      .emplace()
+      .request()
+      .emplace()
+      .data() = "hello";
+
+  return ret;
+}
+
 Test createStreamFragmentationTest() {
   Test ret;
   ret.name() = "StreamFragmentationTest";
@@ -3748,6 +3789,7 @@ TestSuite createRPCClientExtendedTestSuite() {
   suite.tests()->push_back(createStreamLoadsheddingTest());
   suite.tests()->push_back(createStreamUnexpectedErrorCodeTest());
   suite.tests()->push_back(createStreamMemoryBufferSizeTest());
+  suite.tests()->push_back(createStreamChunkTimeoutWithoutCreditTest());
   suite.tests()->push_back(createSinkChunkTimeoutTest());
   suite.tests()->push_back(createSinkEarlyFinalResponseTest());
   suite.tests()->push_back(createSinkAbortTest());
@@ -3835,6 +3877,7 @@ TestSuite createRPCClientHTTP2TestSuite() {
   suite.tests()->push_back(createRequestResponseBadContentLengthTest());
   addCommonStreamTests(suite);
   suite.tests()->push_back(createStreamChunkTimeoutTest());
+  suite.tests()->push_back(createStreamChunkTimeoutWithoutCreditTest());
   suite.tests()->push_back(createStreamInitialTimeoutTest());
   suite.tests()->push_back(createStreamCancelTest());
   suite.tests()->push_back(createStreamCancelBeforeInitialResponseTest());

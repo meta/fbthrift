@@ -739,6 +739,8 @@ struct StreamMemoryBufferSize {
 struct StreamChunkTimeoutClientInstruction {
   1: Request request;
   2: i64 chunkTimeoutMs;
+  3: optional i64 bufferSize;
+  4: optional i64 holdFirstChunkMs;
 }
 
 struct StreamInitialResponseClientInstruction {

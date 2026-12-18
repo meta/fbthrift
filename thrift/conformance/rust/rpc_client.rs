@@ -816,6 +816,9 @@ async fn stream_chunk_timeout(
 ) -> Result<()> {
     let mut opts = rust_types::RpcOptions::default();
     opts.set_chunk_timeout_ms(instr.chunkTimeoutMs as u32);
+    if let Some(size) = instr.bufferSize {
+        opts.set_chunk_buffer_size(size as i32);
+    }
 
     let mut stream = client
         .streamChunkTimeout_with_rpc_opts(&instr.request, opts)
@@ -830,6 +833,11 @@ async fn stream_chunk_timeout(
         match response {
             Ok(r) => {
                 test_result.streamPayloads.push(r);
+                if let (Some(hold_ms), 1) =
+                    (instr.holdFirstChunkMs, test_result.streamPayloads.len())
+                {
+                    tokio::time::sleep(Duration::from_millis(hold_ms as u64)).await;
+                }
             }
             Err(exn) => {
                 test_result.chunkTimeoutException |=

@@ -608,6 +608,9 @@ StreamChunkTimeoutClientTestResult streamChunkTimeoutTest(
   apache::thrift::RpcOptions rpcOptions{};
   rpcOptions.setChunkTimeout(
       std::chrono::milliseconds{*instruction.chunkTimeoutMs()});
+  if (auto bufferSize = instruction.bufferSize()) {
+    rpcOptions.setChunkBufferSize(*bufferSize);
+  }
   try {
     folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
       auto gen = (co_await client->co_streamChunkTimeout(
@@ -615,6 +618,10 @@ StreamChunkTimeoutClientTestResult streamChunkTimeoutTest(
                      .toAsyncGenerator();
       while (auto val = co_await gen.next()) {
         result.streamPayloads()->push_back(std::move(*val));
+        if (auto holdMs = instruction.holdFirstChunkMs();
+            holdMs && result.streamPayloads()->size() == 1) {
+          co_await folly::coro::sleep(std::chrono::milliseconds{*holdMs});
+        }
       }
     }());
   } catch (const TTransportException& e) {
