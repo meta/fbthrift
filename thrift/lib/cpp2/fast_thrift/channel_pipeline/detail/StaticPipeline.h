@@ -836,7 +836,7 @@ class StaticPipelineImpl final {
     requires(
         Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
         RefCountedObject<A>)
-  bool adaptRead(channel_pipeline::Ptr<A> adapter) noexcept {
+  bool adaptRead(fast_thrift::Ptr<A> adapter) noexcept {
     return bindReadAdapter(detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
@@ -852,7 +852,7 @@ class StaticPipelineImpl final {
     requires(
         Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
         RefCountedObject<A>)
-  bool adaptWrite(channel_pipeline::Ptr<A> adapter) noexcept {
+  bool adaptWrite(fast_thrift::Ptr<A> adapter) noexcept {
     return bindWriteAdapter(
         detail::AdapterStorage::forWrite(std::move(adapter)));
   }

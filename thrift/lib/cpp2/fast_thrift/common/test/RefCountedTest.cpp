@@ -26,7 +26,7 @@
 #include <utility>
 #include <vector>
 
-namespace apache::thrift::fast_thrift::channel_pipeline::test {
+namespace apache::thrift::fast_thrift::test {
 namespace {
 
 using namespace testing;
@@ -378,4 +378,4 @@ TEST(RefCountedDeathTest, ReferenceDuringTheDeleteFailsADebugCheck) {
 }
 
 } // namespace
-} // namespace apache::thrift::fast_thrift::channel_pipeline::test
+} // namespace apache::thrift::fast_thrift::test

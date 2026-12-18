@@ -54,7 +54,8 @@ namespace detail {
 // borrowing binds refuse it, because a borrowing storage holds no reference.
 // Only a RefCountedObject among such types binds, through a Ptr.
 template <typename A>
-concept HasCountBase = std::is_base_of_v<RefCountTag, std::remove_cv_t<A>>;
+concept HasCountBase =
+    std::is_base_of_v<fast_thrift::detail::RefCountTag, std::remove_cv_t<A>>;
 
 // Adapter operations are shared per type, and moving storage preserves the
 // adapter's address.

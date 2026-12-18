@@ -23,7 +23,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace apache::thrift::fast_thrift::channel_pipeline {
+namespace apache::thrift::fast_thrift {
 
 template <typename T>
 class Ptr;
@@ -44,7 +44,7 @@ class RefCountTag {
 
  private:
   template <typename T>
-  friend class channel_pipeline::Ptr;
+  friend class fast_thrift::Ptr;
 
   // The count that reset() writes before it deletes the object.
   static constexpr std::uint32_t kDying = 1u << 31;
@@ -242,4 +242,4 @@ Ptr<T> makePtr(Args&&... args) {
   return Ptr<T>(new T(std::forward<Args>(args)...));
 }
 
-} // namespace apache::thrift::fast_thrift::channel_pipeline
+} // namespace apache::thrift::fast_thrift
