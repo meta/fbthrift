@@ -19,7 +19,7 @@
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
-#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/RefCounted.h>
+#include <thrift/lib/cpp2/fast_thrift/common/IntrusivePtr.h>
 
 #include <concepts>
 #include <memory>
