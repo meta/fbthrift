@@ -16,12 +16,14 @@
 
 #pragma once
 
+#include <concepts>
 #include <functional>
 #include <memory>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/FastThriftServerBase.h>
 
 namespace apache::thrift::fast_thrift::thrift::detail {
@@ -135,9 +137,8 @@ namespace apache::thrift::fast_thrift::thrift {
  * path see FastThriftChannelServer in this directory.
  *
  *
- * The user supplies a generated ServiceFastHandler<Service> via setInterface;
- * the server asks the factory for a fresh app adapter per connection
- * (handler lifetime is shared via std::shared_ptr).
+ * Register a generated ServiceFastHandler<Service> with setInterface or a
+ * per-connection application pipeline with setApplicationPipeline.
  *
  * Usage:
  *   auto handler = std::make_shared<MyServiceImpl>();   // : public
@@ -155,6 +156,36 @@ class FastThriftServer final
           ChannelPipelineMode::Static> {
  public:
   explicit FastThriftServer(FastThriftServerConfig config);
+
+  /**
+   * Build a fresh application pipeline on each connection's EventBase. It
+   * receives ApplicationPipelineRequestMessage with a one-shot reply handle.
+   * Keep that handle with the request until the application writes a
+   * ThriftServerResponseMessage or discards the request. Responses carry the
+   * request's stream ID and context. Application read backpressure is
+   * treated as a connection read error.
+   *
+   * Call once before start()/serve(). The application pipeline provides its
+   * own method dispatch and auxiliary services. Configure it independently
+   * of setInterface, the auxiliary interface setters, and
+   * enableMetadataService.
+   */
+  template <
+      typename TaskState,
+      typename Allocator,
+      channel_pipeline::EventOrder Order,
+      typename... Entry>
+    requires(
+        sizeof...(Entry) > 0 && std::copy_constructible<TaskState> &&
+        std::copy_constructible<Allocator>)
+  void setApplicationPipeline(
+      channel_pipeline::PipelineSpec<TaskState, Allocator, Order, Entry...>
+          spec) {
+    setApplicationPipelineFactory(
+        [spec = std::move(spec)](channel_pipeline::EvbExecutionDomain domain) {
+          return spec.build(std::move(domain));
+        });
+  }
 
   using detail::FastThriftServerBase::FastThriftServerT<
       ChannelPipelineMode::Static>::setRocketConnectionBuilder;

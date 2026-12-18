@@ -33,6 +33,8 @@
 #include <folly/executors/IOThreadPoolExecutor.h>
 #include <folly/synchronization/Baton.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/common/ServerStats.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/ConnectionManager.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/SocketOptions.h>
@@ -648,6 +650,11 @@ class FastThriftServerBase {
       const;
 
  protected:
+  using ApplicationPipelineFactory =
+      std::function<channel_pipeline::PipelineOwner(
+          channel_pipeline::EvbExecutionDomain)>;
+  void setApplicationPipelineFactory(ApplicationPipelineFactory factory);
+
   void addModuleRegistrations(
       std::string name,
       bool requiresHeaders,
@@ -662,6 +669,7 @@ class FastThriftServerBase {
   const InstallConnectionFactory installFactory_;
   const FastThriftServerConfig config_;
   std::shared_ptr<ThriftServerAppAdapterFactory> handler_;
+  ApplicationPipelineFactory applicationPipelineFactory_;
   AuxiliaryInterfaces auxInterfaces_;
   std::shared_ptr<ThriftServerMethodMetadataRegistry> methodMetadataRegistry_;
   // Built once at start() and owned here (not on the connection factory) so

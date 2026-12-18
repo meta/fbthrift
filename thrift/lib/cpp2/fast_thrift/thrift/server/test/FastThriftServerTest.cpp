@@ -21,6 +21,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <concepts>
 #include <cstddef>
 #include <functional>
 #include <future>
@@ -58,25 +59,31 @@
 #include <thrift/lib/cpp/Thrift.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp2/Flags.h>
+#include <thrift/lib/cpp2/GeneratedCodeHelper.h>
 #include <thrift/lib/cpp2/async/ResponseChannel.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
 #include <thrift/lib/cpp2/async/RpcOptions.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
 #include <thrift/lib/cpp2/fast_thrift/connection/util/ReusePortBpfProgram.h>
 #include <thrift/lib/cpp2/fast_thrift/security/FizzServerCertConfig.h>
 #include <thrift/lib/cpp2/fast_thrift/security/test/TestCert.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/client/util/ErrorDecoding.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/FastThriftServer.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/ApplicationPipelineRequest.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/common/Messages.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/common/context/CachedEkmExtension.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/extension/ThriftExtension.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/extension/ThriftExtensionPipelineHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/framework/FastServerModule.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/framework/NativeThriftHandlerAllowlist.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/server/framework/ThriftPipelineHandler.h>
+#include <thrift/lib/cpp2/fast_thrift/thrift/server/util/ResponsePayloads.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/test/if/gen-cpp2/FastThriftServer.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/test/if/gen-cpp2/FastThriftServerAsyncClient.h>
+#include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 #include <thrift/lib/cpp2/security/extensions/ThriftParametersClientExtension.h>
 #include <thrift/lib/cpp2/security/extensions/ThriftParametersContext.h>
 #include <thrift/lib/cpp2/transport/core/RpcMetadataUtil.h>
@@ -579,6 +586,63 @@ TEST_F(FastThriftServerTest, PingRoundTrip) {
   auto client = createClient();
   syncCall([&] { return client->semifuture_ping(); });
   destroyClientOnEvb(client);
+}
+
+namespace {
+
+class ApplicationPipelinePingHandler {
+ public:
+  void handlerAdded(auto&) noexcept {}
+  void handlerRemoved(auto&) noexcept {}
+  void onPipelineActive(auto&) noexcept {}
+  void onPipelineInactive(auto&) noexcept {}
+  void onReadReady(auto&) noexcept {}
+  void onException(auto&, folly::exception_wrapper&&) noexcept {}
+
+  channel_pipeline::Result onRead(
+      auto& ctx, channel_pipeline::TypeErasedBox&& message) noexcept {
+    EXPECT_TRUE(ctx.executionDomain().getExecutor()->isInEventBaseThread());
+    EXPECT_EQ(++requests_, 1);
+    auto incoming = message.take<ftt::ApplicationPipelineRequestMessage>();
+    auto& request = incoming.request;
+    EXPECT_EQ(request.requestContext->getMethodName(), "ping");
+    auto response = ftt::makeSuccessResponseMessage<CompactProtocolWriter>(
+        request.streamId, ThriftPresult<false>{});
+    response.requestContext = std::move(request.requestContext);
+    return std::move(incoming.reply)
+        .fireWrite(channel_pipeline::erase_and_box(std::move(response)));
+  }
+
+ private:
+  int requests_{0};
+};
+
+HANDLER_TAG(application_pipeline_ping);
+
+} // namespace
+
+TEST(FastThriftServerApplicationPipelineTest, ServesPingOnEachConnection) {
+  THRIFT_FLAG_SET_MOCK(rocket_client_binary_rpc_metadata_encoding, true);
+  ftt::FastThriftServerConfig config;
+  config.address = folly::SocketAddress("::1", 0);
+  config.numIOThreads = 1;
+  config.numConnectionSetupThreads = 1;
+  ftt::FastThriftServer server(std::move(config));
+  server.setApplicationPipeline(
+      channel_pipeline::PipelineSpec().add<ApplicationPipelinePingHandler>(
+          application_pipeline_ping_tag));
+  server.start();
+
+  folly::EventBase clientEventBase;
+  for (int i = 0; i < 2; ++i) {
+    auto socket =
+        folly::AsyncSocket::newSocket(&clientEventBase, server.getAddress());
+    auto channel = RocketClientChannel::newChannel(std::move(socket));
+    apache::thrift::Client<integration::FastThriftServer> client(
+        std::move(channel));
+    EXPECT_NO_THROW(client.sync_ping());
+  }
+  server.stop();
 }
 
 TEST(FastThriftServerReusePortTest, RoundRobinConnectionsCompleteRpcs) {

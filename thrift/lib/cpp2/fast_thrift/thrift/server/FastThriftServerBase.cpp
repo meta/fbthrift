@@ -157,11 +157,24 @@ void detail::FastThriftServerBase::setInterface(
       << "FastThriftServer::setInterface must be called before start()/serve()";
   CHECK(handler)
       << "FastThriftServer::setInterface requires a non-null handler";
+  CHECK(!applicationPipelineFactory_)
+      << "FastThriftServer requires a single application interface or pipeline";
   CHECK(!handler_)
       << "FastThriftServer::setInterface called more than once; only a single "
          "handler is supported today";
   handler_ = std::move(handler);
   rebuildMethodMetadataRegistry();
+}
+
+void detail::FastThriftServerBase::setApplicationPipelineFactory(
+    ApplicationPipelineFactory factory) {
+  std::lock_guard<std::mutex> lock(lifecycleMutex_);
+  CHECK(state_ == State::kNotStarted)
+      << "FastThriftServer::setApplicationPipeline must be called before "
+         "start()/serve()";
+  CHECK(!handler_ && !applicationPipelineFactory_)
+      << "FastThriftServer requires a single application interface or pipeline";
+  applicationPipelineFactory_ = std::move(factory);
 }
 
 void detail::FastThriftServerBase::setMonitoringInterface(
@@ -520,11 +533,18 @@ detail::FastThriftServerBase::~FastThriftServerBase() {
 
 void detail::FastThriftServerBase::start() {
   std::lock_guard<std::mutex> lock(lifecycleMutex_);
-  CHECK(handler_)
-      << "FastThriftServer::start called before setInterface — no handler "
-         "registered";
+  CHECK(handler_ || applicationPipelineFactory_)
+      << "FastThriftServer::start requires setInterface or "
+         "setApplicationPipeline";
   if (state_ != State::kNotStarted) {
     return;
+  }
+  if (applicationPipelineFactory_) {
+    CHECK(
+        !config_.enableMetadataService && !auxInterfaces_.monitoringHandler &&
+        !auxInterfaces_.statusHandler && !auxInterfaces_.debugHandler &&
+        !auxInterfaces_.controlHandler && !auxInterfaces_.securityHandler)
+        << "An application pipeline must provide its own auxiliary services";
   }
 
   // Build the merged metadata response once if enabled, before accepting
@@ -788,6 +808,7 @@ void detail::FastThriftServerBase::start() {
       .thriftPipelineRegistrations = thriftPipelineRegistrations_,
       .stats = stats_,
       .useAlignedParser = config_.useAlignedParser,
+      .applicationPipelineFactory = applicationPipelineFactory_,
   };
   std::function<void(server::ThriftServerConnection&)> onAccept;
   if (onConnectionAccepted_) {
