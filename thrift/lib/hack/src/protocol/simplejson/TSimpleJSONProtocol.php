@@ -40,6 +40,7 @@ class TSimpleJSONProtocol extends TProtocol {
   private bool $rawUTF8Strings = false;
   private bool $rawStrings = false;
   private bool $base64Padding = true;
+  private bool $cppFloats = false;
 
   // If the serialized data has just the number,
   // then deserialization breaks as it reaches the end of the string.
@@ -99,6 +100,17 @@ class TSimpleJSONProtocol extends TProtocol {
    */
   public function setBase64Padding(bool $value)[write_props]: this {
     $this->base64Padding = $value;
+    return $this;
+  }
+
+  /**
+   * Write finite doubles and floats as the C++ SimpleJSON protocol does when
+   * built with fmt 12.2.0: the shortest digits that read back to the same
+   * value, in scientific notation below 1e-4 and from 1e16 for doubles or
+   * 1e7 for floats.
+   */
+  public function setCppFloats(bool $value)[write_props]: this {
+    $this->cppFloats = $value;
     return $this;
   }
 
@@ -275,12 +287,47 @@ class TSimpleJSONProtocol extends TProtocol {
 
   <<__Override>>
   public function writeDouble(num $value)[write_props]: int {
-    return $this->writeFloatingPoint((float)$value);
+    $value = (float)$value;
+    if ($this->cppFloats && PHP\is_finite($value)) {
+      return $this->writeNumStr(self::formatShortest($value, single=false));
+    }
+    return $this->writeFloatingPoint($value);
   }
 
   <<__Override>>
   public function writeFloat(float $value)[write_props]: int {
-    return $this->writeFloatingPoint((float)$value);
+    if ($this->cppFloats) {
+      $value = ThriftFloatText::toBinary32($value);
+      if (PHP\is_finite($value)) {
+        return $this->writeNumStr(self::formatShortest($value, single=true));
+      }
+    }
+    return $this->writeFloatingPoint($value);
+  }
+
+  /**
+   * fmt's `{}` for a finite double, or for a float when `$single`: the
+   * shortest digits that read back to the same value as C++ reads them,
+   * positional from 1e-4 up to 1e16 (1e7 for a float) and scientific outside
+   * it.
+   */
+  private static function formatShortest(
+    float $value,
+    named bool $single,
+  )[]: string {
+    // C++ reads a float's digits straight to 32 bits, so a float gets the
+    // shortest digits that round-trip at float precision, even where the same
+    // decimal read as a double would differ.
+    $read_as_double = false;
+    return Str\strip_suffix(
+      ThriftFloatText::renderFloat(
+        $value,
+        $single,
+        $read_as_double,
+        $single ? 7 : 16,
+      ),
+      '.0',
+    );
   }
 
   // Convert the given double to a JSON string, which is either the number,

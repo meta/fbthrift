@@ -562,12 +562,167 @@ final class TSimpleJSONProtocolTest extends WWWTest {
     expect($read)->toEqual($val);
   }
 
+  /**
+   * Values and output of the C++ conformance `path` cases (C++ built with fmt
+   * 12.2.0), plus the notation boundaries.
+   */
+  public static function provideCppFloats(): dict<string, shape(
+    'val' => float,
+    'is_float' => bool,
+    'simple_json' => string,
+  )> {
+    return dict[
+      'double zero' =>
+        shape('val' => 0.0, 'is_float' => false, 'simple_json' => '0'),
+      'double negative zero' => shape(
+        'val' => (float)'-0',
+        'is_float' => false,
+        'simple_json' => '-0',
+      ),
+      'double tenth' =>
+        shape('val' => 0.1, 'is_float' => false, 'simple_json' => '0.1'),
+      'double 1e-4 is fixed' =>
+        shape('val' => 1e-4, 'is_float' => false, 'simple_json' => '0.0001'),
+      'double 1e-5 is scientific' =>
+        shape('val' => 1e-5, 'is_float' => false, 'simple_json' => '1e-05'),
+      'double fraction' => shape(
+        'val' => 123456789.125,
+        'is_float' => false,
+        'simple_json' => '123456789.125',
+      ),
+      'double 1e15 is fixed' => shape(
+        'val' => 1e15,
+        'is_float' => false,
+        'simple_json' => '1000000000000000',
+      ),
+      'double 1e16 is scientific' =>
+        shape('val' => 1e16, 'is_float' => false, 'simple_json' => '1e+16'),
+      'double three-digit exponent' =>
+        shape('val' => 1e100, 'is_float' => false, 'simple_json' => '1e+100'),
+      'double max' => shape(
+        'val' => 1.7976931348623157e308,
+        'is_float' => false,
+        'simple_json' => '1.7976931348623157e+308',
+      ),
+      'double smallest subnormal' =>
+        shape('val' => 5e-324, 'is_float' => false, 'simple_json' => '5e-324'),
+      'double negative' => shape(
+        'val' => -2.5e-7,
+        'is_float' => false,
+        'simple_json' => '-2.5e-07',
+      ),
+      'float tenth' => shape(
+        'val' => 0.10000000149011612,
+        'is_float' => true,
+        'simple_json' => '0.1',
+      ),
+      'float 1e-5' => shape(
+        'val' => 9.999999747378752e-6,
+        'is_float' => true,
+        'simple_json' => '1e-05',
+      ),
+      'float 1e6 is fixed' =>
+        shape('val' => 1e6, 'is_float' => true, 'simple_json' => '1000000'),
+      'float 1e7 is scientific' =>
+        shape('val' => 1e7, 'is_float' => true, 'simple_json' => '1e+07'),
+      'float max' => shape(
+        'val' => 3.4028234663852886e38,
+        'is_float' => true,
+        'simple_json' => '3.4028235e+38',
+      ),
+      // At these powers of two, the next value down is closer than the next
+      // value up.
+      'double power of two' => shape(
+        'val' => 7.1202363472230444e-307,
+        'is_float' => false,
+        'simple_json' => '7.120236347223045e-307',
+      ),
+      'float power of two' => shape(
+        'val' => 1.5474250491067253e26,
+        'is_float' => true,
+        'simple_json' => '1.5474251e+26',
+      ),
+      'float rounded to 32 bits first' =>
+        shape('val' => 0.1, 'is_float' => true, 'simple_json' => '0.1'),
+      // Finite as a double, infinite once rounded to 32 bits: rounding comes
+      // before the non-finite check.
+      'float too large for 32 bits' => shape(
+        'val' => 1e300,
+        'is_float' => true,
+        'simple_json' => '"Infinity"',
+      ),
+    ];
+  }
+
+  <<DataProvider('provideCppFloats')>>
+  public function testCppFloats(
+    float $val,
+    bool $is_float,
+    string $simple_json,
+  ): void {
+    $transport = new TMemoryBuffer();
+    $protocol = (new TSimpleJSONProtocol($transport))->setCppFloats(true);
+    if ($is_float) {
+      $protocol->writeFloat($val);
+    } else {
+      $protocol->writeDouble($val);
+    }
+    expect($transport->getBuffer())->toEqual($simple_json);
+
+    $read = 0.0;
+    $reader = new TSimpleJSONProtocol(new TMemoryBuffer($simple_json));
+    if ($is_float) {
+      $reader->readFloat(inout $read);
+      // The reader keeps the decimal's double; a float holds 32 bits.
+      $read = ThriftFloatText::toBinary32($read);
+    } else {
+      $reader->readDouble(inout $read);
+    }
+    expect($read)->toEqual(
+      $is_float ? ThriftFloatText::toBinary32($val) : $val,
+    );
+  }
+
+  /**
+   * A map key keeps the same digits, quoted as SimpleJSON map keys are.
+   */
+  public function testCppFloatMapKeys(): void {
+    $transport = new TMemoryBuffer();
+    $protocol = (new TSimpleJSONProtocol($transport))->setCppFloats(true);
+    $protocol->writeMapBegin(TType::DOUBLE, TType::I32, 2);
+    $protocol->writeDouble(1e16);
+    $protocol->writeI32(1);
+    $protocol->writeDouble(0.1);
+    $protocol->writeI32(2);
+    $protocol->writeMapEnd();
+    expect($transport->getBuffer())->toEqual('{"1e+16":1,"0.1":2}');
+  }
+
+  public function testCppFloatsKeepNonFiniteStrings(): void {
+    $transport = new TMemoryBuffer();
+    $protocol = (new TSimpleJSONProtocol($transport))->setCppFloats(true);
+    $protocol->writeDouble(INF);
+    $protocol->writeDouble(-INF);
+    $protocol->writeDouble(NAN);
+    $protocol->writeFloat(-INF);
+    $protocol->writeFloat(NAN);
+    expect($transport->getBuffer())
+      ->toEqual('"Infinity""-Infinity""NaN""-Infinity""NaN"');
+  }
+
   public function testDefaultOutputUnchanged(): void {
     $transport = new TMemoryBuffer();
     $protocol = (new TSimpleJSONProtocol($transport))->setBinaryAsBase64(true);
     $protocol->writeString("/\x7f\xff");
     $protocol->writeBinary('a');
     expect($transport->getBuffer())->toEqual('"/\\u007f\\u00ff""YQ=="');
+
+    $transport = new TMemoryBuffer();
+    (new TSimpleJSONProtocol($transport))->writeDouble(1e16);
+    expect($transport->getBuffer())->toEqual('1.0E+16');
+    $transport = new TMemoryBuffer();
+    (new TSimpleJSONProtocol($transport))->writeFloat(0.10000000149011612);
+    expect($transport->getBuffer())->toEqual('0.10000000149012');
   }
 
   public static function provideFullPrecisionDoubles(
