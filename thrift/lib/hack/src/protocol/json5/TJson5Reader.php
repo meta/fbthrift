@@ -505,6 +505,12 @@ final class TJson5Reader {
   // Ported from C++ `Json5Reader::expectCommaOrEnd()`, without its check for a
   // second comma: in `[1,,2]` the next read rejects it.
   private function expectCommaOrEnd()[write_props]: void {
+    // Most values are followed directly by a comma.
+    if (($this->input[$this->pos] ?? '') === ',' && $this->depth > 0) {
+      $this->pos++;
+      $this->skipWhitespaceAndComments();
+      return;
+    }
     $this->skipWhitespaceAndComments();
     $c = $this->peekChar();
     if ($c === ',') {
