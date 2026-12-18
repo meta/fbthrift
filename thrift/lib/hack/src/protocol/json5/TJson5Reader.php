@@ -284,9 +284,14 @@ final class TJson5Reader {
     if ($this->isAtEnd()) {
       return TJson5Token::END;
     }
-    $token = self::DELIMITERS[$this->peekChar()] ?? null;
+    $c = $this->peekChar();
+    $token = self::DELIMITERS[$c] ?? null;
     if ($token is nonnull) {
       return $token;
+    }
+    // Then the word below is a number: neither empty nor `null`.
+    if (PHP\ctype_digit($c) || $c === '-') {
+      return TJson5Token::NUMBER;
     }
     $word = $this->peekWord();
     if ($word === '' && $this->peekIdentifierName() === '') {
