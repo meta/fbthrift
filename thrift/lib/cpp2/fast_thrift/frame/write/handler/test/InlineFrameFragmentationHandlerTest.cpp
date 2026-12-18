@@ -35,8 +35,12 @@
 #include <folly/logging/testing/TestLogHandler.h>
 #include <folly/portability/GMock.h>
 
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Handler.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/handler/InlineFrameFragmentationHandler.h>
 #include <thrift/lib/cpp2/fast_thrift/transport/WriteCompletion.h>
 
@@ -624,6 +628,128 @@ TEST_F(InlineFrameFragmentationHandlerTest, ReportsPendingWritesDuringASplit) {
       context_.completed(),
       ElementsAre(
           completion(3, false), completion(1, true), completion(5, true)));
+}
+
+HANDLER_TAG(inline_fragmentation_test);
+
+class PipelineHeadHandler {
+ public:
+  template <typename Context>
+  channel_pipeline::Result onWrite(
+      Context&, channel_pipeline::TypeErasedBox&&) noexcept {
+    ++writeCount_;
+    if (onNextWrite_) {
+      const std::function<void()> onNextWrite =
+          std::exchange(onNextWrite_, nullptr);
+      onNextWrite();
+    }
+    return channel_pipeline::Result::Success;
+  }
+
+  void onException(folly::exception_wrapper&&) noexcept {}
+  void handlerAdded() noexcept {}
+  void handlerRemoved() noexcept {}
+  void onPipelineActive() noexcept {}
+  void onPipelineInactive() noexcept {}
+  void onReadReady() noexcept {}
+
+  // Runs once, inside the next write, before the write returns.
+  void setOnNextWrite(std::function<void()> onNextWrite) {
+    onNextWrite_ = std::move(onNextWrite);
+  }
+  [[nodiscard]] size_t getWriteCount() const noexcept { return writeCount_; }
+
+ private:
+  std::function<void()> onNextWrite_;
+  size_t writeCount_{0};
+};
+
+class PipelineTailHandler {
+ public:
+  template <typename Context>
+  channel_pipeline::Result onRead(
+      Context&, channel_pipeline::TypeErasedBox&&) noexcept {
+    return channel_pipeline::Result::Success;
+  }
+
+  void onException(folly::exception_wrapper&&) noexcept {}
+  void handlerAdded() noexcept {}
+  void handlerRemoved() noexcept {}
+  void onPipelineActive() noexcept {}
+  void onPipelineInactive() noexcept {}
+  void onWriteReady() noexcept {}
+};
+
+class InlineFrameFragmentationHandlerPipelineTest : public Test {
+ protected:
+  enum class Teardown { Close, Deactivate };
+
+  auto buildStaticPipeline() {
+    return channel_pipeline::StaticPipelineBuilder<
+               PipelineHeadHandler,
+               PipelineTailHandler,
+               channel_pipeline::test::TestAllocator>(
+               channel_pipeline::EvbExecutionDomain{eventBase_})
+        .setHead(&transport_)
+        .setTail(&app_)
+        .setAllocator(&allocator_)
+        .addNextOutbound<InlineFrameFragmentationHandler>(
+            inline_fragmentation_test_tag)
+        .build();
+  }
+
+  // Returns how many writes the transport saw for a frame that splits into
+  // three fragments, when the transport closes or deactivates the pipeline
+  // inside the write of the first fragment.
+  size_t splitWhoseFirstWriteStopsThePipeline(Teardown teardown) {
+    auto pipeline = buildStaticPipeline();
+    pipeline->activate();
+    transport_.setOnNextWrite([&] {
+      if (teardown == Teardown::Close) {
+        pipeline->close();
+      } else {
+        pipeline->deactivate();
+      }
+    });
+
+    (void)pipeline->fireWrite(makeThreeFragmentFrame(1));
+
+    return transport_.getWriteCount();
+  }
+
+  folly::EventBase eventBase_;
+  PipelineHeadHandler transport_;
+  PipelineTailHandler app_;
+  channel_pipeline::test::TestAllocator allocator_;
+};
+
+TEST_F(
+    InlineFrameFragmentationHandlerPipelineTest,
+    ADeactivateInAFragmentWriteEndsTheSplit) {
+  EXPECT_THAT(
+      splitWhoseFirstWriteStopsThePipeline(Teardown::Deactivate),
+      Eq(size_t{1}));
+}
+
+TEST_F(
+    InlineFrameFragmentationHandlerPipelineTest,
+    ACloseInAFragmentWriteEndsTheSplit) {
+  EXPECT_THAT(
+      splitWhoseFirstWriteStopsThePipeline(Teardown::Close), Eq(size_t{1}));
+}
+
+// Only the removal reaches the handler when the pipeline is already inactive.
+TEST_F(
+    InlineFrameFragmentationHandlerPipelineTest,
+    ACloseOfAnInactivePipelineInAFragmentWriteEndsTheSplit) {
+  auto pipeline = buildStaticPipeline();
+  pipeline->activate();
+  pipeline->deactivate();
+  transport_.setOnNextWrite([&] { pipeline->close(); });
+
+  (void)pipeline->fireWrite(makeThreeFragmentFrame(1));
+
+  EXPECT_THAT(transport_.getWriteCount(), Eq(size_t{1}));
 }
 
 } // namespace

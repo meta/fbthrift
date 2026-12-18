@@ -45,9 +45,10 @@ namespace apache::thrift::fast_thrift::frame::write::handler {
  * The handler holds no frame between calls. So Backpressure does not stop a
  * split, and the handler never waits for write-ready.
  *
- * Each frame that downstream accepts gets one completion from `Tracker`, when
- * the batch with its last fragment completes. A frame gets none if downstream
- * refuses it, or one of its fragments, with Error.
+ * A frame gets one completion from `Tracker`, when the batch with its last
+ * fragment completes. It gets none if downstream refuses the frame or one of
+ * its fragments with Error, or if a deactivate or a close inside a fragment
+ * write ends the split before the last fragment.
  *
  * Downstream may complete a batch inside `fireWrite()`, but a handler above
  * must not write again there, for example when it reacts to that completion.
@@ -67,19 +68,29 @@ class InlineFrameFragmentationHandlerT : private folly::NonCopyableNonMovable {
   void handlerAdded(Context&) noexcept {}
 
   template <typename Context>
-  void handlerRemoved(Context&) noexcept {}
+  void handlerRemoved(Context&) noexcept {
+    ++teardownGeneration_;
+  }
 
   template <typename Context>
   void onWriteReady(Context&) noexcept {}
 
   template <typename Context>
-  void onPipelineInactive(Context&) noexcept {}
+  void onPipelineInactive(Context&) noexcept {
+    ++teardownGeneration_;
+  }
 
   /**
-   * Returns Error and drops a data frame whose metadata alone is above
-   * `kMaxStreamQuantum`, and logs the metadata size at most once a minute.
-   * After a downstream Error, sends no more fragments of the frame and returns
-   * Error. Otherwise returns the result of the last downstream write.
+   * Sends the frame downstream, whole or as fragments, and returns the result
+   * of the last downstream write, or Error if it refuses the frame.
+   *
+   * It refuses a data frame whose metadata alone is above `kMaxStreamQuantum`,
+   * and logs the metadata size at most once a minute.
+   *
+   * After a downstream Error, or a write that deactivated or closed the
+   * pipeline, it drops the rest of the frame. Success or Backpressure then does
+   * not mean that the whole frame went out. A context `deactivate()` from a
+   * handler below does not reach this handler, so it does not end the split.
    */
   template <typename Context>
   [[nodiscard]] channel_pipeline::Result onWrite(
@@ -119,6 +130,7 @@ class InlineFrameFragmentationHandlerT : private folly::NonCopyableNonMovable {
     std::unique_ptr<folly::IOBuf> data = std::move(frame.data);
     const bool originalComplete = frame.isComplete();
     state.enqueue(std::move(frame), std::move(data), originalComplete);
+    const uint8_t generation = teardownGeneration_;
     while (true) {
       PerStreamState::Fragment fragment = state.nextFragment(
           nextFragmentDataLimit(state.frames.front(), kMaxStreamQuantum));
@@ -128,7 +140,9 @@ class InlineFrameFragmentationHandlerT : private folly::NonCopyableNonMovable {
           state.streamId,
           fragment.currentFrameDone,
           channel_pipeline::erase_and_box(std::move(fragment.outFrame)));
-      if (result == channel_pipeline::Result::Error || !state.hasMore()) {
+      // A deactivate or a close in this write also ends the split.
+      if (result == channel_pipeline::Result::Error || !state.hasMore() ||
+          teardownGeneration_ != generation) {
         splitting_ = false;
         return result;
       }
@@ -154,6 +168,12 @@ class InlineFrameFragmentationHandlerT : private folly::NonCopyableNonMovable {
   // True while fragments of the frame that writeFragments() splits wait for
   // their write. The tracker then reports no quiescence.
   bool splitting_{false};
+
+  // Raised by onPipelineInactive() and handlerRemoved(). A split stops after a
+  // write that raised it. Nothing resets it.
+  // It may wrap: one write would need 256 raises to hide its teardown.
+  uint8_t teardownGeneration_{0};
+
   [[no_unique_address]] Tracker tracker_{};
 };
 
