@@ -405,6 +405,10 @@ const list<TestCase> testCases = [
     },
   ],
 }",
+    additionalInputs = [
+      "{\"i32AsKey\": [{key: 1, value: 2,},]}",
+      "{\"i32AsKey\": [{'key': 1, 'value': 2}]}",
+    ],
   },
   TestCase{
     name = "BinaryAsKey",
@@ -638,6 +642,11 @@ const list<TestCase> testCases = [
     \"base64url\": \"3q2-7w\",
   },
 }",
+    additionalInputs = [
+      "{\"binaryValue\": {\"base64url\": \"3q2-7w==\"}}",
+      "{\"binaryValue\": {\"base64\": \"3q2+7w\"}}",
+      "{\"binaryValue\": {base64url: '3q2-7w',}}",
+    ],
   },
   TestCase{
     name = "BinaryUnprintableUtf8",
@@ -1688,6 +1697,28 @@ const list<TestCase> testCases = [
     \"intValue\": 42,
   },
 }",
+    additionalInputs = [
+      "{\"unionValue\": {\"stringValue\": null, \"intValue\": 42}}",
+      "{\"unionValue\": {\"intValue (1)\": 42}}",
+      "{\"unionValue\": {\"1\": 42}}",
+    ],
+  },
+  TestCase{
+    name = "UnionNullMemberAfterSetMember",
+    example = Example{unionValue = ExampleUnion{intValue = 42}},
+    json = "{
+  \"unionValue\": {
+    \"intValue\": 42
+  }
+}",
+    json5 = "{
+  \"unionValue\": {
+    \"intValue\": 42,
+  },
+}",
+    additionalInputs = [
+      "{\"unionValue\": {\"intValue\": 42, \"stringValue\": null}}",
+    ],
   },
   TestCase{
     name = "UnionString",
@@ -2443,7 +2474,11 @@ const list<TestCase> testCases = [
     json5 = "{
   \"boolValue\": true,
 }",
-    additionalInputs = ["{\"boolValue\": true}", "{\"boolValue\": \"true\"}"],
+    additionalInputs = [
+      "{\"boolValue\": true}",
+      "{\"boolValue\": \"true\"}",
+      "{\"boolValue\": 'true'}",
+    ],
   },
   TestCase{
     name = "BoolFalse",
@@ -2477,6 +2512,9 @@ const list<TestCase> testCases = [
       "{\"i64Value\": 0X2a}",
       "{\"i64Value\": +0x2A}",
       "{\"i64Value\": \"0X2A\"}",
+      "{\"i64Value\": 0x002A}",
+      "{\"i64Value\": '42'}",
+      "{\"i64\\u0056alue\": 42}",
     ],
   },
   TestCase{
@@ -2688,6 +2726,8 @@ const list<TestCase> testCases = [
       "{binaryValue: \"fl9+IQ==\"}",
       "{binaryValue: \"fl9+IQ\"}",
       "{binaryValue: {\"utf-8\": \"~_~!\"}}",
+      "{\"binaryValue\": {'utf-8': '~_~!',}}",
+      "{\"binaryValue\": {\"utf-8\": \"~\\u005f~!\"}}",
     ],
   },
   TestCase{
@@ -2883,6 +2923,11 @@ const list<TestCase> testCases = [
       "{\"unknownObj\": {\"a\": 1, \"b\": [2, 3]}, \"i64Value\": 42}",
       "{\"unknownArr\": [1, \"two\", true], \"i64Value\": 42}",
       "{\"x\": 1, \"y\": \"s\", \"z\": [1], \"w\": {\"a\": 1}, \"i64Value\": 42}",
+      "{\"(-1)\": 1, \"i64Value\": 42}",
+      "{\"unknown_field (100)\": [1, 2, 3], \"i64Value\": 42}",
+      "{\"(100)\": {\"x\": [null]}, \"i64Value\": 42}",
+      "{\"unknownNested\": [[[{\"a\": [{}]}]]], \"i64Value\": 42}",
+      "{\"unknownNaN\": NaN, \"unknownHex\": -0xFF, \"unknownSingle\": 'x', \"i64Value\": 42}",
     ],
   },
   // ── String Line Continuation Compatibility ──────────────────────────────────
@@ -2917,6 +2962,7 @@ const list<TestCase> testCases = [
 }",
     additionalInputs = [
       "{\"i64Value\": null, \"boolValue\": true, \"stringValue\": null}",
+      "{\"(1)\": null, \"boolValue\": true}",
     ],
   },
   // ── Single-Quoted String Compatibility ──────────────────────────────────────
@@ -3007,7 +3053,11 @@ const list<TestCase> testCases = [
     json5 = "{
   \"unionValue\": {},
 }",
-    additionalInputs = ["{\"unionValue\": {}}"],
+    additionalInputs = [
+      "{\"unionValue\": {}}",
+      "{\"unionValue\": {\"intValue\": null}}",
+      "{\"unionValue\": {\"intValue\": null, \"stringValue\": null}}",
+    ],
   },
   // A repeated union field is reset, as in Binary and Compact: an empty object
   // clears it and a known field replaces it.

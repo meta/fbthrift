@@ -306,6 +306,13 @@ const list<NegativeTestCase> typeValidationNegativeCases = [
   NegativeTestCase{name = "BinaryUnsupportedEncoding", json = "{\"binaryValue\": {\"hex\": \"41\"}}"},
   NegativeTestCase{name = "EnumLowercaseName", json = "{\"enumValue\": \"one\"}"},
   NegativeTestCase{name = "EnumLowercaseKey", json = "{\"enumAsKey\": {\"one\": \"TWO\"}}"},
+  NegativeTestCase{name = "BoolWhitespaceQuoted", json = "{\"boolValue\": \" true\"}"},
+  NegativeTestCase{name = "BoolKeyCapitalized", json = "{\"boolAsKey\": {\"True\": 1}}"},
+  NegativeTestCase{name = "IntegerHexSignAfterPrefix", json = "{\"i64Value\": \"0x-1\"}"},
+  NegativeTestCase{name = "BinaryEncodingKeyCase", json = "{\"binaryValue\": {\"UTF-8\": \"a\"}}"},
+  NegativeTestCase{name = "BinaryBase64UrlPartialPadding", json = "{\"binaryValue\": {\"base64url\": \"_w=\"}}"},
+  NegativeTestCase{name = "EnumSpaceInsideParens", json = "{\"enumValue\": \"ONE (1 )\"}"},
+  NegativeTestCase{name = "EnumLeadingWhitespace", json = "{\"enumValue\": \" ONE\"}"},
 ];
 
 const list<NegativeTestCase> typeMismatchNegativeCases = [
@@ -354,6 +361,18 @@ const list<NegativeTestCase> typeMismatchNegativeCases = [
   NegativeTestCase{name = "NullObjectFormMapValue", json = "{\"stringAsKey\": {\"a\": null}}"},
   NegativeTestCase{name = "NullBinary", json = "{\"binaryAsKey\": [{\"key\": null, \"value\": 1}]}"},
   NegativeTestCase{name = "NullDoubleListElement", json = "{\"doubleListValue\": [null]}"},
+  NegativeTestCase{name = "StructGotArray", json = "{\"unqualifiedValue\": []}"},
+  NegativeTestCase{name = "StructGotString", json = "{\"unqualifiedValue\": \"x\"}"},
+  NegativeTestCase{name = "UnionGotString", json = "{\"unionValue\": \"intValue\"}"},
+  NegativeTestCase{name = "UnionGotArray", json = "{\"unionValue\": [42]}"},
+  NegativeTestCase{name = "BinaryGotArray", json = "{\"binaryValue\": [1]}"},
+  NegativeTestCase{name = "EnumGotBool", json = "{\"enumValue\": true}"},
+  NegativeTestCase{name = "EnumGotObject", json = "{\"enumValue\": {}}"},
+  NegativeTestCase{name = "MapEntryNotObject", json = "{\"i32AsKey\": [1]}"},
+  NegativeTestCase{name = "MapEntryAsPair", json = "{\"i32AsKey\": [[1, 2]]}"},
+  NegativeTestCase{name = "ObjectFormMapValueMismatch", json = "{\"stringAsKey\": {\"a\": 1}}"},
+  NegativeTestCase{name = "SetGotObject", json = "{\"i32SetValue\": {\"1\": true}}"},
+  NegativeTestCase{name = "NestedFieldMismatch", json = "{\"listValue\": [{\"nested\": 1}]}"},
 ];
 
 const list<NegativeTestCase> formatValidationNegativeCases = [
@@ -468,6 +487,13 @@ const list<NegativeTestCase> formatValidationNegativeCases = [
   NegativeTestCase{name = "StringHighSurrogateEscapeBeforeLetter", json = "{\"stringValue\": \"\\ud83dA\"}"},
   NegativeTestCase{name = "StringMapKeyLoneSurrogateEscape", json = "{\"stringAsKey\": {\"\\ud800\": \"x\"}}"},
   NegativeTestCase{name = "BinaryUtf8FormLoneSurrogateEscape", json = "{\"binaryValue\": {\"utf-8\": \"\\ud800\"}}"},
+  NegativeTestCase{name = "MapEntryDuplicateKey", json = "{\"i32AsKey\": [{\"key\": 1, \"key\": 2, \"value\": 3}]}"},
+  NegativeTestCase{name = "QuotedFieldNameWithHyphen", json = "{\"i64-Value\": 1}"},
+  NegativeTestCase{name = "FieldIdSpaceInsideParens", json = "{\"boolValue (30 )\": true}"},
+  NegativeTestCase{name = "EmptyObjectOnlyComma", json = "{,}"},
+  NegativeTestCase{name = "EmptyArrayOnlyComma", json = "{\"i32SetValue\": [,]}"},
+  NegativeTestCase{name = "SignSpaceNumber", json = "{\"i64Value\": - 1}"},
+  NegativeTestCase{name = "SignBeforeString", json = "{\"i64Value\": -\"1\"}"},
 ];
 
 const list<NegativeTestCase> overflowValidationNegativeCases = [
