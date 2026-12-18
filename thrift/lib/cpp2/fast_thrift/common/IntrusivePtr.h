@@ -18,7 +18,10 @@
 
 #include <glog/logging.h>
 
+#include <folly/lang/SafeAssert.h>
+
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <type_traits>
 #include <utility>
@@ -34,6 +37,10 @@ namespace detail {
 // another object, so it starts with no references, and an assignment keeps
 // the target's own count.
 class RefCountTag {
+ public:
+  // Returns the number of references to this object, or 0 during its delete.
+  std::uint32_t use_count() const noexcept { return references_ & ~kDying; }
+
  protected:
   RefCountTag() noexcept = default;
   RefCountTag(const RefCountTag&) noexcept {}
@@ -130,6 +137,10 @@ class IntrusivePtr {
  public:
   IntrusivePtr() noexcept = default;
 
+  // Creates an empty IntrusivePtr. It is implicit, so that `ptr = nullptr`
+  // ends the reference of `ptr`.
+  /* implicit */ constexpr IntrusivePtr(std::nullptr_t) noexcept {}
+
   // Adds a reference to `object`, which may be null. The last reference runs
   // `delete` on a T*:
   //
@@ -224,15 +235,52 @@ class IntrusivePtr {
     }
   }
 
+  // Adds a reference to `object`, which may be null, and only then ends the
+  // old reference. So `object` may be one that only the old object keeps
+  // alive. The rule of IntrusivePtr(T*) on `delete` applies.
+  void reset(T* object) noexcept { IntrusivePtr(object).swap(*this); }
+
+  template <detail::RefusedDerived<T> U>
+  void reset(U* object) = delete;
+
   // Empties this IntrusivePtr and returns the object without ending its
   // reference. The caller ends that reference later, for example through
   // adopt().
   [[nodiscard]] T* detach() noexcept { return std::exchange(object_, nullptr); }
 
+  void swap(IntrusivePtr& other) noexcept { std::swap(object_, other.object_); }
+
   T* get() const noexcept { return object_; }
-  T& operator*() const noexcept { return *object_; }
-  T* operator->() const noexcept { return object_; }
+
+  // `*` returns a reference to the object and `->` a pointer to it. The
+  // IntrusivePtr must hold an object: debug and sanitizer builds stop the
+  // process on a null one, and in other builds a null one is undefined
+  // behavior.
+  T& operator*() const noexcept {
+    FOLLY_SAFE_DCHECK(object_ != nullptr);
+    return *object_;
+  }
+
+  T* operator->() const noexcept {
+    FOLLY_SAFE_DCHECK(object_ != nullptr);
+    return object_;
+  }
+
   explicit operator bool() const noexcept { return object_ != nullptr; }
+
+  // Two IntrusivePtrs are equal when they hold the same object, also when
+  // their pointer types differ, such as IntrusivePtr<const T> and
+  // IntrusivePtr<T>.
+  template <typename U>
+    requires std::equality_comparable_with<T*, U*>
+  friend bool operator==(
+      const IntrusivePtr& lhs, const IntrusivePtr<U>& rhs) noexcept {
+    return lhs.object_ == rhs.get();
+  }
+
+  friend bool operator==(const IntrusivePtr& lhs, std::nullptr_t) noexcept {
+    return lhs.object_ == nullptr;
+  }
 
  private:
   static std::uint32_t& count(const T& object) noexcept {

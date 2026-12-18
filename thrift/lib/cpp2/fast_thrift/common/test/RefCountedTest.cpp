@@ -16,10 +16,12 @@
 
 #include <thrift/lib/cpp2/fast_thrift/common/IntrusivePtr.h>
 
+#include <folly/Portability.h>
 #include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <tuple>
 #include <type_traits>
@@ -46,7 +48,7 @@ struct LoggedPart {
 };
 
 // A counted object that logs "<name>" when it is destroyed, before its part
-// logs.
+// logs. It can own another object.
 struct Object : IntrusiveRefCounter<Object> {
   Object(std::vector<std::string>* log, std::string name) noexcept
       : part{log, std::move(name)} {}
@@ -57,6 +59,7 @@ struct Object : IntrusiveRefCounter<Object> {
   ~Object() { part.log->push_back(part.name); }
 
   LoggedPart part;
+  IntrusivePtr<Object> next;
 };
 
 struct Uncounted {};
@@ -83,6 +86,15 @@ static_assert(!std::is_default_constructible_v<ForeignCount>);
 template <typename T>
 concept BraceInitializable = requires { T{}; };
 static_assert(!BraceInitializable<DefaultCounted>);
+
+// nullptr converts to an empty IntrusivePtr, and a raw pointer converts only
+// explicitly. An IntrusivePtr is as small as a raw pointer and moves without
+// throwing, and the count base has no virtual destructor.
+static_assert(std::is_convertible_v<std::nullptr_t, IntrusivePtr<Object>>);
+static_assert(!std::is_convertible_v<Object*, IntrusivePtr<Object>>);
+static_assert(sizeof(IntrusivePtr<Object>) == sizeof(Object*));
+static_assert(std::is_nothrow_move_constructible_v<IntrusivePtr<Object>>);
+static_assert(!std::has_virtual_destructor_v<IntrusiveRefCounter<Object>>);
 
 // Logs "<name> derived" when it is destroyed, before Object logs.
 struct DerivedObject : Object {
@@ -131,6 +143,12 @@ concept Adopts = requires(U* object) { P::adopt(object); };
 static_assert(!Adopts<IntrusivePtr<Object>, DerivedObject>);
 static_assert(Adopts<IntrusivePtr<VirtualObject>, DerivedVirtualObject>);
 
+template <typename P, typename U>
+concept Resets = requires(P& pointer, U* object) { pointer.reset(object); };
+
+static_assert(!Resets<IntrusivePtr<Object>, DerivedObject>);
+static_assert(Resets<IntrusivePtr<VirtualObject>, DerivedVirtualObject>);
+
 // An IntrusivePtr<const T> takes a T but no rvalue, and an IntrusivePtr<T>
 // refuses an IntrusivePtr<const T>.
 static_assert(std::is_constructible_v<IntrusivePtr<const Object>, Object*>);
@@ -170,6 +188,7 @@ static_assert(
     !std::is_constructible_v<IntrusivePtr<ReadRoot>, IntrusivePtr<Both>&&>);
 static_assert(!std::is_constructible_v<IntrusivePtr<const ReadRoot>, Both&&>);
 static_assert(!Adopts<IntrusivePtr<ReadRoot>, Both>);
+static_assert(!Resets<IntrusivePtr<ReadRoot>, Both>);
 static_assert(!CanMakeIntrusive<Both>);
 
 // An IntrusivePtr<Object> refuses a class with a private counted base also
@@ -195,6 +214,16 @@ struct TakesItsPointerWhenDeleted
   ~TakesItsPointerWhenDeleted() {
     const IntrusivePtr<TakesItsPointerWhenDeleted> self(this);
   }
+};
+
+// Writes its use_count() to *count when it is destroyed.
+struct RecordsItsCountWhenDeleted
+    : IntrusiveRefCounter<RecordsItsCountWhenDeleted> {
+  explicit RecordsItsCountWhenDeleted(std::uint32_t* count) noexcept
+      : count(count) {}
+  ~RecordsItsCountWhenDeleted() { *count = use_count(); }
+
+  std::uint32_t* count;
 };
 
 std::vector<std::string> deleted(const std::string& name) {
@@ -395,9 +424,165 @@ TEST_F(RefCountedTest, EachConstructorTakesTheFirstReferenceToANewObject) {
           "reference part"}));
 }
 
+TEST_F(RefCountedTest, NullptrMakesAnEmptyIntrusivePtrAndEndsAReference) {
+  const IntrusivePtr<Object> fromNullptr = nullptr;
+  IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "object");
+
+  ptr = nullptr;
+
+  EXPECT_THAT(
+      std::tuple(fromNullptr.get(), ptr.get(), log_),
+      Eq(std::tuple(nullptr, nullptr, deleted("object"))));
+}
+
+TEST_F(RefCountedTest, EqualIntrusivePtrsHoldTheSameObject) {
+  const IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "first");
+  const IntrusivePtr<Object> sameObject = first;
+  const IntrusivePtr<Object> second = makeIntrusive<Object>(&log_, "second");
+  const IntrusivePtr<Object> empty;
+
+  EXPECT_THAT(
+      std::vector<bool>(
+          {first == sameObject,
+           first != second,
+           empty == IntrusivePtr<Object>(),
+           empty == nullptr,
+           nullptr == empty,
+           first != nullptr}),
+      Each(IsTrue()));
+}
+
+TEST_F(RefCountedTest, ComparisonOfTwoPointerTypesTakesNoReference) {
+  // adopt() takes no reference, so these pointers hold objects whose count is
+  // zero. A comparison that took and ended a reference would delete them.
+  Object* const object = new Object(&log_, "object");
+  auto* const derived = new DerivedVirtualObject(&log_, "derived");
+  IntrusivePtr<Object> mutableObject = IntrusivePtr<Object>::adopt(object);
+  IntrusivePtr<const Object> constObject =
+      IntrusivePtr<const Object>::adopt(object);
+  IntrusivePtr<DerivedVirtualObject> derivedPtr =
+      IntrusivePtr<DerivedVirtualObject>::adopt(derived);
+  IntrusivePtr<VirtualObject> basePtr =
+      IntrusivePtr<VirtualObject>::adopt(derived);
+
+  const std::vector<bool> results({
+      mutableObject == constObject,
+      constObject == mutableObject,
+      basePtr == derivedPtr,
+      derivedPtr == basePtr,
+  });
+  const std::vector<std::string> logAfterComparisons = log_;
+
+  static_cast<void>(mutableObject.detach());
+  static_cast<void>(constObject.detach());
+  static_cast<void>(derivedPtr.detach());
+  static_cast<void>(basePtr.detach());
+  delete object;
+  delete derived;
+
+  EXPECT_THAT(
+      std::tuple(results, logAfterComparisons),
+      Eq(std::tuple(std::vector<bool>(4, true), std::vector<std::string>{})));
+}
+
+TEST_F(RefCountedTest, ConvertsToTrueOnlyWhenItHoldsAnObject) {
+  const IntrusivePtr<Object> empty;
+  const IntrusivePtr<Object> holding = makeIntrusive<Object>(&log_, "object");
+
+  EXPECT_THAT(
+      std::vector<bool>({static_cast<bool>(empty), static_cast<bool>(holding)}),
+      Eq(std::vector<bool>{false, true}));
+}
+
+TEST_F(RefCountedTest, UseCountCountsTheReferences) {
+  Object* const object = new Object(&log_, "object");
+  IntrusivePtr<Object> first(object);
+  const std::uint32_t afterFirst = object->use_count();
+
+  const IntrusivePtr<Object> second(object);
+  IntrusivePtr<Object> copy = second;
+  const std::uint32_t afterCopy = object->use_count();
+
+  const IntrusivePtr<Object> moved = std::move(first);
+  const std::uint32_t afterMove = object->use_count();
+
+  copy.reset();
+
+  EXPECT_THAT(
+      std::vector<std::uint32_t>(
+          {afterFirst, afterCopy, afterMove, object->use_count()}),
+      Eq(std::vector<std::uint32_t>{1, 3, 3, 2}));
+}
+
+TEST_F(RefCountedTest, UseCountIsZeroDuringTheDelete) {
+  std::uint32_t countWhenDeleted = 1;
+
+  makeIntrusive<RecordsItsCountWhenDeleted>(&countWhenDeleted);
+
+  EXPECT_THAT(countWhenDeleted, Eq(std::uint32_t{0}));
+}
+
+TEST_F(RefCountedTest, ResetToAnObjectThatOnlyTheOldObjectOwnsKeepsIt) {
+  IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "old");
+  ptr->next = makeIntrusive<Object>(&log_, "new");
+
+  ptr.reset(ptr->next.get());
+  const std::vector<std::string> afterReset = log_;
+  const std::uint32_t references = ptr->use_count();
+  ptr.reset();
+
+  EXPECT_THAT(
+      std::tuple(afterReset, references, log_),
+      Eq(std::tuple(
+          deleted("old"),
+          std::uint32_t{1},
+          std::vector<std::string>{"old", "old part", "new", "new part"})));
+}
+
+TEST_F(RefCountedTest, AssignmentKeepsAnObjectThatOnlyTheOldObjectOwns) {
+  IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "old");
+  ptr->next = makeIntrusive<Object>(&log_, "new");
+
+  ptr = ptr->next;
+  const std::vector<std::string> afterAssignment = log_;
+  const std::uint32_t references = ptr->use_count();
+  ptr.reset();
+
+  EXPECT_THAT(
+      std::tuple(afterAssignment, references, log_),
+      Eq(std::tuple(
+          deleted("old"),
+          std::uint32_t{1},
+          std::vector<std::string>{"old", "old part", "new", "new part"})));
+}
+
+TEST_F(RefCountedTest, SwapExchangesTheObjects) {
+  IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "object");
+  IntrusivePtr<Object> second;
+  Object* const object = first.get();
+
+  first.swap(second);
+
+  EXPECT_THAT(
+      std::tuple(first.get(), second.get(), object->use_count(), log_),
+      Eq(std::tuple(
+          nullptr, object, std::uint32_t{1}, std::vector<std::string>{})));
+}
+
 TEST(RefCountedDeathTest, ReferenceDuringTheDeleteFailsADebugCheck) {
   EXPECT_DEBUG_DEATH(makeIntrusive<TakesItselfWhenDeleted>(), "kDying");
   EXPECT_DEBUG_DEATH(makeIntrusive<TakesItsPointerWhenDeleted>(), "kDying");
+}
+
+TEST(RefCountedDeathTest, NullDereferenceFailsACheckInDebugAndSanitizerBuilds) {
+  const IntrusivePtr<Object> empty;
+
+  // Other builds have no check, and there a null dereference is undefined
+  // behavior.
+  if (folly::kIsDebug || folly::kIsSanitize) {
+    EXPECT_DEATH((void)*empty, "object_ != nullptr");
+    EXPECT_DEATH((void)empty->part, "object_ != nullptr");
+  }
 }
 
 } // namespace
