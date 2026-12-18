@@ -415,10 +415,10 @@ class PipelineRef {
 
   // Binds an owned adapter to the read side, or with adaptWrite() to the write
   // side, and returns whether it is bound. The rules of adaptRead(A&) on the
-  // pipeline state and on a rejected bind apply. A null Ptr is rejected.
+  // pipeline state and on a rejected bind apply. A null pointer is rejected.
   //
   // The side holds one reference until a later bind takes the adapter off the
-  // side, or until the pipeline is destroyed. A rejection ends the Ptr's
+  // side, or until the pipeline is destroyed. A rejection ends the pointer's
   // reference. So does an accepted bind of the object that the side holds at
   // the same address, also as another type such as a base: it returns true,
   // and the side keeps its own reference.
@@ -426,7 +426,7 @@ class PipelineRef {
     requires(!requires {
       typename A::ExecutionDomainType;
     } && RefCountedObject<A>)
-  bool adaptRead(Ptr<A> adapter) const noexcept {
+  bool adaptRead(IntrusivePtr<A> adapter) const noexcept {
     return ops_->adaptRead(
         instance_, detail::AdapterStorage::forRead(std::move(adapter)));
   }
@@ -444,7 +444,7 @@ class PipelineRef {
     requires(!requires {
       typename A::ExecutionDomainType;
     } && RefCountedObject<A>)
-  bool adaptWrite(Ptr<A> adapter) const noexcept {
+  bool adaptWrite(IntrusivePtr<A> adapter) const noexcept {
     return ops_->adaptWrite(
         instance_, detail::AdapterStorage::forWrite(std::move(adapter)));
   }

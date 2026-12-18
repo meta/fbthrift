@@ -684,7 +684,7 @@ TEST(
                       .add<ResourceLifetimeHandler>(head_tag)
                       .build();
   ASSERT_TRUE(pipeline->adaptRead(
-      makePtr<CountedLifetimeReadAdapter>(
+      makeIntrusive<CountedLifetimeReadAdapter>(
           std::make_unique<AdapterResource>(lifetime))));
   auto guard = pipeline->guard();
   pipeline.reset();

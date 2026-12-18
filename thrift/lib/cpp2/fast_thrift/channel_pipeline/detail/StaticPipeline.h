@@ -831,12 +831,12 @@ class StaticPipelineImpl final {
 
   // Binds an owned adapter to the read side, or with adaptWrite() to the write
   // side, and returns whether it is bound, with the rules of
-  // PipelineRef::adaptRead() and adaptRead(Ptr).
+  // PipelineRef::adaptRead() and adaptRead(IntrusivePtr).
   template <ReadAdapter A>
     requires(
         Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
         RefCountedObject<A>)
-  bool adaptRead(fast_thrift::Ptr<A> adapter) noexcept {
+  bool adaptRead(IntrusivePtr<A> adapter) noexcept {
     return bindReadAdapter(detail::AdapterStorage::forRead(std::move(adapter)));
   }
 
@@ -852,7 +852,7 @@ class StaticPipelineImpl final {
     requires(
         Policy::enableBinding && HandlerDomainCompatible<A, EndpointContext> &&
         RefCountedObject<A>)
-  bool adaptWrite(fast_thrift::Ptr<A> adapter) noexcept {
+  bool adaptWrite(IntrusivePtr<A> adapter) noexcept {
     return bindWriteAdapter(
         detail::AdapterStorage::forWrite(std::move(adapter)));
   }

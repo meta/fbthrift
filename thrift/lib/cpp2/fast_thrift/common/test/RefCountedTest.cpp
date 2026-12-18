@@ -47,7 +47,7 @@ struct LoggedPart {
 
 // A counted object that logs "<name>" when it is destroyed, before its part
 // logs.
-struct Object : RefCounted<Object> {
+struct Object : IntrusiveRefCounter<Object> {
   Object(std::vector<std::string>* log, std::string name) noexcept
       : part{log, std::move(name)} {}
   Object(const Object&) = default;
@@ -61,22 +61,22 @@ struct Object : RefCounted<Object> {
 
 struct Uncounted {};
 
-struct DefaultCounted : RefCounted<DefaultCounted> {};
+struct DefaultCounted : IntrusiveRefCounter<DefaultCounted> {};
 
 // Has a count from each of its two bases.
-struct TwoCounts : DefaultCounted, RefCounted<TwoCounts> {};
+struct TwoCounts : DefaultCounted, IntrusiveRefCounter<TwoCounts> {};
 
 // Has the count base of another type, which only that type can construct.
-struct ForeignCount : RefCounted<DefaultCounted> {};
+struct ForeignCount : IntrusiveRefCounter<DefaultCounted> {};
 
 template <typename T>
-concept CanMakePtr = requires { makePtr<T>(); };
+concept CanMakeIntrusive = requires { makeIntrusive<T>(); };
 
 static_assert(RefCountedObject<Object>);
 static_assert(!RefCountedObject<Uncounted>);
 static_assert(!RefCountedObject<TwoCounts>);
-static_assert(CanMakePtr<DefaultCounted>);
-static_assert(!CanMakePtr<Uncounted>);
+static_assert(CanMakeIntrusive<DefaultCounted>);
+static_assert(!CanMakeIntrusive<Uncounted>);
 static_assert(!std::is_default_constructible_v<ForeignCount>);
 
 // A counted aggregate takes no braces outside its own class.
@@ -91,7 +91,7 @@ struct DerivedObject : Object {
 };
 
 // A counted object with a virtual destructor, which logs as Object does.
-struct VirtualObject : RefCounted<VirtualObject> {
+struct VirtualObject : IntrusiveRefCounter<VirtualObject> {
   VirtualObject(std::vector<std::string>* log, std::string name) noexcept
       : part{log, std::move(name)} {}
   virtual ~VirtualObject() { part.log->push_back(part.name); }
@@ -106,73 +106,94 @@ struct DerivedVirtualObject : VirtualObject {
   }
 };
 
-// A Ptr<T> refuses an object or a Ptr of a type derived from T, which its last
-// reference would delete as T, unless T has a virtual destructor.
-static_assert(!std::is_constructible_v<Ptr<Object>, DerivedObject*>);
-static_assert(!std::is_constructible_v<Ptr<Object>, DerivedObject&>);
-static_assert(!std::is_constructible_v<Ptr<Object>, const Ptr<DerivedObject>&>);
-static_assert(!std::is_constructible_v<Ptr<Object>, Ptr<DerivedObject>&&>);
-static_assert(std::is_constructible_v<Ptr<Object>, std::nullptr_t>);
-static_assert(
-    std::is_constructible_v<Ptr<VirtualObject>, DerivedVirtualObject*>);
-static_assert(
-    std::is_constructible_v<Ptr<VirtualObject>, DerivedVirtualObject&>);
+// An IntrusivePtr<T> refuses an object or an IntrusivePtr of a type derived
+// from T, which its last reference would delete as T, unless T has a virtual
+// destructor.
+static_assert(!std::is_constructible_v<IntrusivePtr<Object>, DerivedObject*>);
+static_assert(!std::is_constructible_v<IntrusivePtr<Object>, DerivedObject&>);
+static_assert(!std::is_constructible_v<
+              IntrusivePtr<Object>,
+              const IntrusivePtr<DerivedObject>&>);
+static_assert(!std::is_constructible_v<
+              IntrusivePtr<Object>,
+              IntrusivePtr<DerivedObject>&&>);
+static_assert(std::is_constructible_v<IntrusivePtr<Object>, std::nullptr_t>);
+static_assert(std::is_constructible_v<
+              IntrusivePtr<VirtualObject>,
+              DerivedVirtualObject*>);
+static_assert(std::is_constructible_v<
+              IntrusivePtr<VirtualObject>,
+              DerivedVirtualObject&>);
 
 template <typename P, typename U>
 concept Adopts = requires(U* object) { P::adopt(object); };
 
-static_assert(!Adopts<Ptr<Object>, DerivedObject>);
-static_assert(Adopts<Ptr<VirtualObject>, DerivedVirtualObject>);
+static_assert(!Adopts<IntrusivePtr<Object>, DerivedObject>);
+static_assert(Adopts<IntrusivePtr<VirtualObject>, DerivedVirtualObject>);
 
-// A Ptr<const T> takes a T but no rvalue, and a Ptr<T> refuses a Ptr<const T>.
-static_assert(std::is_constructible_v<Ptr<const Object>, Object*>);
-static_assert(std::is_constructible_v<Ptr<const Object>, Object&>);
-static_assert(std::is_constructible_v<Ptr<const Object>, const Ptr<Object>&>);
-static_assert(std::is_constructible_v<Ptr<const Object>, Ptr<Object>&&>);
-static_assert(Adopts<Ptr<const Object>, Object>);
-static_assert(!std::is_constructible_v<Ptr<Object>, const Ptr<const Object>&>);
-static_assert(!std::is_constructible_v<Ptr<const Object>, Object&&>);
-static_assert(!std::is_constructible_v<Ptr<const Object>, DerivedObject&&>);
+// An IntrusivePtr<const T> takes a T but no rvalue, and an IntrusivePtr<T>
+// refuses an IntrusivePtr<const T>.
+static_assert(std::is_constructible_v<IntrusivePtr<const Object>, Object*>);
+static_assert(std::is_constructible_v<IntrusivePtr<const Object>, Object&>);
+static_assert(std::is_constructible_v<
+              IntrusivePtr<const Object>,
+              const IntrusivePtr<Object>&>);
+static_assert(std::is_constructible_v<
+              IntrusivePtr<const Object>,
+              IntrusivePtr<Object>&&>);
+static_assert(Adopts<IntrusivePtr<const Object>, Object>);
+static_assert(!std::is_constructible_v<
+              IntrusivePtr<Object>,
+              const IntrusivePtr<const Object>&>);
+static_assert(!std::is_constructible_v<IntrusivePtr<const Object>, Object&&>);
+static_assert(
+    !std::is_constructible_v<IntrusivePtr<const Object>, DerivedObject&&>);
 
 // Two counted roots with virtual destructors, and a class that derives from
-// both and so has two counts. A Ptr to either root refuses it.
-struct ReadRoot : RefCounted<ReadRoot> {
+// both and so has two counts. An IntrusivePtr to either root refuses it.
+struct ReadRoot : IntrusiveRefCounter<ReadRoot> {
   virtual ~ReadRoot() = default;
 };
-struct WriteRoot : RefCounted<WriteRoot> {
+struct WriteRoot : IntrusiveRefCounter<WriteRoot> {
   virtual ~WriteRoot() = default;
 };
 struct Both : ReadRoot, WriteRoot {};
 
-static_assert(!std::is_constructible_v<Ptr<ReadRoot>, Both*>);
-static_assert(!std::is_constructible_v<Ptr<ReadRoot>, Both&>);
-static_assert(!std::is_constructible_v<Ptr<WriteRoot>, Both*>);
-static_assert(!std::is_constructible_v<Ptr<WriteRoot>, Both&>);
-static_assert(!std::is_constructible_v<Ptr<ReadRoot>, const Ptr<Both>&>);
-static_assert(!std::is_constructible_v<Ptr<ReadRoot>, Ptr<Both>&&>);
-static_assert(!std::is_constructible_v<Ptr<const ReadRoot>, Both&&>);
-static_assert(!Adopts<Ptr<ReadRoot>, Both>);
-static_assert(!CanMakePtr<Both>);
+static_assert(!std::is_constructible_v<IntrusivePtr<ReadRoot>, Both*>);
+static_assert(!std::is_constructible_v<IntrusivePtr<ReadRoot>, Both&>);
+static_assert(!std::is_constructible_v<IntrusivePtr<WriteRoot>, Both*>);
+static_assert(!std::is_constructible_v<IntrusivePtr<WriteRoot>, Both&>);
+static_assert(!std::is_constructible_v<
+              IntrusivePtr<ReadRoot>,
+              const IntrusivePtr<Both>&>);
+static_assert(
+    !std::is_constructible_v<IntrusivePtr<ReadRoot>, IntrusivePtr<Both>&&>);
+static_assert(!std::is_constructible_v<IntrusivePtr<const ReadRoot>, Both&&>);
+static_assert(!Adopts<IntrusivePtr<ReadRoot>, Both>);
+static_assert(!CanMakeIntrusive<Both>);
 
-// A Ptr<Object> refuses a class with a private counted base also inside that
-// class, where the base is accessible.
+// An IntrusivePtr<Object> refuses a class with a private counted base also
+// inside that class, where the base is accessible.
 struct HiddenObject : private Object {
   template <typename P>
   static constexpr bool kTakesItself =
       requires(HiddenObject* self) { P(self); };
 };
-static_assert(!HiddenObject::kTakesItself<Ptr<Object>>);
+static_assert(!HiddenObject::kTakesItself<IntrusivePtr<Object>>);
 
-// Takes a reference to itself through Ptr(T&) in its destructor, which Ptr
-// forbids.
-struct TakesItselfWhenDeleted : RefCounted<TakesItselfWhenDeleted> {
-  ~TakesItselfWhenDeleted() { const Ptr<TakesItselfWhenDeleted> self(*this); }
+// Takes a reference to itself through IntrusivePtr(T&) in its destructor,
+// which IntrusivePtr forbids.
+struct TakesItselfWhenDeleted : IntrusiveRefCounter<TakesItselfWhenDeleted> {
+  ~TakesItselfWhenDeleted() {
+    const IntrusivePtr<TakesItselfWhenDeleted> self(*this);
+  }
 };
 
-// Takes a reference to itself through Ptr(T*) in its destructor.
-struct TakesItsPointerWhenDeleted : RefCounted<TakesItsPointerWhenDeleted> {
+// Takes a reference to itself through IntrusivePtr(T*) in its destructor.
+struct TakesItsPointerWhenDeleted
+    : IntrusiveRefCounter<TakesItsPointerWhenDeleted> {
   ~TakesItsPointerWhenDeleted() {
-    const Ptr<TakesItsPointerWhenDeleted> self(this);
+    const IntrusivePtr<TakesItsPointerWhenDeleted> self(this);
   }
 };
 
@@ -186,8 +207,8 @@ class RefCountedTest : public Test {
 };
 
 TEST_F(RefCountedTest, LastReferenceDeletesTheObject) {
-  Ptr<Object> first = makePtr<Object>(&log_, "object");
-  Ptr<Object> second = first;
+  IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "object");
+  IntrusivePtr<Object> second = first;
 
   first.reset();
   const std::vector<std::string> beforeLast = log_;
@@ -199,10 +220,11 @@ TEST_F(RefCountedTest, LastReferenceDeletesTheObject) {
 }
 
 TEST_F(RefCountedTest, CopyOfAnObjectHasItsOwnReferences) {
-  const Ptr<Object> original = makePtr<Object>(&log_, "original");
-  const Ptr<Object> secondReference = original;
-  Ptr<Object> copy = makePtr<Object>(*original);
-  Ptr<Object> assigned = makePtr<Object>(&log_, "assigned");
+  const IntrusivePtr<Object> original =
+      makeIntrusive<Object>(&log_, "original");
+  const IntrusivePtr<Object> secondReference = original;
+  IntrusivePtr<Object> copy = makeIntrusive<Object>(*original);
+  IntrusivePtr<Object> assigned = makeIntrusive<Object>(&log_, "assigned");
   *assigned = *original;
   copy->part.name = "copy";
   assigned->part.name = "assigned";
@@ -217,10 +239,10 @@ TEST_F(RefCountedTest, CopyOfAnObjectHasItsOwnReferences) {
 }
 
 TEST_F(RefCountedTest, MoveOfAnObjectHasItsOwnReferences) {
-  Ptr<Object> source = makePtr<Object>(&log_, "source");
-  const Ptr<Object> secondReference = source;
-  Ptr<Object> moved = makePtr<Object>(std::move(*source));
-  Ptr<Object> assigned = makePtr<Object>(&log_, "assigned");
+  IntrusivePtr<Object> source = makeIntrusive<Object>(&log_, "source");
+  const IntrusivePtr<Object> secondReference = source;
+  IntrusivePtr<Object> moved = makeIntrusive<Object>(std::move(*source));
+  IntrusivePtr<Object> assigned = makeIntrusive<Object>(&log_, "assigned");
   *assigned = std::move(*source);
   source->part.name = "source";
   moved->part.name = "moved";
@@ -237,10 +259,10 @@ TEST_F(RefCountedTest, MoveOfAnObjectHasItsOwnReferences) {
 }
 
 TEST_F(RefCountedTest, MoveKeepsTheReferenceAndCopyAssignmentAddsOne) {
-  Ptr<Object> first = makePtr<Object>(&log_, "first");
-  Ptr<Object> second = makePtr<Object>(&log_, "second");
+  IntrusivePtr<Object> first = makeIntrusive<Object>(&log_, "first");
+  IntrusivePtr<Object> second = makeIntrusive<Object>(&log_, "second");
 
-  Ptr<Object> moved(std::move(first));
+  IntrusivePtr<Object> moved(std::move(first));
   second = moved;
   const std::vector<std::string> afterAssignment = log_;
   moved.reset();
@@ -257,11 +279,11 @@ TEST_F(RefCountedTest, MoveKeepsTheReferenceAndCopyAssignmentAddsOne) {
 }
 
 TEST_F(RefCountedTest, EmptyPtrsStayNullAndMoveAssignmentReplacesTheReference) {
-  const Ptr<Object> empty;
-  const Ptr<Object> copyOfEmpty = empty;
-  const Ptr<Object> adoptedNull = Ptr<Object>::adopt(nullptr);
-  Ptr<Object> target = makePtr<Object>(&log_, "target");
-  Ptr<Object> source = makePtr<Object>(&log_, "source");
+  const IntrusivePtr<Object> empty;
+  const IntrusivePtr<Object> copyOfEmpty = empty;
+  const IntrusivePtr<Object> adoptedNull = IntrusivePtr<Object>::adopt(nullptr);
+  IntrusivePtr<Object> target = makeIntrusive<Object>(&log_, "target");
+  IntrusivePtr<Object> source = makeIntrusive<Object>(&log_, "source");
 
   target = std::move(source);
   const std::vector<std::string> afterAssignment = log_;
@@ -278,11 +300,11 @@ TEST_F(RefCountedTest, EmptyPtrsStayNullAndMoveAssignmentReplacesTheReference) {
 }
 
 TEST_F(RefCountedTest, DetachAndAdoptKeepTheReference) {
-  Ptr<Object> ptr = makePtr<Object>(&log_, "object");
+  IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "object");
 
   Object* const object = ptr.detach();
   const std::vector<std::string> afterDetach = log_;
-  Ptr<Object> adopted = Ptr<Object>::adopt(object);
+  IntrusivePtr<Object> adopted = IntrusivePtr<Object>::adopt(object);
   adopted.reset();
 
   EXPECT_THAT(
@@ -291,8 +313,8 @@ TEST_F(RefCountedTest, DetachAndAdoptKeepTheReference) {
 }
 
 TEST_F(RefCountedTest, PtrFromAReferenceAddsAReference) {
-  Ptr<Object> owner = makePtr<Object>(&log_, "object");
-  Ptr<Object> held(*owner);
+  IntrusivePtr<Object> owner = makeIntrusive<Object>(&log_, "object");
+  IntrusivePtr<Object> held(*owner);
 
   owner.reset();
   const std::vector<std::string> beforeLast = log_;
@@ -304,8 +326,8 @@ TEST_F(RefCountedTest, PtrFromAReferenceAddsAReference) {
 }
 
 TEST_F(RefCountedTest, SelfAssignmentKeepsTheLastReference) {
-  Ptr<Object> ptr = makePtr<Object>(&log_, "object");
-  Ptr<Object>& alias = ptr;
+  IntrusivePtr<Object> ptr = makeIntrusive<Object>(&log_, "object");
+  IntrusivePtr<Object>& alias = ptr;
 
   ptr = alias;
   ptr = std::move(alias);
@@ -318,8 +340,9 @@ TEST_F(RefCountedTest, SelfAssignmentKeepsTheLastReference) {
 }
 
 TEST_F(RefCountedTest, PtrToADerivedTypeDeletesItAsThatType) {
-  Ptr<DerivedObject> first = makePtr<DerivedObject>(&log_, "object");
-  Ptr<DerivedObject> second = first;
+  IntrusivePtr<DerivedObject> first =
+      makeIntrusive<DerivedObject>(&log_, "object");
+  IntrusivePtr<DerivedObject> second = first;
 
   first.reset();
   const std::vector<std::string> beforeLast = log_;
@@ -335,10 +358,10 @@ TEST_F(RefCountedTest, PtrToADerivedTypeDeletesItAsThatType) {
 
 TEST_F(
     RefCountedTest, PtrToAVirtualObjectTakesAReferenceFromAPtrToADerivedType) {
-  Ptr<DerivedVirtualObject> derived =
-      makePtr<DerivedVirtualObject>(&log_, "object");
-  Ptr<VirtualObject> copied = derived;
-  Ptr<VirtualObject> moved = std::move(derived);
+  IntrusivePtr<DerivedVirtualObject> derived =
+      makeIntrusive<DerivedVirtualObject>(&log_, "object");
+  IntrusivePtr<VirtualObject> copied = derived;
+  IntrusivePtr<VirtualObject> moved = std::move(derived);
 
   copied.reset();
   const std::vector<std::string> beforeLast = log_;
@@ -353,9 +376,9 @@ TEST_F(
 }
 
 TEST_F(RefCountedTest, EachConstructorTakesTheFirstReferenceToANewObject) {
-  Ptr<Object> made = makePtr<Object>(&log_, "made");
-  Ptr<Object> fromPointer(new Object(&log_, "pointer"));
-  Ptr<Object> fromReference(*new Object(&log_, "reference"));
+  IntrusivePtr<Object> made = makeIntrusive<Object>(&log_, "made");
+  IntrusivePtr<Object> fromPointer(new Object(&log_, "pointer"));
+  IntrusivePtr<Object> fromReference(*new Object(&log_, "reference"));
 
   made.reset();
   fromPointer.reset();
@@ -373,8 +396,8 @@ TEST_F(RefCountedTest, EachConstructorTakesTheFirstReferenceToANewObject) {
 }
 
 TEST(RefCountedDeathTest, ReferenceDuringTheDeleteFailsADebugCheck) {
-  EXPECT_DEBUG_DEATH(makePtr<TakesItselfWhenDeleted>(), "kDying");
-  EXPECT_DEBUG_DEATH(makePtr<TakesItsPointerWhenDeleted>(), "kDying");
+  EXPECT_DEBUG_DEATH(makeIntrusive<TakesItselfWhenDeleted>(), "kDying");
+  EXPECT_DEBUG_DEATH(makeIntrusive<TakesItsPointerWhenDeleted>(), "kDying");
 }
 
 } // namespace

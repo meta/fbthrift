@@ -52,7 +52,7 @@ namespace detail {
 
 // A type with a count base, also an ambiguous or an inaccessible one. The
 // borrowing binds refuse it, because a borrowing storage holds no reference.
-// Only a RefCountedObject among such types binds, through a Ptr.
+// Only a RefCountedObject among such types binds, through an IntrusivePtr.
 template <typename A>
 concept HasCountBase =
     std::is_base_of_v<fast_thrift::detail::RefCountTag, std::remove_cv_t<A>>;
@@ -61,8 +61,8 @@ concept HasCountBase =
 // adapter's address.
 //
 // A counted adapter is a RefCountedObject, and a storage holds it only as its
-// owner. Its count holds one reference for each storage or Ptr that owns it,
-// and the last reference destroys the adapter.
+// owner. Its count holds one reference for each storage or IntrusivePtr that
+// owns it, and the last reference destroys the adapter.
 class AdapterStorage {
  public:
   AdapterStorage() noexcept = default;
@@ -96,7 +96,7 @@ class AdapterStorage {
 
   template <ReadAdapter A>
     requires RefCountedObject<A>
-  static AdapterStorage forRead(Ptr<A> adapter) noexcept {
+  static AdapterStorage forRead(IntrusivePtr<A> adapter) noexcept {
     return owned<A, true>(std::move(adapter));
   }
 
@@ -108,7 +108,7 @@ class AdapterStorage {
 
   template <WriteAdapter A>
     requires RefCountedObject<A>
-  static AdapterStorage forWrite(Ptr<A> adapter) noexcept {
+  static AdapterStorage forWrite(IntrusivePtr<A> adapter) noexcept {
     return owned<A, false>(std::move(adapter));
   }
 
@@ -168,9 +168,9 @@ class AdapterStorage {
   }
 
   // Takes over the reference that `adapter` holds, and returns a storage that
-  // owns the adapter, or an empty storage for a null Ptr.
+  // owns the adapter, or an empty storage for a null IntrusivePtr.
   template <typename A, bool Read>
-  static AdapterStorage owned(Ptr<A> adapter) noexcept {
+  static AdapterStorage owned(IntrusivePtr<A> adapter) noexcept {
     A* const object = adapter.detach();
     if (object == nullptr) {
       return {};
@@ -220,7 +220,7 @@ class AdapterStorage {
       };
       if constexpr (Owned) {
         result.destroy = +[](const void* object) noexcept {
-          Ptr<A>::adopt(&get<A>(object));
+          IntrusivePtr<A>::adopt(&get<A>(object));
         };
       }
       if constexpr (requires { typename A::SubscribedEvents; }) {
