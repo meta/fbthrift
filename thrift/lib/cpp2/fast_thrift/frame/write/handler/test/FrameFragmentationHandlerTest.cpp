@@ -508,6 +508,109 @@ TEST_F(
   EXPECT_THAT(ctx_->awaitWriteReadyCalled(), IsFalse());
 }
 
+// How downstream stops the pipeline inside a write.
+enum class Teardown { Close, Deactivate };
+
+// Runs the flush from the event loop over the queued frames of streams 1 and 3.
+// In the first write of the flush, downstream calls handlerRemoved() alone, as
+// a close of a pipeline that is not active does, or onPipelineInactive() alone,
+// as a deactivate does. Then it returns `writeResult`.
+//
+// Stream 3 needs fragments when its data is above 64 KB. Data above 1 KB and
+// up to 64 KB waits in the queue of whole frames, which the flush sends first.
+//
+// Returns the writes that downstream saw, whether the handler waits for
+// write-ready, and the flushes that its tracker counted.
+std::tuple<size_t, bool, size_t> flushWhoseFirstWriteStopsThePipeline(
+    MockContext& ctx,
+    folly::EventBase& evb,
+    channel_pipeline::Result writeResult,
+    size_t stream3DataSize,
+    Teardown teardown = Teardown::Close) {
+  const FragmentationHandlerConfig config{.maxFragmentSize = 64 * 1024};
+  FrameFragmentationHandlerT<RecordingTracker> handler(config);
+  handler.handlerAdded(ctx);
+  // The keepalive goes out at once, so setBackpressureAt(1) makes the first
+  // write of the flush return Backpressure.
+  (void)handler.onWrite(ctx, makeKeepAliveFrame());
+  (void)handler.onWrite(ctx, makePayloadFrame(1, 192 * 1024));
+  (void)handler.onWrite(ctx, makePayloadFrame(3, stream3DataSize));
+
+  if (writeResult == channel_pipeline::Result::Backpressure) {
+    ctx.setBackpressureAt(1);
+  }
+  bool stopped = false;
+  ctx.setWriteObserver([&] {
+    if (!stopped) {
+      stopped = true;
+      if (teardown == Teardown::Close) {
+        handler.handlerRemoved(ctx);
+      } else {
+        handler.onPipelineInactive(ctx);
+      }
+    }
+  });
+  evb.loopOnce();
+  ctx.setWriteObserver(nullptr);
+
+  return std::tuple(
+      ctx.written().size(),
+      ctx.awaitWriteReadyCalled(),
+      handler.tracker().flushCount);
+}
+
+TEST_F(FrameFragmentationHandlerTest, ACloseInAFragmentWriteEndsTheFlush) {
+  EXPECT_THAT(
+      flushWhoseFirstWriteStopsThePipeline(
+          *ctx_, *evb_, channel_pipeline::Result::Success, 192 * 1024),
+      Eq(std::tuple(size_t{2}, false, size_t{0})));
+}
+
+TEST_F(FrameFragmentationHandlerTest, ACloseInAWholeFrameWriteEndsTheFlush) {
+  EXPECT_THAT(
+      flushWhoseFirstWriteStopsThePipeline(
+          *ctx_, *evb_, channel_pipeline::Result::Success, 2 * 1024),
+      Eq(std::tuple(size_t{2}, false, size_t{0})));
+}
+
+// A write that fails in the socket deactivates the pipeline inside the write,
+// and the handler stays in the pipeline.
+TEST_F(FrameFragmentationHandlerTest, ADeactivateInAFragmentWriteEndsTheFlush) {
+  MockContext backpressuredCtx(evb_.get());
+  const std::tuple<size_t, bool, size_t> expected{2, false, 0};
+
+  EXPECT_THAT(
+      std::tuple(
+          flushWhoseFirstWriteStopsThePipeline(
+              *ctx_,
+              *evb_,
+              channel_pipeline::Result::Success,
+              192 * 1024,
+              Teardown::Deactivate),
+          flushWhoseFirstWriteStopsThePipeline(
+              backpressuredCtx,
+              *evb_,
+              channel_pipeline::Result::Backpressure,
+              192 * 1024,
+              Teardown::Deactivate)),
+      Eq(std::tuple(expected, expected)));
+}
+
+// The whole frame goes out first, and its write returns Backpressure after it
+// deactivates the pipeline.
+TEST_F(
+    FrameFragmentationHandlerTest,
+    ADeactivateInABackpressuredWholeFrameWriteArmsNoWait) {
+  EXPECT_THAT(
+      flushWhoseFirstWriteStopsThePipeline(
+          *ctx_,
+          *evb_,
+          channel_pipeline::Result::Backpressure,
+          2 * 1024,
+          Teardown::Deactivate),
+      Eq(std::tuple(size_t{2}, false, size_t{0})));
+}
+
 // ============================================================================
 // Write-ready in a pipeline
 // ============================================================================
@@ -522,6 +625,11 @@ class PipelineHeadHandler {
   template <typename Context>
   cp::Result onWrite(Context&, cp::TypeErasedBox&&) noexcept {
     ++writeCount_;
+    if (onNextWrite_) {
+      const std::function<void()> onNextWrite = std::move(onNextWrite_);
+      onNextWrite_ = nullptr;
+      onNextWrite();
+    }
     if (!nextWriteResults_.empty()) {
       const cp::Result result = nextWriteResults_.front();
       nextWriteResults_.pop_front();
@@ -543,11 +651,16 @@ class PipelineHeadHandler {
   void setNextWriteResults(std::deque<cp::Result> results) {
     nextWriteResults_ = std::move(results);
   }
+  // Runs inside the next write, before that write returns its result.
+  void setOnNextWrite(std::function<void()> onNextWrite) {
+    onNextWrite_ = std::move(onNextWrite);
+  }
   [[nodiscard]] size_t writeCount() const noexcept { return writeCount_; }
 
  private:
   cp::Result writeResult_{cp::Result::Success};
   std::deque<cp::Result> nextWriteResults_;
+  std::function<void()> onNextWrite_;
   size_t writeCount_{0};
 };
 
@@ -558,7 +671,7 @@ class PipelineTailHandler {
     return cp::Result::Success;
   }
 
-  void onException(folly::exception_wrapper&&) noexcept {}
+  void onException(folly::exception_wrapper&&) noexcept { ++exceptionCount_; }
   void handlerAdded() noexcept {}
   void handlerRemoved() noexcept {}
   void onPipelineActive() noexcept {}
@@ -576,10 +689,14 @@ class PipelineTailHandler {
   [[nodiscard]] size_t writeReadyCount() const noexcept {
     return writeReadyCount_;
   }
+  [[nodiscard]] size_t exceptionCount() const noexcept {
+    return exceptionCount_;
+  }
 
  private:
   std::function<void()> onWriteReady_;
   size_t writeReadyCount_{0};
+  size_t exceptionCount_{0};
 };
 
 // Handles Backpressure as ContextImpl::awaitWriteReady() asks: it queues the
@@ -698,6 +815,36 @@ class FrameFragmentationHandlerPipelineTest : public Test {
     EXPECT_THAT(
         std::tuple(app_.writeReadyCount(), pipeline->hasPendingWriteReady()),
         Eq(std::tuple(size_t{1}, false)));
+  }
+
+  // Queues two frames that need fragments and runs the flush from the event
+  // loop. In the first write of the flush, the transport closes or deactivates
+  // the pipeline and then returns `writeResult`.
+  //
+  // Returns the writes that the transport saw, whether a write-ready wait is
+  // pending, and the exceptions that reached the application.
+  std::tuple<size_t, bool, size_t> flushWhoseFirstWriteStopsThePipeline(
+      Teardown teardown, cp::Result writeResult) {
+    auto pipeline = buildStaticPipeline();
+    pipeline->activate();
+    (void)pipeline->fireWrite(makePayloadFrame(1, 3000));
+    (void)pipeline->fireWrite(makePayloadFrame(3, 3000));
+
+    transport_.setNextWriteResults({writeResult});
+    transport_.setOnNextWrite([&] {
+      if (teardown == Teardown::Close) {
+        pipeline->close();
+      } else {
+        pipeline->deactivate();
+      }
+    });
+    eventBase_.loopOnce(EVLOOP_NONBLOCK);
+    transport_.setOnNextWrite(nullptr);
+
+    return std::tuple(
+        transport_.writeCount(),
+        pipeline->hasPendingWriteReady(),
+        app_.exceptionCount());
   }
 
   folly::EventBase eventBase_;
@@ -822,6 +969,36 @@ TEST_F(
   EXPECT_THAT(
       std::tuple(app_.writeReadyCount(), transport_.writeCount()),
       Eq(std::tuple(size_t{2}, size_t{5})));
+}
+
+// The context of a removed handler is no longer valid, so the flush reports
+// the failed write through no context.
+TEST_F(
+    FrameFragmentationHandlerPipelineTest,
+    ACloseInAFailedFlushWriteFiresNoException) {
+  EXPECT_THAT(
+      flushWhoseFirstWriteStopsThePipeline(Teardown::Close, cp::Result::Error),
+      Eq(std::tuple(size_t{1}, false, size_t{0})));
+}
+
+TEST_F(
+    FrameFragmentationHandlerPipelineTest,
+    ADeactivateInABackpressuredFlushWriteLeavesNoWait) {
+  EXPECT_THAT(
+      flushWhoseFirstWriteStopsThePipeline(
+          Teardown::Deactivate, cp::Result::Backpressure),
+      Eq(std::tuple(size_t{1}, false, size_t{0})));
+}
+
+// After a deactivate the handler stays in the pipeline, so the flush still
+// reports the failed write.
+TEST_F(
+    FrameFragmentationHandlerPipelineTest,
+    ADeactivateInAFailedFlushWriteFiresTheException) {
+  EXPECT_THAT(
+      flushWhoseFirstWriteStopsThePipeline(
+          Teardown::Deactivate, cp::Result::Error),
+      Eq(std::tuple(size_t{1}, false, size_t{1})));
 }
 
 // ============================================================================

@@ -82,6 +82,14 @@ struct RemainingBytesFn {
  * makes the hook sites fully no-op and the compiler elides them. Pipelines
  * that need per-frame write completion fire through a concrete tracker that
  * maps fragments back to original frames.
+ *
+ * Code below this handler must not call back into it during one of its
+ * writes, with a write-ready flush or with `onWrite()`. A flush keeps a
+ * reference into the stream heap across each fragment write, and the call can
+ * move or remove the entry behind that reference.
+ *
+ * A close or a deactivate during the write is allowed, and the flush stops
+ * after it.
  */
 template <FragmentCompletionTracker Tracker = NoOpFragmentCompletionTracker>
 class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
@@ -116,6 +124,7 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
 
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {
+    ++queueGeneration_;
     cancelLoopCallbackIfScheduled();
     immediateQueue_.clear();
     streams_.clear();
@@ -192,6 +201,7 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
 
   template <typename Context>
   void onPipelineInactive(Context& ctx) noexcept {
+    ++queueGeneration_;
     cancelLoopCallbackIfScheduled();
     immediateQueue_.clear();
     streams_.clear();
@@ -383,8 +393,10 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
 
   template <typename Context>
   void flushAndPropagateErrors(Context& ctx) noexcept {
-    if (doFlush(ctx) ==
-        apache::thrift::fast_thrift::channel_pipeline::Result::Error) {
+    const channel_pipeline::Result result = doFlush(ctx);
+    // A close in the flush removes the handler, and its context is valid only
+    // until then.
+    if (result == channel_pipeline::Result::Error && ctxPtr_ != nullptr) {
       cancelAwaitWriteReady(ctx);
       ctx.fireException(
           folly::make_exception_wrapper<std::runtime_error>(
@@ -395,6 +407,8 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
   template <typename Context>
   [[nodiscard]] apache::thrift::fast_thrift::channel_pipeline::Result doFlush(
       Context& ctx) noexcept {
+    const uint32_t generation = queueGeneration_;
+
     // Step 1: Drain immediate queue.
     while (!immediateQueue_.empty()) {
       auto box = std::move(immediateQueue_.front());
@@ -402,15 +416,20 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
       auto& f = box.get<ComposedFrame>();
       const size_t sz = f.data ? f.data->computeChainDataLength() : 0;
       const uint32_t streamId = f.streamId;
-      // Settle the pending accounting before handing the frame off — once
-      // fireWrite() runs the frame is no longer ours to track, and a
-      // re-entrant flush must see counters that already exclude it.
+      // Settle the pending accounting before handing the frame off. Once
+      // fireWrite() runs, the frame is no longer this handler's to track.
       decrPending(sz, 1);
       tracker_.onFragment(streamId, true);
       auto result = ctx.fireWrite(std::move(box));
       if (result ==
           apache::thrift::fast_thrift::channel_pipeline::Result::Error) {
         tracker_.onFragmentAborted();
+        return result;
+      }
+      // A deactivate or a close in this write drops every queued frame. Return
+      // before the flush waits for write-ready on the stopped pipeline or
+      // reports a flush to the tracker.
+      if (queueGeneration_ != generation) {
         return result;
       }
       if (result ==
@@ -439,8 +458,8 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
       // Refresh heap priority after mutating remaining bytes.
       streams_.update(curStreamId);
 
-      // Settle pending accounting before fireWrite() so a re-entrant flush
-      // observes counters that already exclude this fragment.
+      // Settle the pending accounting before fireWrite(). Once fireWrite()
+      // runs, the fragment is no longer this handler's to track.
       decrPending(frag.payloadBytes, frameDone ? 1 : 0);
 
       tracker_.onFragment(curStreamId, frameDone);
@@ -451,6 +470,12 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
       if (result ==
           apache::thrift::fast_thrift::channel_pipeline::Result::Error) {
         tracker_.onFragmentAborted();
+        return result;
+      }
+      // A deactivate or a close in this write drops every queued frame. Return
+      // before the flush reads `state`, waits for write-ready on the stopped
+      // pipeline or reports a flush to the tracker.
+      if (queueGeneration_ != generation) {
         return result;
       }
       if (result ==
@@ -481,6 +506,12 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
       nullptr};
 
   bool isScheduled_{false};
+
+  // Raised by onPipelineInactive() and handlerRemoved(), which drop every
+  // queued frame. doFlush() stops after a write that raised it. Nothing lowers
+  // or resets it, so a flush also stops when the pipeline deactivates and
+  // activates again inside one write.
+  uint32_t queueGeneration_{0};
 
   size_t pendingBytes_{0};
   size_t pendingFrames_{0};
