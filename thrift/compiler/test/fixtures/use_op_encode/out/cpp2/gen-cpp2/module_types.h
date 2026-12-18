@@ -112,6 +112,10 @@ class MyStruct final  {
       __fbthrift_field_opt_field(),
       __fbthrift_field_req_field(),
       __fbthrift_field_terse_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_def_field, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_opt_field, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_req_field, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_terse_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

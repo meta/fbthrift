@@ -29,6 +29,7 @@ namespace cpp2 {
 BiDiSinkException::BiDiSinkException(const BiDiSinkException&) = default;
 BiDiSinkException& BiDiSinkException::operator=(const BiDiSinkException&) = default;
 BiDiSinkException::BiDiSinkException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 
@@ -37,6 +38,7 @@ BiDiSinkException::~BiDiSinkException() {}
 BiDiSinkException::BiDiSinkException([[maybe_unused]] BiDiSinkException&& other) noexcept :
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 BiDiSinkException& BiDiSinkException::operator=([[maybe_unused]] BiDiSinkException&& other) noexcept {
@@ -48,6 +50,7 @@ BiDiSinkException& BiDiSinkException::operator=([[maybe_unused]] BiDiSinkExcepti
 
 BiDiSinkException::BiDiSinkException(apache::thrift::FragileConstructor, ::std::string message__arg) :
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -85,6 +88,7 @@ namespace cpp2 {
 BiDiStreamException::BiDiStreamException(const BiDiStreamException&) = default;
 BiDiStreamException& BiDiStreamException::operator=(const BiDiStreamException&) = default;
 BiDiStreamException::BiDiStreamException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 
@@ -93,6 +97,7 @@ BiDiStreamException::~BiDiStreamException() {}
 BiDiStreamException::BiDiStreamException([[maybe_unused]] BiDiStreamException&& other) noexcept :
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 BiDiStreamException& BiDiStreamException::operator=([[maybe_unused]] BiDiStreamException&& other) noexcept {
@@ -104,6 +109,7 @@ BiDiStreamException& BiDiStreamException::operator=([[maybe_unused]] BiDiStreamE
 
 BiDiStreamException::BiDiStreamException(apache::thrift::FragileConstructor, ::std::string message__arg) :
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -141,6 +147,7 @@ namespace cpp2 {
 BiDiMethodException::BiDiMethodException(const BiDiMethodException&) = default;
 BiDiMethodException& BiDiMethodException::operator=(const BiDiMethodException&) = default;
 BiDiMethodException::BiDiMethodException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 
@@ -149,6 +156,7 @@ BiDiMethodException::~BiDiMethodException() {}
 BiDiMethodException::BiDiMethodException([[maybe_unused]] BiDiMethodException&& other) noexcept :
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 BiDiMethodException& BiDiMethodException::operator=([[maybe_unused]] BiDiMethodException&& other) noexcept {
@@ -160,6 +168,7 @@ BiDiMethodException& BiDiMethodException::operator=([[maybe_unused]] BiDiMethodE
 
 BiDiMethodException::BiDiMethodException(apache::thrift::FragileConstructor, ::std::string message__arg) :
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

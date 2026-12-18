@@ -33,6 +33,9 @@ DataItem& DataItem::operator=(const DataItem&) = default;
 DataItem::DataItem() :
     __fbthrift_field_id(),
     __fbthrift_field_value() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_value, *this);
 }
 
 
@@ -43,6 +46,9 @@ DataItem::DataItem([[maybe_unused]] DataItem&& other) noexcept :
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __fbthrift_field_value(std::move(other.__fbthrift_field_value)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_value, *this);
 }
 
 DataItem& DataItem::operator=([[maybe_unused]] DataItem&& other) noexcept {
@@ -58,6 +64,9 @@ DataItem::DataItem(apache::thrift::FragileConstructor, ::std::int32_t id__arg, :
     __fbthrift_field_id(std::move(id__arg)),
     __fbthrift_field_name(std::move(name__arg)),
     __fbthrift_field_value(std::move(value__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_value, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -120,6 +129,8 @@ NotFoundException::NotFoundException(const NotFoundException&) = default;
 NotFoundException& NotFoundException::operator=(const NotFoundException&) = default;
 NotFoundException::NotFoundException() :
     __fbthrift_field_id() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_message, *this);
 }
 
 
@@ -129,6 +140,8 @@ NotFoundException::NotFoundException([[maybe_unused]] NotFoundException&& other)
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_message, *this);
 }
 
 NotFoundException& NotFoundException::operator=([[maybe_unused]] NotFoundException&& other) noexcept {
@@ -142,6 +155,8 @@ NotFoundException& NotFoundException::operator=([[maybe_unused]] NotFoundExcepti
 NotFoundException::NotFoundException(apache::thrift::FragileConstructor, ::std::int32_t id__arg, ::std::string message__arg) :
     __fbthrift_field_id(std::move(id__arg)),
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_message, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -191,6 +206,8 @@ namespace cpp2::test {
 PermissionDeniedException::PermissionDeniedException(const PermissionDeniedException&) = default;
 PermissionDeniedException& PermissionDeniedException::operator=(const PermissionDeniedException&) = default;
 PermissionDeniedException::PermissionDeniedException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_user, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_reason, *this);
 }
 
 
@@ -200,6 +217,8 @@ PermissionDeniedException::PermissionDeniedException([[maybe_unused]] Permission
     __fbthrift_field_user(std::move(other.__fbthrift_field_user)),
     __fbthrift_field_reason(std::move(other.__fbthrift_field_reason)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_user, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_reason, *this);
 }
 
 PermissionDeniedException& PermissionDeniedException::operator=([[maybe_unused]] PermissionDeniedException&& other) noexcept {
@@ -213,6 +232,8 @@ PermissionDeniedException& PermissionDeniedException::operator=([[maybe_unused]]
 PermissionDeniedException::PermissionDeniedException(apache::thrift::FragileConstructor, ::std::string user__arg, ::std::string reason__arg) :
     __fbthrift_field_user(std::move(user__arg)),
     __fbthrift_field_reason(std::move(reason__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_user, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_reason, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -268,6 +289,22 @@ LargePayload::LargePayload(apache::thrift::FragileConstructor, ::std::int64_t fi
     __fbthrift_field_field13(std::move(field13__arg)),
     __fbthrift_field_field14(std::move(field14__arg)),
     __fbthrift_field_field15(std::move(field15__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field0, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_field5, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_field6, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_field7, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_field8, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_field9, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_field10, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_field11, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_field12, *this);
+  ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_field13, *this);
+  ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_field14, *this);
+  ::apache::thrift::adapt_detail::construct<16>(__fbthrift_field_field15, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

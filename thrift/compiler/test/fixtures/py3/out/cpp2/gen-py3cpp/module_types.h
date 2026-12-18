@@ -3620,6 +3620,7 @@ class BinaryUnionStruct final  {
  public:
 
   BinaryUnionStruct() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_u, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

@@ -93,6 +93,7 @@ class B final  {
 
   B() :
       __fbthrift_field_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

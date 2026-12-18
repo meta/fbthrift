@@ -57,6 +57,8 @@ namespace cpp2 {
 SmallStruct::SmallStruct(apache::thrift::FragileConstructor, bool small_A__arg, ::std::int32_t small_B__arg) :
     __fbthrift_field_small_A(std::move(small_A__arg)),
     __fbthrift_field_small_B(std::move(small_B__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_small_A, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_small_B, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -136,6 +138,25 @@ containerStruct::containerStruct(const containerStruct& srcObj) :
     __fbthrift_field_fieldX(::apache::thrift::detail::st::copy_field<
           ::apache::thrift::type_class::structure>(srcObj.__fbthrift_field_fieldX)),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fieldB, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_fieldC, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_fieldD, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_fieldE, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fieldF, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_fieldG, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_fieldH, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_fieldI, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_fieldJ, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_fieldK, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_fieldL, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_fieldM, *this);
+  ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_fieldQ, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<18>(__fbthrift_field_fieldR, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<19>(__fbthrift_field_fieldS, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<20>(__fbthrift_field_fieldT, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<21>(__fbthrift_field_fieldU, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<23>(__fbthrift_field_fieldX, *this);
 }
 
 static void __fbthrift_swap(containerStruct& lhs, containerStruct& rhs) { swap(lhs, rhs); }
@@ -167,6 +188,25 @@ containerStruct::containerStruct() :
     __fbthrift_field_fieldT(std::make_shared<::cpp2::SmallStruct>()),
     __fbthrift_field_fieldU(std::make_shared<::cpp2::SmallStruct>()),
     __fbthrift_field_fieldX(std::make_unique<::cpp2::SmallStruct>()) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fieldB, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_fieldC, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_fieldD, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_fieldE, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fieldF, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_fieldG, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_fieldH, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_fieldI, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_fieldJ, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_fieldK, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_fieldL, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_fieldM, *this);
+  ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_fieldQ, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<18>(__fbthrift_field_fieldR, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<19>(__fbthrift_field_fieldS, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<20>(__fbthrift_field_fieldT, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<21>(__fbthrift_field_fieldU, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<23>(__fbthrift_field_fieldX, *this);
 }
 
 
@@ -193,6 +233,25 @@ containerStruct::containerStruct([[maybe_unused]] containerStruct&& other) noexc
     __fbthrift_field_fieldU(std::move(other.__fbthrift_field_fieldU)),
     __fbthrift_field_fieldX(std::move(other.__fbthrift_field_fieldX)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fieldB, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_fieldC, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_fieldD, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_fieldE, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fieldF, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_fieldG, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_fieldH, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_fieldI, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_fieldJ, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_fieldK, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_fieldL, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_fieldM, *this);
+  ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_fieldQ, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<18>(__fbthrift_field_fieldR, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<19>(__fbthrift_field_fieldS, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<20>(__fbthrift_field_fieldT, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<21>(__fbthrift_field_fieldU, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<23>(__fbthrift_field_fieldX, *this);
 }
 
 containerStruct& containerStruct::operator=([[maybe_unused]] containerStruct&& other) noexcept {
@@ -240,6 +299,25 @@ containerStruct::containerStruct(apache::thrift::FragileConstructor, bool fieldA
     __fbthrift_field_fieldT(std::move(fieldT__arg)),
     __fbthrift_field_fieldU(std::move(fieldU__arg)),
     __fbthrift_field_fieldX(std::move(fieldX__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fieldB, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_fieldC, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_fieldD, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_fieldE, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_fieldF, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_fieldG, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_fieldH, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_fieldI, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_fieldJ, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_fieldK, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_fieldL, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_fieldM, *this);
+  ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_fieldQ, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<18>(__fbthrift_field_fieldR, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<19>(__fbthrift_field_fieldS, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<20>(__fbthrift_field_fieldT, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<21>(__fbthrift_field_fieldU, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<23>(__fbthrift_field_fieldX, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

@@ -101,16 +101,21 @@ class {{struct.cpp_underlying_name}};
 {{/let partial}}
 
 
-{{#let export partial base_ctor |struct| captures |base_ctor_with_alloc_init_list base_ctor_no_alloc_init_list|}}
+{{! Runs the field's adapter construct hook, if its type tag names an adapter. }}
+{{#let export partial construct_field |field|}}
+::apache::thrift::adapt_detail::{{#if field.cpp_ref?}}construct_pointee{{#else}}construct{{/if}}<{{field.id}}>({{field.cpp_storage_name}}, *this);
+{{/let partial}}
+
+{{#let export partial base_ctor |struct| captures |base_ctor_with_alloc_init_list base_ctor_no_alloc_init_list construct_field|}}
 {{#if (and (object.notnull? struct.cpp_allocator) (object.eq? null struct.cpp_allocator_via))}}{{!
 }}{{#partial base_ctor_with_alloc_init_list struct=struct}}{{!
 }}{{#else}}{{!
 }}{{#partial base_ctor_no_alloc_init_list struct=struct}}{{!
 }}{{/if (and (object.notnull? struct.cpp_allocator) (object.eq? null struct.cpp_allocator_via))}} {
   {{#each struct.fields as |field|}}
-    {{#if (and (object.notnull? field.cpp_first_adapter) (not field.opt_cpp_ref?) (not field.intern_boxed_ref?))}}
-  ::apache::thrift::adapt_detail::construct<{{field.id}}>({{#if field.cpp_ref?}}*{{/if}}{{field.cpp_storage_name}}, *this);
-    {{/if (and (object.notnull? field.cpp_first_adapter) (not field.opt_cpp_ref?) (not field.intern_boxed_ref?))}}
+    {{#if (not field.intern_boxed_ref?)}}
+  {{#partial construct_field field=field}}
+    {{/if (not field.intern_boxed_ref?)}}
   {{/each}}
 }{{!
 }}{{/let partial}}

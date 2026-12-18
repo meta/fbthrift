@@ -37,6 +37,7 @@ namespace cpp2 {
 InitialResponse::InitialResponse(const InitialResponse&) = default;
 InitialResponse& InitialResponse::operator=(const InitialResponse&) = default;
 InitialResponse::InitialResponse() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
 }
 
 
@@ -45,6 +46,7 @@ InitialResponse::~InitialResponse() {}
 InitialResponse::InitialResponse([[maybe_unused]] InitialResponse&& other) noexcept :
     __fbthrift_field_content(std::move(other.__fbthrift_field_content)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
 }
 
 InitialResponse& InitialResponse::operator=([[maybe_unused]] InitialResponse&& other) noexcept {
@@ -56,6 +58,7 @@ InitialResponse& InitialResponse::operator=([[maybe_unused]] InitialResponse&& o
 
 InitialResponse::InitialResponse(apache::thrift::FragileConstructor, ::std::string content__arg) :
     __fbthrift_field_content(std::move(content__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -93,6 +96,7 @@ namespace cpp2 {
 FinalResponse::FinalResponse(const FinalResponse&) = default;
 FinalResponse& FinalResponse::operator=(const FinalResponse&) = default;
 FinalResponse::FinalResponse() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
 }
 
 
@@ -101,6 +105,7 @@ FinalResponse::~FinalResponse() {}
 FinalResponse::FinalResponse([[maybe_unused]] FinalResponse&& other) noexcept :
     __fbthrift_field_content(std::move(other.__fbthrift_field_content)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
 }
 
 FinalResponse& FinalResponse::operator=([[maybe_unused]] FinalResponse&& other) noexcept {
@@ -112,6 +117,7 @@ FinalResponse& FinalResponse::operator=([[maybe_unused]] FinalResponse&& other) 
 
 FinalResponse::FinalResponse(apache::thrift::FragileConstructor, ::std::string content__arg) :
     __fbthrift_field_content(std::move(content__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -149,6 +155,7 @@ namespace cpp2 {
 SinkPayload::SinkPayload(const SinkPayload&) = default;
 SinkPayload& SinkPayload::operator=(const SinkPayload&) = default;
 SinkPayload::SinkPayload() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
 }
 
 
@@ -157,6 +164,7 @@ SinkPayload::~SinkPayload() {}
 SinkPayload::SinkPayload([[maybe_unused]] SinkPayload&& other) noexcept :
     __fbthrift_field_content(std::move(other.__fbthrift_field_content)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
 }
 
 SinkPayload& SinkPayload::operator=([[maybe_unused]] SinkPayload&& other) noexcept {
@@ -168,6 +176,7 @@ SinkPayload& SinkPayload::operator=([[maybe_unused]] SinkPayload&& other) noexce
 
 SinkPayload::SinkPayload(apache::thrift::FragileConstructor, ::std::string content__arg) :
     __fbthrift_field_content(std::move(content__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_content, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -205,6 +214,7 @@ namespace cpp2 {
 CompatibleWithKeywordSink::CompatibleWithKeywordSink(const CompatibleWithKeywordSink&) = default;
 CompatibleWithKeywordSink& CompatibleWithKeywordSink::operator=(const CompatibleWithKeywordSink&) = default;
 CompatibleWithKeywordSink::CompatibleWithKeywordSink() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sink, *this);
 }
 
 
@@ -213,6 +223,7 @@ CompatibleWithKeywordSink::~CompatibleWithKeywordSink() {}
 CompatibleWithKeywordSink::CompatibleWithKeywordSink([[maybe_unused]] CompatibleWithKeywordSink&& other) noexcept :
     __fbthrift_field_sink(std::move(other.__fbthrift_field_sink)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sink, *this);
 }
 
 CompatibleWithKeywordSink& CompatibleWithKeywordSink::operator=([[maybe_unused]] CompatibleWithKeywordSink&& other) noexcept {
@@ -224,6 +235,7 @@ CompatibleWithKeywordSink& CompatibleWithKeywordSink::operator=([[maybe_unused]]
 
 CompatibleWithKeywordSink::CompatibleWithKeywordSink(apache::thrift::FragileConstructor, ::std::string sink__arg) :
     __fbthrift_field_sink(std::move(sink__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sink, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -261,6 +273,7 @@ namespace cpp2 {
 InitialException::InitialException(const InitialException&) = default;
 InitialException& InitialException::operator=(const InitialException&) = default;
 InitialException::InitialException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
 }
 
 
@@ -269,6 +282,7 @@ InitialException::~InitialException() {}
 InitialException::InitialException([[maybe_unused]] InitialException&& other) noexcept :
     __fbthrift_field_reason(std::move(other.__fbthrift_field_reason)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
 }
 
 InitialException& InitialException::operator=([[maybe_unused]] InitialException&& other) noexcept {
@@ -280,6 +294,7 @@ InitialException& InitialException::operator=([[maybe_unused]] InitialException&
 
 InitialException::InitialException(apache::thrift::FragileConstructor, ::std::string reason__arg) :
     __fbthrift_field_reason(std::move(reason__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -317,6 +332,7 @@ namespace cpp2 {
 SinkException1::SinkException1(const SinkException1&) = default;
 SinkException1& SinkException1::operator=(const SinkException1&) = default;
 SinkException1::SinkException1() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
 }
 
 
@@ -325,6 +341,7 @@ SinkException1::~SinkException1() {}
 SinkException1::SinkException1([[maybe_unused]] SinkException1&& other) noexcept :
     __fbthrift_field_reason(std::move(other.__fbthrift_field_reason)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
 }
 
 SinkException1& SinkException1::operator=([[maybe_unused]] SinkException1&& other) noexcept {
@@ -336,6 +353,7 @@ SinkException1& SinkException1::operator=([[maybe_unused]] SinkException1&& othe
 
 SinkException1::SinkException1(apache::thrift::FragileConstructor, ::std::string reason__arg) :
     __fbthrift_field_reason(std::move(reason__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -374,6 +392,7 @@ SinkException2::SinkException2(const SinkException2&) = default;
 SinkException2& SinkException2::operator=(const SinkException2&) = default;
 SinkException2::SinkException2() :
     __fbthrift_field_reason() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
 }
 
 
@@ -382,6 +401,7 @@ SinkException2::~SinkException2() {}
 SinkException2::SinkException2([[maybe_unused]] SinkException2&& other) noexcept :
     __fbthrift_field_reason(std::move(other.__fbthrift_field_reason)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
 }
 
 SinkException2& SinkException2::operator=([[maybe_unused]] SinkException2&& other) noexcept {
@@ -393,6 +413,7 @@ SinkException2& SinkException2::operator=([[maybe_unused]] SinkException2&& othe
 
 SinkException2::SinkException2(apache::thrift::FragileConstructor, ::std::int64_t reason__arg) :
     __fbthrift_field_reason(std::move(reason__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reason, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

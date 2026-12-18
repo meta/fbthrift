@@ -41,6 +41,7 @@ namespace cpp2_struct_footprint {
 
 SimpleStruct::SimpleStruct(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -87,6 +88,7 @@ namespace cpp2_struct_footprint {
 
 ComplexStruct::ComplexStruct(apache::thrift::FragileConstructor, ::cpp2_struct_footprint::SimpleStruct nested__arg) :
     __fbthrift_field_nested(std::move(nested__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_nested, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -288,6 +290,7 @@ namespace cpp2_struct_footprint {
 ExStruct::ExStruct(const ExStruct&) = default;
 ExStruct& ExStruct::operator=(const ExStruct&) = default;
 ExStruct::ExStruct() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 
@@ -296,6 +299,7 @@ ExStruct::~ExStruct() {}
 ExStruct::ExStruct([[maybe_unused]] ExStruct&& other) noexcept :
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 ExStruct& ExStruct::operator=([[maybe_unused]] ExStruct&& other) noexcept {
@@ -307,6 +311,7 @@ ExStruct& ExStruct::operator=([[maybe_unused]] ExStruct&& other) noexcept {
 
 ExStruct::ExStruct(apache::thrift::FragileConstructor, ::std::string message__arg) :
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

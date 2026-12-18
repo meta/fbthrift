@@ -2125,6 +2125,7 @@ class NonCopyableStruct final  {
 
   NonCopyableStruct() :
       __fbthrift_field_num() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_num, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

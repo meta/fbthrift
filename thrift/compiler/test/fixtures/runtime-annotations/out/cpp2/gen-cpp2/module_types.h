@@ -259,6 +259,7 @@ class MyStruct final  {
 
   MyStruct() :
       __fbthrift_field_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -408,6 +409,7 @@ class MyUnion final  {
 
   MyUnion() :
       __fbthrift_field_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

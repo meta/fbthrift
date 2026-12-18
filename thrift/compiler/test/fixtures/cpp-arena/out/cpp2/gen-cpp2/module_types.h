@@ -921,6 +921,7 @@ class HoldsWholeStruct final  {
  public:
 
   HoldsWholeStruct() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_whole, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -1078,6 +1079,8 @@ class ArenaMember final  {
       __fbthrift_alloc(allocator_type()),
       __fbthrift_field_arena(__fbthrift_alloc),
       __fbthrift_field_plain() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_arena, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_plain, *this);
   }
   ArenaMember(ArenaMember&&) noexcept;
   ArenaMember(const ArenaMember& src);

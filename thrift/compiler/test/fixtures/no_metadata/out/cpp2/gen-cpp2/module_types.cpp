@@ -60,6 +60,10 @@ MyStruct& MyStruct::operator=(const MyStruct&) = default;
 MyStruct::MyStruct() :
     __fbthrift_field_MyIntField(),
     __fbthrift_field_myEnum() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
 }
 
 
@@ -71,6 +75,10 @@ MyStruct::MyStruct([[maybe_unused]] MyStruct&& other) noexcept :
     __fbthrift_field_MyDataField(std::move(other.__fbthrift_field_MyDataField)),
     __fbthrift_field_myEnum(std::move(other.__fbthrift_field_myEnum)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
 }
 
 MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
@@ -88,6 +96,10 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int64_t MyIntField
     __fbthrift_field_MyStringField(std::move(MyStringField__arg)),
     __fbthrift_field_MyDataField(std::move(MyDataField__arg)),
     __fbthrift_field_myEnum(std::move(myEnum__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

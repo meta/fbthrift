@@ -61,6 +61,14 @@ TestStruct::TestStruct() :
     __fbthrift_field_unqualified_bool_field(),
     __fbthrift_field_optional_int_field(),
     __fbthrift_field_optional_bool_field() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_unqualified_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_unqualified_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_unqualified_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_optional_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_optional_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_optional_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_optional_struct_field, *this);
 }
 
 
@@ -76,6 +84,14 @@ TestStruct::TestStruct([[maybe_unused]] TestStruct&& other) noexcept :
     __fbthrift_field_optional_list_field(std::move(other.__fbthrift_field_optional_list_field)),
     __fbthrift_field_optional_struct_field(std::move(other.__fbthrift_field_optional_struct_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_unqualified_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_unqualified_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_unqualified_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_optional_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_optional_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_optional_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_optional_struct_field, *this);
 }
 
 TestStruct& TestStruct::operator=([[maybe_unused]] TestStruct&& other) noexcept {
@@ -101,6 +117,14 @@ TestStruct::TestStruct(apache::thrift::FragileConstructor, ::std::int32_t unqual
     __fbthrift_field_optional_bool_field(std::move(optional_bool_field__arg)),
     __fbthrift_field_optional_list_field(std::move(optional_list_field__arg)),
     __fbthrift_field_optional_struct_field(std::move(optional_struct_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_unqualified_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_unqualified_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_unqualified_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_optional_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_optional_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_optional_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_optional_struct_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

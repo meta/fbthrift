@@ -87,6 +87,7 @@ class ReflectionStruct final  {
 
   ReflectionStruct() :
       __fbthrift_field_fieldA(static_cast<::std::int32_t>(5)) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

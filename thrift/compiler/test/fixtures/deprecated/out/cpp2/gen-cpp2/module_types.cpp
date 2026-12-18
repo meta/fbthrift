@@ -28,6 +28,11 @@ User::User(const User&) = default;
 User& User::operator=(const User&) = default;
 User::User() :
     __fbthrift_field_id() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_full_name, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_email, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_email_address, *this);
 }
 
 
@@ -40,6 +45,11 @@ User::User([[maybe_unused]] User&& other) noexcept :
     __fbthrift_field_email(std::move(other.__fbthrift_field_email)),
     __fbthrift_field_email_address(std::move(other.__fbthrift_field_email_address)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_full_name, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_email, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_email_address, *this);
 }
 
 User& User::operator=([[maybe_unused]] User&& other) noexcept {
@@ -59,6 +69,11 @@ User::User(apache::thrift::FragileConstructor, ::std::int64_t id__arg, ::std::st
     __fbthrift_field_full_name(std::move(full_name__arg)),
     __fbthrift_field_email(std::move(email__arg)),
     __fbthrift_field_email_address(std::move(email_address__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_full_name, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_email, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_email_address, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

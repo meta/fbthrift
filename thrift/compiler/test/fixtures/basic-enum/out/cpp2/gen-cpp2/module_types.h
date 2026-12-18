@@ -283,6 +283,8 @@ class MyStruct final  {
   MyStruct() :
       __fbthrift_field_myEnum(),
       __fbthrift_field_myBigEnum( ::test::fixtures::enumstrict::MyBigEnum::ONE) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_myEnum, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_myBigEnum, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

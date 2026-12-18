@@ -673,6 +673,7 @@ class structured_annotation_forward final  {
 
   structured_annotation_forward() :
       __fbthrift_field_count() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_count, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

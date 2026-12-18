@@ -29,6 +29,7 @@ namespace cpp2 {
 Request::Request(const Request&) = default;
 Request& Request::operator=(const Request&) = default;
 Request::Request() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
 }
 
 
@@ -37,6 +38,7 @@ Request::~Request() {}
 Request::Request([[maybe_unused]] Request&& other) noexcept :
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
 }
 
 Request& Request::operator=([[maybe_unused]] Request&& other) noexcept {
@@ -48,6 +50,7 @@ Request& Request::operator=([[maybe_unused]] Request&& other) noexcept {
 
 Request::Request(apache::thrift::FragileConstructor, ::std::string id__arg) :
     __fbthrift_field_id(std::move(id__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -86,6 +89,7 @@ namespace detail {
 AdaptedRequest::AdaptedRequest(const AdaptedRequest&) = default;
 AdaptedRequest& AdaptedRequest::operator=(const AdaptedRequest&) = default;
 AdaptedRequest::AdaptedRequest() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
 }
 
 
@@ -94,6 +98,7 @@ AdaptedRequest::~AdaptedRequest() {}
 AdaptedRequest::AdaptedRequest([[maybe_unused]] AdaptedRequest&& other) noexcept :
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
 }
 
 AdaptedRequest& AdaptedRequest::operator=([[maybe_unused]] AdaptedRequest&& other) noexcept {
@@ -105,6 +110,7 @@ AdaptedRequest& AdaptedRequest::operator=([[maybe_unused]] AdaptedRequest&& othe
 
 AdaptedRequest::AdaptedRequest(apache::thrift::FragileConstructor, ::std::string id__arg) :
     __fbthrift_field_id(std::move(id__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -143,6 +149,7 @@ namespace cpp2 {
 Response::Response(const Response&) = default;
 Response& Response::operator=(const Response&) = default;
 Response::Response() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
 }
 
 
@@ -151,6 +158,7 @@ Response::~Response() {}
 Response::Response([[maybe_unused]] Response&& other) noexcept :
     __fbthrift_field_text(std::move(other.__fbthrift_field_text)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
 }
 
 Response& Response::operator=([[maybe_unused]] Response&& other) noexcept {
@@ -162,6 +170,7 @@ Response& Response::operator=([[maybe_unused]] Response&& other) noexcept {
 
 Response::Response(apache::thrift::FragileConstructor, ::std::string text__arg) :
     __fbthrift_field_text(std::move(text__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

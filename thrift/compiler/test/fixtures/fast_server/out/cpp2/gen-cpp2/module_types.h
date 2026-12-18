@@ -926,6 +926,22 @@ class LargePayload final  {
       __fbthrift_field_field13(),
       __fbthrift_field_field14(),
       __fbthrift_field_field15() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field0, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field1, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field2, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field3, *this);
+    ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_field4, *this);
+    ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_field5, *this);
+    ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_field6, *this);
+    ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_field7, *this);
+    ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_field8, *this);
+    ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_field9, *this);
+    ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_field10, *this);
+    ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_field11, *this);
+    ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_field12, *this);
+    ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_field13, *this);
+    ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_field14, *this);
+    ::apache::thrift::adapt_detail::construct<16>(__fbthrift_field_field15, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

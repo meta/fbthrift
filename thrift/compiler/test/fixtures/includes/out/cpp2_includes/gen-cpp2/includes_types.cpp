@@ -26,6 +26,8 @@ namespace cpp2 {
 Included::Included(apache::thrift::FragileConstructor, ::std::int64_t MyIntField__arg, ::cpp2::Foo MyTransitiveField__arg) :
     __fbthrift_field_MyIntField(std::move(MyIntField__arg)),
     __fbthrift_field_MyTransitiveField(std::move(MyTransitiveField__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyTransitiveField, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

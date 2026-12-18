@@ -2216,6 +2216,7 @@ class DirectlyAdapted final  {
 
   DirectlyAdapted() :
       __fbthrift_field_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -3046,6 +3047,7 @@ class ThriftAdaptedStruct final  {
 
   ThriftAdaptedStruct() :
       __fbthrift_field_data() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_data, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -3191,6 +3193,7 @@ class DirectlyAdaptedStruct final  {
 
   DirectlyAdaptedStruct() :
       __fbthrift_field_data() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_data, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -3555,6 +3558,7 @@ class IndependentDirectlyAdapted final  {
 
   IndependentDirectlyAdapted() :
       __fbthrift_field_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -6597,6 +6601,7 @@ class AdaptTemplatedNestedTestStruct final  {
  public:
 
   AdaptTemplatedNestedTestStruct() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_adaptedStruct, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -7483,6 +7488,7 @@ class CircularAdaptee final  {
  public:
 
   CircularAdaptee() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -7873,6 +7879,7 @@ class UnderlyingRenamedStruct final  {
 
   UnderlyingRenamedStruct() :
       __fbthrift_field_data() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_data, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -8015,6 +8022,7 @@ class UnderlyingSameNamespaceStruct final  {
 
   UnderlyingSameNamespaceStruct() :
       __fbthrift_field_data() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_data, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

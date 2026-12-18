@@ -435,6 +435,9 @@ Val::Val(const Val&) = default;
 Val& Val::operator=(const Val&) = default;
 Val::Val() :
     __fbthrift_field_intVal() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_strVal, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_intVal, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_typedefValue, *this);
 }
 
 
@@ -445,6 +448,9 @@ Val::Val([[maybe_unused]] Val&& other) noexcept :
     __fbthrift_field_intVal(std::move(other.__fbthrift_field_intVal)),
     __fbthrift_field_typedefValue(std::move(other.__fbthrift_field_typedefValue)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_strVal, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_intVal, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_typedefValue, *this);
 }
 
 Val& Val::operator=([[maybe_unused]] Val&& other) noexcept {
@@ -460,6 +466,9 @@ Val::Val(apache::thrift::FragileConstructor, ::std::string strVal__arg, ::std::i
     __fbthrift_field_strVal(std::move(strVal__arg)),
     __fbthrift_field_intVal(std::move(intVal__arg)),
     __fbthrift_field_typedefValue(std::move(typedefValue__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_strVal, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_intVal, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_typedefValue, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -760,6 +769,7 @@ namespace cpp2 {
 
 NonCopyableStruct::NonCopyableStruct(apache::thrift::FragileConstructor, ::std::int64_t num__arg) :
     __fbthrift_field_num(std::move(num__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_num, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

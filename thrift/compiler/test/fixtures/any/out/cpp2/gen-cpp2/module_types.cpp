@@ -30,6 +30,7 @@ namespace detail {
 MyStruct::MyStruct(const MyStruct&) = default;
 MyStruct& MyStruct::operator=(const MyStruct&) = default;
 MyStruct::MyStruct() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_myString, *this);
 }
 
 
@@ -38,6 +39,7 @@ MyStruct::~MyStruct() {}
 MyStruct::MyStruct([[maybe_unused]] MyStruct&& other) noexcept :
     __fbthrift_field_myString(std::move(other.__fbthrift_field_myString)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_myString, *this);
 }
 
 MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
@@ -49,6 +51,7 @@ MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
 
 MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::string myString__arg) :
     __fbthrift_field_myString(std::move(myString__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_myString, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -188,6 +191,7 @@ namespace facebook::thrift::compiler::test::fixtures::any {
 MyException::MyException(const MyException&) = default;
 MyException& MyException::operator=(const MyException&) = default;
 MyException::MyException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_myString, *this);
 }
 
 
@@ -196,6 +200,7 @@ MyException::~MyException() {}
 MyException::MyException([[maybe_unused]] MyException&& other) noexcept :
     __fbthrift_field_myString(std::move(other.__fbthrift_field_myString)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_myString, *this);
 }
 
 MyException& MyException::operator=([[maybe_unused]] MyException&& other) noexcept {
@@ -207,6 +212,7 @@ MyException& MyException::operator=([[maybe_unused]] MyException&& other) noexce
 
 MyException::MyException(apache::thrift::FragileConstructor, ::std::string myString__arg) :
     __fbthrift_field_myString(std::move(myString__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_myString, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

@@ -368,6 +368,7 @@ class CppRenamed final  {
 
   CppRenamed() :
       __fbthrift_field_cpp_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_cpp_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -706,6 +707,7 @@ class Undocumented final  {
 
   Undocumented() :
       __fbthrift_field_plain() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_plain, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

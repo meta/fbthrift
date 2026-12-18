@@ -87,6 +87,7 @@ class Foo final  {
 
   Foo() :
       field() {
+    ::apache::thrift::adapt_detail::construct<1>(field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

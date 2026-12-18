@@ -28,6 +28,10 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int32_t def_field_
     __fbthrift_field_opt_field(std::move(opt_field__arg)),
     __fbthrift_field_req_field(std::move(req_field__arg)),
     __fbthrift_field_terse_field(std::move(terse_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_def_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_opt_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_req_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_terse_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

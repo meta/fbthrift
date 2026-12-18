@@ -37,6 +37,11 @@ namespace test::fixtures::python_capi {
 TemplateLists::TemplateLists(const TemplateLists&) = default;
 TemplateLists& TemplateLists::operator=(const TemplateLists&) = default;
 TemplateLists::TemplateLists() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_deque_string, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_small_vector_iobuf, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_nested_small_vector, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_small_vector_tensor, *this);
 }
 
 
@@ -49,6 +54,11 @@ TemplateLists::TemplateLists([[maybe_unused]] TemplateLists&& other) noexcept :
     __fbthrift_field_nested_small_vector(std::move(other.__fbthrift_field_nested_small_vector)),
     __fbthrift_field_small_vector_tensor(std::move(other.__fbthrift_field_small_vector_tensor)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_deque_string, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_small_vector_iobuf, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_nested_small_vector, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_small_vector_tensor, *this);
 }
 
 TemplateLists& TemplateLists::operator=([[maybe_unused]] TemplateLists&& other) noexcept {
@@ -68,6 +78,11 @@ TemplateLists::TemplateLists(apache::thrift::FragileConstructor, std::vector<::s
     __fbthrift_field_small_vector_iobuf(std::move(small_vector_iobuf__arg)),
     __fbthrift_field_nested_small_vector(std::move(nested_small_vector__arg)),
     __fbthrift_field_small_vector_tensor(std::move(small_vector_tensor__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_deque_string, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_small_vector_iobuf, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_nested_small_vector, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_small_vector_tensor, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -151,6 +166,13 @@ namespace test::fixtures::python_capi {
 TemplateSets::TemplateSets(const TemplateSets&) = default;
 TemplateSets& TemplateSets::operator=(const TemplateSets&) = default;
 TemplateSets::TemplateSets() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_set, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_folly_sorted_vector, *this);
 }
 
 
@@ -165,6 +187,13 @@ TemplateSets::TemplateSets([[maybe_unused]] TemplateSets&& other) noexcept :
     __fbthrift_field_folly_vector(std::move(other.__fbthrift_field_folly_vector)),
     __fbthrift_field_folly_sorted_vector(std::move(other.__fbthrift_field_folly_sorted_vector)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_set, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_folly_sorted_vector, *this);
 }
 
 TemplateSets& TemplateSets::operator=([[maybe_unused]] TemplateSets&& other) noexcept {
@@ -188,6 +217,13 @@ TemplateSets::TemplateSets(apache::thrift::FragileConstructor, std::set<::std::s
     __fbthrift_field_folly_value(std::move(folly_value__arg)),
     __fbthrift_field_folly_vector(std::move(folly_vector__arg)),
     __fbthrift_field_folly_sorted_vector(std::move(folly_sorted_vector__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_set, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_folly_sorted_vector, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -299,6 +335,13 @@ namespace test::fixtures::python_capi {
 TemplateMaps::TemplateMaps(const TemplateMaps&) = default;
 TemplateMaps& TemplateMaps::operator=(const TemplateMaps&) = default;
 TemplateMaps::TemplateMaps() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_map, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_folly_sorted_vector, *this);
 }
 
 
@@ -313,6 +356,13 @@ TemplateMaps::TemplateMaps([[maybe_unused]] TemplateMaps&& other) noexcept :
     __fbthrift_field_folly_vector(std::move(other.__fbthrift_field_folly_vector)),
     __fbthrift_field_folly_sorted_vector(std::move(other.__fbthrift_field_folly_sorted_vector)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_map, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_folly_sorted_vector, *this);
 }
 
 TemplateMaps& TemplateMaps::operator=([[maybe_unused]] TemplateMaps&& other) noexcept {
@@ -336,6 +386,13 @@ TemplateMaps::TemplateMaps(apache::thrift::FragileConstructor, std::map<::std::s
     __fbthrift_field_folly_value(std::move(folly_value__arg)),
     __fbthrift_field_folly_vector(std::move(folly_vector__arg)),
     __fbthrift_field_folly_sorted_vector(std::move(folly_sorted_vector__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_std_map, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_std_unordered, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_folly_fast, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_folly_node, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_folly_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_folly_vector, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_folly_sorted_vector, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -447,6 +504,8 @@ namespace test::fixtures::python_capi {
 TWrapped::TWrapped(const TWrapped&) = default;
 TWrapped& TWrapped::operator=(const TWrapped&) = default;
 TWrapped::TWrapped() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fieldB, *this);
 }
 
 
@@ -456,6 +515,8 @@ TWrapped::TWrapped([[maybe_unused]] TWrapped&& other) noexcept :
     __fbthrift_field_fieldA(std::move(other.__fbthrift_field_fieldA)),
     __fbthrift_field_fieldB(std::move(other.__fbthrift_field_fieldB)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fieldB, *this);
 }
 
 TWrapped& TWrapped::operator=([[maybe_unused]] TWrapped&& other) noexcept {
@@ -469,6 +530,8 @@ TWrapped& TWrapped::operator=([[maybe_unused]] TWrapped&& other) noexcept {
 TWrapped::TWrapped(apache::thrift::FragileConstructor, ::std::string fieldA__arg, ::std::string fieldB__arg) :
     __fbthrift_field_fieldA(std::move(fieldA__arg)),
     __fbthrift_field_fieldB(std::move(fieldB__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fieldB, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -509,6 +572,7 @@ namespace test::fixtures::python_capi {
 IndirectionA::IndirectionA(const IndirectionA&) = default;
 IndirectionA& IndirectionA::operator=(const IndirectionA&) = default;
 IndirectionA::IndirectionA() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
 }
 
 
@@ -517,6 +581,7 @@ IndirectionA::~IndirectionA() {}
 IndirectionA::IndirectionA([[maybe_unused]] IndirectionA&& other) noexcept :
     __fbthrift_field_lst(std::move(other.__fbthrift_field_lst)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
 }
 
 IndirectionA& IndirectionA::operator=([[maybe_unused]] IndirectionA&& other) noexcept {
@@ -528,6 +593,7 @@ IndirectionA& IndirectionA::operator=([[maybe_unused]] IndirectionA&& other) noe
 
 IndirectionA::IndirectionA(apache::thrift::FragileConstructor, ::test::fixtures::python_capi::ListOfWrapped lst__arg) :
     __fbthrift_field_lst(std::move(lst__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -579,6 +645,7 @@ namespace test::fixtures::python_capi {
 IndirectionB::IndirectionB(const IndirectionB&) = default;
 IndirectionB& IndirectionB::operator=(const IndirectionB&) = default;
 IndirectionB::IndirectionB() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
 }
 
 
@@ -587,6 +654,7 @@ IndirectionB::~IndirectionB() {}
 IndirectionB::IndirectionB([[maybe_unused]] IndirectionB&& other) noexcept :
     __fbthrift_field_lst(std::move(other.__fbthrift_field_lst)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
 }
 
 IndirectionB& IndirectionB::operator=([[maybe_unused]] IndirectionB&& other) noexcept {
@@ -598,6 +666,7 @@ IndirectionB& IndirectionB::operator=([[maybe_unused]] IndirectionB&& other) noe
 
 IndirectionB::IndirectionB(apache::thrift::FragileConstructor, ::test::fixtures::python_capi::VecOfWrapped lst__arg) :
     __fbthrift_field_lst(std::move(lst__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -649,6 +718,7 @@ namespace test::fixtures::python_capi {
 IndirectionC::IndirectionC(const IndirectionC&) = default;
 IndirectionC& IndirectionC::operator=(const IndirectionC&) = default;
 IndirectionC::IndirectionC() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
 }
 
 
@@ -657,6 +727,7 @@ IndirectionC::~IndirectionC() {}
 IndirectionC::IndirectionC([[maybe_unused]] IndirectionC&& other) noexcept :
     __fbthrift_field_lst(std::move(other.__fbthrift_field_lst)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
 }
 
 IndirectionC& IndirectionC::operator=([[maybe_unused]] IndirectionC&& other) noexcept {
@@ -668,6 +739,7 @@ IndirectionC& IndirectionC::operator=([[maybe_unused]] IndirectionC&& other) noe
 
 IndirectionC::IndirectionC(apache::thrift::FragileConstructor, ::test::fixtures::python_capi::ListOfWrappedAlias lst__arg) :
     __fbthrift_field_lst(std::move(lst__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_lst, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

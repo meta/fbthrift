@@ -62,6 +62,7 @@ namespace cpp2 {
 MyStructNestedAnnotation::MyStructNestedAnnotation(const MyStructNestedAnnotation&) = default;
 MyStructNestedAnnotation& MyStructNestedAnnotation::operator=(const MyStructNestedAnnotation&) = default;
 MyStructNestedAnnotation::MyStructNestedAnnotation() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
 }
 
 
@@ -70,6 +71,7 @@ MyStructNestedAnnotation::~MyStructNestedAnnotation() {}
 MyStructNestedAnnotation::MyStructNestedAnnotation([[maybe_unused]] MyStructNestedAnnotation&& other) noexcept :
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
 }
 
 MyStructNestedAnnotation& MyStructNestedAnnotation::operator=([[maybe_unused]] MyStructNestedAnnotation&& other) noexcept {
@@ -81,6 +83,7 @@ MyStructNestedAnnotation& MyStructNestedAnnotation::operator=([[maybe_unused]] M
 
 MyStructNestedAnnotation::MyStructNestedAnnotation(apache::thrift::FragileConstructor, ::std::string name__arg) :
     __fbthrift_field_name(std::move(name__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -259,6 +262,14 @@ YourStruct::YourStruct(const YourStruct& srcObj) :
     __fbthrift_field_cpp_type_annotation(srcObj.__fbthrift_field_cpp_type_annotation),
     __fbthrift_field_my_union(srcObj.__fbthrift_field_my_union),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_majorVer, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_abstract, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_annotation_with_quote, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_class_, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_annotation_with_trailing_comma, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_empty_annotations, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_my_enum, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_cpp_type_annotation, *this);
   ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
 }
 
@@ -272,6 +283,14 @@ YourStruct& YourStruct::operator=(const YourStruct& other) {
 YourStruct::YourStruct() :
     __fbthrift_field_majorVer(),
     __fbthrift_field_my_enum() {
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_majorVer, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_abstract, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_annotation_with_quote, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_class_, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_annotation_with_trailing_comma, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_empty_annotations, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_my_enum, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_cpp_type_annotation, *this);
   ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
 }
 
@@ -289,6 +308,14 @@ YourStruct::YourStruct([[maybe_unused]] YourStruct&& other) noexcept :
     __fbthrift_field_cpp_type_annotation(std::move(other.__fbthrift_field_cpp_type_annotation)),
     __fbthrift_field_my_union(std::move(other.__fbthrift_field_my_union)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_majorVer, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_abstract, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_annotation_with_quote, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_class_, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_annotation_with_trailing_comma, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_empty_annotations, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_my_enum, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_cpp_type_annotation, *this);
   ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
 }
 
@@ -317,6 +344,14 @@ YourStruct::YourStruct(apache::thrift::FragileConstructor, ::std::int64_t majorV
     __fbthrift_field_my_enum(std::move(my_enum__arg)),
     __fbthrift_field_cpp_type_annotation(std::move(cpp_type_annotation__arg)),
     __fbthrift_field_my_union(std::move(my_union__arg)) { 
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_majorVer, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_abstract, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_annotation_with_quote, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_class_, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_annotation_with_trailing_comma, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_empty_annotations, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_my_enum, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_cpp_type_annotation, *this);
   ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_my_union, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
@@ -412,6 +447,8 @@ SecretStruct::SecretStruct(const SecretStruct&) = default;
 SecretStruct& SecretStruct::operator=(const SecretStruct&) = default;
 SecretStruct::SecretStruct() :
     __fbthrift_field_id() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_password, *this);
 }
 
 
@@ -421,6 +458,8 @@ SecretStruct::SecretStruct([[maybe_unused]] SecretStruct&& other) noexcept :
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __fbthrift_field_password(std::move(other.__fbthrift_field_password)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_password, *this);
 }
 
 SecretStruct& SecretStruct::operator=([[maybe_unused]] SecretStruct&& other) noexcept {
@@ -434,6 +473,8 @@ SecretStruct& SecretStruct::operator=([[maybe_unused]] SecretStruct&& other) noe
 SecretStruct::SecretStruct(apache::thrift::FragileConstructor, ::std::int64_t id__arg, ::std::string password__arg) :
     __fbthrift_field_id(std::move(id__arg)),
     __fbthrift_field_password(std::move(password__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_password, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

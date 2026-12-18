@@ -286,6 +286,7 @@ class SomeStruct final  {
 
   SomeStruct() :
       __fbthrift_field_fieldA() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_fieldA, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

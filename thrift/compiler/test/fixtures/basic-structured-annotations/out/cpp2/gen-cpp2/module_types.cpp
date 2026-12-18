@@ -102,6 +102,8 @@ structured_annotation_inline& structured_annotation_inline::operator=(const stru
 structured_annotation_inline::structured_annotation_inline() :
     __fbthrift_field_count(),
     __fbthrift_field_name(apache::thrift::StringTraits<::std::string>::fromStringLiteral("abacaba")) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_count, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
 }
 
 
@@ -111,6 +113,8 @@ structured_annotation_inline::structured_annotation_inline([[maybe_unused]] stru
     __fbthrift_field_count(std::move(other.__fbthrift_field_count)),
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_count, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
 }
 
 structured_annotation_inline& structured_annotation_inline::operator=([[maybe_unused]] structured_annotation_inline&& other) noexcept {
@@ -124,6 +128,8 @@ structured_annotation_inline& structured_annotation_inline::operator=([[maybe_un
 structured_annotation_inline::structured_annotation_inline(apache::thrift::FragileConstructor, ::std::int64_t count__arg, ::std::string name__arg) :
     __fbthrift_field_count(std::move(count__arg)),
     __fbthrift_field_name(std::move(name__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_count, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -174,6 +180,7 @@ structured_annotation_with_default::structured_annotation_with_default(const str
 structured_annotation_with_default& structured_annotation_with_default::operator=(const structured_annotation_with_default&) = default;
 structured_annotation_with_default::structured_annotation_with_default() :
     __fbthrift_field_name(apache::thrift::StringTraits<::std::string>::fromStringLiteral("abacabadabacaba")) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
 }
 
 
@@ -182,6 +189,7 @@ structured_annotation_with_default::~structured_annotation_with_default() {}
 structured_annotation_with_default::structured_annotation_with_default([[maybe_unused]] structured_annotation_with_default&& other) noexcept :
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
 }
 
 structured_annotation_with_default& structured_annotation_with_default::operator=([[maybe_unused]] structured_annotation_with_default&& other) noexcept {
@@ -193,6 +201,7 @@ structured_annotation_with_default& structured_annotation_with_default::operator
 
 structured_annotation_with_default::structured_annotation_with_default(apache::thrift::FragileConstructor, ::std::string name__arg) :
     __fbthrift_field_name(std::move(name__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -233,6 +242,9 @@ structured_annotation_recursive::structured_annotation_recursive(const structure
           ::apache::thrift::type_class::structure>(srcObj.__fbthrift_field_recurse)),
     __fbthrift_field_forward(srcObj.__fbthrift_field_forward),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_recurse, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_forward, *this);
 }
 
 static void __fbthrift_swap(structured_annotation_recursive& lhs, structured_annotation_recursive& rhs) { swap(lhs, rhs); }
@@ -243,6 +255,9 @@ structured_annotation_recursive& structured_annotation_recursive::operator=(cons
 }
 
 structured_annotation_recursive::structured_annotation_recursive() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_recurse, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_forward, *this);
 }
 
 
@@ -253,6 +268,9 @@ structured_annotation_recursive::structured_annotation_recursive([[maybe_unused]
     __fbthrift_field_recurse(std::move(other.__fbthrift_field_recurse)),
     __fbthrift_field_forward(std::move(other.__fbthrift_field_forward)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_recurse, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_forward, *this);
 }
 
 structured_annotation_recursive& structured_annotation_recursive::operator=([[maybe_unused]] structured_annotation_recursive&& other) noexcept {
@@ -268,6 +286,9 @@ structured_annotation_recursive::structured_annotation_recursive(apache::thrift:
     __fbthrift_field_name(std::move(name__arg)),
     __fbthrift_field_recurse(std::move(recurse__arg)),
     __fbthrift_field_forward(std::move(forward__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_recurse, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_forward, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -330,6 +351,7 @@ namespace test::fixtures::basic_structured_annotations {
 
 structured_annotation_forward::structured_annotation_forward(apache::thrift::FragileConstructor, ::std::int64_t count__arg) :
     __fbthrift_field_count(std::move(count__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_count, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -376,6 +398,8 @@ namespace test::fixtures::basic_structured_annotations {
 structured_annotation_nested::structured_annotation_nested(const structured_annotation_nested&) = default;
 structured_annotation_nested& structured_annotation_nested::operator=(const structured_annotation_nested&) = default;
 structured_annotation_nested::structured_annotation_nested() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_nest, *this);
 }
 
 
@@ -385,6 +409,8 @@ structured_annotation_nested::structured_annotation_nested([[maybe_unused]] stru
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __fbthrift_field_nest(std::move(other.__fbthrift_field_nest)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_nest, *this);
 }
 
 structured_annotation_nested& structured_annotation_nested::operator=([[maybe_unused]] structured_annotation_nested&& other) noexcept {
@@ -398,6 +424,8 @@ structured_annotation_nested& structured_annotation_nested::operator=([[maybe_un
 structured_annotation_nested::structured_annotation_nested(apache::thrift::FragileConstructor, ::std::string name__arg, ::test::fixtures::basic_structured_annotations::structured_annotation_with_default nest__arg) :
     __fbthrift_field_name(std::move(name__arg)),
     __fbthrift_field_nest(std::move(nest__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_nest, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -454,6 +482,10 @@ MyStruct& MyStruct::operator=(const MyStruct&) = default;
 MyStruct::MyStruct() :
     __fbthrift_field_annotated_field(),
     __fbthrift_field_annotated_nested() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_annotated_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_annotated_type, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_annotated_recursive, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_annotated_nested, *this);
 }
 
 
@@ -465,6 +497,10 @@ MyStruct::MyStruct([[maybe_unused]] MyStruct&& other) noexcept :
     __fbthrift_field_annotated_recursive(std::move(other.__fbthrift_field_annotated_recursive)),
     __fbthrift_field_annotated_nested(std::move(other.__fbthrift_field_annotated_nested)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_annotated_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_annotated_type, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_annotated_recursive, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_annotated_nested, *this);
 }
 
 MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
@@ -482,6 +518,10 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int64_t annotated_
     __fbthrift_field_annotated_type(std::move(annotated_type__arg)),
     __fbthrift_field_annotated_recursive(std::move(annotated_recursive__arg)),
     __fbthrift_field_annotated_nested(std::move(annotated_nested__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_annotated_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_annotated_type, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_annotated_recursive, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_annotated_nested, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -546,6 +586,7 @@ namespace test::fixtures::basic_structured_annotations {
 MyException::MyException(const MyException&) = default;
 MyException& MyException::operator=(const MyException&) = default;
 MyException::MyException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_context, *this);
 }
 
 
@@ -554,6 +595,7 @@ MyException::~MyException() {}
 MyException::MyException([[maybe_unused]] MyException&& other) noexcept :
     __fbthrift_field_context(std::move(other.__fbthrift_field_context)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_context, *this);
 }
 
 MyException& MyException::operator=([[maybe_unused]] MyException&& other) noexcept {
@@ -565,6 +607,7 @@ MyException& MyException::operator=([[maybe_unused]] MyException&& other) noexce
 
 MyException::MyException(apache::thrift::FragileConstructor, ::std::string context__arg) :
     __fbthrift_field_context(std::move(context__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_context, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

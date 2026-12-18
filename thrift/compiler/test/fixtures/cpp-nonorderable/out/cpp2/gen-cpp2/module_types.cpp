@@ -32,6 +32,8 @@ NonOrderableStruct::NonOrderableStruct(const NonOrderableStruct&) = default;
 NonOrderableStruct& NonOrderableStruct::operator=(const NonOrderableStruct&) = default;
 NonOrderableStruct::NonOrderableStruct() :
     __fbthrift_field_field1() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
 }
 
 
@@ -41,6 +43,8 @@ NonOrderableStruct::NonOrderableStruct([[maybe_unused]] NonOrderableStruct&& oth
     __fbthrift_field_field1(std::move(other.__fbthrift_field_field1)),
     __fbthrift_field_field2(std::move(other.__fbthrift_field_field2)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
 }
 
 NonOrderableStruct& NonOrderableStruct::operator=([[maybe_unused]] NonOrderableStruct&& other) noexcept {
@@ -54,6 +58,8 @@ NonOrderableStruct& NonOrderableStruct::operator=([[maybe_unused]] NonOrderableS
 NonOrderableStruct::NonOrderableStruct(apache::thrift::FragileConstructor, ::std::int32_t field1__arg, ::std::string field2__arg) :
     __fbthrift_field_field1(std::move(field1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -214,6 +220,8 @@ OrderableStruct::OrderableStruct(const OrderableStruct&) = default;
 OrderableStruct& OrderableStruct::operator=(const OrderableStruct&) = default;
 OrderableStruct::OrderableStruct() :
     __fbthrift_field_field1() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
 }
 
 
@@ -223,6 +231,8 @@ OrderableStruct::OrderableStruct([[maybe_unused]] OrderableStruct&& other) noexc
     __fbthrift_field_field1(std::move(other.__fbthrift_field_field1)),
     __fbthrift_field_field2(std::move(other.__fbthrift_field_field2)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
 }
 
 OrderableStruct& OrderableStruct::operator=([[maybe_unused]] OrderableStruct&& other) noexcept {
@@ -236,6 +246,8 @@ OrderableStruct& OrderableStruct::operator=([[maybe_unused]] OrderableStruct&& o
 OrderableStruct::OrderableStruct(apache::thrift::FragileConstructor, ::std::int32_t field1__arg, ::std::string field2__arg) :
     __fbthrift_field_field1(std::move(field1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

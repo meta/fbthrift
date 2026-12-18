@@ -30,6 +30,8 @@ Struct::Struct([[maybe_unused]] Struct&& other) noexcept :
     __fbthrift_field_first(std::move(other.__fbthrift_field_first)),
     __fbthrift_field_second(std::move(other.__fbthrift_field_second)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_first, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_second, *this);
 }
 
 Struct& Struct::operator=([[maybe_unused]] Struct&& other) noexcept {
@@ -43,6 +45,8 @@ Struct& Struct::operator=([[maybe_unused]] Struct&& other) noexcept {
 Struct::Struct(apache::thrift::FragileConstructor, ::module0::Struct first__arg, ::module1::Struct second__arg) :
     __fbthrift_field_first(std::move(first__arg)),
     __fbthrift_field_second(std::move(second__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_first, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_second, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -114,6 +118,8 @@ BigStruct::BigStruct([[maybe_unused]] BigStruct&& other) noexcept :
     __fbthrift_field_s(std::move(other.__fbthrift_field_s)),
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
 }
 
 BigStruct& BigStruct::operator=([[maybe_unused]] BigStruct&& other) noexcept {
@@ -127,6 +133,8 @@ BigStruct& BigStruct::operator=([[maybe_unused]] BigStruct&& other) noexcept {
 BigStruct::BigStruct(apache::thrift::FragileConstructor, ::module2::Struct s__arg, ::std::int32_t id__arg) :
     __fbthrift_field_s(std::move(s__arg)),
     __fbthrift_field_id(std::move(id__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

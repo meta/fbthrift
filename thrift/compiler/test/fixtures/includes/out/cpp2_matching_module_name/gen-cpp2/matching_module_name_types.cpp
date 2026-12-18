@@ -25,6 +25,7 @@ namespace matching_module_name {
 
 MyStruct::MyStruct(apache::thrift::FragileConstructor, ::matching_module_name::OtherStruct OtherStructField__arg) :
     __fbthrift_field_OtherStructField(std::move(OtherStructField__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_OtherStructField, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

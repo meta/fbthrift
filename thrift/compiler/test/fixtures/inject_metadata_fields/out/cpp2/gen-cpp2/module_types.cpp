@@ -33,6 +33,7 @@ namespace cpp2 {
 Fields::Fields(const Fields&) = default;
 Fields& Fields::operator=(const Fields&) = default;
 Fields::Fields() {
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_injected_field, *this);
 }
 
 
@@ -41,6 +42,7 @@ Fields::~Fields() {}
 Fields::Fields([[maybe_unused]] Fields&& other) noexcept :
     __fbthrift_field_injected_field(std::move(other.__fbthrift_field_injected_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_injected_field, *this);
 }
 
 Fields& Fields::operator=([[maybe_unused]] Fields&& other) noexcept {
@@ -52,6 +54,7 @@ Fields& Fields::operator=([[maybe_unused]] Fields&& other) noexcept {
 
 Fields::Fields(apache::thrift::FragileConstructor, ::std::string injected_field__arg) :
     __fbthrift_field_injected_field(std::move(injected_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_injected_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -89,6 +92,7 @@ namespace cpp2 {
 FieldsInjectedToEmptyStruct::FieldsInjectedToEmptyStruct(const FieldsInjectedToEmptyStruct&) = default;
 FieldsInjectedToEmptyStruct& FieldsInjectedToEmptyStruct::operator=(const FieldsInjectedToEmptyStruct&) = default;
 FieldsInjectedToEmptyStruct::FieldsInjectedToEmptyStruct() {
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
 }
 
 
@@ -97,6 +101,7 @@ FieldsInjectedToEmptyStruct::~FieldsInjectedToEmptyStruct() {}
 FieldsInjectedToEmptyStruct::FieldsInjectedToEmptyStruct([[maybe_unused]] FieldsInjectedToEmptyStruct&& other) noexcept :
     __fbthrift_field_injected_field(std::move(other.__fbthrift_field_injected_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
 }
 
 FieldsInjectedToEmptyStruct& FieldsInjectedToEmptyStruct::operator=([[maybe_unused]] FieldsInjectedToEmptyStruct&& other) noexcept {
@@ -108,6 +113,7 @@ FieldsInjectedToEmptyStruct& FieldsInjectedToEmptyStruct::operator=([[maybe_unus
 
 FieldsInjectedToEmptyStruct::FieldsInjectedToEmptyStruct(apache::thrift::FragileConstructor, ::std::string injected_field__arg) :
     __fbthrift_field_injected_field(std::move(injected_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -145,6 +151,8 @@ namespace cpp2 {
 FieldsInjectedToStruct::FieldsInjectedToStruct(const FieldsInjectedToStruct&) = default;
 FieldsInjectedToStruct& FieldsInjectedToStruct::operator=(const FieldsInjectedToStruct&) = default;
 FieldsInjectedToStruct::FieldsInjectedToStruct() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
 }
 
 
@@ -154,6 +162,8 @@ FieldsInjectedToStruct::FieldsInjectedToStruct([[maybe_unused]] FieldsInjectedTo
     __fbthrift_field_string_field(std::move(other.__fbthrift_field_string_field)),
     __fbthrift_field_injected_field(std::move(other.__fbthrift_field_injected_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
 }
 
 FieldsInjectedToStruct& FieldsInjectedToStruct::operator=([[maybe_unused]] FieldsInjectedToStruct&& other) noexcept {
@@ -167,6 +177,8 @@ FieldsInjectedToStruct& FieldsInjectedToStruct::operator=([[maybe_unused]] Field
 FieldsInjectedToStruct::FieldsInjectedToStruct(apache::thrift::FragileConstructor, ::std::string string_field__arg, ::std::string injected_field__arg) :
     __fbthrift_field_string_field(std::move(string_field__arg)),
     __fbthrift_field_injected_field(std::move(injected_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -207,6 +219,10 @@ namespace cpp2 {
 FieldsInjectedWithIncludedStruct::FieldsInjectedWithIncludedStruct(const FieldsInjectedWithIncludedStruct&) = default;
 FieldsInjectedWithIncludedStruct& FieldsInjectedWithIncludedStruct::operator=(const FieldsInjectedWithIncludedStruct&) = default;
 FieldsInjectedWithIncludedStruct::FieldsInjectedWithIncludedStruct() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<-1101>(__fbthrift_field_injected_structured_annotation_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<-1102>(__fbthrift_field_injected_unstructured_annotation_field, *this);
 }
 
 
@@ -218,6 +234,10 @@ FieldsInjectedWithIncludedStruct::FieldsInjectedWithIncludedStruct([[maybe_unuse
     __fbthrift_field_injected_structured_annotation_field(std::move(other.__fbthrift_field_injected_structured_annotation_field)),
     __fbthrift_field_injected_unstructured_annotation_field(std::move(other.__fbthrift_field_injected_unstructured_annotation_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<-1101>(__fbthrift_field_injected_structured_annotation_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<-1102>(__fbthrift_field_injected_unstructured_annotation_field, *this);
 }
 
 FieldsInjectedWithIncludedStruct& FieldsInjectedWithIncludedStruct::operator=([[maybe_unused]] FieldsInjectedWithIncludedStruct&& other) noexcept {
@@ -235,6 +255,10 @@ FieldsInjectedWithIncludedStruct::FieldsInjectedWithIncludedStruct(apache::thrif
     __fbthrift_field_injected_field(std::move(injected_field__arg)),
     __fbthrift_field_injected_structured_annotation_field(std::move(injected_structured_annotation_field__arg)),
     __fbthrift_field_injected_unstructured_annotation_field(std::move(injected_unstructured_annotation_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1100>(__fbthrift_field_injected_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<-1101>(__fbthrift_field_injected_structured_annotation_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<-1102>(__fbthrift_field_injected_unstructured_annotation_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -279,6 +303,8 @@ namespace cpp2 {
 FieldsInjectedWithFieldsWithIncludedStruct::FieldsInjectedWithFieldsWithIncludedStruct(const FieldsInjectedWithFieldsWithIncludedStruct&) = default;
 FieldsInjectedWithFieldsWithIncludedStruct& FieldsInjectedWithFieldsWithIncludedStruct::operator=(const FieldsInjectedWithFieldsWithIncludedStruct&) = default;
 FieldsInjectedWithFieldsWithIncludedStruct::FieldsInjectedWithFieldsWithIncludedStruct() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1001>(__fbthrift_field_injected_field, *this);
 }
 
 
@@ -288,6 +314,8 @@ FieldsInjectedWithFieldsWithIncludedStruct::FieldsInjectedWithFieldsWithIncluded
     __fbthrift_field_string_field(std::move(other.__fbthrift_field_string_field)),
     __fbthrift_field_injected_field(std::move(other.__fbthrift_field_injected_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1001>(__fbthrift_field_injected_field, *this);
 }
 
 FieldsInjectedWithFieldsWithIncludedStruct& FieldsInjectedWithFieldsWithIncludedStruct::operator=([[maybe_unused]] FieldsInjectedWithFieldsWithIncludedStruct&& other) noexcept {
@@ -301,6 +329,8 @@ FieldsInjectedWithFieldsWithIncludedStruct& FieldsInjectedWithFieldsWithIncluded
 FieldsInjectedWithFieldsWithIncludedStruct::FieldsInjectedWithFieldsWithIncludedStruct(apache::thrift::FragileConstructor, ::std::string string_field__arg, ::cpp2::InjectedField injected_field__arg) :
     __fbthrift_field_string_field(std::move(string_field__arg)),
     __fbthrift_field_injected_field(std::move(injected_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<-1001>(__fbthrift_field_injected_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

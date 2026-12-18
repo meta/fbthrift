@@ -101,6 +101,8 @@ class Included final  {
   Included() :
       __fbthrift_field_MyIntField(static_cast<::std::int64_t>(0)),
       __fbthrift_field_MyTransitiveField(::cpp2::transitive_constants::ExampleFoo()) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyTransitiveField, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

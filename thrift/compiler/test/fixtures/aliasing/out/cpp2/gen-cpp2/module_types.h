@@ -96,6 +96,8 @@ class Foo final  {
  public:
 
   Foo() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_other_foo, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_yet_another_foo, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

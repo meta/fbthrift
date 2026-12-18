@@ -31,6 +31,7 @@ namespace cpp2 {
 Mixin1::Mixin1(const Mixin1&) = default;
 Mixin1& Mixin1::operator=(const Mixin1&) = default;
 Mixin1::Mixin1() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
 }
 
 
@@ -39,6 +40,7 @@ Mixin1::~Mixin1() {}
 Mixin1::Mixin1([[maybe_unused]] Mixin1&& other) noexcept :
     __fbthrift_field_field1(std::move(other.__fbthrift_field_field1)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
 }
 
 Mixin1& Mixin1::operator=([[maybe_unused]] Mixin1&& other) noexcept {
@@ -50,6 +52,7 @@ Mixin1& Mixin1::operator=([[maybe_unused]] Mixin1&& other) noexcept {
 
 Mixin1::Mixin1(apache::thrift::FragileConstructor, ::std::string field1__arg) :
     __fbthrift_field_field1(std::move(field1__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -87,6 +90,8 @@ namespace cpp2 {
 Mixin2::Mixin2(const Mixin2&) = default;
 Mixin2& Mixin2::operator=(const Mixin2&) = default;
 Mixin2::Mixin2() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_m1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
 }
 
 
@@ -96,6 +101,8 @@ Mixin2::Mixin2([[maybe_unused]] Mixin2&& other) noexcept :
     __fbthrift_field_m1(std::move(other.__fbthrift_field_m1)),
     __fbthrift_field_field2(std::move(other.__fbthrift_field_field2)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_m1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
 }
 
 Mixin2& Mixin2::operator=([[maybe_unused]] Mixin2&& other) noexcept {
@@ -109,6 +116,8 @@ Mixin2& Mixin2::operator=([[maybe_unused]] Mixin2&& other) noexcept {
 Mixin2::Mixin2(apache::thrift::FragileConstructor, ::cpp2::Mixin1 m1__arg, ::std::string field2__arg) :
     __fbthrift_field_m1(std::move(m1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_m1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -171,6 +180,7 @@ namespace cpp2 {
 Mixin3Base::Mixin3Base(const Mixin3Base&) = default;
 Mixin3Base& Mixin3Base::operator=(const Mixin3Base&) = default;
 Mixin3Base::Mixin3Base() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field3, *this);
 }
 
 
@@ -179,6 +189,7 @@ Mixin3Base::~Mixin3Base() {}
 Mixin3Base::Mixin3Base([[maybe_unused]] Mixin3Base&& other) noexcept :
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field3, *this);
 }
 
 Mixin3Base& Mixin3Base::operator=([[maybe_unused]] Mixin3Base&& other) noexcept {
@@ -190,6 +201,7 @@ Mixin3Base& Mixin3Base::operator=([[maybe_unused]] Mixin3Base&& other) noexcept 
 
 Mixin3Base::Mixin3Base(apache::thrift::FragileConstructor, ::std::string field3__arg) :
     __fbthrift_field_field3(std::move(field3__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field3, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -227,6 +239,9 @@ namespace cpp2 {
 Foo::Foo(const Foo&) = default;
 Foo& Foo::operator=(const Foo&) = default;
 Foo::Foo() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_m2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_m3, *this);
 }
 
 
@@ -237,6 +252,9 @@ Foo::Foo([[maybe_unused]] Foo&& other) noexcept :
     __fbthrift_field_m2(std::move(other.__fbthrift_field_m2)),
     __fbthrift_field_m3(std::move(other.__fbthrift_field_m3)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_m2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_m3, *this);
 }
 
 Foo& Foo::operator=([[maybe_unused]] Foo&& other) noexcept {
@@ -252,6 +270,9 @@ Foo::Foo(apache::thrift::FragileConstructor, ::std::string field4__arg, ::cpp2::
     __fbthrift_field_field4(std::move(field4__arg)),
     __fbthrift_field_m2(std::move(m2__arg)),
     __fbthrift_field_m3(std::move(m3__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_m2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_m3, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

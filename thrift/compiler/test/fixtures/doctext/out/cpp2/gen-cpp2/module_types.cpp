@@ -58,6 +58,7 @@ namespace cpp2 {
 
 A::A(apache::thrift::FragileConstructor, ::std::int32_t useless_field__arg) :
     __fbthrift_field_useless_field(std::move(useless_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_useless_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -218,6 +219,7 @@ namespace cpp2 {
 Bang::Bang(const Bang&) = default;
 Bang& Bang::operator=(const Bang&) = default;
 Bang::Bang() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 
@@ -226,6 +228,7 @@ Bang::~Bang() {}
 Bang::Bang([[maybe_unused]] Bang&& other) noexcept :
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 Bang& Bang::operator=([[maybe_unused]] Bang&& other) noexcept {
@@ -237,6 +240,7 @@ Bang& Bang::operator=([[maybe_unused]] Bang&& other) noexcept {
 
 Bang::Bang(apache::thrift::FragileConstructor, ::std::string message__arg) :
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

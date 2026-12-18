@@ -37,6 +37,7 @@ namespace cpp2 {
 Fiery::Fiery(const Fiery&) = default;
 Fiery& Fiery::operator=(const Fiery&) = default;
 Fiery::Fiery() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 Fiery::Fiery(std::string __message) : Fiery() {
@@ -48,6 +49,7 @@ Fiery::~Fiery() {}
 
 Fiery::Fiery([[maybe_unused]] Fiery&& other) noexcept :
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 Fiery& Fiery::operator=([[maybe_unused]] Fiery&& other) noexcept {
@@ -58,6 +60,7 @@ Fiery& Fiery::operator=([[maybe_unused]] Fiery&& other) noexcept {
 
 Fiery::Fiery(apache::thrift::FragileConstructor, ::std::string message__arg) :
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 void Fiery::__fbthrift_clear() {
@@ -92,6 +95,7 @@ namespace cpp2 {
 Serious::Serious(const Serious&) = default;
 Serious& Serious::operator=(const Serious&) = default;
 Serious::Serious() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sonnet, *this);
 }
 
 Serious::Serious(std::string __message) : Serious() {
@@ -104,6 +108,7 @@ Serious::~Serious() {}
 Serious::Serious([[maybe_unused]] Serious&& other) noexcept :
     __fbthrift_field_sonnet(std::move(other.__fbthrift_field_sonnet)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sonnet, *this);
 }
 
 Serious& Serious::operator=([[maybe_unused]] Serious&& other) noexcept {
@@ -115,6 +120,7 @@ Serious& Serious::operator=([[maybe_unused]] Serious&& other) noexcept {
 
 Serious::Serious(apache::thrift::FragileConstructor, ::std::string sonnet__arg) :
     __fbthrift_field_sonnet(std::move(sonnet__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sonnet, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -165,6 +171,8 @@ namespace cpp2 {
 ComplexFieldNames::ComplexFieldNames(const ComplexFieldNames&) = default;
 ComplexFieldNames& ComplexFieldNames::operator=(const ComplexFieldNames&) = default;
 ComplexFieldNames::ComplexFieldNames() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_error_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_internal_error_message, *this);
 }
 
 ComplexFieldNames::ComplexFieldNames(std::string __message) : ComplexFieldNames() {
@@ -178,6 +186,8 @@ ComplexFieldNames::ComplexFieldNames([[maybe_unused]] ComplexFieldNames&& other)
     __fbthrift_field_error_message(std::move(other.__fbthrift_field_error_message)),
     __fbthrift_field_internal_error_message(std::move(other.__fbthrift_field_internal_error_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_error_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_internal_error_message, *this);
 }
 
 ComplexFieldNames& ComplexFieldNames::operator=([[maybe_unused]] ComplexFieldNames&& other) noexcept {
@@ -191,6 +201,8 @@ ComplexFieldNames& ComplexFieldNames::operator=([[maybe_unused]] ComplexFieldNam
 ComplexFieldNames::ComplexFieldNames(apache::thrift::FragileConstructor, ::std::string error_message__arg, ::std::string internal_error_message__arg) :
     __fbthrift_field_error_message(std::move(error_message__arg)),
     __fbthrift_field_internal_error_message(std::move(internal_error_message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_error_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_internal_error_message, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -231,6 +243,8 @@ namespace cpp2 {
 CustomFieldNames::CustomFieldNames(const CustomFieldNames&) = default;
 CustomFieldNames& CustomFieldNames::operator=(const CustomFieldNames&) = default;
 CustomFieldNames::CustomFieldNames() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_error_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_internal_error_message, *this);
 }
 
 CustomFieldNames::CustomFieldNames(std::string __message) : CustomFieldNames() {
@@ -244,6 +258,8 @@ CustomFieldNames::CustomFieldNames([[maybe_unused]] CustomFieldNames&& other) no
     __fbthrift_field_error_message(std::move(other.__fbthrift_field_error_message)),
     __fbthrift_field_internal_error_message(std::move(other.__fbthrift_field_internal_error_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_error_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_internal_error_message, *this);
 }
 
 CustomFieldNames& CustomFieldNames::operator=([[maybe_unused]] CustomFieldNames&& other) noexcept {
@@ -257,6 +273,8 @@ CustomFieldNames& CustomFieldNames::operator=([[maybe_unused]] CustomFieldNames&
 CustomFieldNames::CustomFieldNames(apache::thrift::FragileConstructor, ::std::string error_message__arg, ::std::string internal_error_message__arg) :
     __fbthrift_field_error_message(std::move(error_message__arg)),
     __fbthrift_field_internal_error_message(std::move(internal_error_message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_error_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_internal_error_message, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -298,6 +316,8 @@ ExceptionWithPrimitiveField::ExceptionWithPrimitiveField(const ExceptionWithPrim
 ExceptionWithPrimitiveField& ExceptionWithPrimitiveField::operator=(const ExceptionWithPrimitiveField&) = default;
 ExceptionWithPrimitiveField::ExceptionWithPrimitiveField() :
     __fbthrift_field_error_code() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_error_code, *this);
 }
 
 ExceptionWithPrimitiveField::ExceptionWithPrimitiveField(std::string __message) : ExceptionWithPrimitiveField() {
@@ -311,6 +331,8 @@ ExceptionWithPrimitiveField::ExceptionWithPrimitiveField([[maybe_unused]] Except
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __fbthrift_field_error_code(std::move(other.__fbthrift_field_error_code)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_error_code, *this);
 }
 
 ExceptionWithPrimitiveField& ExceptionWithPrimitiveField::operator=([[maybe_unused]] ExceptionWithPrimitiveField&& other) noexcept {
@@ -324,6 +346,8 @@ ExceptionWithPrimitiveField& ExceptionWithPrimitiveField::operator=([[maybe_unus
 ExceptionWithPrimitiveField::ExceptionWithPrimitiveField(apache::thrift::FragileConstructor, ::std::string message__arg, ::std::int32_t error_code__arg) :
     __fbthrift_field_message(std::move(message__arg)),
     __fbthrift_field_error_code(std::move(error_code__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_error_code, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -374,6 +398,8 @@ ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation(const Excep
 ExceptionWithStructuredAnnotation& ExceptionWithStructuredAnnotation::operator=(const ExceptionWithStructuredAnnotation&) = default;
 ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation() :
     __fbthrift_field_error_code() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_error_code, *this);
 }
 
 ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation(std::string __message) : ExceptionWithStructuredAnnotation() {
@@ -387,6 +413,8 @@ ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation([[maybe_unu
     __fbthrift_field_message_field(std::move(other.__fbthrift_field_message_field)),
     __fbthrift_field_error_code(std::move(other.__fbthrift_field_error_code)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_error_code, *this);
 }
 
 ExceptionWithStructuredAnnotation& ExceptionWithStructuredAnnotation::operator=([[maybe_unused]] ExceptionWithStructuredAnnotation&& other) noexcept {
@@ -400,6 +428,8 @@ ExceptionWithStructuredAnnotation& ExceptionWithStructuredAnnotation::operator=(
 ExceptionWithStructuredAnnotation::ExceptionWithStructuredAnnotation(apache::thrift::FragileConstructor, ::std::string message_field__arg, ::std::int32_t error_code__arg) :
     __fbthrift_field_message_field(std::move(message_field__arg)),
     __fbthrift_field_error_code(std::move(error_code__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_error_code, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

@@ -31,6 +31,8 @@ namespace facebook::thrift::test::fixtures::docblocks {
 Escapes::Escapes(const Escapes&) = default;
 Escapes& Escapes::operator=(const Escapes&) = default;
 Escapes::Escapes() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_quotes, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_backslash, *this);
 }
 
 
@@ -40,6 +42,8 @@ Escapes::Escapes([[maybe_unused]] Escapes&& other) noexcept :
     __fbthrift_field_quotes(std::move(other.__fbthrift_field_quotes)),
     __fbthrift_field_backslash(std::move(other.__fbthrift_field_backslash)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_quotes, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_backslash, *this);
 }
 
 Escapes& Escapes::operator=([[maybe_unused]] Escapes&& other) noexcept {
@@ -53,6 +57,8 @@ Escapes& Escapes::operator=([[maybe_unused]] Escapes&& other) noexcept {
 Escapes::Escapes(apache::thrift::FragileConstructor, ::std::string quotes__arg, ::std::string backslash__arg) :
     __fbthrift_field_quotes(std::move(quotes__arg)),
     __fbthrift_field_backslash(std::move(backslash__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_quotes, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_backslash, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -93,6 +99,7 @@ namespace facebook::thrift::test::fixtures::docblocks {
 
 CppRenamed::CppRenamed(apache::thrift::FragileConstructor, ::std::int32_t cpp_field__arg) :
     __fbthrift_field_cpp_field(std::move(cpp_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_cpp_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -139,6 +146,7 @@ namespace facebook::thrift::test::fixtures::docblocks {
 Retyped::Retyped(const Retyped&) = default;
 Retyped& Retyped::operator=(const Retyped&) = default;
 Retyped::Retyped() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_retyped, *this);
 }
 
 
@@ -147,6 +155,7 @@ Retyped::~Retyped() {}
 Retyped::Retyped([[maybe_unused]] Retyped&& other) noexcept :
     __fbthrift_field_retyped(std::move(other.__fbthrift_field_retyped)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_retyped, *this);
 }
 
 Retyped& Retyped::operator=([[maybe_unused]] Retyped&& other) noexcept {
@@ -158,6 +167,7 @@ Retyped& Retyped::operator=([[maybe_unused]] Retyped&& other) noexcept {
 
 Retyped::Retyped(apache::thrift::FragileConstructor, std::pmr::string retyped__arg) :
     __fbthrift_field_retyped(std::move(retyped__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_retyped, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -195,6 +205,7 @@ namespace facebook::thrift::test::fixtures::docblocks {
 
 Undocumented::Undocumented(apache::thrift::FragileConstructor, ::std::int32_t plain__arg) :
     __fbthrift_field_plain(std::move(plain__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_plain, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

@@ -27,6 +27,7 @@ namespace cpp2 {
 EchoRequest::EchoRequest(const EchoRequest&) = default;
 EchoRequest& EchoRequest::operator=(const EchoRequest&) = default;
 EchoRequest::EchoRequest() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
 }
 
 
@@ -35,6 +36,7 @@ EchoRequest::~EchoRequest() {}
 EchoRequest::EchoRequest([[maybe_unused]] EchoRequest&& other) noexcept :
     __fbthrift_field_text(std::move(other.__fbthrift_field_text)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
 }
 
 EchoRequest& EchoRequest::operator=([[maybe_unused]] EchoRequest&& other) noexcept {
@@ -46,6 +48,7 @@ EchoRequest& EchoRequest::operator=([[maybe_unused]] EchoRequest&& other) noexce
 
 EchoRequest::EchoRequest(apache::thrift::FragileConstructor, ::std::string text__arg) :
     __fbthrift_field_text(std::move(text__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -83,6 +86,7 @@ namespace cpp2 {
 EchoResponse::EchoResponse(const EchoResponse&) = default;
 EchoResponse& EchoResponse::operator=(const EchoResponse&) = default;
 EchoResponse::EchoResponse() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
 }
 
 
@@ -91,6 +95,7 @@ EchoResponse::~EchoResponse() {}
 EchoResponse::EchoResponse([[maybe_unused]] EchoResponse&& other) noexcept :
     __fbthrift_field_text(std::move(other.__fbthrift_field_text)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
 }
 
 EchoResponse& EchoResponse::operator=([[maybe_unused]] EchoResponse&& other) noexcept {
@@ -102,6 +107,7 @@ EchoResponse& EchoResponse::operator=([[maybe_unused]] EchoResponse&& other) noe
 
 EchoResponse::EchoResponse(apache::thrift::FragileConstructor, ::std::string text__arg) :
     __fbthrift_field_text(std::move(text__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_text, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

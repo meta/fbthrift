@@ -27,6 +27,9 @@ AllocatorVia::AllocatorVia(const AllocatorVia& srcObj) :
     __fbthrift_field_aa_list(srcObj.__fbthrift_field_aa_list),
     __fbthrift_field_plain_int(srcObj.__fbthrift_field_plain_int),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_aa_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_aa_list, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_plain_int, *this);
 }
 
 static void __fbthrift_swap(AllocatorVia& lhs, AllocatorVia& rhs) { swap(lhs, rhs); }
@@ -45,6 +48,9 @@ AllocatorVia& AllocatorVia::operator=(const AllocatorVia& other) {
 
 AllocatorVia::AllocatorVia() :
     __fbthrift_field_plain_int() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_aa_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_aa_list, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_plain_int, *this);
 }
 
 
@@ -54,6 +60,9 @@ AllocatorVia::AllocatorVia(const allocator_type& alloc) noexcept :
     __fbthrift_field_aa_string(alloc),
     __fbthrift_field_aa_list(alloc),
     __fbthrift_field_plain_int() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_aa_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_aa_list, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_plain_int, *this);
 }
 
 AllocatorVia::AllocatorVia(const AllocatorVia& other, const allocator_type& alloc) :
@@ -61,6 +70,9 @@ AllocatorVia::AllocatorVia(const AllocatorVia& other, const allocator_type& allo
     __fbthrift_field_aa_list(other.__fbthrift_field_aa_list, alloc),
     __fbthrift_field_plain_int(other.__fbthrift_field_plain_int),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_aa_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_aa_list, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_plain_int, *this);
 }
 
 AllocatorVia::AllocatorVia(AllocatorVia&& other, const allocator_type& alloc) :
@@ -68,12 +80,18 @@ AllocatorVia::AllocatorVia(AllocatorVia&& other, const allocator_type& alloc) :
     __fbthrift_field_aa_list(std::move(other.__fbthrift_field_aa_list), alloc),
     __fbthrift_field_plain_int(std::move(other.__fbthrift_field_plain_int)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_aa_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_aa_list, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_plain_int, *this);
 }
 AllocatorVia::AllocatorVia([[maybe_unused]] AllocatorVia&& other) noexcept :
     __fbthrift_field_aa_string(std::move(other.__fbthrift_field_aa_string)),
     __fbthrift_field_aa_list(std::move(other.__fbthrift_field_aa_list)),
     __fbthrift_field_plain_int(std::move(other.__fbthrift_field_plain_int)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_aa_string, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_aa_list, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_plain_int, *this);
 }
 
 AllocatorVia& AllocatorVia::operator=([[maybe_unused]] AllocatorVia&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {

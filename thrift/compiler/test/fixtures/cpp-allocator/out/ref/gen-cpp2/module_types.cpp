@@ -28,6 +28,7 @@ Child::Child(const Child& srcObj) :
     __fbthrift_alloc(::std::allocator_traits<allocator_type>::select_on_container_copy_construction(srcObj.__fbthrift_alloc)),
     __fbthrift_field_value(srcObj.__fbthrift_field_value),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
 }
 
 static void __fbthrift_swap(Child& lhs, Child& rhs) { swap(lhs, rhs); }
@@ -47,23 +48,27 @@ Child& Child::operator=(const Child& other) {
 Child::Child(const allocator_type& alloc) noexcept :
     __fbthrift_alloc(alloc),
     __fbthrift_field_value() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
 }
 
 Child::Child(const Child& other, const allocator_type& alloc) :
     __fbthrift_alloc(alloc),
     __fbthrift_field_value(other.__fbthrift_field_value),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
 }
 
 Child::Child(Child&& other, const allocator_type& alloc) :
     __fbthrift_alloc(alloc),
     __fbthrift_field_value(std::move(other.__fbthrift_field_value)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
 }
 Child::Child([[maybe_unused]] Child&& other) noexcept :
     __fbthrift_alloc(std::move(other.__fbthrift_alloc)),
     __fbthrift_field_value(std::move(other.__fbthrift_field_value)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
 }
 
 Child& Child::operator=([[maybe_unused]] Child&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {
@@ -118,6 +123,7 @@ namespace test::fixtures::cpp_allocator_ref {
 FieldUseAllocatorRef::FieldUseAllocatorRef(const FieldUseAllocatorRef& srcObj) :
     __fbthrift_alloc(::std::allocator_traits<allocator_type>::select_on_container_copy_construction(srcObj.__fbthrift_alloc)),
     __fbthrift_field_child(srcObj.__fbthrift_field_child) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_child, *this);
 }
 
 static void __fbthrift_swap(FieldUseAllocatorRef& lhs, FieldUseAllocatorRef& rhs) { swap(lhs, rhs); }
@@ -136,6 +142,7 @@ FieldUseAllocatorRef& FieldUseAllocatorRef::operator=(const FieldUseAllocatorRef
 FieldUseAllocatorRef::FieldUseAllocatorRef() :
     __fbthrift_alloc(allocator_type()),
     __fbthrift_field_child(std::allocate_shared<::test::fixtures::cpp_allocator_ref::Child>(__fbthrift_alloc)) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_child, *this);
 }
 
 
@@ -144,22 +151,26 @@ FieldUseAllocatorRef::~FieldUseAllocatorRef() {}
 FieldUseAllocatorRef::FieldUseAllocatorRef(const allocator_type& alloc) noexcept :
     __fbthrift_alloc(alloc),
     __fbthrift_field_child(std::allocate_shared<::test::fixtures::cpp_allocator_ref::Child>(alloc)) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_child, *this);
 }
 
 FieldUseAllocatorRef::FieldUseAllocatorRef(const FieldUseAllocatorRef& other, const allocator_type& alloc) :
     __fbthrift_alloc(alloc),
     __fbthrift_field_child(other.__fbthrift_field_child ? std::allocate_shared<::test::fixtures::cpp_allocator_ref::Child>(alloc, *other.__fbthrift_field_child) : nullptr)
  {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_child, *this);
 }
 
 FieldUseAllocatorRef::FieldUseAllocatorRef(FieldUseAllocatorRef&& other, const allocator_type& alloc) :
     __fbthrift_alloc(alloc),
     __fbthrift_field_child(!other.__fbthrift_field_child || alloc == other.get_allocator() ? std::move(other.__fbthrift_field_child) : std::allocate_shared<::test::fixtures::cpp_allocator_ref::Child>(alloc, *other.__fbthrift_field_child))
  {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_child, *this);
 }
 FieldUseAllocatorRef::FieldUseAllocatorRef([[maybe_unused]] FieldUseAllocatorRef&& other) noexcept :
     __fbthrift_alloc(std::move(other.__fbthrift_alloc)),
     __fbthrift_field_child(std::move(other.__fbthrift_field_child)) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_child, *this);
 }
 
 FieldUseAllocatorRef& FieldUseAllocatorRef::operator=([[maybe_unused]] FieldUseAllocatorRef&& other) noexcept(::apache::thrift::detail::move_assign_always_steals_v<allocator_type>) {

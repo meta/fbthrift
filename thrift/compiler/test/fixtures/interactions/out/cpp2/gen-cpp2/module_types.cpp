@@ -27,6 +27,7 @@ namespace cpp2 {
 CustomException::CustomException(const CustomException&) = default;
 CustomException& CustomException::operator=(const CustomException&) = default;
 CustomException::CustomException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 
@@ -35,6 +36,7 @@ CustomException::~CustomException() {}
 CustomException::CustomException([[maybe_unused]] CustomException&& other) noexcept :
     __fbthrift_field_message(std::move(other.__fbthrift_field_message)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
 }
 
 CustomException& CustomException::operator=([[maybe_unused]] CustomException&& other) noexcept {
@@ -46,6 +48,7 @@ CustomException& CustomException::operator=([[maybe_unused]] CustomException&& o
 
 CustomException::CustomException(apache::thrift::FragileConstructor, ::std::string message__arg) :
     __fbthrift_field_message(std::move(message__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_message, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -83,6 +86,7 @@ namespace cpp2 {
 ShouldBeBoxed::ShouldBeBoxed(const ShouldBeBoxed&) = default;
 ShouldBeBoxed& ShouldBeBoxed::operator=(const ShouldBeBoxed&) = default;
 ShouldBeBoxed::ShouldBeBoxed() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sessionId, *this);
 }
 
 
@@ -91,6 +95,7 @@ ShouldBeBoxed::~ShouldBeBoxed() {}
 ShouldBeBoxed::ShouldBeBoxed([[maybe_unused]] ShouldBeBoxed&& other) noexcept :
     __fbthrift_field_sessionId(std::move(other.__fbthrift_field_sessionId)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sessionId, *this);
 }
 
 ShouldBeBoxed& ShouldBeBoxed::operator=([[maybe_unused]] ShouldBeBoxed&& other) noexcept {
@@ -102,6 +107,7 @@ ShouldBeBoxed& ShouldBeBoxed::operator=([[maybe_unused]] ShouldBeBoxed&& other) 
 
 ShouldBeBoxed::ShouldBeBoxed(apache::thrift::FragileConstructor, ::std::string sessionId__arg) :
     __fbthrift_field_sessionId(std::move(sessionId__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_sessionId, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

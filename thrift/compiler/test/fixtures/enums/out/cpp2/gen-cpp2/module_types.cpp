@@ -233,6 +233,10 @@ SomeStruct::SomeStruct() :
     __fbthrift_field_reasonable( ::test::fixtures::enums::Metasyntactic::FOO),
     __fbthrift_field_fine( ::test::fixtures::enums::Metasyntactic::BAR),
     __fbthrift_field_questionable(static_cast< ::test::fixtures::enums::Metasyntactic>(-1)) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reasonable, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fine, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_questionable, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_tags, *this);
 }
 
 
@@ -244,6 +248,10 @@ SomeStruct::SomeStruct([[maybe_unused]] SomeStruct&& other) noexcept :
     __fbthrift_field_questionable(std::move(other.__fbthrift_field_questionable)),
     __fbthrift_field_tags(std::move(other.__fbthrift_field_tags)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reasonable, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fine, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_questionable, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_tags, *this);
 }
 
 SomeStruct& SomeStruct::operator=([[maybe_unused]] SomeStruct&& other) noexcept {
@@ -261,6 +269,10 @@ SomeStruct::SomeStruct(apache::thrift::FragileConstructor, ::test::fixtures::enu
     __fbthrift_field_fine(std::move(fine__arg)),
     __fbthrift_field_questionable(std::move(questionable__arg)),
     __fbthrift_field_tags(std::move(tags__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reasonable, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_fine, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_questionable, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_tags, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -345,6 +357,10 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::test::fixtures::enums::
     __fbthrift_field_me3_n3(std::move(me3_n3__arg)),
     __fbthrift_field_me1_t1(std::move(me1_t1__arg)),
     __fbthrift_field_me1_t2(std::move(me1_t2__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_me2_3, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_me3_n3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_me1_t1, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_me1_t2, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

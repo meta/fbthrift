@@ -106,6 +106,8 @@ class Struct final  {
  public:
 
   Struct() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_first, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_second, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -307,6 +309,8 @@ class BigStruct final  {
 
   BigStruct() :
       __fbthrift_field_id() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

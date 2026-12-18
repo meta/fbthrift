@@ -33,6 +33,7 @@ namespace facebook::thrift::compiler::test::fixtures::default_values {
 
 TrivialStruct::TrivialStruct(apache::thrift::FragileConstructor, ::std::int32_t int_value__arg) :
     __fbthrift_field_int_value(std::move(int_value__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_int_value, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -80,6 +81,8 @@ namespace facebook::thrift::compiler::test::fixtures::default_values {
 TrivialStructWithDefault::TrivialStructWithDefault(apache::thrift::FragileConstructor, ::std::int32_t int_value_1__arg, ::std::int32_t int_value_2__arg) :
     __fbthrift_field_int_value_1(std::move(int_value_1__arg)),
     __fbthrift_field_int_value_2(std::move(int_value_2__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_int_value_1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_int_value_2, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -143,6 +146,12 @@ StructWithNoCustomDefaultValues::StructWithNoCustomDefaultValues(apache::thrift:
     __fbthrift_field_unqualified_struct(std::move(unqualified_struct__arg)),
     __fbthrift_field_optional_struct(std::move(optional_struct__arg)),
     __fbthrift_field_required_struct(std::move(required_struct__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified_integer, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_optional_integer, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_required_integer, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_unqualified_struct, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_optional_struct, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_required_struct, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -273,6 +282,14 @@ StructWithCustomDefaultValues::StructWithCustomDefaultValues(apache::thrift::Fra
     __fbthrift_field_required_struct(std::move(required_struct__arg)),
     __fbthrift_field_struct_with_default_unspecified(std::move(struct_with_default_unspecified__arg)),
     __fbthrift_field_struct_with_default_specified(std::move(struct_with_default_specified__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified_integer, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_optional_integer, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_required_integer, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_unqualified_struct, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_optional_struct, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_required_struct, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_struct_with_default_unspecified, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_struct_with_default_specified, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -430,6 +447,12 @@ namespace facebook::thrift::compiler::test::fixtures::default_values {
 StructWithCollectionDefaultValues::StructWithCollectionDefaultValues(const StructWithCollectionDefaultValues&) = default;
 StructWithCollectionDefaultValues& StructWithCollectionDefaultValues::operator=(const StructWithCollectionDefaultValues&) = default;
 StructWithCollectionDefaultValues::StructWithCollectionDefaultValues() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_list_with_list_value, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_set_with_list_value, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_map_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_list_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_set_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_map_with_list_value, *this);
 }
 
 
@@ -443,6 +466,12 @@ StructWithCollectionDefaultValues::StructWithCollectionDefaultValues([[maybe_unu
     __fbthrift_field_set_with_map_value(std::move(other.__fbthrift_field_set_with_map_value)),
     __fbthrift_field_map_with_list_value(std::move(other.__fbthrift_field_map_with_list_value)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_list_with_list_value, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_set_with_list_value, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_map_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_list_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_set_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_map_with_list_value, *this);
 }
 
 StructWithCollectionDefaultValues& StructWithCollectionDefaultValues::operator=([[maybe_unused]] StructWithCollectionDefaultValues&& other) noexcept {
@@ -464,6 +493,12 @@ StructWithCollectionDefaultValues::StructWithCollectionDefaultValues(apache::thr
     __fbthrift_field_list_with_map_value(std::move(list_with_map_value__arg)),
     __fbthrift_field_set_with_map_value(std::move(set_with_map_value__arg)),
     __fbthrift_field_map_with_list_value(std::move(map_with_list_value__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_list_with_list_value, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_set_with_list_value, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_map_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_list_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_set_with_map_value, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_map_with_list_value, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

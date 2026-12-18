@@ -35,6 +35,7 @@ namespace test::fixtures::cpp_arena {
 Inner::Inner(const Inner&) = default;
 Inner& Inner::operator=(const Inner&) = default;
 Inner::Inner() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
 }
 
 
@@ -43,6 +44,7 @@ Inner::~Inner() {}
 Inner::Inner([[maybe_unused]] Inner&& other) noexcept :
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
 }
 
 Inner& Inner::operator=([[maybe_unused]] Inner&& other) noexcept {
@@ -54,6 +56,7 @@ Inner& Inner::operator=([[maybe_unused]] Inner&& other) noexcept {
 
 Inner::Inner(apache::thrift::FragileConstructor, ::std::string name__arg) :
     __fbthrift_field_name(std::move(name__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -96,6 +99,11 @@ Fields::Fields(const Fields& srcObj) :
     __fbthrift_field_id(srcObj.__fbthrift_field_id),
     __fbthrift_field_custom(srcObj.__fbthrift_field_custom),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
 }
 
 static void __fbthrift_swap(Fields& lhs, Fields& rhs) { swap(lhs, rhs); }
@@ -123,6 +131,11 @@ Fields::Fields() :
     __fbthrift_field_inners(__fbthrift_alloc),
     __fbthrift_field_id(),
     __fbthrift_field_custom(__fbthrift_alloc) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
 }
 
 
@@ -152,6 +165,11 @@ Fields::Fields(const allocator_type& alloc) noexcept :
     __fbthrift_field_inners(alloc),
     __fbthrift_field_id(),
     __fbthrift_field_custom(alloc) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
 }
 
 Fields::Fields(const Fields& other, const allocator_type& alloc) :
@@ -162,6 +180,11 @@ Fields::Fields(const Fields& other, const allocator_type& alloc) :
     __fbthrift_field_id(other.__fbthrift_field_id),
     __fbthrift_field_custom(other.__fbthrift_field_custom, alloc),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
 }
 
 Fields::Fields(Fields&& other, const allocator_type& alloc) :
@@ -172,6 +195,11 @@ Fields::Fields(Fields&& other, const allocator_type& alloc) :
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __fbthrift_field_custom(std::move(other.__fbthrift_field_custom), alloc),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
 }
 Fields::Fields([[maybe_unused]] Fields&& other) noexcept :
     __fbthrift_alloc(std::move(other.__fbthrift_alloc)),
@@ -181,6 +209,11 @@ Fields::Fields([[maybe_unused]] Fields&& other) noexcept :
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __fbthrift_field_custom(std::move(other.__fbthrift_field_custom)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_groups, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_inners, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_custom, *this);
 }
 
 Fields& Fields::operator=([[maybe_unused]] Fields&& other) {
@@ -278,6 +311,8 @@ WholeStruct::WholeStruct(const WholeStruct& srcObj) :
     __fbthrift_field_names(srcObj.__fbthrift_field_names),
     __fbthrift_field_id(srcObj.__fbthrift_field_id),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_names, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
 }
 
 static void __fbthrift_swap(WholeStruct& lhs, WholeStruct& rhs) { swap(lhs, rhs); }
@@ -299,6 +334,8 @@ WholeStruct::WholeStruct() :
     __fbthrift_alloc(allocator_type()),
     __fbthrift_field_names(__fbthrift_alloc),
     __fbthrift_field_id() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_names, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
 }
 
 
@@ -316,6 +353,8 @@ WholeStruct::WholeStruct(const allocator_type& alloc) noexcept :
     __fbthrift_alloc(alloc),
     __fbthrift_field_names(alloc),
     __fbthrift_field_id() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_names, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
 }
 
 WholeStruct::WholeStruct(const WholeStruct& other, const allocator_type& alloc) :
@@ -323,6 +362,8 @@ WholeStruct::WholeStruct(const WholeStruct& other, const allocator_type& alloc) 
     __fbthrift_field_names(other.__fbthrift_field_names, alloc),
     __fbthrift_field_id(other.__fbthrift_field_id),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_names, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
 }
 
 WholeStruct::WholeStruct(WholeStruct&& other, const allocator_type& alloc) :
@@ -330,12 +371,16 @@ WholeStruct::WholeStruct(WholeStruct&& other, const allocator_type& alloc) :
     __fbthrift_field_names(std::move(other.__fbthrift_field_names), alloc),
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_names, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
 }
 WholeStruct::WholeStruct([[maybe_unused]] WholeStruct&& other) noexcept :
     __fbthrift_alloc(std::move(other.__fbthrift_alloc)),
     __fbthrift_field_names(std::move(other.__fbthrift_field_names)),
     __fbthrift_field_id(std::move(other.__fbthrift_field_id)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_names, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_id, *this);
 }
 
 WholeStruct& WholeStruct::operator=([[maybe_unused]] WholeStruct&& other) {
@@ -406,6 +451,7 @@ HoldsWholeStruct& HoldsWholeStruct::operator=(const HoldsWholeStruct&) = default
 HoldsWholeStruct::HoldsWholeStruct([[maybe_unused]] HoldsWholeStruct&& other) noexcept :
     __fbthrift_field_whole(std::move(other.__fbthrift_field_whole)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_whole, *this);
 }
 
 HoldsWholeStruct& HoldsWholeStruct::operator=([[maybe_unused]] HoldsWholeStruct&& other) {
@@ -417,6 +463,7 @@ HoldsWholeStruct& HoldsWholeStruct::operator=([[maybe_unused]] HoldsWholeStruct&
 
 HoldsWholeStruct::HoldsWholeStruct(apache::thrift::FragileConstructor, ::test::fixtures::cpp_arena::WholeStruct whole__arg) :
     __fbthrift_field_whole(std::move(whole__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_whole, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -470,6 +517,8 @@ ArenaMember::ArenaMember(const ArenaMember& srcObj) :
     __fbthrift_field_arena(srcObj.__fbthrift_field_arena),
     __fbthrift_field_plain(srcObj.__fbthrift_field_plain),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_arena, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_plain, *this);
 }
 
 static void __fbthrift_swap(ArenaMember& lhs, ArenaMember& rhs) { swap(lhs, rhs); }
@@ -501,6 +550,8 @@ ArenaMember::ArenaMember(const allocator_type& alloc) noexcept :
     __fbthrift_alloc(alloc),
     __fbthrift_field_arena(alloc),
     __fbthrift_field_plain() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_arena, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_plain, *this);
 }
 
 ArenaMember::ArenaMember(const ArenaMember& other, const allocator_type& alloc) :
@@ -508,6 +559,8 @@ ArenaMember::ArenaMember(const ArenaMember& other, const allocator_type& alloc) 
     __fbthrift_field_arena(other.__fbthrift_field_arena, alloc),
     __fbthrift_field_plain(other.__fbthrift_field_plain),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_arena, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_plain, *this);
 }
 
 ArenaMember::ArenaMember(ArenaMember&& other, const allocator_type& alloc) :
@@ -515,12 +568,16 @@ ArenaMember::ArenaMember(ArenaMember&& other, const allocator_type& alloc) :
     __fbthrift_field_arena(std::move(other.__fbthrift_field_arena), alloc),
     __fbthrift_field_plain(std::move(other.__fbthrift_field_plain)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_arena, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_plain, *this);
 }
 ArenaMember::ArenaMember([[maybe_unused]] ArenaMember&& other) noexcept :
     __fbthrift_alloc(std::move(other.__fbthrift_alloc)),
     __fbthrift_field_arena(std::move(other.__fbthrift_field_arena)),
     __fbthrift_field_plain(std::move(other.__fbthrift_field_plain)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_arena, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_plain, *this);
 }
 
 ArenaMember& ArenaMember::operator=([[maybe_unused]] ArenaMember&& other) {

@@ -1281,6 +1281,7 @@ class ASimpleStruct final  {
 
   ASimpleStruct() :
       __fbthrift_field_boolField() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_boolField, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -1427,6 +1428,7 @@ class ASimpleStructNoexcept final  {
 
   ASimpleStructNoexcept() :
       __fbthrift_field_boolField() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_boolField, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -11302,6 +11304,8 @@ class FloatStruct final  {
   FloatStruct() :
       __fbthrift_field_floatField(),
       __fbthrift_field_doubleField() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_floatField, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_doubleField, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -11715,6 +11719,7 @@ class AllRequiredNoExceptMoveCtrStruct final  {
 
   AllRequiredNoExceptMoveCtrStruct() :
       __fbthrift_field_intField() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_intField, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

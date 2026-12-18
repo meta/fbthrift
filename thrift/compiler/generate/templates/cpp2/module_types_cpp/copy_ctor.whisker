@@ -55,8 +55,6 @@
     {{/if field.lazy?}}
   {{/each}}
   {{#each struct.fields as |field|}}
-    {{#if (object.notnull? field.cpp_first_adapter)}}
-  {{#if field.opt_cpp_ref?}}if ({{field.cpp_storage_name}}) {{/if}}::apache::thrift::adapt_detail::construct<{{field.id}}>({{#if field.cpp_ref?}}*{{/if}}{{field.cpp_storage_name}}, *this);
-    {{/if (object.notnull? field.cpp_first_adapter)}}
+  {{#partial module_types.construct_field field=field}}
   {{/each}}
 }{{#else}}{}{{/if struct.fields?}}

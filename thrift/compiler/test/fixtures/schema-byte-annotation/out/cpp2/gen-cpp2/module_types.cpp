@@ -29,6 +29,7 @@ ByteAnnotation& ByteAnnotation::operator=(const ByteAnnotation&) = default;
 ByteAnnotation::ByteAnnotation([[maybe_unused]] ByteAnnotation&& other) noexcept :
     __fbthrift_field_value(std::move(other.__fbthrift_field_value)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
 }
 
 ByteAnnotation& ByteAnnotation::operator=([[maybe_unused]] ByteAnnotation&& other) noexcept {
@@ -40,6 +41,7 @@ ByteAnnotation& ByteAnnotation::operator=([[maybe_unused]] ByteAnnotation&& othe
 
 ByteAnnotation::ByteAnnotation(apache::thrift::FragileConstructor, ::std::int8_t value__arg) :
     __fbthrift_field_value(std::move(value__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -88,6 +90,7 @@ Annotated& Annotated::operator=(const Annotated&) = default;
 Annotated::Annotated([[maybe_unused]] Annotated&& other) noexcept :
     __fbthrift_field_field(std::move(other.__fbthrift_field_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
 }
 
 Annotated& Annotated::operator=([[maybe_unused]] Annotated&& other) noexcept {
@@ -99,6 +102,7 @@ Annotated& Annotated::operator=([[maybe_unused]] Annotated&& other) noexcept {
 
 Annotated::Annotated(apache::thrift::FragileConstructor, ::std::int8_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

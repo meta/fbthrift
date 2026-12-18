@@ -55,6 +55,8 @@ CustomException::CustomException(const CustomException&) = default;
 CustomException& CustomException::operator=(const CustomException&) = default;
 CustomException::CustomException() :
     __fbthrift_field_result( ::facebook::thrift::test::fixtures::service_schema::Result::SO_SO) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_result, *this);
 }
 
 
@@ -64,6 +66,8 @@ CustomException::CustomException([[maybe_unused]] CustomException&& other) noexc
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __fbthrift_field_result(std::move(other.__fbthrift_field_result)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_result, *this);
 }
 
 CustomException& CustomException::operator=([[maybe_unused]] CustomException&& other) noexcept {
@@ -77,6 +81,8 @@ CustomException& CustomException::operator=([[maybe_unused]] CustomException&& o
 CustomException::CustomException(apache::thrift::FragileConstructor, ::std::string name__arg, ::facebook::thrift::test::fixtures::service_schema::Result result__arg) :
     __fbthrift_field_name(std::move(name__arg)),
     __fbthrift_field_result(std::move(result__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_result, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

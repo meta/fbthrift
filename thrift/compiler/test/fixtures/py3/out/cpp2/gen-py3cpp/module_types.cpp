@@ -141,6 +141,7 @@ SimpleException::SimpleException(const SimpleException&) = default;
 SimpleException& SimpleException::operator=(const SimpleException&) = default;
 SimpleException::SimpleException() :
     __fbthrift_field_err_code() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_err_code, *this);
 }
 
 
@@ -149,6 +150,7 @@ SimpleException::~SimpleException() {}
 SimpleException::SimpleException([[maybe_unused]] SimpleException&& other) noexcept :
     __fbthrift_field_err_code(std::move(other.__fbthrift_field_err_code)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_err_code, *this);
 }
 
 SimpleException& SimpleException::operator=([[maybe_unused]] SimpleException&& other) noexcept {
@@ -160,6 +162,7 @@ SimpleException& SimpleException::operator=([[maybe_unused]] SimpleException&& o
 
 SimpleException::SimpleException(apache::thrift::FragileConstructor, ::std::int16_t err_code__arg) :
     __fbthrift_field_err_code(std::move(err_code__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_err_code, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -207,6 +210,7 @@ OptionalRefStruct::OptionalRefStruct(const OptionalRefStruct& srcObj) :
     __fbthrift_field_optional_blob(::apache::thrift::detail::st::copy_field<
           ::apache::thrift::type_class::binary>(srcObj.__fbthrift_field_optional_blob)),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_optional_blob, *this);
 }
 
 static void __fbthrift_swap(OptionalRefStruct& lhs, OptionalRefStruct& rhs) { swap(lhs, rhs); }
@@ -217,6 +221,7 @@ OptionalRefStruct& OptionalRefStruct::operator=(const OptionalRefStruct& other) 
 }
 
 OptionalRefStruct::OptionalRefStruct() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_optional_blob, *this);
 }
 
 
@@ -225,6 +230,7 @@ OptionalRefStruct::~OptionalRefStruct() {}
 OptionalRefStruct::OptionalRefStruct([[maybe_unused]] OptionalRefStruct&& other) noexcept :
     __fbthrift_field_optional_blob(std::move(other.__fbthrift_field_optional_blob)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_optional_blob, *this);
 }
 
 OptionalRefStruct& OptionalRefStruct::operator=([[maybe_unused]] OptionalRefStruct&& other) noexcept {
@@ -236,6 +242,7 @@ OptionalRefStruct& OptionalRefStruct::operator=([[maybe_unused]] OptionalRefStru
 
 OptionalRefStruct::OptionalRefStruct(apache::thrift::FragileConstructor, ::py3::simple::IOBufPtr optional_blob__arg) :
     __fbthrift_field_optional_blob(std::move(optional_blob__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_optional_blob, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -295,6 +302,18 @@ SimpleStruct::SimpleStruct() :
     __fbthrift_field_opt_default_int(static_cast<::std::int32_t>(2)),
     __fbthrift_field_opt_default_str(apache::thrift::StringTraits<::std::string>::fromStringLiteral("2")),
     __fbthrift_field_opt_default_enum( ::py3::simple::AnEnum::THREE) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_is_on, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_tiny_int, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_small_int, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_nice_sized_int, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_big_int, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_real, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_smaller_real, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_something, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_hidden_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_opt_default_int, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_opt_default_str, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_opt_default_enum, *this);
 }
 
 
@@ -314,6 +333,18 @@ SimpleStruct::SimpleStruct([[maybe_unused]] SimpleStruct&& other) noexcept :
     __fbthrift_field_opt_default_str(std::move(other.__fbthrift_field_opt_default_str)),
     __fbthrift_field_opt_default_enum(std::move(other.__fbthrift_field_opt_default_enum)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_is_on, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_tiny_int, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_small_int, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_nice_sized_int, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_big_int, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_real, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_smaller_real, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_something, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_hidden_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_opt_default_int, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_opt_default_str, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_opt_default_enum, *this);
 }
 
 SimpleStruct& SimpleStruct::operator=([[maybe_unused]] SimpleStruct&& other) noexcept {
@@ -347,6 +378,18 @@ SimpleStruct::SimpleStruct(apache::thrift::FragileConstructor, bool is_on__arg, 
     __fbthrift_field_opt_default_int(std::move(opt_default_int__arg)),
     __fbthrift_field_opt_default_str(std::move(opt_default_str__arg)),
     __fbthrift_field_opt_default_enum(std::move(opt_default_enum__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_is_on, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_tiny_int, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_small_int, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_nice_sized_int, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_big_int, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_real, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_smaller_real, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_something, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_hidden_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_opt_default_int, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_opt_default_str, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_opt_default_enum, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -529,6 +572,10 @@ Float32Struct& Float32Struct::operator=(const Float32Struct&) = default;
 Float32Struct::Float32Struct() :
     __fbthrift_field_float32(),
     __fbthrift_field_float64() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_float32, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_float64, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_float_list, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_float_map, *this);
 }
 
 
@@ -540,6 +587,10 @@ Float32Struct::Float32Struct([[maybe_unused]] Float32Struct&& other) noexcept :
     __fbthrift_field_float_list(std::move(other.__fbthrift_field_float_list)),
     __fbthrift_field_float_map(std::move(other.__fbthrift_field_float_map)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_float32, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_float64, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_float_list, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_float_map, *this);
 }
 
 Float32Struct& Float32Struct::operator=([[maybe_unused]] Float32Struct&& other) noexcept {
@@ -557,6 +608,10 @@ Float32Struct::Float32Struct(apache::thrift::FragileConstructor, float float32__
     __fbthrift_field_float64(std::move(float64__arg)),
     __fbthrift_field_float_list(std::move(float_list__arg)),
     __fbthrift_field_float_map(std::move(float_map__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_float32, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_float64, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_float_list, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_float_map, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -639,6 +694,9 @@ IssetInspectionStruct& IssetInspectionStruct::operator=(const IssetInspectionStr
 IssetInspectionStruct::IssetInspectionStruct() :
     __fbthrift_field_int_field(),
     __fbthrift_field_bool_field() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_opt_str_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_bool_field, *this);
 }
 
 
@@ -649,6 +707,9 @@ IssetInspectionStruct::IssetInspectionStruct([[maybe_unused]] IssetInspectionStr
     __fbthrift_field_opt_str_field(std::move(other.__fbthrift_field_opt_str_field)),
     __fbthrift_field_bool_field(std::move(other.__fbthrift_field_bool_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_opt_str_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_bool_field, *this);
 }
 
 IssetInspectionStruct& IssetInspectionStruct::operator=([[maybe_unused]] IssetInspectionStruct&& other) noexcept {
@@ -664,6 +725,9 @@ IssetInspectionStruct::IssetInspectionStruct(apache::thrift::FragileConstructor,
     __fbthrift_field_int_field(std::move(int_field__arg)),
     __fbthrift_field_opt_str_field(std::move(opt_str_field__arg)),
     __fbthrift_field_bool_field(std::move(bool_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_opt_str_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_bool_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -736,6 +800,8 @@ HiddenTypeFieldsStruct::HiddenTypeFieldsStruct(const HiddenTypeFieldsStruct& src
     __fbthrift_field_field3(srcObj.__fbthrift_field_field3),
     __isset(srcObj.__isset) {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 static void __fbthrift_swap(HiddenTypeFieldsStruct& lhs, HiddenTypeFieldsStruct& rhs) { swap(lhs, rhs); }
@@ -747,6 +813,8 @@ HiddenTypeFieldsStruct& HiddenTypeFieldsStruct::operator=(const HiddenTypeFields
 
 HiddenTypeFieldsStruct::HiddenTypeFieldsStruct() {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 
@@ -758,6 +826,8 @@ HiddenTypeFieldsStruct::HiddenTypeFieldsStruct([[maybe_unused]] HiddenTypeFields
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __isset(other.__isset) {
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 HiddenTypeFieldsStruct& HiddenTypeFieldsStruct::operator=([[maybe_unused]] HiddenTypeFieldsStruct&& other) noexcept {
@@ -774,6 +844,8 @@ HiddenTypeFieldsStruct::HiddenTypeFieldsStruct(apache::thrift::FragileConstructo
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)) { 
   ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -936,6 +1008,7 @@ HiddenException::HiddenException(const HiddenException&) = default;
 HiddenException& HiddenException::operator=(const HiddenException&) = default;
 HiddenException::HiddenException() :
     __fbthrift_field_test() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_test, *this);
 }
 
 
@@ -944,6 +1017,7 @@ HiddenException::~HiddenException() {}
 HiddenException::HiddenException([[maybe_unused]] HiddenException&& other) noexcept :
     __fbthrift_field_test(std::move(other.__fbthrift_field_test)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_test, *this);
 }
 
 HiddenException& HiddenException::operator=([[maybe_unused]] HiddenException&& other) noexcept {
@@ -955,6 +1029,7 @@ HiddenException& HiddenException::operator=([[maybe_unused]] HiddenException&& o
 
 HiddenException::HiddenException(apache::thrift::FragileConstructor, ::std::int16_t test__arg) :
     __fbthrift_field_test(std::move(test__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_test, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -1003,6 +1078,15 @@ ComplexStruct& ComplexStruct::operator=(const ComplexStruct&) = default;
 ComplexStruct::ComplexStruct() :
     __fbthrift_field_an_integer(),
     __fbthrift_field_an_enum() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_structOne, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_structTwo, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_an_integer, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_an_enum, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_some_bytes, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_from, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_cdef, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_bytes_with_cpp_type, *this);
 }
 
 
@@ -1019,6 +1103,15 @@ ComplexStruct::ComplexStruct([[maybe_unused]] ComplexStruct&& other) noexcept :
     __fbthrift_field_cdef(std::move(other.__fbthrift_field_cdef)),
     __fbthrift_field_bytes_with_cpp_type(std::move(other.__fbthrift_field_bytes_with_cpp_type)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_structOne, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_structTwo, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_an_integer, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_an_enum, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_some_bytes, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_from, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_cdef, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_bytes_with_cpp_type, *this);
 }
 
 ComplexStruct& ComplexStruct::operator=([[maybe_unused]] ComplexStruct&& other) noexcept {
@@ -1046,6 +1139,15 @@ ComplexStruct::ComplexStruct(apache::thrift::FragileConstructor, ::py3::simple::
     __fbthrift_field_from(std::move(from__arg)),
     __fbthrift_field_cdef(std::move(cdef__arg)),
     __fbthrift_field_bytes_with_cpp_type(std::move(bytes_with_cpp_type__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_structOne, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_structTwo, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_an_integer, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_an_enum, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_some_bytes, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_from, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_cdef, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_bytes_with_cpp_type, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -1245,6 +1347,7 @@ BinaryUnionStruct& BinaryUnionStruct::operator=(const BinaryUnionStruct&) = defa
 BinaryUnionStruct::BinaryUnionStruct([[maybe_unused]] BinaryUnionStruct&& other) noexcept :
     __fbthrift_field_u(std::move(other.__fbthrift_field_u)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_u, *this);
 }
 
 BinaryUnionStruct& BinaryUnionStruct::operator=([[maybe_unused]] BinaryUnionStruct&& other) noexcept {
@@ -1256,6 +1359,7 @@ BinaryUnionStruct& BinaryUnionStruct::operator=([[maybe_unused]] BinaryUnionStru
 
 BinaryUnionStruct::BinaryUnionStruct(apache::thrift::FragileConstructor, ::py3::simple::BinaryUnion u__arg) :
     __fbthrift_field_u(std::move(u__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_u, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -1304,6 +1408,15 @@ CustomFields::CustomFields() :
     __fbthrift_field_bool_field(),
     __fbthrift_field_integer_field(),
     __fbthrift_field_double_field() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 
@@ -1320,6 +1433,15 @@ CustomFields::CustomFields([[maybe_unused]] CustomFields&& other) noexcept :
     __fbthrift_field_map_field(std::move(other.__fbthrift_field_map_field)),
     __fbthrift_field_struct_field(std::move(other.__fbthrift_field_struct_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 CustomFields& CustomFields::operator=([[maybe_unused]] CustomFields&& other) noexcept {
@@ -1347,6 +1469,15 @@ CustomFields::CustomFields(apache::thrift::FragileConstructor, ::MyType bool_fie
     __fbthrift_field_set_field(std::move(set_field__arg)),
     __fbthrift_field_map_field(std::move(map_field__arg)),
     __fbthrift_field_struct_field(std::move(struct_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -1478,6 +1609,15 @@ CustomTypedefFields::CustomTypedefFields(const CustomTypedefFields& srcObj) :
     __fbthrift_field_map_field(srcObj.__fbthrift_field_map_field),
     __fbthrift_field_struct_field(srcObj.__fbthrift_field_struct_field),
     __isset(srcObj.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 static void __fbthrift_swap(CustomTypedefFields& lhs, CustomTypedefFields& rhs) { swap(lhs, rhs); }
@@ -1491,6 +1631,15 @@ CustomTypedefFields::CustomTypedefFields() :
     __fbthrift_field_bool_field(),
     __fbthrift_field_integer_field(),
     __fbthrift_field_double_field() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 
@@ -1507,6 +1656,15 @@ CustomTypedefFields::CustomTypedefFields([[maybe_unused]] CustomTypedefFields&& 
     __fbthrift_field_map_field(std::move(other.__fbthrift_field_map_field)),
     __fbthrift_field_struct_field(std::move(other.__fbthrift_field_struct_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
 }
 
 CustomTypedefFields& CustomTypedefFields::operator=([[maybe_unused]] CustomTypedefFields&& other) noexcept {
@@ -1534,6 +1692,15 @@ CustomTypedefFields::CustomTypedefFields(apache::thrift::FragileConstructor, ::p
     __fbthrift_field_set_field(std::move(set_field__arg)),
     __fbthrift_field_map_field(std::move(map_field__arg)),
     __fbthrift_field_struct_field(std::move(struct_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_integer_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_struct_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

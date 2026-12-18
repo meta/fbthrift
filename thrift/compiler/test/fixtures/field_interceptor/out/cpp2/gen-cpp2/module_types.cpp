@@ -28,6 +28,12 @@ InterceptedFields::InterceptedFields() :
     __fbthrift_field_access_field(),
     __fbthrift_field_access_shared_field(std::make_shared<::std::int32_t>()),
     __fbthrift_field_access_shared_const_field(std::make_shared<::std::int32_t>()) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_access_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_access_shared_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_access_optional_shared_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_access_shared_const_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<5>(__fbthrift_field_access_optional_shared_const_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<6>(__fbthrift_field_access_optional_boxed_field, *this);
 }
 
 
@@ -41,6 +47,12 @@ InterceptedFields::InterceptedFields([[maybe_unused]] InterceptedFields&& other)
     __fbthrift_field_access_optional_shared_const_field(std::move(other.__fbthrift_field_access_optional_shared_const_field)),
     __fbthrift_field_access_optional_boxed_field(std::move(other.__fbthrift_field_access_optional_boxed_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_access_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_access_shared_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_access_optional_shared_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_access_shared_const_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<5>(__fbthrift_field_access_optional_shared_const_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<6>(__fbthrift_field_access_optional_boxed_field, *this);
 }
 
 InterceptedFields& InterceptedFields::operator=([[maybe_unused]] InterceptedFields&& other) noexcept {
@@ -62,6 +74,12 @@ InterceptedFields::InterceptedFields(apache::thrift::FragileConstructor, ::std::
     __fbthrift_field_access_shared_const_field(std::move(access_shared_const_field__arg)),
     __fbthrift_field_access_optional_shared_const_field(std::move(access_optional_shared_const_field__arg)),
     __fbthrift_field_access_optional_boxed_field(std::move(access_optional_boxed_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_access_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_access_shared_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_access_optional_shared_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_access_shared_const_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<5>(__fbthrift_field_access_optional_shared_const_field, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<6>(__fbthrift_field_access_optional_boxed_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

@@ -43,6 +43,10 @@ namespace apache::thrift::test {
 Foo::Foo(const Foo&) = default;
 Foo& Foo::operator=(const Foo&) = default;
 Foo::Foo() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -54,6 +58,10 @@ Foo::Foo([[maybe_unused]] Foo&& other) noexcept :
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 Foo& Foo::operator=([[maybe_unused]] Foo&& other) noexcept {
@@ -71,6 +79,10 @@ Foo::Foo(apache::thrift::FragileConstructor, ::std::vector<double> field1__arg, 
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -167,6 +179,10 @@ LazyFoo::LazyFoo(const LazyFoo& srcObj) :
       __fbthrift_serializedData_.field4 = src->clone();
     }
   }
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 static void __fbthrift_swap(LazyFoo& lhs, LazyFoo& rhs) { swap(lhs, rhs); }
@@ -177,6 +193,10 @@ LazyFoo& LazyFoo::operator=(const LazyFoo& other) {
 }
 
 LazyFoo::LazyFoo() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -190,6 +210,10 @@ LazyFoo::LazyFoo([[maybe_unused]] LazyFoo&& other) noexcept :
     __isset(other.__isset),
     __fbthrift_serializedData_(std::move(other.__fbthrift_serializedData_)),
     __fbthrift_protocol_(other.__fbthrift_protocol_) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   const auto relaxed = std::memory_order_relaxed;
   {
     const auto isDeserialized = other.__fbthrift_isDeserialized_.field3.load(relaxed);
@@ -231,6 +255,10 @@ LazyFoo::LazyFoo(apache::thrift::FragileConstructor, ::std::vector<double> field
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -301,6 +329,10 @@ namespace apache::thrift::test {
 OptionalFoo::OptionalFoo(const OptionalFoo&) = default;
 OptionalFoo& OptionalFoo::operator=(const OptionalFoo&) = default;
 OptionalFoo::OptionalFoo() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -312,6 +344,10 @@ OptionalFoo::OptionalFoo([[maybe_unused]] OptionalFoo&& other) noexcept :
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 OptionalFoo& OptionalFoo::operator=([[maybe_unused]] OptionalFoo&& other) noexcept {
@@ -329,6 +365,10 @@ OptionalFoo::OptionalFoo(apache::thrift::FragileConstructor, ::std::vector<doubl
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -428,6 +468,10 @@ OptionalLazyFoo::OptionalLazyFoo(const OptionalLazyFoo& srcObj) :
     __fbthrift_isDeserialized_.field4.store(isDeserialized, relaxed);
     __fbthrift_serializedData_.field4 = srcObj.__fbthrift_serializedData_.field4;
   }
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 static void __fbthrift_swap(OptionalLazyFoo& lhs, OptionalLazyFoo& rhs) { swap(lhs, rhs); }
@@ -438,6 +482,10 @@ OptionalLazyFoo& OptionalLazyFoo::operator=(const OptionalLazyFoo& other) {
 }
 
 OptionalLazyFoo::OptionalLazyFoo() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -451,6 +499,10 @@ OptionalLazyFoo::OptionalLazyFoo([[maybe_unused]] OptionalLazyFoo&& other) noexc
     __isset(other.__isset),
     __fbthrift_serializedData_(std::move(other.__fbthrift_serializedData_)),
     __fbthrift_protocol_(other.__fbthrift_protocol_) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   const auto relaxed = std::memory_order_relaxed;
   {
     const auto isDeserialized = other.__fbthrift_isDeserialized_.field3.load(relaxed);
@@ -492,6 +544,10 @@ OptionalLazyFoo::OptionalLazyFoo(apache::thrift::FragileConstructor, ::std::vect
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -581,6 +637,9 @@ TerseLazyFooNoChecksum::TerseLazyFooNoChecksum(const TerseLazyFooNoChecksum& src
     __fbthrift_isDeserialized_.field3.store(isDeserialized, relaxed);
     __fbthrift_serializedData_.field3 = srcObj.__fbthrift_serializedData_.field3;
   }
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 static void __fbthrift_swap(TerseLazyFooNoChecksum& lhs, TerseLazyFooNoChecksum& rhs) { swap(lhs, rhs); }
@@ -591,6 +650,9 @@ TerseLazyFooNoChecksum& TerseLazyFooNoChecksum::operator=(const TerseLazyFooNoCh
 }
 
 TerseLazyFooNoChecksum::TerseLazyFooNoChecksum() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 
@@ -602,6 +664,9 @@ TerseLazyFooNoChecksum::TerseLazyFooNoChecksum([[maybe_unused]] TerseLazyFooNoCh
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __fbthrift_serializedData_(std::move(other.__fbthrift_serializedData_)),
     __fbthrift_protocol_(other.__fbthrift_protocol_) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
   const auto relaxed = std::memory_order_relaxed;
   {
     const auto isDeserialized = other.__fbthrift_isDeserialized_.field2.load(relaxed);
@@ -640,6 +705,9 @@ TerseLazyFooNoChecksum::TerseLazyFooNoChecksum(apache::thrift::FragileConstructo
     __fbthrift_field_field1(std::move(field1__arg)),
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
 }
 
 void TerseLazyFooNoChecksum::__fbthrift_clear() {
@@ -710,6 +778,10 @@ OptionalBoxedLazyFoo::OptionalBoxedLazyFoo(const OptionalBoxedLazyFoo& srcObj) :
     __fbthrift_isDeserialized_.field4.store(isDeserialized, relaxed);
     __fbthrift_serializedData_.field4 = srcObj.__fbthrift_serializedData_.field4;
   }
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
 }
 
 static void __fbthrift_swap(OptionalBoxedLazyFoo& lhs, OptionalBoxedLazyFoo& rhs) { swap(lhs, rhs); }
@@ -720,6 +792,10 @@ OptionalBoxedLazyFoo& OptionalBoxedLazyFoo::operator=(const OptionalBoxedLazyFoo
 }
 
 OptionalBoxedLazyFoo::OptionalBoxedLazyFoo() {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -732,6 +808,10 @@ OptionalBoxedLazyFoo::OptionalBoxedLazyFoo([[maybe_unused]] OptionalBoxedLazyFoo
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __fbthrift_serializedData_(std::move(other.__fbthrift_serializedData_)),
     __fbthrift_protocol_(other.__fbthrift_protocol_) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
   const auto relaxed = std::memory_order_relaxed;
   {
     const auto isDeserialized = other.__fbthrift_isDeserialized_.field3.load(relaxed);
@@ -772,6 +852,10 @@ OptionalBoxedLazyFoo::OptionalBoxedLazyFoo(apache::thrift::FragileConstructor, :
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
 }
 
 void OptionalBoxedLazyFoo::__fbthrift_clear() {
@@ -861,6 +945,10 @@ LazyCppRef::LazyCppRef(const LazyCppRef& srcObj) :
     __fbthrift_isDeserialized_.field4.store(isDeserialized, relaxed);
     __fbthrift_serializedData_.field4 = srcObj.__fbthrift_serializedData_.field4;
   }
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
 }
 
 static void __fbthrift_swap(LazyCppRef& lhs, LazyCppRef& rhs) { swap(lhs, rhs); }
@@ -872,6 +960,10 @@ LazyCppRef& LazyCppRef::operator=(const LazyCppRef& other) {
 
 LazyCppRef::LazyCppRef() :
     __fbthrift_field_field4(std::make_unique<::std::vector<::std::int32_t>>()) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -884,6 +976,10 @@ LazyCppRef::LazyCppRef([[maybe_unused]] LazyCppRef&& other) noexcept :
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __fbthrift_serializedData_(std::move(other.__fbthrift_serializedData_)),
     __fbthrift_protocol_(other.__fbthrift_protocol_) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
   const auto relaxed = std::memory_order_relaxed;
   {
     const auto isDeserialized = other.__fbthrift_isDeserialized_.field1.load(relaxed);
@@ -944,6 +1040,10 @@ LazyCppRef::LazyCppRef(apache::thrift::FragileConstructor, ::std::unique_ptr<::s
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct_pointee<4>(__fbthrift_field_field4, *this);
 }
 
 void LazyCppRef::__fbthrift_clear() {
@@ -995,6 +1095,12 @@ IndexedFoo::IndexedFoo(const IndexedFoo&) = default;
 IndexedFoo& IndexedFoo::operator=(const IndexedFoo&) = default;
 IndexedFoo::IndexedFoo() :
     __fbthrift_field_serialized_data_size() {
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_serialized_data_size, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<101>(__fbthrift_field_field_id_to_size, *this);
 }
 
 
@@ -1008,6 +1114,12 @@ IndexedFoo::IndexedFoo([[maybe_unused]] IndexedFoo&& other) noexcept :
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __fbthrift_field_field_id_to_size(std::move(other.__fbthrift_field_field_id_to_size)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_serialized_data_size, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<101>(__fbthrift_field_field_id_to_size, *this);
 }
 
 IndexedFoo& IndexedFoo::operator=([[maybe_unused]] IndexedFoo&& other) noexcept {
@@ -1029,6 +1141,12 @@ IndexedFoo::IndexedFoo(apache::thrift::FragileConstructor, double serialized_dat
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)),
     __fbthrift_field_field_id_to_size(std::move(field_id_to_size__arg)) { 
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_serialized_data_size, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<101>(__fbthrift_field_field_id_to_size, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -1131,6 +1249,12 @@ OptionalIndexedFoo::OptionalIndexedFoo(const OptionalIndexedFoo&) = default;
 OptionalIndexedFoo& OptionalIndexedFoo::operator=(const OptionalIndexedFoo&) = default;
 OptionalIndexedFoo::OptionalIndexedFoo() :
     __fbthrift_field_serialized_data_size() {
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_serialized_data_size, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<101>(__fbthrift_field_field_id_to_size, *this);
 }
 
 
@@ -1144,6 +1268,12 @@ OptionalIndexedFoo::OptionalIndexedFoo([[maybe_unused]] OptionalIndexedFoo&& oth
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __fbthrift_field_field_id_to_size(std::move(other.__fbthrift_field_field_id_to_size)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_serialized_data_size, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<101>(__fbthrift_field_field_id_to_size, *this);
 }
 
 OptionalIndexedFoo& OptionalIndexedFoo::operator=([[maybe_unused]] OptionalIndexedFoo&& other) noexcept {
@@ -1165,6 +1295,12 @@ OptionalIndexedFoo::OptionalIndexedFoo(apache::thrift::FragileConstructor, doubl
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)),
     __fbthrift_field_field_id_to_size(std::move(field_id_to_size__arg)) { 
+  ::apache::thrift::adapt_detail::construct<100>(__fbthrift_field_serialized_data_size, *this);
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
+  ::apache::thrift::adapt_detail::construct<101>(__fbthrift_field_field_id_to_size, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

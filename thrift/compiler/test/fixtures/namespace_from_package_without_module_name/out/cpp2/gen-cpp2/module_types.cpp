@@ -25,6 +25,7 @@ namespace test::namespace_from_package_without_module_name {
 
 Foo::Foo(apache::thrift::FragileConstructor, ::std::int64_t MyInt__arg) :
     __fbthrift_field_MyInt(std::move(MyInt__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyInt, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

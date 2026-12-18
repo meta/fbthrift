@@ -96,6 +96,8 @@ class Foo final  {
   Foo() :
       __fbthrift_field_unqualified(),
       __fbthrift_field_opt() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_opt, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

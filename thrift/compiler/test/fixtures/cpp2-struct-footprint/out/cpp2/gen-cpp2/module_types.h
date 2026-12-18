@@ -137,6 +137,7 @@ class SimpleStruct final  {
 
   SimpleStruct() :
       __fbthrift_field_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -273,6 +274,7 @@ class ComplexStruct final  {
  public:
 
   ComplexStruct() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_nested, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

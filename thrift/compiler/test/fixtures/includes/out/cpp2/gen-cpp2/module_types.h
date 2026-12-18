@@ -104,6 +104,9 @@ class MyStruct final  {
   MyStruct() :
       __fbthrift_field_MyIncludedField(::cpp2::includes_constants::ExampleIncluded()),
       __fbthrift_field_MyIncludedInt(static_cast<::cpp2::IncludedInt64>(42)) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIncludedField, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyOtherIncludedField, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyIncludedInt, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

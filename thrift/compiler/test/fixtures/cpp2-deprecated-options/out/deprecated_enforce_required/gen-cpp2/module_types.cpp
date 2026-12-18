@@ -25,6 +25,7 @@ namespace cpp2 {
 
 Foo::Foo(apache::thrift::FragileConstructor, ::std::int32_t bar__arg) :
     __fbthrift_field_bar(std::move(bar__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bar, *this);
 }
 
 void Foo::__fbthrift_clear() {

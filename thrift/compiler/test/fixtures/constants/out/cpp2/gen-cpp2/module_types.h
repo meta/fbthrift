@@ -718,6 +718,8 @@ class Range final  {
   Range() :
       __fbthrift_field_min(),
       __fbthrift_field_max() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_min, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_max, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -1670,6 +1672,9 @@ class struct4 final  {
       __fbthrift_field_a(),
       __fbthrift_field_b(),
       __fbthrift_field_c() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_a, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_b, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_c, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

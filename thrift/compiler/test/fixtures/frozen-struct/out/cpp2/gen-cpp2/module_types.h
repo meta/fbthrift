@@ -637,6 +637,8 @@ class ModuleB final  {
   ModuleB() :
       __fbthrift_field_i32Field(),
       __fbthrift_field_inclEnumB() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_i32Field, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_inclEnumB, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -823,6 +825,7 @@ class DirectlyAdapted final  {
 
   DirectlyAdapted() :
       __fbthrift_field_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

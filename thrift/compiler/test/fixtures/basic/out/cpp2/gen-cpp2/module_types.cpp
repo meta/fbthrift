@@ -102,6 +102,15 @@ MyStruct::MyStruct() :
     __fbthrift_field_oneway(),
     __fbthrift_field_readonly(),
     __fbthrift_field_idempotent() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_oneway, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_readonly, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_idempotent, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_floatSet, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_no_hack_codegen_field, *this);
 }
 
 
@@ -118,6 +127,15 @@ MyStruct::MyStruct([[maybe_unused]] MyStruct&& other) noexcept :
     __fbthrift_field_floatSet(std::move(other.__fbthrift_field_floatSet)),
     __fbthrift_field_no_hack_codegen_field(std::move(other.__fbthrift_field_no_hack_codegen_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_oneway, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_readonly, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_idempotent, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_floatSet, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_no_hack_codegen_field, *this);
 }
 
 MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
@@ -145,6 +163,15 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int64_t MyIntField
     __fbthrift_field_idempotent(std::move(idempotent__arg)),
     __fbthrift_field_floatSet(std::move(floatSet__arg)),
     __fbthrift_field_no_hack_codegen_field(std::move(no_hack_codegen_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_oneway, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_readonly, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_idempotent, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_floatSet, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_no_hack_codegen_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -272,6 +299,9 @@ namespace test::fixtures::basic {
 Containers::Containers(const Containers&) = default;
 Containers& Containers::operator=(const Containers&) = default;
 Containers::Containers() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_I32List, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_StringSet, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_StringToI64Map, *this);
 }
 
 
@@ -282,6 +312,9 @@ Containers::Containers([[maybe_unused]] Containers&& other) noexcept :
     __fbthrift_field_StringSet(std::move(other.__fbthrift_field_StringSet)),
     __fbthrift_field_StringToI64Map(std::move(other.__fbthrift_field_StringToI64Map)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_I32List, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_StringSet, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_StringToI64Map, *this);
 }
 
 Containers& Containers::operator=([[maybe_unused]] Containers&& other) noexcept {
@@ -297,6 +330,9 @@ Containers::Containers(apache::thrift::FragileConstructor, ::std::vector<::std::
     __fbthrift_field_I32List(std::move(I32List__arg)),
     __fbthrift_field_StringSet(std::move(StringSet__arg)),
     __fbthrift_field_StringToI64Map(std::move(StringToI64Map__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_I32List, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_StringSet, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_StringToI64Map, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -547,6 +583,10 @@ MyException::MyException(const MyException&) = default;
 MyException& MyException::operator=(const MyException&) = default;
 MyException::MyException() :
     __fbthrift_field_MyIntField() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myUnion, *this);
 }
 
 
@@ -558,6 +598,10 @@ MyException::MyException([[maybe_unused]] MyException&& other) noexcept :
     __fbthrift_field_myStruct(std::move(other.__fbthrift_field_myStruct)),
     __fbthrift_field_myUnion(std::move(other.__fbthrift_field_myUnion)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myUnion, *this);
 }
 
 MyException& MyException::operator=([[maybe_unused]] MyException&& other) noexcept {
@@ -575,6 +619,10 @@ MyException::MyException(apache::thrift::FragileConstructor, ::std::int64_t MyIn
     __fbthrift_field_MyStringField(std::move(MyStringField__arg)),
     __fbthrift_field_myStruct(std::move(myStruct__arg)),
     __fbthrift_field_myUnion(std::move(myUnion__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myUnion, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -659,6 +707,10 @@ MyExceptionWithMessage::MyExceptionWithMessage(const MyExceptionWithMessage&) = 
 MyExceptionWithMessage& MyExceptionWithMessage::operator=(const MyExceptionWithMessage&) = default;
 MyExceptionWithMessage::MyExceptionWithMessage() :
     __fbthrift_field_MyIntField() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myUnion, *this);
 }
 
 MyExceptionWithMessage::MyExceptionWithMessage(std::string __message) : MyExceptionWithMessage() {
@@ -674,6 +726,10 @@ MyExceptionWithMessage::MyExceptionWithMessage([[maybe_unused]] MyExceptionWithM
     __fbthrift_field_myStruct(std::move(other.__fbthrift_field_myStruct)),
     __fbthrift_field_myUnion(std::move(other.__fbthrift_field_myUnion)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myUnion, *this);
 }
 
 MyExceptionWithMessage& MyExceptionWithMessage::operator=([[maybe_unused]] MyExceptionWithMessage&& other) noexcept {
@@ -691,6 +747,10 @@ MyExceptionWithMessage::MyExceptionWithMessage(apache::thrift::FragileConstructo
     __fbthrift_field_MyStringField(std::move(MyStringField__arg)),
     __fbthrift_field_myStruct(std::move(myStruct__arg)),
     __fbthrift_field_myUnion(std::move(myUnion__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_myStruct, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myUnion, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -774,6 +834,7 @@ namespace test::fixtures::basic {
 
 ReservedKeyword::ReservedKeyword(apache::thrift::FragileConstructor, ::std::int32_t reserved_field__arg) :
     __fbthrift_field_reserved_field(std::move(reserved_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_reserved_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

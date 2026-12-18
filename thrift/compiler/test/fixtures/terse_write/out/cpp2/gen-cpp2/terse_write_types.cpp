@@ -372,6 +372,7 @@ namespace facebook::thrift::test::fixtures::terse_write {
 
 MyStructWithCustomDefault::MyStructWithCustomDefault(apache::thrift::FragileConstructor, ::std::int64_t field1__arg) :
     __fbthrift_field_field1(std::move(field1__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -426,6 +427,21 @@ StructLevelTerseStruct::StructLevelTerseStruct() :
     __fbthrift_field_float_field(),
     __fbthrift_field_double_field(),
     __fbthrift_field_enum_field() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_union_field, *this);
 }
 
 
@@ -447,6 +463,21 @@ StructLevelTerseStruct::StructLevelTerseStruct([[maybe_unused]] StructLevelTerse
     __fbthrift_field_map_field(std::move(other.__fbthrift_field_map_field)),
     __fbthrift_field_struct_field(std::move(other.__fbthrift_field_struct_field)),
     __fbthrift_field_union_field(std::move(other.__fbthrift_field_union_field)) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_union_field, *this);
 }
 
 StructLevelTerseStruct& StructLevelTerseStruct::operator=([[maybe_unused]] StructLevelTerseStruct&& other) noexcept {
@@ -485,6 +516,21 @@ StructLevelTerseStruct::StructLevelTerseStruct(apache::thrift::FragileConstructo
     __fbthrift_field_map_field(std::move(map_field__arg)),
     __fbthrift_field_struct_field(std::move(struct_field__arg)),
     __fbthrift_field_union_field(std::move(union_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_union_field, *this);
 }
 
 void StructLevelTerseStruct::__fbthrift_clear() {
@@ -619,6 +665,36 @@ FieldLevelTerseStruct::FieldLevelTerseStruct() :
     __fbthrift_field_float_field(),
     __fbthrift_field_double_field(),
     __fbthrift_field_enum_field() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_terse_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_terse_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_terse_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_terse_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_terse_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_terse_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_terse_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_terse_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_terse_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_terse_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_terse_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_terse_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_terse_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_terse_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<29>(__fbthrift_field_terse_union_field, *this);
+  ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<16>(__fbthrift_field_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<18>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<19>(__fbthrift_field_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<22>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<23>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<24>(__fbthrift_field_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<25>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<26>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<27>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<28>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<30>(__fbthrift_field_union_field, *this);
 }
 
 
@@ -656,6 +732,36 @@ FieldLevelTerseStruct::FieldLevelTerseStruct([[maybe_unused]] FieldLevelTerseStr
     __fbthrift_field_struct_field(std::move(other.__fbthrift_field_struct_field)),
     __fbthrift_field_union_field(std::move(other.__fbthrift_field_union_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_terse_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_terse_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_terse_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_terse_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_terse_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_terse_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_terse_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_terse_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_terse_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_terse_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_terse_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_terse_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_terse_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_terse_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<29>(__fbthrift_field_terse_union_field, *this);
+  ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<16>(__fbthrift_field_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<18>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<19>(__fbthrift_field_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<22>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<23>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<24>(__fbthrift_field_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<25>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<26>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<27>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<28>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<30>(__fbthrift_field_union_field, *this);
 }
 
 FieldLevelTerseStruct& FieldLevelTerseStruct::operator=([[maybe_unused]] FieldLevelTerseStruct&& other) noexcept {
@@ -725,6 +831,36 @@ FieldLevelTerseStruct::FieldLevelTerseStruct(apache::thrift::FragileConstructor,
     __fbthrift_field_map_field(std::move(map_field__arg)),
     __fbthrift_field_struct_field(std::move(struct_field__arg)),
     __fbthrift_field_union_field(std::move(union_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_terse_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_terse_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_terse_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_terse_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_terse_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_terse_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_terse_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_terse_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_terse_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_terse_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_terse_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_terse_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_terse_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_terse_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<29>(__fbthrift_field_terse_union_field, *this);
+  ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_bool_field, *this);
+  ::apache::thrift::adapt_detail::construct<16>(__fbthrift_field_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_short_field, *this);
+  ::apache::thrift::adapt_detail::construct<18>(__fbthrift_field_int_field, *this);
+  ::apache::thrift::adapt_detail::construct<19>(__fbthrift_field_long_field, *this);
+  ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_float_field, *this);
+  ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_double_field, *this);
+  ::apache::thrift::adapt_detail::construct<22>(__fbthrift_field_string_field, *this);
+  ::apache::thrift::adapt_detail::construct<23>(__fbthrift_field_binary_field, *this);
+  ::apache::thrift::adapt_detail::construct<24>(__fbthrift_field_enum_field, *this);
+  ::apache::thrift::adapt_detail::construct<25>(__fbthrift_field_list_field, *this);
+  ::apache::thrift::adapt_detail::construct<26>(__fbthrift_field_set_field, *this);
+  ::apache::thrift::adapt_detail::construct<27>(__fbthrift_field_map_field, *this);
+  ::apache::thrift::adapt_detail::construct<28>(__fbthrift_field_struct_field, *this);
+  ::apache::thrift::adapt_detail::construct<30>(__fbthrift_field_union_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -1052,6 +1188,7 @@ namespace facebook::thrift::test::fixtures::terse_write {
 TerseException::TerseException(const TerseException&) = default;
 TerseException& TerseException::operator=(const TerseException&) = default;
 TerseException::TerseException() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
 }
 
 TerseException::TerseException(std::string __message) : TerseException() {
@@ -1063,6 +1200,7 @@ TerseException::~TerseException() {}
 
 TerseException::TerseException([[maybe_unused]] TerseException&& other) noexcept :
     __fbthrift_field_msg(std::move(other.__fbthrift_field_msg)) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
 }
 
 TerseException& TerseException::operator=([[maybe_unused]] TerseException&& other) noexcept {
@@ -1073,6 +1211,7 @@ TerseException& TerseException::operator=([[maybe_unused]] TerseException&& othe
 
 TerseException::TerseException(apache::thrift::FragileConstructor, ::std::string msg__arg) :
     __fbthrift_field_msg(std::move(msg__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
 }
 
 void TerseException::__fbthrift_clear() {

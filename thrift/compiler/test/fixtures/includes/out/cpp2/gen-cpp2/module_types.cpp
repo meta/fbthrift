@@ -29,6 +29,9 @@ MyStruct::MyStruct([[maybe_unused]] MyStruct&& other) noexcept :
     __fbthrift_field_MyOtherIncludedField(std::move(other.__fbthrift_field_MyOtherIncludedField)),
     __fbthrift_field_MyIncludedInt(std::move(other.__fbthrift_field_MyIncludedInt)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIncludedField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyOtherIncludedField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyIncludedInt, *this);
 }
 
 MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
@@ -44,6 +47,9 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::cpp2::Included MyInclud
     __fbthrift_field_MyIncludedField(std::move(MyIncludedField__arg)),
     __fbthrift_field_MyOtherIncludedField(std::move(MyOtherIncludedField__arg)),
     __fbthrift_field_MyIncludedInt(std::move(MyIncludedInt__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIncludedField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyOtherIncludedField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyIncludedInt, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

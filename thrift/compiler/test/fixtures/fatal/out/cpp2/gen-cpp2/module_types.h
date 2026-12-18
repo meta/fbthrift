@@ -2927,6 +2927,8 @@ class structB final  {
   structB() :
       __fbthrift_field_c(),
       __fbthrift_field_d() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_c, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_d, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -7586,6 +7588,9 @@ class dep_A_struct final  {
 
   dep_A_struct() :
       __fbthrift_field_i_a() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_b, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_c, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_i_a, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -7835,6 +7840,9 @@ class dep_B_struct final  {
 
   dep_B_struct() :
       __fbthrift_field_i_a() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_b, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_c, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_i_a, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -8080,6 +8088,7 @@ class annotated final  {
 
   annotated() :
       __fbthrift_field_a() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_a, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -10296,6 +10305,34 @@ class struct_with_special_names final  {
       __fbthrift_field_members(),
       __fbthrift_field_field(),
       __fbthrift_field_fields() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_get, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_getter, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_lists, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_maps, *this);
+    ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_name, *this);
+    ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_name_to_value, *this);
+    ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_names, *this);
+    ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_prefix_tree, *this);
+    ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_sets, *this);
+    ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_setter, *this);
+    ::apache::thrift::adapt_detail::construct<11>(__fbthrift_field_str, *this);
+    ::apache::thrift::adapt_detail::construct<12>(__fbthrift_field_strings, *this);
+    ::apache::thrift::adapt_detail::construct<13>(__fbthrift_field_type, *this);
+    ::apache::thrift::adapt_detail::construct<14>(__fbthrift_field_value, *this);
+    ::apache::thrift::adapt_detail::construct<15>(__fbthrift_field_value_to_name, *this);
+    ::apache::thrift::adapt_detail::construct<16>(__fbthrift_field_values, *this);
+    ::apache::thrift::adapt_detail::construct<17>(__fbthrift_field_id, *this);
+    ::apache::thrift::adapt_detail::construct<18>(__fbthrift_field_ids, *this);
+    ::apache::thrift::adapt_detail::construct<19>(__fbthrift_field_descriptor, *this);
+    ::apache::thrift::adapt_detail::construct<20>(__fbthrift_field_descriptors, *this);
+    ::apache::thrift::adapt_detail::construct<21>(__fbthrift_field_key, *this);
+    ::apache::thrift::adapt_detail::construct<22>(__fbthrift_field_keys, *this);
+    ::apache::thrift::adapt_detail::construct<23>(__fbthrift_field_annotation, *this);
+    ::apache::thrift::adapt_detail::construct<24>(__fbthrift_field_annotations, *this);
+    ::apache::thrift::adapt_detail::construct<25>(__fbthrift_field_member, *this);
+    ::apache::thrift::adapt_detail::construct<26>(__fbthrift_field_members, *this);
+    ::apache::thrift::adapt_detail::construct<27>(__fbthrift_field_field, *this);
+    ::apache::thrift::adapt_detail::construct<28>(__fbthrift_field_fields, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

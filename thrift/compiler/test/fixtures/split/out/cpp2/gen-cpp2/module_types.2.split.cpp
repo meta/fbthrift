@@ -30,6 +30,13 @@ MyStruct::MyStruct() :
     __fbthrift_field_oneway(),
     __fbthrift_field_readonly(),
     __fbthrift_field_idempotent() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_oneway, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_readonly, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_idempotent, *this);
 }
 
 
@@ -44,6 +51,13 @@ MyStruct::MyStruct([[maybe_unused]] MyStruct&& other) noexcept :
     __fbthrift_field_readonly(std::move(other.__fbthrift_field_readonly)),
     __fbthrift_field_idempotent(std::move(other.__fbthrift_field_idempotent)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_oneway, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_readonly, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_idempotent, *this);
 }
 
 MyStruct& MyStruct::operator=([[maybe_unused]] MyStruct&& other) noexcept {
@@ -67,6 +81,13 @@ MyStruct::MyStruct(apache::thrift::FragileConstructor, ::std::int64_t MyIntField
     __fbthrift_field_oneway(std::move(oneway__arg)),
     __fbthrift_field_readonly(std::move(readonly__arg)),
     __fbthrift_field_idempotent(std::move(idempotent__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_MyStringField, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_MyDataField, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_myEnum, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_oneway, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_readonly, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_idempotent, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

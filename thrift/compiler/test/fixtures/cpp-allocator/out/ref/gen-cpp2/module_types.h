@@ -105,6 +105,7 @@ class Child final  {
   Child() :
       __fbthrift_alloc(allocator_type()),
       __fbthrift_field_value() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_value, *this);
   }
   Child(Child&&) noexcept;
   Child(const Child& src);

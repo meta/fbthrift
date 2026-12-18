@@ -1683,6 +1683,7 @@ class VirtualStruct  {
 
   VirtualStruct() :
       __fbthrift_field_MyIntField() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_MyIntField, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -1827,6 +1828,8 @@ class MyStructWithForwardRefEnum final  {
   MyStructWithForwardRefEnum() :
       __fbthrift_field_a( ::apache::thrift::fixtures::types::MyForwardRefEnum::NONZERO),
       __fbthrift_field_b( ::apache::thrift::fixtures::types::MyForwardRefEnum::NONZERO) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_a, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_b, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -2014,6 +2017,8 @@ class TrivialNumeric final  {
   TrivialNumeric() :
       __fbthrift_field_a(),
       __fbthrift_field_b() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_a, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_b, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -2201,6 +2206,8 @@ class TrivialNestedWithDefault final  {
   TrivialNestedWithDefault() :
       __fbthrift_field_z(static_cast<::std::int32_t>(4)),
       __fbthrift_field_n(::apache::thrift::detail::make_structured_constant<::apache::thrift::fixtures::types::TrivialNumeric>(::apache::thrift::detail::wrap_struct_argument<::apache::thrift::ident::a>(static_cast<::std::int32_t>(3)), ::apache::thrift::detail::wrap_struct_argument<::apache::thrift::ident::b>(true))) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_z, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_n, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -2821,6 +2828,11 @@ class MinPadding final  {
       __fbthrift_field_medium(),
       __fbthrift_field_small(),
       __fbthrift_field_tiny() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_small, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_big, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_medium, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_biggish, *this);
+    ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_tiny, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -3153,7 +3165,11 @@ class MinPaddingWithCustomType final  {
       __fbthrift_field_biggish(),
       __fbthrift_field_small(),
       __fbthrift_field_tiny() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_small, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_biggish, *this);
     ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_medium, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_big, *this);
+    ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_tiny, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -3833,6 +3849,7 @@ class Renamed final  {
 
   Renamed() :
       __fbthrift_field_bar() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_bar, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -5786,6 +5803,7 @@ class AdaptedListDep final  {
  public:
 
   AdaptedListDep() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -6869,6 +6887,9 @@ class TypedefStruct final  {
       __fbthrift_field_i32_field(),
       __fbthrift_field_IntTypedef_field(),
       __fbthrift_field_UintTypedef_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_i32_field, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_IntTypedef_field, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_UintTypedef_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -7111,6 +7132,7 @@ class StructWithDoubleUnderscores final  {
 
   StructWithDoubleUnderscores() :
       __fbthrift_field___field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field___field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

@@ -34,6 +34,14 @@ Limits::Limits([[maybe_unused]] Limits&& other) noexcept :
     __fbthrift_field_max_byte_field(std::move(other.__fbthrift_field_max_byte_field)),
     __fbthrift_field_min_byte_field(std::move(other.__fbthrift_field_min_byte_field)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_max_i64_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_min_i64_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_max_i32_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_min_i32_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_max_i16_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_min_i16_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_max_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_min_byte_field, *this);
 }
 
 Limits& Limits::operator=([[maybe_unused]] Limits&& other) noexcept {
@@ -59,6 +67,14 @@ Limits::Limits(apache::thrift::FragileConstructor, ::std::int64_t max_i64_field_
     __fbthrift_field_min_i16_field(std::move(min_i16_field__arg)),
     __fbthrift_field_max_byte_field(std::move(max_byte_field__arg)),
     __fbthrift_field_min_byte_field(std::move(min_byte_field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_max_i64_field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_min_i64_field, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_max_i32_field, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_min_i32_field, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_max_i16_field, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_min_i16_field, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_max_byte_field, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_min_byte_field, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

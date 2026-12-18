@@ -26,6 +26,8 @@ DoSomethingResult::DoSomethingResult(const DoSomethingResult&) = default;
 DoSomethingResult& DoSomethingResult::operator=(const DoSomethingResult&) = default;
 DoSomethingResult::DoSomethingResult() :
     __fbthrift_field_i_res() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s_res, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i_res, *this);
 }
 
 
@@ -35,6 +37,8 @@ DoSomethingResult::DoSomethingResult([[maybe_unused]] DoSomethingResult&& other)
     __fbthrift_field_s_res(std::move(other.__fbthrift_field_s_res)),
     __fbthrift_field_i_res(std::move(other.__fbthrift_field_i_res)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s_res, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i_res, *this);
 }
 
 DoSomethingResult& DoSomethingResult::operator=([[maybe_unused]] DoSomethingResult&& other) noexcept {
@@ -48,6 +52,8 @@ DoSomethingResult& DoSomethingResult::operator=([[maybe_unused]] DoSomethingResu
 DoSomethingResult::DoSomethingResult(apache::thrift::FragileConstructor, ::std::string s_res__arg, ::std::int32_t i_res__arg) :
     __fbthrift_field_s_res(std::move(s_res__arg)),
     __fbthrift_field_i_res(std::move(i_res__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s_res, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i_res, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

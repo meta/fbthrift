@@ -28,6 +28,8 @@ Foo::Foo([[maybe_unused]] Foo&& other) noexcept :
     __fbthrift_field_other_foo(std::move(other.__fbthrift_field_other_foo)),
     __fbthrift_field_yet_another_foo(std::move(other.__fbthrift_field_yet_another_foo)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_other_foo, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_yet_another_foo, *this);
 }
 
 Foo& Foo::operator=([[maybe_unused]] Foo&& other) noexcept {
@@ -41,6 +43,8 @@ Foo& Foo::operator=([[maybe_unused]] Foo&& other) noexcept {
 Foo::Foo(apache::thrift::FragileConstructor, ::facebook::thrift::compiler::test::fixtures::aliasing::other::Foo other_foo__arg, ::facebook::thrift::compiler::test::fixtures::aliasing::not_module::Foo yet_another_foo__arg) :
     __fbthrift_field_other_foo(std::move(other_foo__arg)),
     __fbthrift_field_yet_another_foo(std::move(yet_another_foo__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_other_foo, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_yet_another_foo, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

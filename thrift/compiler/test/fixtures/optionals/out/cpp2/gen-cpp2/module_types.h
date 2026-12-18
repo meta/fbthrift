@@ -238,6 +238,10 @@ class Color final  {
       __fbthrift_field_green(),
       __fbthrift_field_blue(),
       __fbthrift_field_alpha() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_red, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_green, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_blue, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_alpha, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

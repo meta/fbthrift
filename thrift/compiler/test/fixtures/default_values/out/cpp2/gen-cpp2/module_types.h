@@ -202,6 +202,7 @@ class TrivialStruct final  {
 
   TrivialStruct() :
       __fbthrift_field_int_value() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_int_value, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -343,6 +344,8 @@ class TrivialStructWithDefault final  {
   TrivialStructWithDefault() :
       __fbthrift_field_int_value_1(),
       __fbthrift_field_int_value_2(static_cast<::std::int32_t>(42)) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_int_value_1, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_int_value_2, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -539,6 +542,12 @@ class StructWithNoCustomDefaultValues final  {
       __fbthrift_field_unqualified_integer(),
       __fbthrift_field_optional_integer(),
       __fbthrift_field_required_integer() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified_integer, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_optional_integer, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_required_integer, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_unqualified_struct, *this);
+    ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_optional_struct, *this);
+    ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_required_struct, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]
@@ -959,6 +968,14 @@ class StructWithCustomDefaultValues final  {
       __fbthrift_field_optional_struct(::apache::thrift::detail::make_structured_constant<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>(::apache::thrift::detail::wrap_struct_argument<::apache::thrift::ident::int_value>(static_cast<::std::int32_t>(456)))),
       __fbthrift_field_required_struct(::apache::thrift::detail::make_structured_constant<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>(::apache::thrift::detail::wrap_struct_argument<::apache::thrift::ident::int_value>(static_cast<::std::int32_t>(789)))),
       __fbthrift_field_struct_with_default_specified(::apache::thrift::detail::make_structured_constant<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault>(::apache::thrift::detail::wrap_struct_argument<::apache::thrift::ident::int_value_1>(static_cast<::std::int32_t>(123)))) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified_integer, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_optional_integer, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_required_integer, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_unqualified_struct, *this);
+    ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_optional_struct, *this);
+    ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_required_struct, *this);
+    ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_struct_with_default_unspecified, *this);
+    ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_struct_with_default_specified, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

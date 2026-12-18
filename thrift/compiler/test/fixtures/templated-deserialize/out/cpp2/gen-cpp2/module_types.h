@@ -239,6 +239,8 @@ class SmallStruct final  {
   SmallStruct() :
       __fbthrift_field_small_A(),
       __fbthrift_field_small_B() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_small_A, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_small_B, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

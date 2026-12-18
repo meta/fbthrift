@@ -56,6 +56,9 @@ DataItem& DataItem::operator=(const DataItem&) = default;
 DataItem::DataItem() :
     __fbthrift_field_id(),
     __fbthrift_field_value() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_value, *this);
 }
 
 
@@ -66,6 +69,9 @@ DataItem::DataItem([[maybe_unused]] DataItem&& other) noexcept :
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __fbthrift_field_value(std::move(other.__fbthrift_field_value)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_value, *this);
 }
 
 DataItem& DataItem::operator=([[maybe_unused]] DataItem&& other) noexcept {
@@ -81,6 +87,9 @@ DataItem::DataItem(apache::thrift::FragileConstructor, ::std::int32_t id__arg, :
     __fbthrift_field_id(std::move(id__arg)),
     __fbthrift_field_name(std::move(name__arg)),
     __fbthrift_field_value(std::move(value__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_value, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

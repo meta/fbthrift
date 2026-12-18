@@ -56,6 +56,7 @@ namespace a::different::ns {
 
 AStruct::AStruct(apache::thrift::FragileConstructor, ::std::int32_t FieldA__arg) :
     __fbthrift_field_FieldA(std::move(FieldA__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_FieldA, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -103,6 +104,7 @@ AStructB::AStructB(const AStructB&) = default;
 AStructB& AStructB::operator=(const AStructB&) = default;
 AStructB::AStructB() :
     __fbthrift_field_FieldA(std::make_shared<::a::different::ns::AStruct>()) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_FieldA, *this);
 }
 
 
@@ -110,6 +112,7 @@ AStructB::~AStructB() {}
 
 AStructB::AStructB([[maybe_unused]] AStructB&& other) noexcept :
     __fbthrift_field_FieldA(std::move(other.__fbthrift_field_FieldA)) {
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_FieldA, *this);
 }
 
 AStructB& AStructB::operator=([[maybe_unused]] AStructB&& other) noexcept {
@@ -120,6 +123,7 @@ AStructB& AStructB::operator=([[maybe_unused]] AStructB&& other) noexcept {
 
 AStructB::AStructB(apache::thrift::FragileConstructor, ::std::shared_ptr<const ::a::different::ns::AStruct> FieldA__arg) :
     __fbthrift_field_FieldA(std::move(FieldA__arg)) { 
+  ::apache::thrift::adapt_detail::construct_pointee<1>(__fbthrift_field_FieldA, *this);
 }
 
 void AStructB::__fbthrift_clear() {

@@ -34,6 +34,10 @@ Default::Default() :
     __fbthrift_field_field1(),
     __fbthrift_field_field2(),
     __fbthrift_field_field4() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -45,6 +49,10 @@ Default::Default([[maybe_unused]] Default&& other) noexcept :
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 Default& Default::operator=([[maybe_unused]] Default&& other) noexcept {
@@ -62,6 +70,10 @@ Default::Default(apache::thrift::FragileConstructor, ::std::int32_t field1__arg,
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -163,6 +175,10 @@ NonAtomic::NonAtomic() :
     __fbthrift_field_field1(),
     __fbthrift_field_field2(),
     __fbthrift_field_field4() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -174,6 +190,10 @@ NonAtomic::NonAtomic([[maybe_unused]] NonAtomic&& other) noexcept :
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 NonAtomic& NonAtomic::operator=([[maybe_unused]] NonAtomic&& other) noexcept {
@@ -191,6 +211,10 @@ NonAtomic::NonAtomic(apache::thrift::FragileConstructor, ::std::int32_t field1__
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -292,6 +316,10 @@ Atomic::Atomic() :
     __fbthrift_field_field1(),
     __fbthrift_field_field2(),
     __fbthrift_field_field4() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -303,6 +331,10 @@ Atomic::Atomic([[maybe_unused]] Atomic&& other) noexcept :
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 Atomic& Atomic::operator=([[maybe_unused]] Atomic&& other) noexcept {
@@ -320,6 +352,10 @@ Atomic::Atomic(apache::thrift::FragileConstructor, ::std::int32_t field1__arg, :
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -421,6 +457,10 @@ AtomicFoo::AtomicFoo() :
     __fbthrift_field_field1(),
     __fbthrift_field_field2(),
     __fbthrift_field_field4() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 
@@ -432,6 +472,10 @@ AtomicFoo::AtomicFoo([[maybe_unused]] AtomicFoo&& other) noexcept :
     __fbthrift_field_field3(std::move(other.__fbthrift_field_field3)),
     __fbthrift_field_field4(std::move(other.__fbthrift_field_field4)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
 }
 
 AtomicFoo& AtomicFoo::operator=([[maybe_unused]] AtomicFoo&& other) noexcept {
@@ -449,6 +493,10 @@ AtomicFoo::AtomicFoo(apache::thrift::FragileConstructor, ::std::int32_t field1__
     __fbthrift_field_field2(std::move(field2__arg)),
     __fbthrift_field_field3(std::move(field3__arg)),
     __fbthrift_field_field4(std::move(field4__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field1, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_field2, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_field3, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_field4, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

@@ -27,6 +27,7 @@ namespace apache::thrift::test {
 A::A(const A&) = default;
 A& A::operator=(const A&) = default;
 A::A() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_some_map, *this);
 }
 
 
@@ -35,6 +36,7 @@ A::~A() {}
 A::A([[maybe_unused]] A&& other) noexcept :
     __fbthrift_field_some_map(std::move(other.__fbthrift_field_some_map)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_some_map, *this);
 }
 
 A& A::operator=([[maybe_unused]] A&& other) noexcept {
@@ -46,6 +48,7 @@ A& A::operator=([[maybe_unused]] A&& other) noexcept {
 
 A::A(apache::thrift::FragileConstructor, std::unordered_map<::std::int32_t, ::apache::thrift::test::B> some_map__arg) :
     __fbthrift_field_some_map(std::move(some_map__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_some_map, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 
@@ -98,6 +101,7 @@ namespace apache::thrift::test {
 
 B::B(apache::thrift::FragileConstructor, ::std::int32_t field__arg) :
     __fbthrift_field_field(std::move(field__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_field, *this);
   __isset.set(folly::index_constant<0>(), true);
 }
 

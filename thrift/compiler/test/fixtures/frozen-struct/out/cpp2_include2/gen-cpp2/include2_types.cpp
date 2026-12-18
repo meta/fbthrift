@@ -26,6 +26,8 @@ IncludedB::IncludedB(const IncludedB&) = default;
 IncludedB& IncludedB::operator=(const IncludedB&) = default;
 IncludedB::IncludedB() :
     __fbthrift_field_i32Field() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_i32Field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_strField, *this);
 }
 
 
@@ -35,6 +37,8 @@ IncludedB::IncludedB([[maybe_unused]] IncludedB&& other) noexcept :
     __fbthrift_field_i32Field(std::move(other.__fbthrift_field_i32Field)),
     __fbthrift_field_strField(std::move(other.__fbthrift_field_strField)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_i32Field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_strField, *this);
 }
 
 IncludedB& IncludedB::operator=([[maybe_unused]] IncludedB&& other) noexcept {
@@ -48,6 +52,8 @@ IncludedB& IncludedB::operator=([[maybe_unused]] IncludedB&& other) noexcept {
 IncludedB::IncludedB(apache::thrift::FragileConstructor, ::std::int32_t i32Field__arg, ::std::string strField__arg) :
     __fbthrift_field_i32Field(std::move(i32Field__arg)),
     __fbthrift_field_strField(std::move(strField__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_i32Field, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_strField, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

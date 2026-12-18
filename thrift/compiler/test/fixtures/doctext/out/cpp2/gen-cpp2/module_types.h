@@ -162,6 +162,7 @@ class A final  {
 
   A() :
       __fbthrift_field_useless_field() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_useless_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

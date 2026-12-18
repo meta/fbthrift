@@ -61,6 +61,10 @@ Color::Color(apache::thrift::FragileConstructor, double red__arg, double green__
     __fbthrift_field_green(std::move(green__arg)),
     __fbthrift_field_blue(std::move(blue__arg)),
     __fbthrift_field_alpha(std::move(alpha__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_red, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_green, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_blue, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_alpha, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -144,6 +148,11 @@ Vehicle::Vehicle(const Vehicle&) = default;
 Vehicle& Vehicle::operator=(const Vehicle&) = default;
 Vehicle::Vehicle() :
     __fbthrift_field_hasAC(false) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_color, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_licensePlate, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_description, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_hasAC, *this);
 }
 
 
@@ -156,6 +165,11 @@ Vehicle::Vehicle([[maybe_unused]] Vehicle&& other) noexcept :
     __fbthrift_field_name(std::move(other.__fbthrift_field_name)),
     __fbthrift_field_hasAC(std::move(other.__fbthrift_field_hasAC)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_color, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_licensePlate, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_description, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_hasAC, *this);
 }
 
 Vehicle& Vehicle::operator=([[maybe_unused]] Vehicle&& other) noexcept {
@@ -175,6 +189,11 @@ Vehicle::Vehicle(apache::thrift::FragileConstructor, ::cpp2::Color color__arg, :
     __fbthrift_field_description(std::move(description__arg)),
     __fbthrift_field_name(std::move(name__arg)),
     __fbthrift_field_hasAC(std::move(hasAC__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_color, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_licensePlate, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_description, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_hasAC, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -279,6 +298,16 @@ Person::Person() :
     __fbthrift_field_age(),
     __fbthrift_field_bestFriend(),
     __fbthrift_field_afraidOfAnimal() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_age, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_address, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_favoriteColor, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_friends, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_bestFriend, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_petNames, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_afraidOfAnimal, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_vehicles, *this);
 }
 
 
@@ -296,6 +325,16 @@ Person::Person([[maybe_unused]] Person&& other) noexcept :
     __fbthrift_field_afraidOfAnimal(std::move(other.__fbthrift_field_afraidOfAnimal)),
     __fbthrift_field_vehicles(std::move(other.__fbthrift_field_vehicles)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_age, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_address, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_favoriteColor, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_friends, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_bestFriend, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_petNames, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_afraidOfAnimal, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_vehicles, *this);
 }
 
 Person& Person::operator=([[maybe_unused]] Person&& other) noexcept {
@@ -325,6 +364,16 @@ Person::Person(apache::thrift::FragileConstructor, ::cpp2::PersonID id__arg, ::s
     __fbthrift_field_petNames(std::move(petNames__arg)),
     __fbthrift_field_afraidOfAnimal(std::move(afraidOfAnimal__arg)),
     __fbthrift_field_vehicles(std::move(vehicles__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_id, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_name, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_age, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_address, *this);
+  ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_favoriteColor, *this);
+  ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_friends, *this);
+  ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_bestFriend, *this);
+  ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_petNames, *this);
+  ::apache::thrift::adapt_detail::construct<9>(__fbthrift_field_afraidOfAnimal, *this);
+  ::apache::thrift::adapt_detail::construct<10>(__fbthrift_field_vehicles, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);

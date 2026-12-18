@@ -87,6 +87,7 @@ class MyStruct final  {
  public:
 
   MyStruct() {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_OtherStructField, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

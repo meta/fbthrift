@@ -143,6 +143,14 @@ class Limits final  {
       __fbthrift_field_min_i16_field(static_cast<::std::int16_t>(-32768)),
       __fbthrift_field_max_byte_field(static_cast<::std::int8_t>(127)),
       __fbthrift_field_min_byte_field(static_cast<::std::int8_t>(-128)) {
+    ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_max_i64_field, *this);
+    ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_min_i64_field, *this);
+    ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_max_i32_field, *this);
+    ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_min_i32_field, *this);
+    ::apache::thrift::adapt_detail::construct<5>(__fbthrift_field_max_i16_field, *this);
+    ::apache::thrift::adapt_detail::construct<6>(__fbthrift_field_min_i16_field, *this);
+    ::apache::thrift::adapt_detail::construct<7>(__fbthrift_field_max_byte_field, *this);
+    ::apache::thrift::adapt_detail::construct<8>(__fbthrift_field_min_byte_field, *this);
   }
   // FragileConstructor for use in initialization lists only.
   [[deprecated("This constructor is deprecated")]]

@@ -25,6 +25,8 @@ namespace facebook::thrift::test::iobuf_chain {
 Data::Data(const Data&) = default;
 Data& Data::operator=(const Data&) = default;
 Data::Data() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_payload, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_text, *this);
 }
 
 
@@ -34,6 +36,8 @@ Data::Data([[maybe_unused]] Data&& other) noexcept :
     __fbthrift_field_payload(std::move(other.__fbthrift_field_payload)),
     __fbthrift_field_text(std::move(other.__fbthrift_field_text)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_payload, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_text, *this);
 }
 
 Data& Data::operator=([[maybe_unused]] Data&& other) noexcept {
@@ -47,6 +51,8 @@ Data& Data::operator=([[maybe_unused]] Data&& other) noexcept {
 Data::Data(apache::thrift::FragileConstructor, ::facebook::thrift::test::iobuf_chain::IOBufChainBinary payload__arg, ::std::string text__arg) :
     __fbthrift_field_payload(std::move(payload__arg)),
     __fbthrift_field_text(std::move(text__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_payload, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_text, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

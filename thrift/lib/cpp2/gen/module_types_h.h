@@ -194,7 +194,9 @@ using DeserializationMutex = std::shared_timed_mutex; // C++14
 namespace adapt_detail {
 
 template <typename Tag>
-struct TagAdapter;
+struct TagAdapter {
+  using type = void;
+};
 template <typename Adapter, typename Tag>
 struct TagAdapter<type::adapted<Adapter, Tag>> {
   using type = Adapter;
@@ -202,7 +204,7 @@ struct TagAdapter<type::adapted<Adapter, Tag>> {
 template <typename T, typename Tag>
 struct TagAdapter<type::cpp_type<T, Tag>> : TagAdapter<Tag> {};
 
-// The adapter that the type tag of field `FieldId` of `Struct` names.
+// The adapter that the type tag of field `FieldId` of `Struct` names, or void.
 template <typename Struct, int16_t FieldId>
 using field_adapter_t =
     typename TagAdapter<op::get_type_tag<Struct, field_id<FieldId>>>::type;
@@ -212,7 +214,28 @@ using field_adapter_t =
 
 template <int16_t FieldId, typename T, typename Struct>
 constexpr void construct(T& field, Struct& object) {
-  construct<field_adapter_t<Struct, FieldId>, FieldId>(field, object);
+  using Adapter = field_adapter_t<Struct, FieldId>;
+  if constexpr (!std::is_void_v<Adapter>) {
+    construct<Adapter, FieldId>(field, object);
+  }
+}
+
+// Like `construct`, for a `@cpp.Ref`, `@thrift.Box` or `@thrift.InternBox`
+// field, whose adapted value is the pointee. An optional field's pointer may
+// be null.
+template <int16_t FieldId, typename Ptr, typename Struct>
+constexpr void construct_pointee(Ptr& field, Struct& object) {
+  using Adapter = field_adapter_t<Struct, FieldId>;
+  if constexpr (!std::is_void_v<Adapter>) {
+    if constexpr (detail::qualifier::is_cpp_ref_field_optional<
+                      Struct,
+                      field_id<FieldId>>::value) {
+      if (!field) {
+        return;
+      }
+    }
+    construct<Adapter, FieldId>(*field, object);
+  }
 }
 
 template <int16_t FieldId, typename T, typename Struct>

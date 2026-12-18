@@ -60,6 +60,8 @@ namespace test::fixtures::frozen_isset {
 Foo::Foo(apache::thrift::FragileConstructor, ::std::int32_t unqualified__arg, ::std::int32_t opt__arg) :
     __fbthrift_field_unqualified(std::move(unqualified__arg)),
     __fbthrift_field_opt(std::move(opt__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_unqualified, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_opt, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }

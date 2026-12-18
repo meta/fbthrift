@@ -36,6 +36,10 @@ SerializedStruct::SerializedStruct(const SerializedStruct&) = default;
 SerializedStruct& SerializedStruct::operator=(const SerializedStruct&) = default;
 SerializedStruct::SerializedStruct() :
     __fbthrift_field_i() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_rs, *this);
 }
 
 
@@ -47,6 +51,10 @@ SerializedStruct::SerializedStruct([[maybe_unused]] SerializedStruct&& other) no
     __fbthrift_field_os(std::move(other.__fbthrift_field_os)),
     __fbthrift_field_rs(std::move(other.__fbthrift_field_rs)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_rs, *this);
 }
 
 SerializedStruct& SerializedStruct::operator=([[maybe_unused]] SerializedStruct&& other) noexcept {
@@ -64,6 +72,10 @@ SerializedStruct::SerializedStruct(apache::thrift::FragileConstructor, ::std::st
     __fbthrift_field_i(std::move(i__arg)),
     __fbthrift_field_os(std::move(os__arg)),
     __fbthrift_field_rs(std::move(rs__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_rs, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -240,6 +252,9 @@ namespace test::fixtures::python_capi {
 SerializedError::SerializedError(const SerializedError&) = default;
 SerializedError& SerializedError::operator=(const SerializedError&) = default;
 SerializedError::SerializedError() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_rs, *this);
 }
 
 
@@ -250,6 +265,9 @@ SerializedError::SerializedError([[maybe_unused]] SerializedError&& other) noexc
     __fbthrift_field_os(std::move(other.__fbthrift_field_os)),
     __fbthrift_field_rs(std::move(other.__fbthrift_field_rs)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_rs, *this);
 }
 
 SerializedError& SerializedError::operator=([[maybe_unused]] SerializedError&& other) noexcept {
@@ -265,6 +283,9 @@ SerializedError::SerializedError(apache::thrift::FragileConstructor, ::std::stri
     __fbthrift_field_msg(std::move(msg__arg)),
     __fbthrift_field_os(std::move(os__arg)),
     __fbthrift_field_rs(std::move(rs__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_rs, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
@@ -316,6 +337,10 @@ MarshalStruct::MarshalStruct(const MarshalStruct&) = default;
 MarshalStruct& MarshalStruct::operator=(const MarshalStruct&) = default;
 MarshalStruct::MarshalStruct() :
     __fbthrift_field_i() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_rs, *this);
 }
 
 
@@ -327,6 +352,10 @@ MarshalStruct::MarshalStruct([[maybe_unused]] MarshalStruct&& other) noexcept :
     __fbthrift_field_os(std::move(other.__fbthrift_field_os)),
     __fbthrift_field_rs(std::move(other.__fbthrift_field_rs)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_rs, *this);
 }
 
 MarshalStruct& MarshalStruct::operator=([[maybe_unused]] MarshalStruct&& other) noexcept {
@@ -344,6 +373,10 @@ MarshalStruct::MarshalStruct(apache::thrift::FragileConstructor, ::std::string s
     __fbthrift_field_i(std::move(i__arg)),
     __fbthrift_field_os(std::move(os__arg)),
     __fbthrift_field_rs(std::move(rs__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_s, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_i, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<4>(__fbthrift_field_rs, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
   __isset.set(folly::index_constant<2>(), true);
@@ -520,6 +553,9 @@ namespace test::fixtures::python_capi {
 MarshalError::MarshalError(const MarshalError&) = default;
 MarshalError& MarshalError::operator=(const MarshalError&) = default;
 MarshalError::MarshalError() {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_rs, *this);
 }
 
 
@@ -530,6 +566,9 @@ MarshalError::MarshalError([[maybe_unused]] MarshalError&& other) noexcept :
     __fbthrift_field_os(std::move(other.__fbthrift_field_os)),
     __fbthrift_field_rs(std::move(other.__fbthrift_field_rs)),
     __isset(other.__isset) {
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_rs, *this);
 }
 
 MarshalError& MarshalError::operator=([[maybe_unused]] MarshalError&& other) noexcept {
@@ -545,6 +584,9 @@ MarshalError::MarshalError(apache::thrift::FragileConstructor, ::std::string msg
     __fbthrift_field_msg(std::move(msg__arg)),
     __fbthrift_field_os(std::move(os__arg)),
     __fbthrift_field_rs(std::move(rs__arg)) { 
+  ::apache::thrift::adapt_detail::construct<1>(__fbthrift_field_msg, *this);
+  ::apache::thrift::adapt_detail::construct<2>(__fbthrift_field_os, *this);
+  ::apache::thrift::adapt_detail::construct<3>(__fbthrift_field_rs, *this);
   __isset.set(folly::index_constant<0>(), true);
   __isset.set(folly::index_constant<1>(), true);
 }
