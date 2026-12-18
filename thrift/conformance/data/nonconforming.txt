@@ -364,11 +364,6 @@ rust[client=native,uds]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResp
 # rustls won't send its extension.
 rust[client=native,uds,tls]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseFdsTest
 
-# nativeclient's HTTP transport refuses every stream with
-# `CodingError::NeedsRocket` before sending anything, so these cases fail where
-# C++ `HTTPClientChannel` streams over HTTP/2.
-rust[client=native,transport=http2]/ThriftRPCClientTest/Stream*
-
 ###
 # Transport: HTTP
 # Run every client test over HTTP/2
