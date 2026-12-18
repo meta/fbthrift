@@ -152,6 +152,12 @@ final class TJson5Value {
   // Null unless the text is an integer literal in int64.
   <<__Memoize>>
   public function toInt()[]: ?int {
+    // `Str\to_int()` takes exactly the decimal integers in int64 written
+    // without a sign other than `-`, leading zeros or `-0`, which are most.
+    $int = Str\to_int($this->text);
+    if ($int is nonnull) {
+      return $int;
+    }
     $literal = $this->literal();
     if ($literal is null || !$literal['integer']) {
       return null;
@@ -637,8 +643,11 @@ final class TJson5Reader {
     if (C\contains_key(self::KEYWORDS, $value->text())) {
       return $value;
     }
+    if ($value->toInt() is nonnull) {
+      return $value;
+    }
     $literal = $value->literal();
-    if ($literal is null || ($literal['integer'] && $value->toInt() is null)) {
+    if ($literal is null || $literal['integer']) {
       $this->fail('expected value');
     }
     return $value;
