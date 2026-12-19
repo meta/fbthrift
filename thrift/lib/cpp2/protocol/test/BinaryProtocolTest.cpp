@@ -411,4 +411,91 @@ TEST_F(BinaryProtocolTest, ChainReaderSharesManagedBinarySegmentsWithIOBuf) {
   EXPECT_EQ(7, allocation->releases);
 }
 
+TEST_F(BinaryProtocolTest, ChainReaderMovesBinarySegmentsFromConsumableInput) {
+  auto allocation = std::make_shared<TestAllocation>(32);
+  IOBufChain wire;
+  wire.append(makeManagedSlice(allocation, 0, std::string_view{"\0", 1}));
+  wire.append(makeManagedSlice(allocation, 2, std::string_view{"\0", 1}));
+  wire.append(makeManagedSlice(allocation, 4, std::string_view{"\0", 1}));
+  wire.append(makeManagedSlice(allocation, 6, std::string_view{"\6", 1}));
+  std::array<const uint8_t*, 3> payloadAddresses{};
+  size_t payloadIndex = 0;
+  for (const auto part : std::array<std::string_view, 3>{"ab", "cd", "ef"}) {
+    auto buffer = makeManagedSlice(allocation, 8 + payloadIndex * 4, part);
+    payloadAddresses[payloadIndex++] = buffer->data();
+    wire.append(std::move(buffer));
+  }
+
+  BinaryProtocolChainReader reader;
+  reader.setConsumableInput(&wire);
+  IOBufChain output;
+  reader.readBinary(output);
+
+  EXPECT_EQ("abcdef", chainString(output));
+  ASSERT_EQ(payloadAddresses.size(), output.chainElements());
+  payloadIndex = 0;
+  for (const auto& buffer : output) {
+    EXPECT_EQ(payloadAddresses[payloadIndex++], buffer.data());
+  }
+  EXPECT_TRUE(wire.empty());
+  EXPECT_EQ(4, allocation->releases);
+  output = IOBufChain{};
+  EXPECT_EQ(7, allocation->releases);
+}
+
+TEST_F(BinaryProtocolTest, ChainReaderReadsPastSplitInConsumableInput) {
+  auto allocation = std::make_shared<TestAllocation>(16);
+  IOBufChain wire;
+  wire.append(
+      makeManagedSlice(allocation, 0, std::string_view{"\0\0\0\3x", 5}));
+  wire.append(
+      makeManagedSlice(allocation, 5, std::string_view{"yz\0\0\0\7", 6}));
+
+  BinaryProtocolChainReader reader;
+  reader.setConsumableInput(&wire);
+  IOBufChain output;
+  reader.readBinary(output);
+  int32_t value;
+  reader.readI32(value);
+
+  EXPECT_EQ("xyz", chainString(output));
+  EXPECT_EQ(7, value);
+  EXPECT_EQ(11, reader.getCursorPosition());
+}
+
+TEST_F(BinaryProtocolTest, ChainReaderCopiesUnmanagedFromConsumableInput) {
+  auto allocation = std::make_shared<TestAllocation>(8);
+  static constexpr std::string_view kPayload{"ab"};
+  IOBufChain wire;
+  wire.append(makeManagedSlice(allocation, 0, std::string_view{"\0\0\0\2", 4}));
+  wire.append(folly::IOBuf::wrapBuffer(kPayload.data(), kPayload.size()));
+
+  BinaryProtocolChainReader reader;
+  reader.setConsumableInput(&wire);
+  IOBufChain output;
+  reader.readBinary(output);
+
+  EXPECT_EQ("ab", chainString(output));
+  EXPECT_NE(
+      reinterpret_cast<const uint8_t*>(kPayload.data()),
+      output.begin()->data());
+}
+
+TEST_F(BinaryProtocolTest, ChainReaderMovesAcrossEmptyBuffers) {
+  auto allocation = std::make_shared<TestAllocation>(8);
+  IOBufChain wire;
+  wire.append(
+      makeManagedSlice(allocation, 0, std::string_view{"\0\0\0\4ab", 6}));
+  wire.append(std::make_unique<folly::IOBuf>());
+  wire.append(makeManagedSlice(allocation, 6, "cd"));
+
+  BinaryProtocolChainReader reader;
+  reader.setConsumableInput(&wire);
+  IOBufChain output;
+  reader.readBinary(output);
+
+  EXPECT_EQ("abcd", chainString(output));
+  EXPECT_TRUE(wire.empty());
+}
+
 } // namespace

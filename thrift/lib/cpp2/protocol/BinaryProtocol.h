@@ -437,8 +437,11 @@ class BinaryProtocolChainReader
 
   static constexpr bool kHasIndexSupport() { return false; }
 
+  void setConsumableInput(IOBufChain* buf) { in_.resetConsumable(buf); }
+
   using Base::readBinary;
   void readBinary(folly::IOBuf& str);
+  void readBinary(IOBufChain& str);
 };
 
 static_assert(!usesFieldNames<BinaryProtocolReader>());

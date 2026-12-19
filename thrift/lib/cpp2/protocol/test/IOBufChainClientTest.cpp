@@ -176,16 +176,16 @@ TEST(IOBufChainClientTest, ChainInputDecodesAndSharesPayload) {
         protocol::T_BINARY_PROTOCOL, SerializedResponse(fragment(*serialized)));
     EXPECT_FALSE(state.hasResponseBuffer());
     EXPECT_TRUE(state.serializedResponse().usesIOBufChain());
+    // Decoding moves chain buffers out of the response, so compare against
+    // the input as it was.
+    const auto input = state.serializedResponse().chainBuffer->clone();
     Payload response;
     auto error = Client<ChainService>::recv_wrapped_echo(response, state);
     ASSERT_FALSE(error) << error.what();
     expectResponse(response, size);
     if (size > 0) {
-      ASSERT_TRUE(state.serializedResponse().chainBuffer.has_value());
-      expectSharedPayload(
-          *response.iobufBinary(), *state.serializedResponse().chainBuffer);
-      expectSharedPayload(
-          *response.chainBinary(), *state.serializedResponse().chainBuffer);
+      expectSharedPayload(*response.iobufBinary(), input);
+      expectSharedPayload(*response.chainBinary(), input);
     }
   }
 }

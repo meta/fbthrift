@@ -660,6 +660,18 @@ inline void BinaryProtocolChainReader::readBinary(folly::IOBuf& str) {
   in_.clone(str, size, apache::thrift::detail::cloneOwnership(sharing_));
 }
 
+inline void BinaryProtocolChainReader::readBinary(IOBufChain& str) {
+  int32_t size;
+  readI32(size);
+  checkStringSize(size);
+  const auto ownership = apache::thrift::detail::cloneOwnership(sharing_);
+  if (in_.isConsumable()) {
+    in_.split(str, size, ownership);
+  } else {
+    in_.clone(str, size, ownership);
+  }
+}
+
 inline void BinaryProtocolReader::readBinary(IOBufChain& str) {
   std::unique_ptr<folly::IOBuf> data;
   readBinary(data);

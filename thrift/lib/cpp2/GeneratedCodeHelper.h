@@ -533,12 +533,15 @@ folly::exception_wrapper recv_wrapped_helper(
     }
     SerializedMessage smsg;
     smsg.protocolType = prot->protocolType();
+    size_t length = 0;
     if (ctx) {
       notifyContextOnReadData(*ctx, smsg, response);
+      // A consumable chain reader shrinks the response while decoding.
+      length = bufferLength(response);
     }
     apache::thrift::detail::deserializeRequestBody(prot, &result);
     if (ctx) {
-      ctx->postRead(state.header(), folly::to_narrow(bufferLength(response)));
+      ctx->postRead(state.header(), folly::to_narrow(length));
     }
     return folly::exception_wrapper();
   } catch (...) {
@@ -658,15 +661,17 @@ folly::exception_wrapper recv_wrapped_impl(
     InitialResponse* resp = nullptr,
     Sink* sink = nullptr,
     Stream* stream = nullptr) {
-  const auto& response = state.serializedResponse();
   if constexpr (std::is_same_v<ProtocolReader, BinaryProtocolChainReader>) {
+    auto& response = state.serializedResponse();
     if (!response.usesIOBufChain()) {
       return folly::make_exception_wrapper<TApplicationException>(
           TApplicationException::UNSUPPORTED_CLIENT_TYPE,
           "Chain reader requires IOBufChain input");
     }
-    prot->setInput(&*response.chainBuffer);
+    // The response is decoded once, so its buffers can move into the result.
+    prot->setConsumableInput(&*response.chainBuffer);
   } else {
+    const auto& response = state.serializedResponse();
     if (response.usesIOBufChain()) {
       return folly::make_exception_wrapper<TApplicationException>(
           TApplicationException::UNSUPPORTED_CLIENT_TYPE,

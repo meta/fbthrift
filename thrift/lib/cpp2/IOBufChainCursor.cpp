@@ -29,10 +29,22 @@ IOBufChainCursor::IOBufChainCursor(
 
 void IOBufChainCursor::reset(const apache::thrift::IOBufChain* chain) noexcept {
   chain_ = chain;
+  consumable_ = false;
+  consumed_ = 0;
+  moveToChainStart();
+}
+
+void IOBufChainCursor::resetConsumable(
+    apache::thrift::IOBufChain* chain) noexcept {
+  reset(chain);
+  consumable_ = chain != nullptr;
+}
+
+void IOBufChainCursor::moveToChainStart() noexcept {
   current_ =
-      chain ? chain->begin() : apache::thrift::IOBufChain::const_iterator{};
+      chain_ ? chain_->begin() : apache::thrift::IOBufChain::const_iterator{};
   offset_ = 0;
-  position_ = 0;
+  position_ = consumed_;
   advancePastEmptyBuffers();
 }
 
@@ -89,14 +101,14 @@ std::string IOBufChainCursor::readFixedString(size_t length) {
 }
 
 void IOBufChainCursor::retreatSlow(size_t length) {
-  if (length > position_) {
+  if (length > position_ - consumed_) {
     throw std::out_of_range(
         "IOBufChain cursor retreat exceeds current position");
   }
 
   const auto destination = position_ - length;
-  reset(chain_);
-  skip(destination);
+  moveToChainStart();
+  skip(destination - consumed_);
 }
 
 void IOBufChainCursor::clone(
@@ -150,6 +162,43 @@ void IOBufChainCursor::clone(
   std::unique_ptr<folly::IOBuf> result;
   clone(result, length, ownership);
   destination = std::move(*result);
+}
+
+void IOBufChainCursor::split(
+    apache::thrift::IOBufChain& destination,
+    size_t length,
+    folly::io::CloneOwnership ownership) {
+  if (!canAdvance(length)) {
+    throw std::out_of_range("IOBufChain cursor split exceeds chain length");
+  }
+  if (!consumable_ ||
+      (ownership == folly::io::CloneOwnership::Managed &&
+       !rangeIsManaged(length))) {
+    clone(destination, length, ownership);
+    return;
+  }
+  auto& chain = const_cast<apache::thrift::IOBufChain&>(*chain_);
+  chain.trimStart(position_ - consumed_);
+  consumed_ = position_;
+  moveToChainStart();
+  destination = chain.split(length);
+  consumed_ += length;
+  moveToChainStart();
+}
+
+bool IOBufChainCursor::rangeIsManaged(size_t length) const noexcept {
+  auto it = current_;
+  size_t offset = offset_;
+  while (length > 0) {
+    if (it->length() > 0 && !it->isManagedOne()) {
+      return false;
+    }
+    const auto available = it->length() - offset;
+    length -= std::min(length, available);
+    ++it;
+    offset = 0;
+  }
+  return true;
 }
 
 size_t IOBufChainCursor::operator-(

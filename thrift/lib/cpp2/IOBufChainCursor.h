@@ -39,6 +39,8 @@ class IOBufChainCursor {
   explicit IOBufChainCursor(const apache::thrift::IOBufChain& chain) noexcept;
 
   void reset(const apache::thrift::IOBufChain* chain = nullptr) noexcept;
+  void resetConsumable(apache::thrift::IOBufChain* chain) noexcept;
+  bool isConsumable() const noexcept { return consumable_; }
 
   template <typename T>
   T read();
@@ -123,6 +125,10 @@ class IOBufChainCursor {
       folly::IOBuf& destination,
       size_t length,
       folly::io::CloneOwnership ownership = folly::io::CloneOwnership::Shared);
+  void split(
+      apache::thrift::IOBufChain& destination,
+      size_t length,
+      folly::io::CloneOwnership ownership);
 
   size_t getCurrentPosition() const noexcept { return position_; }
   bool isAtEnd() const noexcept { return position_ == totalLength(); }
@@ -143,14 +149,18 @@ class IOBufChainCursor {
     }
   }
   void advancePastEmptyBuffers() noexcept;
+  void moveToChainStart() noexcept;
+  bool rangeIsManaged(size_t length) const noexcept;
   size_t totalLength() const noexcept {
-    return chain_ ? chain_->chainLength() : 0;
+    return chain_ ? chain_->chainLength() + consumed_ : 0;
   }
 
   const apache::thrift::IOBufChain* chain_{nullptr};
   apache::thrift::IOBufChain::const_iterator current_;
   size_t offset_{0};
   size_t position_{0};
+  size_t consumed_{0};
+  bool consumable_{false};
 };
 
 template <typename T>
