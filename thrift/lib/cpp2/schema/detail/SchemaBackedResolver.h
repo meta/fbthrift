@@ -21,7 +21,7 @@
 #include <thrift/lib/cpp2/schema/detail/Resolver.h>
 
 #include <span>
-#include <folly/Synchronized.h>
+#include <folly/SharedMutex.h>
 
 namespace apache::thrift::syntax_graph::detail {
 namespace type = apache::thrift::type;
@@ -33,7 +33,7 @@ folly::not_null_unique_ptr<Resolver> createResolverfromSchemaRef(
 
 class SchemaBackedResolver : public Resolver {
  public:
-  SchemaBackedResolver();
+  explicit SchemaBackedResolver(bool schemaRetained = true);
   ~SchemaBackedResolver() override;
 
   /**
@@ -68,6 +68,8 @@ class SchemaBackedResolver : public Resolver {
 
 class IncrementalResolver : public SchemaBackedResolver {
  public:
+  IncrementalResolver();
+
   /**
    * Gets node for given definition, or throws `std::out_of_range` if not
    * present in schema.
@@ -108,11 +110,9 @@ class IncrementalResolver : public SchemaBackedResolver {
       type::ProgramId programId,
       std::string_view name,
       ::folly::Range<const ::std::string_view*> (*bundle)()) const;
-  void readSchema(
-      folly::Synchronized<type::Schema>::LockedPtr& schema,
-      std::span<const std::string_view> bundle) const;
+  void readSchema(std::span<const std::string_view> bundle) const;
 
-  mutable folly::Synchronized<type::Schema> schema_;
+  mutable folly::SharedMutex mutex_;
   mutable std::thread::id disableReadLockOnProgramOfMethodForAGivenThread_;
 };
 

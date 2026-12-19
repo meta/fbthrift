@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include <folly/Utility.h>
+#include <folly/json/json.h>
 
 #include <thrift/lib/cpp2/dynamic/SerializableTypeSystemBuilder.h>
 #include <thrift/lib/cpp2/dynamic/TypeSystem.h>
@@ -36,6 +37,7 @@
 
 #include <algorithm>
 #include <span>
+#include <thread>
 
 namespace type = apache::thrift::type;
 
@@ -1417,6 +1419,72 @@ TEST_F(ServiceSchemaTest, FieldQualifier) {
 
   const FieldNode& field2 = s.at("field2");
   EXPECT_EQ(field2.qualifier(), type::FieldQualifier::Optional);
+}
+
+namespace {
+
+std::string describe(const DefinitionNode& definition) {
+  folly::json::serialization_opts sortedKeys;
+  sortedKeys.sort_keys = true;
+  std::string description = definition.toDebugString();
+  description +=
+      fmt::format("docBlock: {}\n", definition.docBlock().value_or("<none>"));
+  for (const auto& annotation : definition.annotations()) {
+    description += fmt::format(
+        "annotation: {} = {}\n",
+        annotation.type().trueType().asStruct().definition().name(),
+        folly::json::serialize(annotation.value(), sortedKeys));
+  }
+  return description;
+}
+
+void expectSameDefinitions(
+    const ProgramNode& actual, const ProgramNode& expected) {
+  auto actualDefinitions = actual.definitionsByName();
+  auto expectedDefinitions = expected.definitionsByName();
+  ASSERT_EQ(actualDefinitions.size(), expectedDefinitions.size())
+      << expected.path();
+  for (const auto& [name, definition] : expectedDefinitions) {
+    EXPECT_EQ(describe(*actualDefinitions.at(name)), describe(*definition))
+        << expected.path() << " " << name;
+  }
+}
+
+} // namespace
+
+TEST_F(ServiceSchemaTest, RegistryMatchesBundledSchema) {
+  auto syntaxGraph = SyntaxGraph::fromSchema(schemaFor<test::TestService2>());
+  auto& registry = SchemaRegistry::get();
+  expectSameDefinitions(
+      registry.getNode<test::TestService2>().definition().program(),
+      syntaxGraph.findProgramByName("syntax_graph_2"));
+  expectSameDefinitions(
+      registry.getNode<test::TestService>().definition().program(),
+      syntaxGraph.findProgramByName("syntax_graph"));
+  expectSameDefinitions(
+      registry.getNode<facebook::thrift::annotation::Experimental>()
+          .definition()
+          .program(),
+      syntaxGraph.findProgramByName("thrift"));
+}
+
+TEST(SyntaxGraphTest, RegistryLoadsConcurrently) {
+  SchemaRegistry registry(BaseSchemaRegistry::get());
+  std::vector<std::string> descriptions(8);
+  std::vector<std::thread> threads;
+  for (size_t i = 0; i < descriptions.size(); ++i) {
+    threads.emplace_back([&, i] {
+      descriptions[i] = i % 2 == 0
+          ? describe(registry.getNode<test::TestService2>().definition())
+          : describe(registry.getNode<test::TestUnion>().definition());
+    });
+  }
+  for (auto& thread : threads) {
+    thread.join();
+  }
+  for (size_t i = 2; i < descriptions.size(); ++i) {
+    EXPECT_EQ(descriptions[i], descriptions[i % 2]);
+  }
 }
 
 } // namespace apache::thrift::syntax_graph

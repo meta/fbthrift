@@ -19,8 +19,13 @@
 #include <thrift/lib/cpp2/schema/SyntaxGraph.h>
 #include <thrift/lib/cpp2/schema/detail/Merge.h>
 
+#include <algorithm>
+#include <mutex>
+#include <shared_mutex>
 #include <span>
 #include <folly/String.h>
+#include <folly/lang/Assume.h>
+#include <folly/memory/Arena.h>
 
 namespace apache::thrift::syntax_graph::detail {
 namespace type = apache::thrift::type;
@@ -76,7 +81,8 @@ class DefinitionKeyEqual : public std::equal_to<type::DefinitionKey> {
 
 class SchemaIndex {
  public:
-  explicit SchemaIndex(Resolver& resolver) : resolver_(resolver) {}
+  SchemaIndex(Resolver& resolver, bool schemaRetained)
+      : resolver_(resolver), schemaRetained_(schemaRetained) {}
 
   // Annotations are referred to in schema.thrift using DefinitionKey, not
   // TypeStruct. Therefore, we use this map to keep their resolved TypeStruct
@@ -229,12 +235,24 @@ class SchemaIndex {
 
   template <typename T>
   detail::Lazy<T> createLazyUnresolved(const type::DefinitionKey& key) {
-    unresolvedDefinitionRefs_.insert(key);
-    return typename detail::Lazy<T>::Unresolved(resolver_, key);
+    const type::DefinitionKey& owned = ownKey(key);
+    unresolvedDefinitionRefs_.insert(owned);
+    return typename detail::Lazy<T>::Unresolved(resolver_, owned);
   }
+
+  std::string_view ownString(std::string_view value);
+  std::optional<std::string_view> ownOptionalDocBlock(
+      std::optional<std::string_view> docBlock);
+  const type::DefinitionKey& ownKey(const type::DefinitionKey& key);
 
   Resolver& resolver_;
   bool fromFullyResolvedResolver_ = false;
+  const bool schemaRetained_;
+  folly::SysArena strings_{
+      folly::SysArena::kDefaultMinBlockSize,
+      folly::SysArena::kNoSizeLimit,
+      /* maxAlign */ 1};
+  folly::F14NodeSet<type::DefinitionKey> keys_;
 
  public:
   const ProgramNode& programOf(const type::ProgramId&) const;
@@ -575,9 +593,9 @@ void SchemaIndex::updateProgramsById(
         *program.id(),
         ProgramNode(
             resolver_,
-            *program.uri(),
-            *program.path(),
-            *program.name(),
+            ownString(*program.uri()),
+            ownString(*program.path()),
+            ownString(*program.name()),
             *program.includes(),
             std::move(definitions),
             *program.namespaces()));
@@ -608,7 +626,7 @@ void SchemaIndex::updateDefinitionsByKey(
     if (result.contains(entry.first)) {
       continue;
     }
-    const type::DefinitionKey& definitionKey = entry.first;
+    const type::DefinitionKey& definitionKey = ownKey(entry.first);
     const type::Definition& definition = entry.second;
     const auto& definitionAttrs = visitDefinition(
         definition, [](auto&& def) -> const type::DefinitionAttrs& {
@@ -728,8 +746,8 @@ DefinitionNode SchemaIndex::createDefinition(
           definitionKey,
           "Unknown ProgramId for DefinitionKey: "),
       createAnnotations(*attrs.annotationsByKey(), schema),
-      *attrs.name(),
-      docBlock,
+      ownString(*attrs.name()),
+      ownOptionalDocBlock(docBlock),
       std::move(alternative),
       extractSourceRange(*attrs.sourceRange()));
 }
@@ -743,7 +761,7 @@ StructNode SchemaIndex::createStruct(
     fields.emplace_back(createField(definitionKey, field, schema));
   }
   return StructNode(
-      resolver_, definitionKey, *structDef.uri(), std::move(fields));
+      resolver_, definitionKey, ownString(*structDef.uri()), std::move(fields));
 }
 
 UnionNode SchemaIndex::createUnion(
@@ -755,7 +773,7 @@ UnionNode SchemaIndex::createUnion(
     fields.emplace_back(createField(definitionKey, field, schema));
   }
   return UnionNode(
-      resolver_, definitionKey, *unionDef.uri(), std::move(fields));
+      resolver_, definitionKey, ownString(*unionDef.uri()), std::move(fields));
 }
 
 ExceptionNode SchemaIndex::createException(
@@ -769,7 +787,7 @@ ExceptionNode SchemaIndex::createException(
   return ExceptionNode(
       resolver_,
       definitionKey,
-      *exceptionDef.uri(),
+      ownString(*exceptionDef.uri()),
       std::move(fields),
       *exceptionDef.safety(),
       *exceptionDef.kind(),
@@ -790,8 +808,8 @@ FieldNode SchemaIndex::createField(
       createAnnotations(*field.annotationsByKey(), schema),
       *field.id(),
       presenceOf(*field.qualifier()),
-      *field.name(),
-      docBlock,
+      ownString(*field.name()),
+      ownOptionalDocBlock(docBlock),
       folly::copy_to_unique_ptr(typeOf(*field.type())),
       valueIdOf(*field.customDefault()),
       *field.qualifier(),
@@ -805,12 +823,13 @@ EnumNode SchemaIndex::createEnum(
   std::vector<EnumNode::Value> values;
   for (const type::EnumValue& enumValue : *enumDef.values()) {
     values.emplace_back(
-        *enumValue.name(),
+        ownString(*enumValue.name()),
         *enumValue.value(),
         createAnnotations(*enumValue.annotationsByKey(), schema),
         extractSourceRange(*enumValue.sourceRange()));
   }
-  return EnumNode(resolver_, definitionKey, *enumDef.uri(), std::move(values));
+  return EnumNode(
+      resolver_, definitionKey, ownString(*enumDef.uri()), std::move(values));
 }
 
 TypedefNode SchemaIndex::createTypedef(
@@ -837,12 +856,12 @@ ServiceNode SchemaIndex::createService(
     if (isEmptyTypeUri(baseServiceUri)) {
       return std::nullopt;
     }
-    return definitionKeyOf(baseServiceUri);
+    return ownKey(definitionKeyOf(baseServiceUri));
   }();
   return ServiceNode(
       resolver_,
       definitionKey,
-      *service.uri(),
+      ownString(*service.uri()),
       std::move(functions),
       std::move(baseServiceKey));
 }
@@ -856,7 +875,10 @@ InteractionNode SchemaIndex::createInteraction(
     functions.emplace_back(createFunction(definitionKey, function, schema));
   }
   return InteractionNode(
-      resolver_, definitionKey, *interaction.uri(), std::move(functions));
+      resolver_,
+      definitionKey,
+      ownString(*interaction.uri()),
+      std::move(functions));
 }
 
 FunctionNode SchemaIndex::createFunction(
@@ -884,7 +906,7 @@ FunctionNode SchemaIndex::createFunction(
           result.emplace_back(
               resolver_,
               *ex.id(),
-              *ex.name(),
+              ownString(*ex.name()),
               folly::copy_to_unique_ptr(typeOf(*ex.type())),
               createAnnotations(*ex.annotationsByKey(), schema),
               extractSourceRange(*ex.sourceRange()));
@@ -930,7 +952,7 @@ FunctionNode SchemaIndex::createFunction(
     params.emplace_back(
         resolver_,
         *param.id(),
-        *param.name(),
+        ownString(*param.name()),
         folly::copy_to_unique_ptr(typeOf(*param.type())),
         createAnnotations(*param.annotationsByKey(), schema),
         extractSourceRange(*param.sourceRange()));
@@ -944,8 +966,8 @@ FunctionNode SchemaIndex::createFunction(
           std::move(initialResponse),
           std::move(interaction),
           std::move(sinkOrStream)),
-      *function.name(),
-      docBlock,
+      ownString(*function.name()),
+      ownOptionalDocBlock(docBlock),
       std::move(params),
       collectExceptions(*function.exceptions()),
       *function.qualifier(),
@@ -983,6 +1005,30 @@ type::Type createUnparamedType(type::TypeName&& typeName) {
   typeStruct.name() = std::move(typeName);
   return type::Type(std::move(typeStruct));
 }
+
+type::Definition::Type definitionTypeOf(const DefinitionNode& definition) {
+  using K = DefinitionNode::Kind;
+  using T = type::Definition::Type;
+  switch (definition.kind()) {
+    case K::STRUCT:
+      return T::structDef;
+    case K::UNION:
+      return T::unionDef;
+    case K::EXCEPTION:
+      return T::exceptionDef;
+    case K::ENUM:
+      return T::enumDef;
+    case K::TYPEDEF:
+      return T::typedefDef;
+    case K::CONSTANT:
+      return T::constDef;
+    case K::SERVICE:
+      return T::serviceDef;
+    case K::INTERACTION:
+      return T::interactionDef;
+  }
+  folly::assume_unreachable();
+}
 } // namespace
 
 const type::Type* SchemaIndex::tryGetAnnotationType(
@@ -996,13 +1042,16 @@ const type::Type* SchemaIndex::tryGetAnnotationType(
   // annotation might not exist yet.
   const type::Definition* definition =
       folly::get_ptr(*schema.definitionsMap(), definitionKey);
-  if (definition == nullptr) {
+  const DefinitionNode* built =
+      definition == nullptr ? definitionOf(definitionKey) : nullptr;
+  if (definition == nullptr && built == nullptr) {
     return nullptr;
   }
 
   auto type = std::invoke([&]() -> type::Type {
     using T = type::Definition::Type;
-    switch (definition->getType()) {
+    switch (definition != nullptr ? definition->getType()
+                                  : definitionTypeOf(*built)) {
       case T::typedefDef: {
         type::TypeName typeName;
         typeName.typedefType() = createTypeUri(definitionKey);
@@ -1040,10 +1089,29 @@ const type::Type* SchemaIndex::tryGetAnnotationType(
     }
   });
 
-  auto [element, inserted] =
-      annotationTypeByDefinitionKey_.emplace(definitionKey, std::move(type));
+  auto [element, inserted] = annotationTypeByDefinitionKey_.emplace(
+      ownKey(definitionKey), std::move(type));
   FOLLY_SAFE_CHECK(inserted);
   return std::addressof(element->second);
+}
+
+std::string_view SchemaIndex::ownString(std::string_view value) {
+  if (schemaRetained_) {
+    return value;
+  }
+  auto* data = static_cast<char*>(strings_.allocate(value.size() + 1));
+  std::copy(value.begin(), value.end(), data);
+  data[value.size()] = '\0';
+  return {data, value.size()};
+}
+
+std::optional<std::string_view> SchemaIndex::ownOptionalDocBlock(
+    std::optional<std::string_view> docBlock) {
+  return docBlock ? std::optional(ownString(*docBlock)) : std::nullopt;
+}
+
+const type::DefinitionKey& SchemaIndex::ownKey(const type::DefinitionKey& key) {
+  return schemaRetained_ ? key : *keys_.insert(key).first;
 }
 
 folly::not_null_unique_ptr<Resolver> createResolverfromSchema(
@@ -1055,9 +1123,12 @@ folly::not_null_unique_ptr<Resolver> createResolverfromSchemaRef(
   return std::make_unique<FullyResolvedSchemaRefBackedResolver>(schema);
 }
 
-SchemaBackedResolver::SchemaBackedResolver()
-    : index_(std::make_unique<SchemaIndex>(*this)) {}
+SchemaBackedResolver::SchemaBackedResolver(bool schemaRetained)
+    : index_(std::make_unique<SchemaIndex>(*this, schemaRetained)) {}
 SchemaBackedResolver::~SchemaBackedResolver() = default;
+
+IncrementalResolver::IncrementalResolver()
+    : SchemaBackedResolver(/* schemaRetained */ false) {}
 
 const ProgramNode& IncrementalResolver::programOf(
     const type::ProgramId& id) const {
@@ -1065,52 +1136,35 @@ const ProgramNode& IncrementalResolver::programOf(
       std::this_thread::get_id()) {
     return index_->programOf(id);
   }
-  auto schemaReadGuard = schema_.rlock();
+  std::shared_lock schemaReadGuard(mutex_);
   return index_->programOf(id);
 }
 const protocol::Value& IncrementalResolver::valueOf(
     const type::ValueId& id) const {
-  auto schemaReadGuard = schema_.rlock();
+  std::shared_lock schemaReadGuard(mutex_);
   return index_->valueOf(id);
 }
 const DefinitionNode* IncrementalResolver::definitionOf(
     const type::DefinitionKey& key) const {
-  auto schemaReadGuard = schema_.rlock();
+  std::shared_lock schemaReadGuard(mutex_);
   return index_->definitionOf(key);
 }
 ProgramNode::IncludesList IncrementalResolver::programs() const {
-  auto schemaReadGuard = schema_.rlock();
+  std::shared_lock schemaReadGuard(mutex_);
   return index_->programs();
 }
 
 void IncrementalResolver::readSchema(
-    folly::Synchronized<type::Schema>::LockedPtr& schema,
     std::span<const std::string_view> bundle) const {
-  auto src = schema::detail::mergeSchemas(bundle);
-  auto& dst = *schema;
-
-  // Merge new schema data in
   // TODO: avoid deserializing shared deps
-  std::copy_if(
-      std::make_move_iterator(src.programs()->begin()),
-      std::make_move_iterator(src.programs()->end()),
-      std::back_inserter(*dst.programs()),
-      [this](const auto& program) {
-        return !index_->programsById_.contains(*program.id());
-      });
-  dst.valuesMap()->insert(
-      std::make_move_iterator(src.valuesMap()->begin()),
-      std::make_move_iterator(src.valuesMap()->end()));
-  dst.definitionsMap()->insert(
-      std::make_move_iterator(src.definitionsMap()->begin()),
-      std::make_move_iterator(src.definitionsMap()->end()));
+  auto src = schema::detail::mergeSchemas(bundle);
 
   // Poor-man's recursive lock. Consider replacing with an actual recursive
   // shared lock.
   disableReadLockOnProgramOfMethodForAGivenThread_ = std::this_thread::get_id();
   auto guard = folly::makeGuard(
       [&] { disableReadLockOnProgramOfMethodForAGivenThread_ = {}; });
-  index_->updateIndices(dst);
+  index_->updateIndices(src);
 }
 
 const DefinitionNode& IncrementalResolver::getDefinitionNode(
@@ -1119,7 +1173,7 @@ const DefinitionNode& IncrementalResolver::getDefinitionNode(
     std::string_view name,
     ::folly::Range<const ::std::string_view*> (*bundle)()) const {
   {
-    auto schemaReadGuard = schema_.rlock();
+    std::shared_lock schemaReadGuard(mutex_);
     if (auto* def = index_->definitionOf(key)) {
       return *def;
     }
@@ -1130,12 +1184,12 @@ const DefinitionNode& IncrementalResolver::getDefinitionNode(
         fmt::format("Definition `{}` does not have bundled schema.", name));
   }
 
-  auto schemaWriteGuard = schema_.wlock();
+  std::unique_lock schemaWriteGuard(mutex_);
   if (auto* def = index_->definitionOf(key)) {
     return *def;
   }
 
-  readSchema(schemaWriteGuard, bundle());
+  readSchema(bundle());
 
   if (auto* def = index_->definitionOf(key)) {
     return *def;
@@ -1181,20 +1235,20 @@ SchemaBackedResolver::getSourceIdentifierByDefinitionRef(
 
 const DefinitionNode* IncrementalResolver::getDefinitionNodeByUri(
     std::string_view uri) const {
-  auto schemaReadGuard = schema_.rlock();
+  std::shared_lock schemaReadGuard(mutex_);
   return index_->definitionForUri(uri);
 }
 
 const DefinitionNode* IncrementalResolver::getDefinitionNodeBySourceIdentifier(
     type_system::SourceIdentifierView sourceIdentifier) const {
-  auto schemaReadGuard = schema_.rlock();
+  std::shared_lock schemaReadGuard(mutex_);
   return index_->definitionForSourceIdentifier(sourceIdentifier);
 }
 
 std::optional<type_system::SourceIdentifierView>
 IncrementalResolver::getSourceIdentifierByDefinitionRef(
     type_system::DefinitionRef ref) const {
-  auto schemaReadGuard = schema_.rlock();
+  std::shared_lock schemaReadGuard(mutex_);
   return index_->sourceIdentifierForUri(ref.uri());
 }
 
@@ -1203,7 +1257,7 @@ const DefinitionNode* IncrementalResolver::getDefinitionNodeByUri(
     type::ProgramId programId,
     std::span<const std::string_view> bundle) const {
   {
-    auto schemaReadGuard = schema_.rlock();
+    std::shared_lock schemaReadGuard(mutex_);
     if (auto* def = index_->definitionForUri(uri)) {
       return def;
     }
@@ -1213,12 +1267,12 @@ const DefinitionNode* IncrementalResolver::getDefinitionNodeByUri(
     return nullptr;
   }
 
-  auto schemaWriteGuard = schema_.wlock();
+  std::unique_lock schemaWriteGuard(mutex_);
   if (auto* def = index_->definitionForUri(uri)) {
     return def;
   }
 
-  readSchema(schemaWriteGuard, bundle);
+  readSchema(bundle);
 
   if (auto* def = index_->definitionForUri(uri)) {
     return def;
