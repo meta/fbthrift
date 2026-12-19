@@ -72,10 +72,10 @@ union Union {
 
 struct OptionalDefaultsStruct {
   // @lint-ignore THRIFTCHECKS
-  @thrift.AllowUnsafeOptionalCustomDefaultValue
+  @thrift.AllowUnsafeOptionalCustomDefaultValue{honor_deprecated_py3_custom_default = true}
   1: optional string sillyString = "default string";
   // @lint-ignore THRIFTCHECKS
-  @thrift.AllowUnsafeOptionalCustomDefaultValue
+  @thrift.AllowUnsafeOptionalCustomDefaultValue{honor_deprecated_py3_custom_default = true}
   2: optional Color sillyColor = Color.RED;
 }
 
