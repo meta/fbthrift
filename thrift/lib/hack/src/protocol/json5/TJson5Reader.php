@@ -294,7 +294,9 @@ final class TJson5Reader {
       return TJson5Token::NUMBER;
     }
     $word = $this->peekWord();
-    if ($word === '' && $this->peekIdentifierName() === '') {
+    // Whitespace is skipped, so a non-ASCII character starts a member name.
+    $c = $this->peekChar();
+    if ($word === '' && $c !== '\\' && PHP\ord($c) < 0x80) {
       $this->fail('expected value');
     }
     return $word === 'null' ? TJson5Token::NULL : TJson5Token::NUMBER;
@@ -327,11 +329,10 @@ final class TJson5Reader {
     if ($this->isAtQuote()) {
       $name = $this->readQuoted();
     } else {
-      $name = $this->peekIdentifierName();
+      $name = $this->readIdentifierName();
       if ($name === '') {
         $this->fail('expected object name');
       }
-      $this->pos += Str\length($name);
     }
     $this->skipWhitespaceAndComments();
     $this->consume(':');
@@ -640,17 +641,36 @@ final class TJson5Reader {
     );
   }
 
-  // An unquoted member name: an ECMAScript 5.1 IdentifierName without escape
-  // sequences. A `u` pattern makes PCRE check that the whole input is UTF-8
-  // on every match, so an ASCII name is matched without one.
-  private function peekIdentifierName()[]: string {
+  // An unquoted member name. Ported from C++ `Json5Reader::readObjectName()`
+  // and `readNameRest()`.
+  private function readIdentifierName()[write_props]: string {
     $name =
-      $this->peekMatch(re"/\G[A-Za-z_\$][A-Za-z0-9_\$]*+(?![\x80-\xFF])/");
-    return $name !== ''
-      ? $name
-      : $this->peekMatch(
-        re"/\G[\p{L}\p{Nl}_\$][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}\$]*/u",
-      );
+      PHP\ctype_digit($this->peekChar()) ? '' : $this->readIdentifierChars();
+    while (true) {
+      $c = $this->peekChar();
+      if ($c === '\\') {
+        $this->pos++;
+        if ($this->readChar() !== 'u') {
+          $this->fail("expected '\\u' escape in object name");
+        }
+        $name .= $this->readUnicodeEscape();
+      } else if (
+        PHP\ord($c) >= 0x80 &&
+        !Regex\matches($c, re"/^[\p{Zs}\x{2028}\x{2029}\x{FEFF}]$/u")
+      ) {
+        $name .= $c;
+        $this->pos += Str\length($c);
+      } else {
+        return $name;
+      }
+      $name .= $this->readIdentifierChars();
+    }
+  }
+
+  private function readIdentifierChars()[write_props]: string {
+    $chars = $this->peekMatch(re"/\G[A-Za-z0-9_\$]*+/");
+    $this->pos += Str\length($chars);
+    return $chars;
   }
 
   // The word at the cursor, which must be a value: a number, `true`, `false`

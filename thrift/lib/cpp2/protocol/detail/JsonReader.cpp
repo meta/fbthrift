@@ -326,19 +326,30 @@ std::size_t lineTerminatorSize(folly::io::Cursor cursor) {
   }
 }
 
-// Appends to `name`, the ASCII start of an unquoted member name (an
-// IdentifierName without escape sequences), the rest of the name from its first
-// non-ASCII character on. Any non-ASCII character but whitespace counts, not
-// just the letters, marks and digits JSON5 allows: that takes letters from
-// every Unicode version without character tables.
-void readNonAsciiIdentifierParts(folly::io::Cursor& cursor, std::string& name) {
-  while (static_cast<unsigned char>(peekNext(cursor)) >= 0x80) {
-    const auto [codePoint, size] = peekCodePoint(cursor);
-    // Invalid UTF-8, which `peekCodePoint` reads as one byte, ends the name.
-    if (size == 1 || isUnicodeSpace(codePoint)) {
+// Appends to `name`, the ASCII start of an unquoted member name, the rest of
+// the name from its first non-ASCII character or escape on. Any non-ASCII
+// character but whitespace counts, not just the letters, marks and digits JSON5
+// allows: that takes letters from every Unicode version without character
+// tables. Escapes are decoded as in strings, without checking that a name can
+// hold their characters.
+void readNameRest(folly::io::Cursor& cursor, std::string& name) {
+  while (true) {
+    if (peekNext(cursor) == '\\') {
+      cursor.skip(1);
+      if (readNext(cursor) != 'u') {
+        throwParseError("expected '\\u' escape in object name");
+      }
+      decodeUnicodeEscape(cursor, name);
+    } else if (static_cast<unsigned char>(peekNext(cursor)) >= 0x80) {
+      const auto [codePoint, size] = peekCodePoint(cursor);
+      // Invalid UTF-8, which `peekCodePoint` reads as one byte, ends the name.
+      if (size == 1 || isUnicodeSpace(codePoint)) {
+        return;
+      }
+      name += cursor.readFixedString(size);
+    } else {
       return;
     }
-    name += cursor.readFixedString(size);
     name += cursor.readWhile(isIdentifierPart);
   }
 }
@@ -580,7 +591,7 @@ void Json5Reader::readObjectName(std::string& name) {
     parseString(c, name);
   } else {
     name = isIdentifierStart(c) ? cursor().readWhile(isIdentifierPart) : "";
-    readNonAsciiIdentifierParts(cursor(), name);
+    readNameRest(cursor(), name);
     if (name.empty()) {
       throwParseError(fmt::format("expected object name, got '{}'", c));
     }

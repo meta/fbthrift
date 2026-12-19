@@ -48,10 +48,6 @@ class Json5ReaderSharedTest : public ::testing::TestWithParam<ReaderTestCase> {
 };
 
 TEST_P(Json5ReaderSharedTest, Read) {
-  if (*GetParam().name() == "NonLetterUnquotedObjectName") {
-    GTEST_SKIP() << "C++ takes any non-ASCII character but whitespace in an "
-                    "unquoted name";
-  }
   const auto& input = *GetParam().input();
   const auto& output = GetParam().output();
   if (output.has_value()) {

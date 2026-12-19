@@ -159,7 +159,10 @@ const list<ReaderTestCase> readerTestCases = [
   ReaderTestCase{name = "MissingCommaBetweenContainers", input = "[[][]]"},
   ReaderTestCase{name = "ObjectNameStartsWithDigit", input = "{123: 456}"},
   ReaderTestCase{name = "MissingColon", input = "{\"key\" 123}"},
-  ReaderTestCase{name = "NonLetterUnquotedObjectName", input = "{€: 1}"},
+  ReaderTestCase{name = "NonLetterUnquotedObjectName", input = "{€: 1}", output = "{\"€\":1}"},
+  ReaderTestCase{name = "EscapesInObjectName", input = "{\\u0061b\\u00631: 1, \\u0024\\u00e9: 2}", output = "{\"abc1\":1,\"$é\":2}"},
+  ReaderTestCase{name = "LoneSurrogateEscapeInObjectName", input = "{a\\ud800: 1}"},
+  ReaderTestCase{name = "HexEscapeInObjectName", input = "{a\\x62: 1}"},
   // Comments and whitespace
   ReaderTestCase{name = "LineCommentBefore", input = "// line comment\n42", output = "42"},
   ReaderTestCase{name = "LineCommentAfter", input = "42// trailing", output = "42"},

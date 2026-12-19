@@ -2515,6 +2515,7 @@ const list<TestCase> testCases = [
       "{\"i64Value\": 0x002A}",
       "{\"i64Value\": '42'}",
       "{\"i64\\u0056alue\": 42}",
+      "{i64\\u0056alue: 42}",
     ],
   },
   TestCase{
