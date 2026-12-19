@@ -1778,6 +1778,38 @@ TEST_P(HeaderOrRocket, QueueTimeoutOnServerShutdown) {
       *folly::get_ptr(th.getHeaders(), "ex"), kServerQueueTimeoutErrorCode);
 }
 
+namespace {
+std::pair<
+    std::shared_ptr<fizz::client::FizzClientContext>,
+    std::shared_ptr<const fizz::CertificateVerifier>>
+makeFizzClientContextAndVerifier(std::string alpn) {
+  auto ctx = std::make_shared<fizz::client::FizzClientContext>();
+  ctx->setSupportedAlpns({std::move(alpn)});
+  std::string certData;
+  folly::readFile(find_resource(folly::test::kTestCert).c_str(), certData);
+  std::string keyData;
+  folly::readFile(find_resource(folly::test::kTestKey).c_str(), keyData);
+  fizz::Error err;
+  std::unique_ptr<fizz::SelfCert> cert;
+  FIZZ_THROW_ON_ERROR(
+      fizz::openssl::CertUtils::makeSelfCert(
+          cert, err, std::move(certData), std::move(keyData)),
+      err);
+  auto certMgr = std::make_shared<CertManager>();
+  certMgr->addCert(std::move(cert));
+  ctx->setClientCertManager(std::move(certMgr));
+  std::unique_ptr<fizz::DefaultCertificateVerifier> verifier;
+  FIZZ_THROW_ON_ERROR(
+      fizz::DefaultCertificateVerifier::createFromCAFiles(
+          verifier,
+          err,
+          fizz::VerificationContext::Client,
+          {find_resource(folly::test::kTestCA).string()}),
+      err);
+  return {std::move(ctx), std::move(verifier)};
+}
+} // namespace
+
 TEST_P(HeaderOrRocket, ConnectionIdleTimeoutTestSSL) {
   using namespace std::chrono_literals;
   folly::ScopedEventBaseThread clientEvbThread;
@@ -1792,11 +1824,24 @@ TEST_P(HeaderOrRocket, ConnectionIdleTimeoutTestSSL) {
         sslConfig->clientCAFiles = std::vector<std::string>{
             find_resource(folly::test::kTestCA).string()};
         sslConfig->sessionContext = "ThriftServerTest";
-        sslConfig->setNextProtocols({"rs"});
+        sslConfig->setNextProtocols({"rs", "thrift"});
         server.setSSLConfig(std::move(sslConfig));
       });
 
-  auto client = makeStickyClient(runner, clientEvbThread.getEventBase());
+  auto [fizzCtx, verifier] = makeFizzClientContextAndVerifier(
+      transport == TransportType::Rocket ? "rs" : "thrift");
+  auto channel = PooledRequestChannel::newChannel(
+      clientEvbThread.getEventBase(),
+      [this, fizzCtx, verifier, address = runner.getAddress()](
+          folly::EventBase& evb) {
+        fizz::client::AsyncFizzClient::UniquePtr fizzClient(
+            new fizz::client::AsyncFizzClient(&evb, fizzCtx));
+        fizzClient->connect(
+            address, nullptr, verifier, folly::none, folly::none);
+        return makeChannel(std::move(fizzClient));
+      });
+  auto client =
+      std::make_unique<apache::thrift::Client<TestService>>(std::move(channel));
   std::string response;
   std::this_thread::sleep_for(10ms);
   // succeeds because connection is still a live
@@ -3504,36 +3549,7 @@ static std::shared_ptr<quic::QuicClientTransport> makeQuicClient(
     folly::EventBase& evb, folly::SocketAddress&& peerAddr) {
   auto qEvb = std::make_shared<quic::FollyQuicEventBase>(&evb);
   auto sock = std::make_unique<quic::FollyQuicAsyncUDPSocket>(qEvb);
-  auto ctx = std::make_shared<fizz::client::FizzClientContext>();
-  ctx->setSupportedAlpns({"rs"});
-  std::unique_ptr<fizz::DefaultCertificateVerifier> verifier;
-  fizz::Error err;
-  FIZZ_THROW_ON_ERROR(
-      fizz::DefaultCertificateVerifier::createFromCAFiles(
-          verifier,
-          err,
-          fizz::VerificationContext::Client,
-          {find_resource(folly::test::kTestCA).string()}),
-      err);
-
-  {
-    // set up fizz client cert
-    std::string certData;
-    folly::readFile(find_resource(folly::test::kTestCert).c_str(), certData);
-
-    std::string keyData;
-    folly::readFile(find_resource(folly::test::kTestKey).c_str(), keyData);
-    auto certMgr = std::make_shared<CertManager>();
-    if (!certData.empty() && !keyData.empty()) {
-      std::unique_ptr<fizz::SelfCert> cert;
-      FIZZ_THROW_ON_ERROR(
-          fizz::openssl::CertUtils::makeSelfCert(
-              cert, err, std::move(certData), std::move(keyData)),
-          err);
-      certMgr->addCert(std::move(cert));
-    }
-    ctx->setClientCertManager(std::move(certMgr));
-  }
+  auto [ctx, verifier] = makeFizzClientContextAndVerifier("rs");
 
   auto quicClient = std::make_shared<quic::QuicClientTransport>(
       qEvb,
