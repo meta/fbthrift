@@ -389,7 +389,8 @@ void runOnHandlerExecutorForTest(
   detail::runOnHandlerExecutor(executor, std::move(task));
 }
 
-folly::coro::Task<int> observeCancellationToken(bool& observedCancellation) {
+folly::coro::movable_task<int> observeCancellationToken(
+    bool& observedCancellation) {
   const auto& token = co_await folly::coro::co_current_cancellation_token;
   observedCancellation = token.isCancellationRequested();
   co_return 123;

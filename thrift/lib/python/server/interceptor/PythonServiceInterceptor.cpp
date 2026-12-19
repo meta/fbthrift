@@ -121,7 +121,7 @@ void ObservableServiceInterceptor::onConnectionClosed(
   }
 }
 
-folly::coro::Task<std::optional<PyObject*>>
+folly::coro::movable_task<std::optional<PyObject*>>
 ObservableServiceInterceptor::onRequest(
     PyObject** connectionStatePtr,
     ServiceInterceptorBase::RequestInfo requestInfo) {
@@ -139,7 +139,7 @@ ObservableServiceInterceptor::onRequest(
   co_return result != Py_None ? std::make_optional(result) : std::nullopt;
 }
 
-folly::coro::Task<void> ObservableServiceInterceptor::onResponse(
+folly::coro::movable_task<void> ObservableServiceInterceptor::onResponse(
     PyObject** requestStatePtr,
     PyObject** connectionStatePtr,
     ServiceInterceptorBase::ResponseInfo responseInfo) {

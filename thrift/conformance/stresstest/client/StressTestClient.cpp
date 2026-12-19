@@ -69,7 +69,7 @@ void verifyStorageReadResponse(
   }
 }
 
-folly::coro::Task<void> maybeSleep(const StreamRequest& req) {
+folly::coro::movable_task<void> maybeSleep(const StreamRequest& req) {
   if (auto dur = *req.processInfo()->clientChunkProcessingTimeMs(); dur > 0) {
     co_await folly::coro::sleep(std::chrono::milliseconds(dur));
   }
@@ -86,30 +86,30 @@ void ClientRpcStats::combine(const ClientRpcStats& other) {
 
 // ===== ThriftStressTestClient Implementation =====
 
-folly::coro::Task<void> StressTestClient::readStorageTm(
+folly::coro::movable_task<void> StressTestClient::readStorageTm(
     const StorageReadRequest& request) {
   co_await co_storageReadTm(request);
 }
 
-folly::coro::Task<void> StressTestClient::readStorageEb(
+folly::coro::movable_task<void> StressTestClient::readStorageEb(
     const StorageReadRequest& request) {
   co_await co_storageReadEb(request);
 }
 
-folly::coro::Task<void> StressTestClient::readStorageEbAndVerify(
+folly::coro::movable_task<void> StressTestClient::readStorageEbAndVerify(
     const StorageReadRequest& request) {
   auto response = co_await co_storageReadEb(request);
   verifyStorageReadResponse(response, request);
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_ping() {
+folly::coro::movable_task<void> ThriftStressTestClient::co_ping() {
   co_await timedExecute([&]() { return client_->co_ping(); });
 }
 
-folly::coro::Task<std::string> ThriftStressTestClient::co_echo(
+folly::coro::movable_task<std::string> ThriftStressTestClient::co_echo(
     const std::string& x) {
   std::string ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     RpcOptions rpcOptions;
     if (enableChecksum_) {
       static folly::once_flag flag;
@@ -144,10 +144,10 @@ folly::coro::Task<std::string> ThriftStressTestClient::co_echo(
   co_return ret;
 }
 
-folly::coro::Task<std::string> ThriftStressTestClient::co_echoEb(
+folly::coro::movable_task<std::string> ThriftStressTestClient::co_echoEb(
     const std::string& x) {
   std::string ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     RpcOptions rpcOptions;
     if (enableChecksum_) {
       static folly::once_flag flag;
@@ -178,19 +178,19 @@ folly::coro::Task<std::string> ThriftStressTestClient::co_echoEb(
   co_return ret;
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_requestResponseEb(
+folly::coro::movable_task<void> ThriftStressTestClient::co_requestResponseEb(
     const BasicRequest& req) {
   co_await timedExecute([&]() { return client_->co_requestResponseEb(req); });
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_requestResponseTm(
+folly::coro::movable_task<void> ThriftStressTestClient::co_requestResponseTm(
     const BasicRequest& req) {
   co_await timedExecute([&]() { return client_->co_requestResponseTm(req); });
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_streamTm(
+folly::coro::movable_task<void> ThriftStressTestClient::co_streamTm(
     const StreamRequest& req) {
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     auto result = co_await client_->co_streamTm(req);
     auto gen = std::move(result).stream.toAsyncGenerator();
     while (co_await gen.next()) {
@@ -199,9 +199,9 @@ folly::coro::Task<void> ThriftStressTestClient::co_streamTm(
   });
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_streamEb(
+folly::coro::movable_task<void> ThriftStressTestClient::co_streamEb(
     const StreamRequest& req) {
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     auto result = co_await client_->co_streamEb(req);
     auto gen = std::move(result).stream.toAsyncGenerator();
     while (co_await gen.next()) {
@@ -210,9 +210,9 @@ folly::coro::Task<void> ThriftStressTestClient::co_streamEb(
   });
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_sinkTm(
+folly::coro::movable_task<void> ThriftStressTestClient::co_sinkTm(
     const StreamRequest& req) {
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     auto result = co_await client_->co_sinkTm(req);
     std::ignore = co_await result.sink.sink(
         [&]() -> folly::coro::AsyncGenerator<BasicResponse&&> {
@@ -228,17 +228,17 @@ folly::coro::Task<void> ThriftStressTestClient::co_sinkTm(
   });
 }
 
-folly::coro::Task<double> ThriftStressTestClient::co_calculateSquares(
+folly::coro::movable_task<double> ThriftStressTestClient::co_calculateSquares(
     int32_t count) {
   double ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     ret = co_await client_->co_calculateSquares(count);
   });
   co_return ret;
 }
 
 template <class Fn>
-folly::coro::Task<void> ThriftStressTestClient::timedExecute(Fn&& fn) {
+folly::coro::movable_task<void> ThriftStressTestClient::timedExecute(Fn&& fn) {
   if (!connectionGood_) {
     co_return;
   }
@@ -262,137 +262,140 @@ folly::coro::Task<void> ThriftStressTestClient::timedExecute(Fn&& fn) {
   stats_.numSuccess++;
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_alignedRequestResponseEb(
+folly::coro::movable_task<void>
+ThriftStressTestClient::co_alignedRequestResponseEb(
     RpcOptions& rpcOptions,
     AlignedResponse& response,
     const AlignedRequest& req) {
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_alignedRequestResponseEb(rpcOptions, req);
   });
 }
 
-folly::coro::Task<void> ThriftStressTestClient::co_alignedRequestResponseTm(
+folly::coro::movable_task<void>
+ThriftStressTestClient::co_alignedRequestResponseTm(
     RpcOptions& rpcOptions,
     AlignedResponse& response,
     const AlignedRequest& req) {
   AlignedResponse ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_alignedRequestResponseTm(rpcOptions, req);
   });
 }
 
-folly::coro::Task<StorageReadResponse> ThriftStressTestClient::co_storageReadTm(
-    const StorageReadRequest& req) {
+folly::coro::movable_task<StorageReadResponse>
+ThriftStressTestClient::co_storageReadTm(const StorageReadRequest& req) {
   StorageReadResponse ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     ret = co_await client_->co_storageReadTm(req);
   });
   co_return ret;
 }
 
-folly::coro::Task<StorageReadResponse> ThriftStressTestClient::co_storageReadEb(
-    const StorageReadRequest& req) {
+folly::coro::movable_task<StorageReadResponse>
+ThriftStressTestClient::co_storageReadEb(const StorageReadRequest& req) {
   StorageReadResponse ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     ret = co_await client_->co_storageReadEb(req);
   });
   co_return ret;
 }
 
-folly::coro::Task<void> ThriftStressTestClient::readStorageTm(
+folly::coro::movable_task<void> ThriftStressTestClient::readStorageTm(
     const StorageReadRequest& request) {
   StorageReadResponse response;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_storageReadTm(request);
   });
 }
 
-folly::coro::Task<void> ThriftStressTestClient::readStorageEb(
+folly::coro::movable_task<void> ThriftStressTestClient::readStorageEb(
     const StorageReadRequest& request) {
   StorageReadResponse response;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_storageReadEb(request);
   });
 }
 
-folly::coro::Task<void> ThriftStressTestClient::readStorageEbAndVerify(
+folly::coro::movable_task<void> ThriftStressTestClient::readStorageEbAndVerify(
     const StorageReadRequest& request) {
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     auto response = co_await client_->co_storageReadEb(request);
     verifyStorageReadResponse(response, request);
   });
 }
 
-folly::coro::Task<StorageReadChainResponse>
+folly::coro::movable_task<StorageReadChainResponse>
 ChainThriftStressTestClient::co_storageReadChainTm(
     const StorageReadChainRequest& request) {
   StorageReadChainResponse response;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_storageReadChainTm(request);
   });
   co_return response;
 }
 
-folly::coro::Task<StorageReadChainResponse>
+folly::coro::movable_task<StorageReadChainResponse>
 ChainThriftStressTestClient::co_storageReadChainEb(
     const StorageReadChainRequest& request) {
   StorageReadChainResponse response;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_storageReadChainEb(request);
   });
   co_return response;
 }
 
-folly::coro::Task<void> ChainThriftStressTestClient::readStorageTm(
+folly::coro::movable_task<void> ChainThriftStressTestClient::readStorageTm(
     const StorageReadRequest& request) {
   auto chainRequest = makeChainReadRequest(request);
   StorageReadChainResponse response;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_storageReadChainTm(chainRequest);
   });
 }
 
-folly::coro::Task<void> ChainThriftStressTestClient::readStorageEb(
+folly::coro::movable_task<void> ChainThriftStressTestClient::readStorageEb(
     const StorageReadRequest& request) {
   auto chainRequest = makeChainReadRequest(request);
   StorageReadChainResponse response;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     response = co_await client_->co_storageReadChainEb(chainRequest);
   });
 }
 
-folly::coro::Task<void> ChainThriftStressTestClient::readStorageEbAndVerify(
+folly::coro::movable_task<void>
+ChainThriftStressTestClient::readStorageEbAndVerify(
     const StorageReadRequest& request) {
   auto chainRequest = makeChainReadRequest(request);
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     auto response = co_await client_->co_storageReadChainEb(chainRequest);
     verifyStorageReadResponse(response, request);
   });
 }
 
-folly::coro::Task<StorageWriteResponse>
+folly::coro::movable_task<StorageWriteResponse>
 ThriftStressTestClient::co_storageWriteTm(const StorageWriteRequest& req) {
   StorageWriteResponse ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     ret = co_await client_->co_storageWriteTm(req);
   });
   co_return ret;
 }
 
-folly::coro::Task<StorageWriteResponse>
+folly::coro::movable_task<StorageWriteResponse>
 ThriftStressTestClient::co_storageWriteEb(const StorageWriteRequest& req) {
   StorageWriteResponse ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     ret = co_await client_->co_storageWriteEb(req);
   });
   co_return ret;
 }
 
-folly::coro::Task<StorageWriteResponse>
+folly::coro::movable_task<StorageWriteResponse>
 ThriftStressTestClient::co_retainedStorageWriteEb(
     const RetainedStorageWriteRequest& req) {
   StorageWriteResponse ret;
-  co_await timedExecute([&]() -> folly::coro::Task<void> {
+  co_await timedExecute([&]() -> folly::coro::movable_task<void> {
     ret = co_await client_->co_retainedStorageWriteEb(req);
   });
   co_return ret;

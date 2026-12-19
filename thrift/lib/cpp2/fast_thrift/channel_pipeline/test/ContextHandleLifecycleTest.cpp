@@ -70,7 +70,7 @@ static_assert(!std::is_copy_assignable_v<coro::ContextHandle>);
 static_assert(std::is_nothrow_move_constructible_v<coro::ContextHandle>);
 static_assert(!std::is_move_assignable_v<coro::ContextHandle>);
 
-folly::coro::Task<Result> suspendedCoroFireRead(
+folly::coro::movable_task<Result> suspendedCoroFireRead(
     coro::ContextHandle handle,
     TypeErasedBox message,
     folly::Baton<>& suspended,

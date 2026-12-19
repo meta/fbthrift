@@ -36,8 +36,9 @@ struct RemainingInterceptor {
 };
 } // namespace
 
-static folly::coro::Task<folly::Try<void>> processRemainingInterceptorsAsync(
-    folly::coro::Task<void> currentTask,
+static folly::coro::movable_task<folly::Try<void>>
+processRemainingInterceptorsAsync(
+    folly::coro::movable_task<void> currentTask,
     std::string triggeringInterceptorName,
     std::vector<RemainingInterceptor> remaining,
     std::string serviceName,
@@ -982,7 +983,8 @@ folly::Try<void> ContextStack::blockingWaitInterceptorResultAsync(
     InterceptorResult<void>&& result) {
   return folly::coro::blockingWait(
       std::move(
-          std::get<folly::coro::Task<folly::Try<void>>>(std::move(result))));
+          std::get<folly::coro::movable_task<folly::Try<void>>>(
+              std::move(result))));
 }
 
 } // namespace apache::thrift

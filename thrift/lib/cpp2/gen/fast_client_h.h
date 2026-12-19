@@ -52,7 +52,8 @@ class FastClientBase {
   // shared default RpcOptions: that object is process-wide, so writing to it
   // would race across concurrent requests and leak one caller's headers into
   // another's.
-  folly::coro::Task<std::unique_ptr<folly::IOBuf>> co_sendRequestResponse(
+  folly::coro::movable_task<std::unique_ptr<folly::IOBuf>>
+  co_sendRequestResponse(
       const apache::thrift::RpcOptions& rpcOptions,
       std::string_view methodName,
       apache::thrift::RpcKind rpcKind,

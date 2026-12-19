@@ -25,7 +25,7 @@ namespace apache::thrift::detail::test {
 SinkConsumer<int32_t, bool> TestSinkService::range(int32_t from, int32_t to) {
   return SinkConsumer<int32_t, bool>{
       [from, to](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         int32_t i = from;
         while (auto item = co_await gen.next()) {
           EXPECT_EQ(i++, *item);
@@ -40,7 +40,7 @@ SinkConsumer<int32_t, bool> TestSinkService::range(int32_t from, int32_t to) {
 SinkConsumer<int32_t, bool> TestSinkService::rangeThrow(int32_t from, int32_t) {
   return SinkConsumer<int32_t, bool>{
       [from](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         bool throwed = false;
         try {
           int32_t i = from;
@@ -62,7 +62,7 @@ SinkConsumer<int32_t, bool> TestSinkService::rangeFinalResponseThrow(
     int32_t from, int32_t) {
   return SinkConsumer<int32_t, bool>{
       [from](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         int32_t i = from;
         int counter = 5;
         while (auto item = co_await gen.next()) {
@@ -81,7 +81,7 @@ SinkConsumer<int32_t, int32_t> TestSinkService::rangeEarlyResponse(
     int32_t from, int32_t, int32_t early) {
   return SinkConsumer<int32_t, int32_t>{
       [from, early](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<int32_t> {
+          -> folly::coro::movable_task<int32_t> {
         int32_t i = from;
         while (auto item = co_await gen.next()) {
           EXPECT_EQ(i++, *item);
@@ -101,7 +101,7 @@ SinkConsumer<int32_t, bool> TestSinkService::unSubscribedSink() {
   return SinkConsumer<int32_t, bool>{
       [g = folly::makeGuard([this]() { activeSinks_--; })](
           folly::coro::AsyncGenerator<int32_t&&> gen) mutable
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         EXPECT_THROW(co_await gen.next(), TApplicationException);
         co_return true;
       },
@@ -117,7 +117,7 @@ TestSinkService::semifuture_unSubscribedSinkSlowReturn() {
         return SinkConsumer<int32_t, bool>{
             [g = folly::makeGuard([this]() { activeSinks_--; })](
                 folly::coro::AsyncGenerator<int32_t&&> gen) mutable
-                -> folly::coro::Task<bool> {
+                -> folly::coro::movable_task<bool> {
               co_await gen.next();
               co_return true;
             },
@@ -139,9 +139,9 @@ ResponseAndSinkConsumer<bool, int32_t, bool> TestSinkService::initialThrow() {
 SinkConsumer<int32_t, bool> TestSinkService::rangeChunkTimeout() {
   return SinkConsumer<int32_t, bool>{
       [](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         EXPECT_THROW(
-            co_await [&]() -> folly::coro::Task<void> {
+            co_await [&]() -> folly::coro::movable_task<void> {
               int32_t i = 0;
               while (auto item = co_await gen.next()) {
                 EXPECT_EQ(i++, *item);
@@ -158,7 +158,7 @@ SinkConsumer<int32_t, bool> TestSinkService::rangeChunkTimeout() {
 SinkConsumer<int32_t, bool> TestSinkService::sinkThrow() {
   return SinkConsumer<int32_t, bool>{
       [](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         bool throwed = false;
         try {
           while (auto item = co_await gen.next()) {
@@ -178,7 +178,8 @@ SinkConsumer<int32_t, bool> TestSinkService::sinkThrow() {
 
 SinkConsumer<int32_t, bool> TestSinkService::sinkFinalThrow() {
   return SinkConsumer<int32_t, bool>{
-      [](folly::coro::AsyncGenerator<int32_t&&>) -> folly::coro::Task<bool> {
+      [](folly::coro::AsyncGenerator<int32_t&&>)
+          -> folly::coro::movable_task<bool> {
         FinalException ex;
         *ex.reason() = "test";
         throw ex;
@@ -193,7 +194,7 @@ SinkConsumer<int32_t, bool> TestSinkService::rangeCancelAt(
     int32_t from, int32_t to, int32_t cancelAt) {
   return SinkConsumer<int32_t, bool>{
       [from, to, cancelAt](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         // create custom CancellationSource
         folly::CancellationSource cancelSource;
         folly::CancellationToken parentCt =
@@ -202,7 +203,7 @@ SinkConsumer<int32_t, bool> TestSinkService::rangeCancelAt(
             std::move(parentCt), [&] { cancelSource.requestCancellation(); }};
 
         // cancellation will be requested asynchronously
-        auto cancelTask = [&cancelSource]() -> folly::coro::Task<void> {
+        auto cancelTask = [&cancelSource]() -> folly::coro::movable_task<void> {
           co_await folly::coro::sleep(std::chrono::milliseconds{200});
           cancelSource.requestCancellation();
         };
@@ -233,7 +234,7 @@ SinkConsumer<int32_t, bool> TestSinkService::rangeSlowFinalResponse(
     int32_t from, int32_t to) {
   return SinkConsumer<int32_t, bool>{
       [from, to](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         int32_t i = from;
         while (auto item = co_await gen.next()) {
           EXPECT_EQ(i++, *item);

@@ -58,7 +58,7 @@ concept HandlerDomainCompatible =
 enum class [[nodiscard]] Result { Success, Backpressure, Error };
 
 template <typename T>
-using Task = folly::coro::Task<T>;
+using Task = folly::coro::movable_task<T>;
 
 } // namespace apache::thrift::fast_thrift::channel_pipeline
 

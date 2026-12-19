@@ -462,7 +462,7 @@ TEST(WorkSchedulerTest, YieldedRequestContinuesAfterNextRequestRuns) {
   folly::coro::Baton request1MayContinue;
   std::vector<RequestEvent> actualEvents;
   std::optional<folly::Try<void>> request1Result;
-  auto request1 = [&]() -> folly::coro::Task<void> {
+  auto request1 = [&]() -> folly::coro::movable_task<void> {
     actualEvents.push_back(RequestEvent::Request1Started);
     co_await request1MayContinue;
     actualEvents.push_back(RequestEvent::Request1Continued);
@@ -509,7 +509,7 @@ TEST(
   bool request3Executed = false;
   std::optional<std::size_t> callbackCountBehindGateBeforeThirdContinuation;
   std::optional<folly::Try<void>> request1Result;
-  auto request1 = [&]() -> folly::coro::Task<void> {
+  auto request1 = [&]() -> folly::coro::movable_task<void> {
     request1Started = true;
     co_await folly::coro::co_reschedule_on_current_executor;
     request1SecondContinuationReached = true;

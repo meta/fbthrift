@@ -1337,7 +1337,8 @@ TEST_F(RocketNetworkTest, RequestStreamNewApiHeadersPush) {
 }
 
 struct SinkFirstResponse {
-  folly::coro::Task<folly::Try<FirstResponsePayload>> getFirstThriftResponse() {
+  folly::coro::movable_task<folly::Try<FirstResponsePayload>>
+  getFirstThriftResponse() {
     co_await baton_;
     co_return std::move(payload_);
   }
@@ -1381,7 +1382,7 @@ TEST_F(RocketNetworkTest, SinkBasic) {
     const auto data = "upload:";
 
     folly::coro::blockingWait(
-        folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+        folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
           SinkFirstResponse response;
           auto callback = new FirstResponseCallback(response);
           client.sendRequestSink(
@@ -1432,7 +1433,7 @@ TEST_F(RocketNetworkTest, SinkCloseClient) {
                 folly::to<std::string>(data, numUploadPayloads)}));
 
     folly::coro::blockingWait(
-        folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+        folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
           co_await response.getFirstThriftResponse();
         }));
 
@@ -1453,7 +1454,7 @@ TEST_F(RocketNetworkTest, SinkCloseClient) {
     folly::coro::blockingWait(
         folly::coro::co_invoke(
             [&, sink = std::move(clientSink)]() mutable
-                -> folly::coro::Task<void> {
+                -> folly::coro::movable_task<void> {
               try {
                 co_await sink.sink(
                     folly::coro::co_invoke(

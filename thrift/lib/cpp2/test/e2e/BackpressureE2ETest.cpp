@@ -137,7 +137,7 @@ CO_TEST_F(BackpressureE2ETest, SlowServerConsumerCausesSinkBackpressure) {
     SinkConsumer<std::string, std::string> consumeItems() override {
       return SinkConsumer<std::string, std::string>{
           [this](folly::coro::AsyncGenerator<std::string&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             while (auto item = co_await gen.next()) {
               received_.fetch_add(1);
               co_await folly::coro::sleep(std::chrono::milliseconds(50));
@@ -341,7 +341,7 @@ CO_TEST_F(BackpressureE2ETest, SinkChunkTimeoutOnSlowClient) {
     SinkConsumer<std::string, std::string> consumeItems() override {
       return SinkConsumer<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             int32_t received = 0;
             try {
               while (auto item = co_await gen.next()) {
@@ -426,7 +426,7 @@ CO_TEST_F(BackpressureE2ETest, BiDiStreamPausesUnderEgressBackpressure) {
   // consumes slowly. Backpressure should throttle the server — all items
   // arrive in order and nothing is dropped.
   struct Handler : public ServiceHandler_ {
-    folly::coro::Task<StreamTransformation<std::string, std::string>>
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
     co_bidiEcho() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> input)
@@ -465,7 +465,7 @@ CO_TEST_F(BackpressureE2ETest, BiDiSlowSinkDoesNotBlockStream) {
   // output (echoed items) should arrive as each sink item is processed.
   // This tests that the two directions don't deadlock.
   struct Handler : public ServiceHandler_ {
-    folly::coro::Task<StreamTransformation<std::string, std::string>>
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
     co_bidiEcho() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> input)
@@ -485,7 +485,8 @@ CO_TEST_F(BackpressureE2ETest, BiDiSlowSinkDoesNotBlockStream) {
 
   // Sink sends slowly, stream reads fast
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink)
             .sink([&]() -> folly::coro::AsyncGenerator<std::string&&> {
               for (int i = 0; i < kItemCount; ++i) {
@@ -497,7 +498,7 @@ CO_TEST_F(BackpressureE2ETest, BiDiSlowSinkDoesNotBlockStream) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<int> {
+          -> folly::coro::movable_task<int> {
         int received = 0;
         while (auto item = co_await streamGen.next()) {
           EXPECT_EQ(*item, std::to_string(received));

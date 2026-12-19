@@ -45,7 +45,7 @@ RequestChannel::Ptr makeCompressedChannel(
 CO_TEST_F(RequestResponseServiceE2ETest, BasicEcho) {
   struct Handler
       : public ServiceHandler<detail::test::TestRequestResponseService> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       co_return std::move(message);
     }
@@ -60,7 +60,7 @@ CO_TEST_F(RequestResponseServiceE2ETest, BasicEcho) {
 CO_TEST_F(RequestResponseServiceE2ETest, VoidReturn) {
   struct Handler
       : public ServiceHandler<detail::test::TestRequestResponseService> {
-    folly::coro::Task<void> co_voidMethod() override { co_return; }
+    folly::coro::movable_task<void> co_voidMethod() override { co_return; }
   };
 
   testConfig({std::make_shared<Handler>()});
@@ -71,7 +71,7 @@ CO_TEST_F(RequestResponseServiceE2ETest, VoidReturn) {
 CO_TEST_F(RequestResponseServiceE2ETest, MethodThrowsDeclaredException) {
   struct Handler
       : public ServiceHandler<detail::test::TestRequestResponseService> {
-    folly::coro::Task<void> co_canThrow() override {
+    folly::coro::movable_task<void> co_canThrow() override {
       throw detail::test::RRDeclaredException{"declared error"};
     }
   };
@@ -85,7 +85,7 @@ CO_TEST_F(RequestResponseServiceE2ETest, MethodThrowsDeclaredException) {
 CO_TEST_F(RequestResponseServiceE2ETest, MethodThrowsUndeclaredException) {
   struct Handler
       : public ServiceHandler<detail::test::TestRequestResponseService> {
-    folly::coro::Task<void> co_canThrow() override {
+    folly::coro::movable_task<void> co_canThrow() override {
       throw std::runtime_error{"undeclared error"};
     }
   };
@@ -99,7 +99,7 @@ CO_TEST_F(RequestResponseServiceE2ETest, MethodThrowsUndeclaredException) {
 CO_TEST_F(RequestResponseServiceE2ETest, MultipleSequentialRequests) {
   struct Handler
       : public ServiceHandler<detail::test::TestRequestResponseService> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       co_return std::move(message);
     }
@@ -137,7 +137,7 @@ CO_TEST_F(
 
   struct Handler
       : public ServiceHandler<detail::test::TestRequestResponseService> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> /* message */) override {
       auto* header = getRequestContext()->getHeader();
       // "anyext"/"anyex": detail::kHeaderAnyexType / detail::kHeaderAnyex.
@@ -184,7 +184,7 @@ CO_TEST_F(
 
   struct Handler
       : public ServiceHandler<detail::test::TestRequestResponseService> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       co_return std::move(message);
     }

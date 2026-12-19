@@ -22,7 +22,8 @@
 
 namespace apache::thrift {
 
-folly::coro::Task<void> ServiceInterceptorBase::co_onStartServing(InitParams) {
+folly::coro::movable_task<void> ServiceInterceptorBase::co_onStartServing(
+    InitParams) {
   co_return;
 }
 

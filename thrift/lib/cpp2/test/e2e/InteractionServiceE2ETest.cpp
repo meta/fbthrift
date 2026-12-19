@@ -108,19 +108,21 @@ struct CalculatorHandler : ServiceHandler<Calculator> {
     int acc_{0};
     Point pacc_;
 
-    folly::coro::Task<void> co_accumulatePrimitive(int32_t a) override {
+    folly::coro::movable_task<void> co_accumulatePrimitive(int32_t a) override {
       acc_ += a;
       co_return;
     }
-    folly::coro::Task<void> co_noop() override { co_return; }
-    folly::coro::Task<void> co_accumulatePoint(
+    folly::coro::movable_task<void> co_noop() override { co_return; }
+    folly::coro::movable_task<void> co_accumulatePoint(
         std::unique_ptr<Point> a) override {
       *pacc_.x() += *a->x();
       *pacc_.y() += *a->y();
       co_return;
     }
-    folly::coro::Task<int32_t> co_getPrimitive() override { co_return acc_; }
-    folly::coro::Task<std::unique_ptr<Point>> co_getPoint() override {
+    folly::coro::movable_task<int32_t> co_getPrimitive() override {
+      co_return acc_;
+    }
+    folly::coro::movable_task<std::unique_ptr<Point>> co_getPoint() override {
       co_return folly::copy_to_unique_ptr(pacc_);
     }
   };
@@ -487,7 +489,8 @@ CO_TEST_F(InteractionServiceE2ETest, MethodException) {
   struct ExceptionCalculatorHandler : ServiceHandler<Calculator> {
     struct AdditionHandler : ServiceHandler<Calculator>::AdditionIf {
       int acc_{0};
-      folly::coro::Task<void> co_accumulatePrimitive(int32_t a) override {
+      folly::coro::movable_task<void> co_accumulatePrimitive(
+          int32_t a) override {
         acc_ += a;
         co_yield folly::coro::co_error(
             std::runtime_error("Not Implemented Yet"));
@@ -541,11 +544,11 @@ TEST_F(InteractionServiceE2ETest, FastTermination) {
           : baton_(baton), destroyed_(destroyed) {}
       ~SlowAdditionHandler() override { destroyed_.post(); }
 
-      folly::coro::Task<int32_t> co_getPrimitive() override {
+      folly::coro::movable_task<int32_t> co_getPrimitive() override {
         co_await baton_;
         co_return acc_;
       }
-      folly::coro::Task<void> co_noop() override {
+      folly::coro::movable_task<void> co_noop() override {
         co_await baton_;
         co_return;
       }
@@ -613,15 +616,16 @@ TEST_F(InteractionServiceE2ETest, SerialInteraction) {
           folly::coro::Baton& baton2, folly::coro::Baton& baton3)
           : baton2_(baton2), baton3_(baton3) {}
 
-      folly::coro::Task<void> co_accumulatePrimitive(int a) override {
+      folly::coro::movable_task<void> co_accumulatePrimitive(int a) override {
         co_await baton2_;
         acc_ += a;
       }
-      folly::coro::Task<int32_t> co_getPrimitive() override {
+      folly::coro::movable_task<int32_t> co_getPrimitive() override {
         co_await baton3_;
         co_return acc_;
       }
-      folly::coro::Task<ServerStream<int32_t>> co_waitForCancel() override {
+      folly::coro::movable_task<ServerStream<int32_t>> co_waitForCancel()
+          override {
         co_return []() -> folly::coro::AsyncGenerator<int32_t&&> {
           folly::coro::Baton b;
           folly::CancellationCallback cb{
@@ -685,7 +689,8 @@ TEST_F(InteractionServiceE2ETest, StreamExtendsInteractionLifetime) {
                 tileBaton2.try_wait_for(std::chrono::milliseconds(100)));
           })) {}
     struct StreamTile : ServiceHandler<Streamer>::StreamingIf {
-      folly::coro::Task<ServerStream<int>> co_generatorStream() override {
+      folly::coro::movable_task<ServerStream<int>> co_generatorStream()
+          override {
         co_return folly::coro::co_invoke(
             [&]() -> folly::coro::AsyncGenerator<int&&> {
               SCOPE_EXIT {
@@ -699,13 +704,15 @@ TEST_F(InteractionServiceE2ETest, StreamExtendsInteractionLifetime) {
             });
       }
 
-      folly::coro::Task<ServerStream<int>> co_publisherStream() override {
+      folly::coro::movable_task<ServerStream<int>> co_publisherStream()
+          override {
         co_return std::move(publisherStreamRef);
       }
 
-      folly::coro::Task<SinkConsumer<int32_t, int8_t>> co__sink() override {
+      folly::coro::movable_task<SinkConsumer<int32_t, int8_t>> co__sink()
+          override {
         SinkConsumer<int32_t, int8_t> sink;
-        sink.consumer = [&](auto gen) -> folly::coro::Task<int8_t> {
+        sink.consumer = [&](auto gen) -> folly::coro::movable_task<int8_t> {
           SCOPE_EXIT {
             streamBaton.post();
             EXPECT_FALSE(
@@ -811,7 +818,8 @@ TEST_F(InteractionServiceE2ETest, StreamExtendsInteractionLifetime) {
 CO_TEST_F(InteractionServiceE2ETest, ShutdownDuringStreamTeardown) {
   struct StreamingHandler : ServiceHandler<Streamer> {
     struct StreamTile : ServiceHandler<Streamer>::StreamingIf {
-      folly::coro::Task<ServerStream<int>> co_generatorStream() override {
+      folly::coro::movable_task<ServerStream<int>> co_generatorStream()
+          override {
         co_return folly::coro::co_invoke(
             [&]() -> folly::coro::AsyncGenerator<int&&> {
               while (true) {
@@ -890,7 +898,7 @@ TEST_F(InteractionServiceE2ETest, ClientCrashDuringInteraction) {
           : baton_(baton), destroyed_(destroyed) {}
       ~SlowAdditionHandler() override { destroyed_.post(); }
 
-      folly::coro::Task<void> co_noop() override {
+      folly::coro::movable_task<void> co_noop() override {
         co_await baton_;
         co_return;
       }
@@ -930,7 +938,7 @@ TEST_F(InteractionServiceE2ETest, ClientCrashDuringConstructor) {
           : baton_(baton), destroyed_(destroyed), executed_(executed) {}
       ~SlowAdditionHandler() override { destroyed_.post(); }
 
-      folly::coro::Task<void> co_noop() override {
+      folly::coro::movable_task<void> co_noop() override {
         executed_ = true;
         co_return;
       }
@@ -1158,10 +1166,10 @@ TEST_F(InteractionServiceE2ETest, TerminateInteraction) {
 CO_TEST_F(InteractionServiceE2ETest, DeclaredException) {
   struct ExceptionCalculatorHandler : ServiceHandler<Calculator> {
     struct AdditionHandler : ServiceHandler<Calculator>::AdditionIf {
-      folly::coro::Task<void> co_accumulatePrimitive(int32_t) override {
+      folly::coro::movable_task<void> co_accumulatePrimitive(int32_t) override {
         co_return;
       }
-      folly::coro::Task<int32_t> co_getPrimitive() override {
+      folly::coro::movable_task<int32_t> co_getPrimitive() override {
         co_yield folly::coro::co_error(AdditionException());
       }
     };
@@ -1240,16 +1248,16 @@ TEST(InteractionServiceStandalone, OnTermination) {
       explicit AdditionHandler(TerminationHandler& parent) : handler(parent) {}
       ~AdditionHandler() override { handler.destroyed.post(); }
 
-      folly::coro::Task<void> co_onTermination() override {
+      folly::coro::movable_task<void> co_onTermination() override {
         co_await handler.terminate;
         handler.terminated.post();
       }
 
-      folly::coro::Task<void> co_accumulatePrimitive(int32_t) override {
+      folly::coro::movable_task<void> co_accumulatePrimitive(int32_t) override {
         co_return;
       }
 
-      folly::coro::Task<int32_t> co_getPrimitive() override {
+      folly::coro::movable_task<int32_t> co_getPrimitive() override {
         co_await handler.terminated;
         co_return 42;
       }
@@ -1262,7 +1270,7 @@ TEST(InteractionServiceStandalone, OnTermination) {
           : handler(parent) {}
       ~AdditionFastHandler() override { handler.destroyed.post(); }
 
-      folly::coro::Task<void> co_onTermination() override {
+      folly::coro::movable_task<void> co_onTermination() override {
         co_await handler.terminate;
         handler.terminated.post();
       }

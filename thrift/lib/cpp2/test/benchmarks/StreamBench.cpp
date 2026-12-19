@@ -58,7 +58,7 @@ void streamBench(size_t iters) {
   auto client = runner.newClient<apache::thrift::Client<StreamBenchService>>();
 
   // Warm up the connection
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto gen = (co_await client->co_range(0, 0)).toAsyncGenerator();
     while (co_await gen.next()) {
     }
@@ -67,7 +67,7 @@ void streamBench(size_t iters) {
   susp.dismiss();
 
   while (iters--) {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto gen =
           (co_await client->co_range(0, NumElements - 1)).toAsyncGenerator();
       while (auto val = co_await gen.next()) {
@@ -86,7 +86,7 @@ void payloadBench(size_t iters) {
   auto client = runner.newClient<apache::thrift::Client<StreamBenchService>>();
 
   // Warm up the connection
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto gen = (co_await client->co_rangePayload(1, 1)).toAsyncGenerator();
     while (co_await gen.next()) {
     }
@@ -95,7 +95,7 @@ void payloadBench(size_t iters) {
   susp.dismiss();
 
   while (iters--) {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto gen = (co_await client->co_rangePayload(NumElements, PayloadBytes))
                      .toAsyncGenerator();
       while (auto val = co_await gen.next()) {
@@ -114,7 +114,7 @@ void workBench(size_t iters) {
   auto client = runner.newClient<apache::thrift::Client<StreamBenchService>>();
 
   // Warm up the connection
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto gen = (co_await client->co_range(0, 0)).toAsyncGenerator();
     while (co_await gen.next()) {
     }
@@ -123,7 +123,7 @@ void workBench(size_t iters) {
   susp.dismiss();
 
   while (iters--) {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto gen = (co_await client->co_rangeWithWork(
                       0, NumElements - 1, WorkIterations))
                      .toAsyncGenerator();

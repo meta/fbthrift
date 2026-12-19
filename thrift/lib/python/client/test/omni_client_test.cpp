@@ -90,7 +90,7 @@ class TracingClientInterceptor
     return requestData;
   }
 
-  std::optional<folly::coro::Task<void>> onResponse(
+  std::optional<folly::coro::movable_task<void>> onResponse(
       std::int64_t* requestData, ResponseInfo responseInfo) override {
     if (responseInfo.result.hasException()) {
       responseExceptions_.emplace_back(
@@ -209,7 +209,7 @@ class CompressionTestServiceHandler
     EXPECT_EQ(*hi, "hi");
     SinkConsumer<EmptyChunk, SimpleResponse> consumer{
         [&](folly::coro::AsyncGenerator<EmptyChunk&&> gen)
-            -> folly::coro::Task<SimpleResponse> {
+            -> folly::coro::movable_task<SimpleResponse> {
           SimpleResponse response;
           response.value() = "final";
           co_return response;
@@ -220,7 +220,7 @@ class CompressionTestServiceHandler
     return {std::move(response), std::move(consumer)};
   }
 
-  folly::coro::Task<StreamTransformation<folly::IOBuf, folly::IOBuf>>
+  folly::coro::movable_task<StreamTransformation<folly::IOBuf, folly::IOBuf>>
   co_bidiBuffer() override {
     co_return StreamTransformation<folly::IOBuf, folly::IOBuf>{
         [](folly::coro::AsyncGenerator<folly::IOBuf&&> clientInput)
@@ -241,7 +241,7 @@ class CompressionTestServiceHandler
     EXPECT_EQ('d', to);
     SinkConsumer<folly::IOBuf, folly::IOBuf> consumer{
         [from, to](folly::coro::AsyncGenerator<folly::IOBuf&&> gen)
-            -> folly::coro::Task<folly::IOBuf> {
+            -> folly::coro::movable_task<folly::IOBuf> {
           int expected = from;
           std::string uploads;
           while (auto iobufChunk = co_await gen.next()) {
@@ -262,7 +262,7 @@ class CompressionTestServiceHandler
       override {
     SinkConsumer<folly::IOBuf, folly::IOBuf> consumer{
         [](folly::coro::AsyncGenerator<folly::IOBuf&&> gen)
-            -> folly::coro::Task<folly::IOBuf> {
+            -> folly::coro::movable_task<folly::IOBuf> {
           size_t chunkCount = 0;
           while (co_await gen.next()) {
             ++chunkCount;
@@ -538,43 +538,44 @@ class OmniClientTest : public ::testing::Test {
 
   template <class S>
   void connectToServer(
-      folly::Function<folly::coro::Task<void>(OmniClient&)> callMe) {
+      folly::Function<folly::coro::movable_task<void>(OmniClient&)> callMe) {
     constexpr protocol::PROTOCOL_TYPES prot =
         std::is_same_v<S, apache::thrift::BinarySerializer>
         ? protocol::T_BINARY_PROTOCOL
         : protocol::T_COMPACT_PROTOCOL;
-    folly::coro::blockingWait([this, &callMe]() -> folly::coro::Task<void> {
-      CHECK_GT(serverPort_, 0) << "Check if the server has started already";
-      folly::Executor* executor = co_await folly::coro::co_current_executor;
-      auto pooledChannel = PooledRequestChannel::newChannel(
-          executor,
-          ioThread_,
-          [this](folly::EventBase& evb) {
-            auto chan = apache::thrift::RocketClientChannel::newChannel(
-                folly::AsyncSocket::UniquePtr(
-                    new folly::AsyncSocket(&evb, "::1", serverPort_)));
-            if (compressResponses_) {
-              CompressionConfig compressionConfig;
-              compressionConfig.codecConfig().ensure().set_zstdConfig();
-              chan->setDesiredCompressionConfig(compressionConfig);
-            }
-            chan->setProtocolId(prot);
-            chan->setTimeout(500 /* ms */);
-            return chan;
-          },
-          prot);
-      auto channel = CompressionTrackingChannel::newChannel(
-          std::move(pooledChannel),
-          decompressResponseThread_,
-          responseCompressionAlgorithm_,
-          requestCompressionObservation_);
-      OmniClient client(std::move(channel));
-      executorThread_ = std::this_thread::get_id();
-      decompressResponseThread_.reset();
-      responseCompressionAlgorithm_.reset();
-      requestCompressionObservation_ = {};
-      co_await callMe(client);
-    }());
+    folly::coro::blockingWait(
+        [this, &callMe]() -> folly::coro::movable_task<void> {
+          CHECK_GT(serverPort_, 0) << "Check if the server has started already";
+          folly::Executor* executor = co_await folly::coro::co_current_executor;
+          auto pooledChannel = PooledRequestChannel::newChannel(
+              executor,
+              ioThread_,
+              [this](folly::EventBase& evb) {
+                auto chan = apache::thrift::RocketClientChannel::newChannel(
+                    folly::AsyncSocket::UniquePtr(
+                        new folly::AsyncSocket(&evb, "::1", serverPort_)));
+                if (compressResponses_) {
+                  CompressionConfig compressionConfig;
+                  compressionConfig.codecConfig().ensure().set_zstdConfig();
+                  chan->setDesiredCompressionConfig(compressionConfig);
+                }
+                chan->setProtocolId(prot);
+                chan->setTimeout(500 /* ms */);
+                return chan;
+              },
+              prot);
+          auto channel = CompressionTrackingChannel::newChannel(
+              std::move(pooledChannel),
+              decompressResponseThread_,
+              responseCompressionAlgorithm_,
+              requestCompressionObservation_);
+          OmniClient client(std::move(channel));
+          executorThread_ = std::this_thread::get_id();
+          decompressResponseThread_.reset();
+          responseCompressionAlgorithm_.reset();
+          requestCompressionObservation_ = {};
+          co_await callMe(client);
+        }());
   }
 
   // Send a request and compare the results to the expected value.
@@ -588,7 +589,7 @@ class OmniClientTest : public ::testing::Test {
       const RpcKind rpcKind = RpcKind::SINGLE_REQUEST_SINGLE_RESPONSE,
       const bool clearEventHandlers = false) {
     connectToServer<S>(
-        [=, this](OmniClient& client) -> folly::coro::Task<void> {
+        [=, this](OmniClient& client) -> folly::coro::movable_task<void> {
           if (clearEventHandlers) {
             client.clearEventHandlers();
           }
@@ -627,13 +628,15 @@ class OmniClientTest : public ::testing::Test {
       const std::string& function,
       const Request& req,
       const std::unordered_map<std::string, std::string>& headers = {}) {
-    connectToServer<S>([=](OmniClient& client) -> folly::coro::Task<void> {
-      std::string args = S::template serialize<std::string>(req);
-      auto data = apache::thrift::MethodMetadata::Data(
-          function, apache::thrift::FunctionQualifier::Unspecified);
-      client.oneway_send(service, function, args, std::move(data), headers, {});
-      co_return;
-    });
+    connectToServer<S>(
+        [=](OmniClient& client) -> folly::coro::movable_task<void> {
+          std::string args = S::template serialize<std::string>(req);
+          auto data = apache::thrift::MethodMetadata::Data(
+              function, apache::thrift::FunctionQualifier::Unspecified);
+          client.oneway_send(
+              service, function, args, std::move(data), headers, {});
+          co_return;
+        });
   }
 
   template <class S, typename T>
@@ -649,10 +652,10 @@ class OmniClientTest : public ::testing::Test {
       const std::string& service,
       const std::string& function,
       const Request& req,
-      folly::Function<folly::coro::Task<void>(OmniClientResponseWithHeaders&&)>
-          onResponse) {
+      folly::Function<folly::coro::movable_task<void>(
+          OmniClientResponseWithHeaders&&)> onResponse) {
     connectToServer<S>(
-        [&](OmniClient& client) mutable -> folly::coro::Task<void> {
+        [&](OmniClient& client) mutable -> folly::coro::movable_task<void> {
           std::string args = S::template serialize<std::string>(req);
           auto data = apache::thrift::MethodMetadata::Data(
               function, apache::thrift::FunctionQualifier::Unspecified);
@@ -675,10 +678,10 @@ class OmniClientTest : public ::testing::Test {
       const std::string& function,
       const Request& req,
       const std::string& expected,
-      folly::Function<folly::coro::Task<std::unique_ptr<folly::IOBuf>>(
+      folly::Function<folly::coro::movable_task<std::unique_ptr<folly::IOBuf>>(
           OmniClientResponseWithHeaders&&)> onResponse) {
     connectToServer<S>(
-        [&](OmniClient& client) mutable -> folly::coro::Task<void> {
+        [&](OmniClient& client) mutable -> folly::coro::movable_task<void> {
           std::string args = S::template serialize<std::string>(req);
           auto data = apache::thrift::MethodMetadata::Data(
               function, apache::thrift::FunctionQualifier::Unspecified);
@@ -732,7 +735,7 @@ TEST_F(OmniClientTest, RequestsReportThePythonClientRuntime) {
   request.num2() = 41;
 
   connectToServer<CompactSerializer>(
-      [&](OmniClient& client) -> folly::coro::Task<void> {
+      [&](OmniClient& client) -> folly::coro::movable_task<void> {
         // Per-instance, so the test does not depend on what the global handler
         // list happens to hold.
         client.clearEventHandlers();
@@ -886,7 +889,7 @@ TEST_F(OmniClientTest, RequestCompressionFailureClearsInteractionFactory) {
   // THEN
   connectToServer<CompactSerializer>(
       [this, request, requestHeaders, expected](
-          OmniClient& client) -> folly::coro::Task<void> {
+          OmniClient& client) -> folly::coro::movable_task<void> {
         InteractionTrackingClient factoryClient(client.getChannelShared());
         client.set_interaction_factory(&factoryClient);
         requestCompressionObservation_.throwOnCompress = true;
@@ -977,8 +980,8 @@ TEST_F(OmniClientStreamPayloadCompressionTest, StreamValues) {
       "CompressionTestService",
       "compressionStreamValue",
       request,
-      [this, expected](
-          OmniClientResponseWithHeaders&& resp) -> folly::coro::Task<void> {
+      [this, expected](OmniClientResponseWithHeaders&& resp)
+          -> folly::coro::movable_task<void> {
         auto gen = std::move(*resp.stream).toAsyncGenerator();
         auto actual = co_await gen.next();
         if (!actual) {
@@ -1000,8 +1003,8 @@ TEST_F(OmniClientStreamPayloadCompressionTest, StreamDeclaredException) {
       "CompressionTestService",
       "compressionStreamDeclaredError",
       request,
-      [this, expected](
-          OmniClientResponseWithHeaders&& resp) -> folly::coro::Task<void> {
+      [this, expected](OmniClientResponseWithHeaders&& resp)
+          -> folly::coro::movable_task<void> {
         auto gen = std::move(*resp.stream).toAsyncGenerator();
         co_await gen.next();
         auto actual = co_await gen.next();
@@ -1021,7 +1024,8 @@ TEST_F(OmniClientTest, StreamNumsTest) {
       "TestService",
       "nums",
       request,
-      [this](OmniClientResponseWithHeaders&& resp) -> folly::coro::Task<void> {
+      [this](OmniClientResponseWithHeaders&& resp)
+          -> folly::coro::movable_task<void> {
         auto gen = std::move(*resp.stream).toAsyncGenerator();
         for (int i = 2; i <= 4; ++i) {
           auto val = co_await gen.next();
@@ -1042,7 +1046,8 @@ TEST_F(OmniClientTest, StreamNumsUndeclaredExceptionTest) {
       "TestService",
       "nums",
       request,
-      [this](OmniClientResponseWithHeaders&& resp) -> folly::coro::Task<void> {
+      [this](OmniClientResponseWithHeaders&& resp)
+          -> folly::coro::movable_task<void> {
         auto gen = std::move(*resp.stream).toAsyncGenerator();
         for (int i = -1; i <= 4; ++i) {
           auto val = co_await gen.next();
@@ -1061,7 +1066,8 @@ TEST_F(OmniClientTest, StreamSumAndNumsTest) {
       "TestService",
       "sumAndNums",
       request,
-      [this](OmniClientResponseWithHeaders&& resp) -> folly::coro::Task<void> {
+      [this](OmniClientResponseWithHeaders&& resp)
+          -> folly::coro::movable_task<void> {
         testContains<CompactSerializer, int64_t>(
             std::move(resp.buf.value()), 9);
         auto gen = std::move(*resp.stream).toAsyncGenerator();
@@ -1082,7 +1088,8 @@ TEST_F(OmniClientTest, StreamSumAndNumsExceptionTest) {
       "TestService",
       "sumAndNums",
       request,
-      [this](OmniClientResponseWithHeaders&& resp) -> folly::coro::Task<void> {
+      [this](OmniClientResponseWithHeaders&& resp)
+          -> folly::coro::movable_task<void> {
         testContains<CompactSerializer>(
             std::move(resp.buf.value()),
             std::string{"my_magic_arithmetic_exception"});
@@ -1127,7 +1134,7 @@ TEST_F(OmniClientStreamPayloadCompressionTest, SinkFinalResponse) {
       request,
       expected,
       [sinkInput](OmniClientResponseWithHeaders&& resp)
-          -> folly::coro::Task<std::unique_ptr<folly::IOBuf>> {
+          -> folly::coro::movable_task<std::unique_ptr<folly::IOBuf>> {
         auto sink = std::move(*resp.sink);
         co_return co_await sink.sink(chunkBufGenerator(sinkInput));
       });
@@ -1141,7 +1148,8 @@ TEST_F(OmniClientStreamPayloadCompressionTest, BiDiInboundValue) {
   // WHEN
   // THEN
   connectToServer<CompactSerializer>(
-      [request, expected](OmniClient& client) -> folly::coro::Task<void> {
+      [request,
+       expected](OmniClient& client) -> folly::coro::movable_task<void> {
         std::string args = CompactSerializer::serialize<std::string>(request);
         auto data = apache::thrift::MethodMetadata::Data(
             "bidiBuffer", apache::thrift::FunctionQualifier::Unspecified);
@@ -1175,7 +1183,7 @@ TEST_F(OmniClientTest, CountSinkTest) {
       request,
       expected_final,
       [request](OmniClientResponseWithHeaders&& resp)
-          -> folly::coro::Task<std::unique_ptr<folly::IOBuf>> {
+          -> folly::coro::movable_task<std::unique_ptr<folly::IOBuf>> {
         auto sink = std::move(*resp.sink);
         co_return co_await sink.sink(chunkBufGenerator(request));
       });
@@ -1185,7 +1193,7 @@ TEST_F(OmniClientTest, GetChannelProtocolIdReturnsValidProtocol) {
   // Test that getChannelProtocolId returns a valid folly::Try with the correct
   // protocol ID when using CompactSerializer
   connectToServer<CompactSerializer>(
-      [](OmniClient& client) -> folly::coro::Task<void> {
+      [](OmniClient& client) -> folly::coro::movable_task<void> {
         auto protocolTry = client.getChannelProtocolId();
         EXPECT_FALSE(protocolTry.hasException());
         EXPECT_EQ(protocolTry.value(), protocol::T_COMPACT_PROTOCOL);
@@ -1195,7 +1203,7 @@ TEST_F(OmniClientTest, GetChannelProtocolIdReturnsValidProtocol) {
   // Test that getChannelProtocolId returns a valid folly::Try with the correct
   // protocol ID when using BinarySerializer
   connectToServer<BinarySerializer>(
-      [](OmniClient& client) -> folly::coro::Task<void> {
+      [](OmniClient& client) -> folly::coro::movable_task<void> {
         auto protocolTry = client.getChannelProtocolId();
         EXPECT_FALSE(protocolTry.hasException());
         EXPECT_EQ(protocolTry.value(), protocol::T_BINARY_PROTOCOL);
@@ -1280,7 +1288,7 @@ TEST_F(OmniClientTest, GlobalClientInterceptorOnResponseRunOnException) {
   // This request will throw an exception - use connectToServer directly
   // since testSend calls .value() which crashes on unset repsonse buffer
   connectToServer<CompactSerializer>(
-      [](OmniClient& client) -> folly::coro::Task<void> {
+      [](OmniClient& client) -> folly::coro::movable_task<void> {
         std::string args =
             CompactSerializer::serialize<std::string>(EmptyRequest{});
         auto data = apache::thrift::MethodMetadata::Data(

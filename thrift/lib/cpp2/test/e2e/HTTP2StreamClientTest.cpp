@@ -350,7 +350,7 @@ FakeServer::Response singleResponse(
 }
 
 template <typename T>
-folly::coro::Task<std::optional<T>> nextWithin(
+folly::coro::movable_task<std::optional<T>> nextWithin(
     folly::coro::AsyncGenerator<T&&>& gen) {
   auto item = co_await folly::coro::timeout(gen.next(), kWait);
   if (!item) {

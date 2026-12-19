@@ -94,7 +94,7 @@ class MockClient : public TestServiceAsyncClient {
   using TestServiceAsyncClient::TestServiceAsyncClient;
 
   template <int = 0>
-  folly::coro::Task<int> co_old_echoInt(int x) {
+  folly::coro::movable_task<int> co_old_echoInt(int x) {
     auto task = semifuture_echoInt(x);
     const folly::CancellationToken& cancelToken =
         co_await folly::coro::co_current_cancellation_token;
@@ -109,7 +109,7 @@ class MockClient : public TestServiceAsyncClient {
   }
 
   template <int = 0>
-  folly::coro::Task<void> co_old_noResponse(int x) {
+  folly::coro::movable_task<void> co_old_noResponse(int x) {
     auto task = semifuture_noResponse(x);
     const folly::CancellationToken& cancelToken =
         co_await folly::coro::co_current_cancellation_token;

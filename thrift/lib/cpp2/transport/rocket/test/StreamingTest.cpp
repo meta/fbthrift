@@ -140,11 +140,12 @@ TEST_F(StreamingTest, ClientStreamBridge) {
     {
       size_t expected = 0;
       auto gen = client->sync_range(0, 10).toAsyncGenerator();
-      folly::coro::blockingWait([&]() mutable -> folly::coro::Task<void> {
-        while (auto next = co_await gen.next()) {
-          EXPECT_EQ(expected++, *next);
-        }
-      }());
+      folly::coro::blockingWait(
+          [&]() mutable -> folly::coro::movable_task<void> {
+            while (auto next = co_await gen.next()) {
+              EXPECT_EQ(expected++, *next);
+            }
+          }());
       EXPECT_EQ(10, expected);
     }
 
@@ -152,12 +153,13 @@ TEST_F(StreamingTest, ClientStreamBridge) {
       // exercises logic to request credits after 16kB of payload
       auto gen = client->sync_buffers(17).toAsyncGenerator();
       size_t expected = 0;
-      folly::coro::blockingWait([&]() mutable -> folly::coro::Task<void> {
-        while (auto next = co_await gen.next()) {
-          EXPECT_EQ(1024, next->size());
-          expected++;
-        }
-      }());
+      folly::coro::blockingWait(
+          [&]() mutable -> folly::coro::movable_task<void> {
+            while (auto next = co_await gen.next()) {
+              EXPECT_EQ(1024, next->size());
+              expected++;
+            }
+          }());
       EXPECT_EQ(17, expected);
     }
 
@@ -168,7 +170,7 @@ TEST_F(StreamingTest, ClientStreamBridge) {
       folly::coro::blockingWait(
           folly::coro::co_withCancellation(
               cancelSource.getToken(),
-              [&]() mutable -> folly::coro::Task<void> {
+              [&]() mutable -> folly::coro::movable_task<void> {
                 auto next = co_await gen.next();
                 EXPECT_EQ(0, *next);
                 cancelSource.requestCancellation();
@@ -183,12 +185,14 @@ TEST_F(StreamingTest, ClientStreamBridge) {
       folly::coro::blockingWait(
           folly::coro::co_withCancellation(
               cancelSource.getToken(),
-              folly::coro::co_invoke([&]() mutable -> folly::coro::Task<void> {
-                (co_await folly::coro::co_current_executor)->add([&]() {
-                  cancelSource.requestCancellation();
-                });
-                EXPECT_THROW(co_await gen.next(), folly::OperationCancelled);
-              })));
+              folly::coro::co_invoke(
+                  [&]() mutable -> folly::coro::movable_task<void> {
+                    (co_await folly::coro::co_current_executor)->add([&]() {
+                      cancelSource.requestCancellation();
+                    });
+                    EXPECT_THROW(
+                        co_await gen.next(), folly::OperationCancelled);
+                  })));
     }
 #endif // FOLLY_HAS_COROUTINES
 
@@ -325,11 +329,12 @@ TEST_F(StreamingTest, ClientStreamBridge) {
 
       expected = 0;
       auto gen = std::move(bufferedStream).toAsyncGenerator();
-      folly::coro::blockingWait([&]() mutable -> folly::coro::Task<void> {
-        while (auto next = co_await gen.next()) {
-          EXPECT_EQ(expected++, *next);
-        }
-      }());
+      folly::coro::blockingWait(
+          [&]() mutable -> folly::coro::movable_task<void> {
+            while (auto next = co_await gen.next()) {
+              EXPECT_EQ(expected++, *next);
+            }
+          }());
       EXPECT_EQ(10, expected);
 #endif // FOLLY_HAS_COROUTINES
 
@@ -990,12 +995,12 @@ TEST_F(StreamingTest, CloseClientWithMultipleActiveStreams) {
     rpcOptions.setChunkBufferSize(5);
     auto stream1 = client->sync_range(rpcOptions, 0, 10).toAsyncGenerator();
     auto stream2 = client->sync_range(rpcOptions, 0, 10).toAsyncGenerator();
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       co_await stream1.next();
       co_await stream2.next();
     }());
     client = {};
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       EXPECT_ANY_THROW(while (co_await stream1.next()){});
       EXPECT_ANY_THROW(while (co_await stream2.next()){});
     }());
@@ -1070,7 +1075,7 @@ TEST_F(StreamingTest, ConnectionEgressBufferBackpressure) {
     apache::thrift::RpcOptions rpcOptions;
     auto gen = client->sync_customBuffers(kCount, kSize).toAsyncGenerator();
     size_t received = 0;
-    folly::coro::blockingWait([&]() mutable -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() mutable -> folly::coro::movable_task<void> {
       while (auto next = co_await gen.next()) {
         received++;
       }

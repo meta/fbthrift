@@ -55,11 +55,11 @@ class ServiceInterceptor : public ServiceInterceptorBase {
    * asked. A Rust srserver reaches the same point from its generated handler
    * rather than from here.
    */
-  virtual folly::coro::Task<std::optional<RequestState>> onRequest(
+  virtual folly::coro::movable_task<std::optional<RequestState>> onRequest(
       ConnectionState*, RequestInfo) {
     co_return std::nullopt;
   }
-  virtual folly::coro::Task<void> onResponse(
+  virtual folly::coro::movable_task<void> onResponse(
       RequestState*, ConnectionState*, ResponseInfo) {
     co_return;
   }
@@ -87,7 +87,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
    * streams may outlive the connection. If you need connection-level state
    * during streaming, capture it in RequestState during onRequest.
    */
-  virtual std::optional<folly::coro::Task<void>> onStreamBegin(
+  virtual std::optional<folly::coro::movable_task<void>> onStreamBegin(
       RequestState*, StreamInfo) {
     return std::nullopt;
   }
@@ -99,7 +99,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
    * @param requestState Per-request state from onRequest
    * @param info Payload information including typed payload reference
    */
-  virtual std::optional<folly::coro::Task<void>> onStreamPayload(
+  virtual std::optional<folly::coro::movable_task<void>> onStreamPayload(
       RequestState*, StreamPayloadInfo) {
     return std::nullopt;
   }
@@ -111,7 +111,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
    * @param requestState Per-request state from onRequest
    * @param info Stream end information
    */
-  virtual std::optional<folly::coro::Task<void>> onStreamEnd(
+  virtual std::optional<folly::coro::movable_task<void>> onStreamEnd(
       RequestState*, const StreamEndInfo&) {
     return std::nullopt;
   }
@@ -177,7 +177,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
     onRequestDropped(droppedRequestInfo);
   }
 
-  folly::coro::Task<void> internal_onRequest(
+  folly::coro::movable_task<void> internal_onRequest(
       ConnectionInfo connectionInfo,
       RequestInfo requestInfo,
       InterceptorMetricCallback& interceptorMetricCallback) final {
@@ -197,7 +197,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
         getQualifiedName(), timer.elapsed());
   }
 
-  folly::coro::Task<void> internal_onResponse(
+  folly::coro::movable_task<void> internal_onResponse(
       ConnectionInfo connectionInfo,
       ResponseInfo responseInfo,
       InterceptorMetricCallback& interceptorMetricCallback) final {
@@ -215,7 +215,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
 
   // ============ Internal Stream Implementations ============
 
-  folly::coro::Task<void> internal_onStreamBegin(
+  folly::coro::movable_task<void> internal_onStreamBegin(
       StreamInfo streamInfo,
       InterceptorMetricCallback& interceptorMetricCallback) final {
     if (isDisabled()) {
@@ -232,7 +232,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
         getQualifiedName(), timer.elapsed());
   }
 
-  std::optional<folly::coro::Task<void>> internal_onStreamPayload(
+  std::optional<folly::coro::movable_task<void>> internal_onStreamPayload(
       StreamPayloadInfo payloadInfo) final {
     if (isDisabled()) {
       return std::nullopt;
@@ -242,7 +242,7 @@ class ServiceInterceptor : public ServiceInterceptorBase {
     return onStreamPayload(requestState, std::move(payloadInfo));
   }
 
-  folly::coro::Task<void> internal_onStreamEnd(
+  folly::coro::movable_task<void> internal_onStreamEnd(
       StreamEndInfo endInfo,
       InterceptorMetricCallback& interceptorMetricCallback) final {
     if (isDisabled()) {

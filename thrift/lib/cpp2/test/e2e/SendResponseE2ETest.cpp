@@ -89,7 +89,7 @@ class ExpensiveLocal {
 
 class SendAtReturnHandler : public ServiceHandler<Service> {
  public:
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       RequestParams params, std::unique_ptr<std::string> message) override {
     ExpensiveLocal local{cleanup};
     sendResponse(params, std::move(message));
@@ -101,7 +101,7 @@ class SendAtReturnHandler : public ServiceHandler<Service> {
 
 class SendThenWorkHandler : public ServiceHandler<Service> {
  public:
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       RequestParams params, std::unique_ptr<std::string> message) override {
     sendResponse(params, std::move(message));
     cleanup.run();
@@ -113,7 +113,7 @@ class SendThenWorkHandler : public ServiceHandler<Service> {
 
 class SendFromHelperHandler : public ServiceHandler<Service> {
  public:
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       RequestParams params, std::unique_ptr<std::string> message) override {
     co_await sendAndCleanUp(params, std::move(message));
     co_return {};
@@ -122,7 +122,7 @@ class SendFromHelperHandler : public ServiceHandler<Service> {
   CleanupGate cleanup;
 
  private:
-  folly::coro::Task<void> sendAndCleanUp(
+  folly::coro::movable_task<void> sendAndCleanUp(
       RequestParams params, std::unique_ptr<std::string> message) {
     ExpensiveLocal local{cleanup};
     sendResponse(params, std::move(message));
@@ -132,7 +132,7 @@ class SendFromHelperHandler : public ServiceHandler<Service> {
 
 class VoidSendThenWorkHandler : public ServiceHandler<Service> {
  public:
-  folly::coro::Task<void> co_voidMethod(RequestParams params) override {
+  folly::coro::movable_task<void> co_voidMethod(RequestParams params) override {
     sendResponse(params);
     cleanup.run();
     co_return;
@@ -145,7 +145,7 @@ class ReplyInterceptor : public ServiceInterceptor<folly::Unit> {
  public:
   std::string getName() const override { return "Reply"; }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo) override {
     co_return;
   }
@@ -155,7 +155,7 @@ class HeldReplyInterceptor : public ServiceInterceptor<folly::Unit> {
  public:
   std::string getName() const override { return "HeldReply"; }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo) override {
     started.post();
     co_await release;
@@ -202,13 +202,13 @@ class TestModule : public ServerModule {
   std::vector<std::shared_ptr<TProcessorEventHandler>> eventHandlers_;
 };
 
-folly::coro::Task<void> echo(Client<Service>& client) {
+folly::coro::movable_task<void> echo(Client<Service>& client) {
   auto options = withTimeout();
   EXPECT_EQ("reply", co_await client.co_echo(options, "reply"));
 }
 
-folly::coro::Task<void> expectReplyBeforeCleanup(
-    folly::coro::Task<void> request, CleanupGate& cleanup) {
+folly::coro::movable_task<void> expectReplyBeforeCleanup(
+    folly::coro::movable_task<void> request, CleanupGate& cleanup) {
   auto releaseCleanup = folly::makeGuard([&] { cleanup.release.post(); });
 
   co_await std::move(request);
@@ -258,7 +258,7 @@ CO_TEST_F(SendResponseE2ETest, VoidSendThenWorkRepliesBeforeTheWorkFinishes) {
 
 CO_TEST_F(SendResponseE2ETest, ErrorAfterSendKeepsResponse) {
   struct Handler : public ServiceHandler<Service> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         RequestParams params, std::unique_ptr<std::string> message) override {
       sendResponse(params, std::move(message));
       co_yield folly::coro::co_error(
@@ -274,7 +274,7 @@ CO_TEST_F(SendResponseE2ETest, ErrorAfterSendKeepsResponse) {
 
 CO_TEST_F(SendResponseE2ETest, SecondSendThrowsAndKeepsFirstResponse) {
   struct Handler : public ServiceHandler<Service> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         RequestParams params, std::unique_ptr<std::string> message) override {
       sendResponse(params, std::move(message));
       co_await firstResponseReceived;
@@ -303,7 +303,7 @@ CO_TEST_F(SendResponseE2ETest, SecondSendThrowsAndKeepsFirstResponse) {
 
 CO_TEST_F(SendResponseE2ETest, ConcurrentSendsSendOneResponse) {
   struct Handler : public ServiceHandler<Service> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         RequestParams params, std::unique_ptr<std::string>) override {
       std::latch bothReady{2};
       co_await folly::coro::collectAll(
@@ -315,7 +315,7 @@ CO_TEST_F(SendResponseE2ETest, ConcurrentSendsSendOneResponse) {
       co_return {};
     }
 
-    folly::coro::Task<void> sendFrom(
+    folly::coro::movable_task<void> sendFrom(
         RequestParams params, std::string message, std::latch& bothReady) {
       bothReady.arrive_and_wait();
       const auto sent = folly::makeTryWith([&] {
@@ -346,7 +346,7 @@ CO_TEST_F(SendResponseE2ETest, ConcurrentSendsSendOneResponse) {
 
 CO_TEST_F(SendResponseE2ETest, SendAfterHandlerReturnIsRejected) {
   struct Handler : public ServiceHandler<Service> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         RequestParams params, std::unique_ptr<std::string> message) override {
       folly::coro::co_withExecutor(
           folly::getGlobalCPUExecutor(), sendLate(params))
@@ -354,7 +354,7 @@ CO_TEST_F(SendResponseE2ETest, SendAfterHandlerReturnIsRejected) {
       co_return std::move(message);
     }
 
-    folly::coro::Task<void> sendLate(RequestParams params) {
+    folly::coro::movable_task<void> sendLate(RequestParams params) {
       co_await handlerReturned;
       lateSend = folly::makeTryWith(
           [&] { sendResponse(params, std::make_unique<std::string>("late")); });
@@ -392,7 +392,7 @@ CO_TEST_F(SendResponseE2ETest, SendAfterHandlerReturnIsRejected) {
 
 CO_TEST_F(SendResponseE2ETest, ErrorWhileSendingReachesHandler) {
   struct Handler : public ServiceHandler<Service> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         RequestParams params, std::unique_ptr<std::string> message) override {
       sendResult =
           folly::makeTryWith([&] { sendResponse(params, std::move(message)); });
@@ -437,14 +437,14 @@ CO_TEST_F(SendResponseE2ETest, SendFromNonCoroutineHandlerFailsRequest) {
 
 CO_TEST_F(SendResponseE2ETest, CleanupAfterSendDoesNotHoldConcurrencySlot) {
   struct Handler : public ServiceHandler<Service> {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         RequestParams params, std::unique_ptr<std::string> message) override {
       ExpensiveLocal local{cleanup};
       sendResponse(params, std::move(message));
       co_return {};
     }
 
-    folly::coro::Task<void> co_voidMethod() override { co_return; }
+    folly::coro::movable_task<void> co_voidMethod() override { co_return; }
 
     CleanupGate cleanup;
   };
@@ -460,7 +460,7 @@ CO_TEST_F(SendResponseE2ETest, CleanupAfterSendDoesNotHoldConcurrencySlot) {
       .setExecutionLimitRequests(1);
   auto client = makeClient<Service>();
   auto options = withTimeout();
-  auto secondRequest = [&]() -> folly::coro::Task<void> {
+  auto secondRequest = [&]() -> folly::coro::movable_task<void> {
     co_await client->co_echo(options, "first");
     co_await client->co_voidMethod(options);
   };
@@ -474,7 +474,7 @@ CO_TEST_F(SendResponseE2ETest, SerialInteractionWaitsForCleanupAfterSend) {
         : public ServiceHandler<Calculator>::SerialAdditionIf {
       explicit SerialAddition(Handler& handler) : handler_{handler} {}
 
-      folly::coro::Task<void> co_accumulatePrimitive(
+      folly::coro::movable_task<void> co_accumulatePrimitive(
           RequestParams params, int32_t a) override {
         ExpensiveLocal local{handler_.cleanup};
         sum_ += a;
@@ -482,7 +482,7 @@ CO_TEST_F(SendResponseE2ETest, SerialInteractionWaitsForCleanupAfterSend) {
         co_return;
       }
 
-      folly::coro::Task<int32_t> co_getPrimitive() override {
+      folly::coro::movable_task<int32_t> co_getPrimitive() override {
         handler_.getStartedAfterCleanup.store(
             handler_.cleanup.finished.try_wait(), std::memory_order_relaxed);
         co_return sum_;

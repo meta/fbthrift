@@ -57,10 +57,11 @@ class TestServiceServerMock
       (override));
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<SinkConsumer<int32_t, int32_t>> co_sumSink() override {
+  folly::coro::movable_task<SinkConsumer<int32_t, int32_t>> co_sumSink()
+      override {
     SinkConsumer<int32_t, int32_t> sink;
     sink.consumer = [](folly::coro::AsyncGenerator<int32_t&&> gen)
-        -> folly::coro::Task<int32_t> {
+        -> folly::coro::movable_task<int32_t> {
       int32_t res = 0;
       while (auto val = co_await gen.next()) {
         res += *val;
@@ -93,8 +94,8 @@ class RetryingRequestChannelTest : public Test {
   folly::SocketAddress dn_addr{bound.getAddress()};
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<std::shared_ptr<TestServiceAsyncClient>> co_getClient(
-      int numRetries) {
+  folly::coro::movable_task<std::shared_ptr<TestServiceAsyncClient>>
+  co_getClient(int numRetries) {
     auto executor = co_await folly::coro::co_current_executor;
     auto channel = PooledRequestChannel::newChannel(
         executor, ioThread_, [numRetries, this](folly::EventBase& evb) {
@@ -295,7 +296,7 @@ TEST_F(RetryingRequestChannelTest, shutdownStream) {
 
 #if FOLLY_HAS_COROUTINES
 TEST_F(RetryingRequestChannelTest, sinkSuccess) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto client = co_await co_getClient(0 /* numRetries */);
     auto consumer = co_await client->co_sumSink();
     auto res =

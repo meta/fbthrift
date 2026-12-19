@@ -131,15 +131,15 @@ class BugServiceHandler : public apache::thrift::ServiceHandler<Bug> {
  public:
   BugServiceHandler() {}
 
-  folly::coro::Task<void> co_fun1() override { throw Start(); }
+  folly::coro::movable_task<void> co_fun1() override { throw Start(); }
 
-  folly::coro::Task<void> co_fun2() override { throw FirstBlood(); }
+  folly::coro::movable_task<void> co_fun2() override { throw FirstBlood(); }
 
-  folly::coro::Task<void> co_fun3() override { throw DoubleKill(); }
+  folly::coro::movable_task<void> co_fun3() override { throw DoubleKill(); }
 
-  folly::coro::Task<void> co_fun4() override { throw TripleKill(); }
+  folly::coro::movable_task<void> co_fun4() override { throw TripleKill(); }
 
-  folly::coro::Task<void> co_fun5() override {
+  folly::coro::movable_task<void> co_fun5() override {
     try {
       throw overrideExceptionMetadata(TripleKill());
     } catch (const TripleKill&) {
@@ -149,7 +149,7 @@ class BugServiceHandler : public apache::thrift::ServiceHandler<Bug> {
     }
   }
 
-  folly::coro::Task<void> co_fun6() override {
+  folly::coro::movable_task<void> co_fun6() override {
     try {
       throw overrideExceptionMetadata(TripleKill()).setServer().setTransient();
     } catch (const TripleKill&) {

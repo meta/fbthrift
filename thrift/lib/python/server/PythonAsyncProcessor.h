@@ -151,7 +151,7 @@ class PythonTile : public apache::thrift::Tile {
   // awaits it,
   // so the hook completes before the tile is torn down. Marks `hookFired_` so
   // the connection-close path in the destructor does not run it a second time.
-  folly::coro::Task<void> co_onTermination() override;
+  folly::coro::movable_task<void> co_onTermination() override;
 #endif
 
  private:

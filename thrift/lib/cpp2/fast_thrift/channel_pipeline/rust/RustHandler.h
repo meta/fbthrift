@@ -87,7 +87,7 @@ namespace channel_pipeline_rust {
  * Both retain the pipeline until the continuation completes or is cancelled.
  *
  * Folly's `CoroContextHandle` is still not accessible through this bridge:
- * Rust drives its own futures and never awaits a `folly::coro::Task`.
+ * Rust drives its own futures and never awaits a `folly::coro::movable_task`.
  *
  * ## Result and backpressure mapping
  *

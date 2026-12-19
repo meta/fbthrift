@@ -55,10 +55,10 @@ class ObservableServiceInterceptor : public PythonServiceInterceptor {
   void onConnectionClosed(
       PyObject** /* ConnectionState */, ConnectionInfo) noexcept override;
 
-  folly::coro::Task<std::optional<PyObject*>> onRequest(
+  folly::coro::movable_task<std::optional<PyObject*>> onRequest(
       PyObject** /* ConnectionState* */,
       ServiceInterceptorBase::RequestInfo) override;
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       PyObject** /* RequestState* */,
       PyObject** /* ConnectionState* */,
       ServiceInterceptorBase::ResponseInfo) override;

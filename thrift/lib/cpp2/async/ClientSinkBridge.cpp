@@ -77,7 +77,7 @@ ClientSinkBridge::ClientQueue ClientSinkBridge::getMessages() {
 
 #if FOLLY_HAS_COROUTINES
 
-folly::coro::Task<folly::Try<StreamPayload>> ClientSinkBridge::sink(
+folly::coro::movable_task<folly::Try<StreamPayload>> ClientSinkBridge::sink(
     folly::coro::AsyncGenerator<folly::Try<StreamPayload>&&> generator) {
   const auto& clientCancelToken =
       co_await folly::coro::co_current_cancellation_token;

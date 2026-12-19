@@ -33,7 +33,7 @@ CO_TEST_F(SinkServiceE2ETest, BasicSinkWithFinalResponse) {
     SinkConsumer<int32_t, std::string> echo(int32_t count) override {
       return SinkConsumer<int32_t, std::string>{
           [count](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             int32_t received = 0;
             while (auto item = co_await gen.next()) {
               EXPECT_EQ(*item, received);
@@ -66,7 +66,7 @@ CO_TEST_F(SinkServiceE2ETest, BasicSinkWithInitialResponse) {
           fmt::format("expecting {}", count),
           SinkConsumer<int32_t, std::string>{
               [count](folly::coro::AsyncGenerator<int32_t&&> gen)
-                  -> folly::coro::Task<std::string> {
+                  -> folly::coro::movable_task<std::string> {
                 int32_t received = 0;
                 while (auto item = co_await gen.next()) {
                   ++received;
@@ -123,7 +123,7 @@ CO_TEST_F(SinkServiceE2ETest, SinkItemThrowsDeclaredException) {
     SinkConsumer<int32_t, std::string> canThrow() override {
       return SinkConsumer<int32_t, std::string>{
           [](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             try {
               while (auto item = co_await gen.next()) {
               }
@@ -152,7 +152,7 @@ CO_TEST_F(SinkServiceE2ETest, FinalResponseThrowsDeclaredException) {
     SinkConsumer<int32_t, std::string> canThrow() override {
       return SinkConsumer<int32_t, std::string>{
           [](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             while (auto item = co_await gen.next()) {
             }
             throw detail::test::SinkFinalException{"final error"};
@@ -176,7 +176,7 @@ CO_TEST_F(SinkServiceE2ETest, EmptySink) {
     SinkConsumer<int32_t, std::string> echo(int32_t /*count*/) override {
       return SinkConsumer<int32_t, std::string>{
           [](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             int32_t received = 0;
             while (auto item = co_await gen.next()) {
               ++received;
@@ -204,7 +204,7 @@ CO_TEST_F(SinkServiceE2ETest, CustomBufferReplenishThreshold) {
     SinkConsumer<int32_t, std::string> echo(int32_t count) override {
       return SinkConsumer<int32_t, std::string>{
           [count](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             int32_t received = 0;
             while (auto item = co_await gen.next()) {
               EXPECT_EQ(*item, received);

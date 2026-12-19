@@ -521,7 +521,7 @@ class RocketTestServer::RocketTestServerHandler : public RocketServerHandler {
     static IdentityStreamPayloadDecoder decoder;
 
     auto consumer = [](folly::coro::AsyncGenerator<StreamPayload&&> gen)
-        -> folly::coro::Task<StreamPayload> {
+        -> folly::coro::movable_task<StreamPayload> {
       int current = 0;
       while (auto item = co_await gen.next()) {
         auto payload = std::move(*item);
@@ -544,7 +544,7 @@ class RocketTestServer::RocketTestServerHandler : public RocketServerHandler {
     };
 
     apache::thrift::detail::ServerSinkFactory sinkFactory(
-        folly::Function<folly::coro::Task<StreamPayload>(
+        folly::Function<folly::coro::movable_task<StreamPayload>(
             folly::coro::AsyncGenerator<StreamPayload&&>)>(std::move(consumer)),
         decoder,
         std::move(encodeFinalResponse),

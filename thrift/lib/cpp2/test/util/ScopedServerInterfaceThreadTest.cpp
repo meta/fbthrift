@@ -59,7 +59,7 @@ class SimpleServiceImpl
       int64_t sleepMs) override {
     return apache::thrift::SinkConsumer<int64_t, bool>{
         [&, sleepMs](folly::coro::AsyncGenerator<int64_t&&> gen)
-            -> folly::coro::Task<bool> {
+            -> folly::coro::movable_task<bool> {
           while (auto item = co_await gen.next()) {
           }
           // sink complete
@@ -224,7 +224,7 @@ TEST(ScopedServerInterfaceThread, configureCbCalled) {
 }
 
 TEST(ScopedServerInterfaceThread, joinRequestsSinkSlowFinalResponse) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto serviceImpl = std::make_shared<SimpleServiceImpl>();
     folly::Optional<ScopedServerInterfaceThread> ssit(
         std::in_place, serviceImpl);
@@ -283,7 +283,7 @@ TEST(ScopedServerInterfaceThread, TransportMemLimit) {
 }
 
 TEST(ScopedServerInterfaceThread, faultInjection) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto serviceImpl = std::make_shared<SimpleServiceImpl>();
     folly::Optional<ScopedServerInterfaceThread> ssit(
         std::in_place, serviceImpl);

@@ -52,7 +52,7 @@ namespace {
 
 class EchoHandler : public ServiceHandler<TestService> {
  public:
-  folly::coro::Task<int32_t> co_echoInt(int32_t req) override {
+  folly::coro::movable_task<int32_t> co_echoInt(int32_t req) override {
     if (req == kDelayedEcho) {
       delayedEchoReceived().post();
       co_await delayedEchoRelease();

@@ -177,7 +177,7 @@ TEST_F(FastThriftServerStreamE2ETest, ClientReceivesStreamItems) {
   std::vector<std::string> items;
   folly::coro::blockingWait(
       folly::coro::co_withExecutor(
-          evb, folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+          evb, folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
             auto socket =
                 folly::AsyncSocket::newSocket(evb.get(), server_->getAddress());
             auto channel = apache::thrift::RocketClientChannel::newChannel(
@@ -202,7 +202,7 @@ TEST_F(
   std::vector<std::string> items;
   folly::coro::blockingWait(
       folly::coro::co_withExecutor(
-          evb, folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+          evb, folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
             auto socket =
                 folly::AsyncSocket::newSocket(evb.get(), server_->getAddress());
             auto channel = apache::thrift::RocketClientChannel::newChannel(

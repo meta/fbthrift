@@ -55,7 +55,8 @@ class PerturbSource {
   }
 
  private:
-  folly::coro::Task<void> updatePerturb(std::chrono::milliseconds interval) {
+  folly::coro::movable_task<void> updatePerturb(
+      std::chrono::milliseconds interval) {
     while (!(co_await folly::coro::co_current_cancellation_token)
                 .isCancellationRequested()) {
       perturb_.fetch_add(1, std::memory_order_relaxed);

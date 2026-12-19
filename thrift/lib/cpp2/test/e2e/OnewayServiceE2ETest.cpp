@@ -37,7 +37,7 @@ CO_TEST_F(OnewayServiceE2ETest, BasicFireAndForget) {
   struct Handler : public ServiceHandler<detail::test::TestOnewayService> {
     explicit Handler(folly::Baton<>& baton) : baton_(baton) {}
 
-    folly::coro::Task<void> co_fireAndForget(
+    folly::coro::movable_task<void> co_fireAndForget(
         std::unique_ptr<std::string> /*message*/) override {
       baton_.post();
       co_return;
@@ -56,7 +56,7 @@ CO_TEST_F(OnewayServiceE2ETest, BasicFireAndForget) {
 
 CO_TEST_F(OnewayServiceE2ETest, HandlerThrowsDoesNotPropagateToClient) {
   struct Handler : public ServiceHandler<detail::test::TestOnewayService> {
-    folly::coro::Task<void> co_onewayCanThrow() override {
+    folly::coro::movable_task<void> co_onewayCanThrow() override {
       throw std::runtime_error{"handler error"};
     }
   };
@@ -70,7 +70,7 @@ CO_TEST_F(OnewayServiceE2ETest, HandlerThrowsDoesNotPropagateToClient) {
 
 CO_TEST_F(OnewayServiceE2ETest, MultipleOnewayCalls) {
   struct Handler : public ServiceHandler<detail::test::TestOnewayService> {
-    folly::coro::Task<void> co_fireAndForget(
+    folly::coro::movable_task<void> co_fireAndForget(
         std::unique_ptr<std::string> /*message*/) override {
       counter.fetch_add(1, std::memory_order_relaxed);
       co_return;

@@ -224,8 +224,9 @@ struct BiDiBridgesTest
     handler_->useStreamTransformationFactory(streamTransformationFactory);
     handler_->useServerBiDiCallback(useServerBiDiCallback);
     connectToServer(
-        [clientCallbackFactory = std::move(clientCallbackFactory)](
-            Client<TestSinkService>& client) -> folly::coro::Task<void> {
+        [clientCallbackFactory =
+             std::move(clientCallbackFactory)](Client<TestSinkService>& client)
+            -> folly::coro::movable_task<void> {
           DCHECK(clientCallbackFactory);
           auto completion = std::make_shared<CompletionSignal>();
           auto clientCallback = clientCallbackFactory(completion);
@@ -358,7 +359,7 @@ TEST_F(BiDiBridgesTest, HandoffInput) {
                 -> folly::coro::AsyncGenerator<StreamPayload&&> {
               auto consumeFunc =
                   [](folly::coro::AsyncGenerator<StreamPayload&&> gen)
-                  -> folly::coro::Task<void> {
+                  -> folly::coro::movable_task<void> {
                 while (auto item = co_await gen.next()) {
                   LOG(INFO) << "INPUT";
                 }

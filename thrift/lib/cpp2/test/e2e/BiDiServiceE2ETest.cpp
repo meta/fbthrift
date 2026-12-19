@@ -37,8 +37,8 @@ class BiDiServiceE2ETest : public test::E2ETestFixture {};
 
 CO_TEST_F(BiDiServiceE2ETest, BasicStreamTransformation) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-        override {
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+    co_echo() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> input)
               -> folly::coro::AsyncGenerator<std::string&&> {
@@ -83,8 +83,8 @@ CO_TEST_F(BiDiServiceE2ETest, CustomSinkBufferSize) {
   constexpr int64_t kNumItems = 20;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           .func = [](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -111,13 +111,14 @@ CO_TEST_F(BiDiServiceE2ETest, CustomSinkBufferSize) {
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -131,7 +132,7 @@ CO_TEST_F(BiDiServiceE2ETest, CustomSinkBufferSize) {
 
 CO_TEST_F(BiDiServiceE2ETest, BasicResponseAndStreamTransformation) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<
+    folly::coro::movable_task<
         ResponseAndStreamTransformation<std::string, std::string, std::string>>
     co_echoWithResponse(std::unique_ptr<std::string> initial) override {
       co_return ResponseAndStreamTransformation<
@@ -178,8 +179,8 @@ CO_TEST_F(BiDiServiceE2ETest, BasicResponseAndStreamTransformation) {
 
 CO_TEST_F(BiDiServiceE2ETest, MethodThrowsDeclaredException) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       throw detail::test::BiDiMethodException{"Method threw"};
     }
   };
@@ -192,8 +193,8 @@ CO_TEST_F(BiDiServiceE2ETest, MethodThrowsDeclaredException) {
 
 CO_TEST_F(BiDiServiceE2ETest, MethodThrowsUndeclaredException) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       throw std::runtime_error{"Method threw"};
     }
   };
@@ -206,8 +207,8 @@ CO_TEST_F(BiDiServiceE2ETest, MethodThrowsUndeclaredException) {
 
 CO_TEST_F(BiDiServiceE2ETest, SinkThrowsDeclaredException) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -238,7 +239,8 @@ CO_TEST_F(BiDiServiceE2ETest, SinkThrowsDeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         EXPECT_THROW(
             co_await std::move(clientSink).sink(std::move(sinkGen)),
             apache::thrift::SinkThrew);
@@ -246,7 +248,7 @@ CO_TEST_F(BiDiServiceE2ETest, SinkThrowsDeclaredException) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kTestLimit; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -263,8 +265,8 @@ CO_TEST_F(BiDiServiceE2ETest, SinkThrowsDeclaredException) {
 
 CO_TEST_F(BiDiServiceE2ETest, SinkThrowsUndeclaredException) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -298,7 +300,8 @@ CO_TEST_F(BiDiServiceE2ETest, SinkThrowsUndeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         EXPECT_THROW(
             co_await std::move(clientSink).sink(std::move(sinkGen)),
             apache::thrift::SinkThrew);
@@ -306,7 +309,7 @@ CO_TEST_F(BiDiServiceE2ETest, SinkThrowsUndeclaredException) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kTestLimit; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -325,8 +328,8 @@ CO_TEST_F(BiDiServiceE2ETest, StreamThrowsDeclaredException) {
   constexpr int64_t kStreamItemsUntilThrow = 500;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&>)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -350,13 +353,14 @@ CO_TEST_F(BiDiServiceE2ETest, StreamThrowsDeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kStreamItemsUntilThrow; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -376,8 +380,8 @@ CO_TEST_F(BiDiServiceE2ETest, StreamThrowsUndeclaredException) {
   constexpr int64_t kStreamItemsUntilThrow = 500;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&>)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -401,13 +405,14 @@ CO_TEST_F(BiDiServiceE2ETest, StreamThrowsUndeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kStreamItemsUntilThrow; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -427,8 +432,8 @@ CO_TEST_F(BiDiServiceE2ETest, IgnoreInputProduceOutput) {
   constexpr int64_t kTestLimit = 100;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [this](folly::coro::AsyncGenerator<int64_t&&>)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -455,7 +460,7 @@ CO_TEST_F(BiDiServiceE2ETest, IgnoreInputProduceOutput) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kTestLimit; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -476,8 +481,8 @@ CO_TEST_F(BiDiServiceE2ETest, ConsumeInputNoOutput) {
   constexpr int64_t kTestLimit = 10000;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [this](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -507,7 +512,7 @@ CO_TEST_F(BiDiServiceE2ETest, ConsumeInputNoOutput) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         while (auto item = co_await streamGen.next()) {
           CO_FAIL() << "Expected stream to be empty";
         }
@@ -520,8 +525,8 @@ CO_TEST_F(BiDiServiceE2ETest, ConsumeInputNoOutput) {
 
 CO_TEST_F(BiDiServiceE2ETest, ClientDropsStreamWhileServerBlocksOnInput) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-        override {
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+    co_echo() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> input)
               -> folly::coro::AsyncGenerator<std::string&&> {
@@ -545,7 +550,8 @@ CO_TEST_F(BiDiServiceE2ETest, ClientDropsStreamWhileServerBlocksOnInput) {
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(bidi.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink).sink(std::move(sinkGen));
         } catch (...) {
@@ -555,7 +561,7 @@ CO_TEST_F(BiDiServiceE2ETest, ClientDropsStreamWhileServerBlocksOnInput) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         // Read the echoed item
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
@@ -570,8 +576,8 @@ CO_TEST_F(BiDiServiceE2ETest, ClientDropsStreamWhileServerBlocksOnInput) {
 
 CO_TEST_F(BiDiServiceE2ETest, ServerStopsOutputWhileClientBlocksOnStream) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-        override {
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+    co_echo() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> input)
               -> folly::coro::AsyncGenerator<std::string&&> {
@@ -598,7 +604,8 @@ CO_TEST_F(BiDiServiceE2ETest, ServerStopsOutputWhileClientBlocksOnStream) {
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(bidi.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink).sink(std::move(sinkGen));
         } catch (...) {
@@ -608,7 +615,7 @@ CO_TEST_F(BiDiServiceE2ETest, ServerStopsOutputWhileClientBlocksOnStream) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         // Read the echoed item
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
@@ -624,8 +631,8 @@ CO_TEST_F(BiDiServiceE2ETest, ServerStopsOutputWhileClientBlocksOnStream) {
 CO_TEST_F(
     BiDiServiceE2ETest, ClientDropsStreamWhileServerProducesIndefinitely) {
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-        override {
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+    co_echo() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> /*input*/)
               -> folly::coro::AsyncGenerator<std::string&&> {
@@ -645,7 +652,8 @@ CO_TEST_F(
 
   // Sink: hold open without sending anything
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           auto emptyGen = folly::coro::co_invoke(
               []() -> folly::coro::AsyncGenerator<std::string&&> {
@@ -659,7 +667,7 @@ CO_TEST_F(
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         // Read a few items to confirm the server is producing
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
@@ -679,8 +687,8 @@ CO_TEST_F(BiDiServiceE2ETest, CreditStarvationTimeout) {
   // consuming. The server exhausts stream credits and the credit starvation
   // timeout fires, cancelling both stream and sink halves.
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-        override {
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+    co_echo() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> /*input*/)
               -> folly::coro::AsyncGenerator<std::string&&> {
@@ -705,7 +713,8 @@ CO_TEST_F(BiDiServiceE2ETest, CreditStarvationTimeout) {
 
   // Hold sink open so the BiDi connection stays alive.
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink)
               .sink(
@@ -720,7 +729,7 @@ CO_TEST_F(BiDiServiceE2ETest, CreditStarvationTimeout) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         // Read one item to verify the stream is working.
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
@@ -748,8 +757,8 @@ CO_TEST_F(BiDiServiceE2ETest, CreditStarvationTimeoutClientStopsConsuming) {
   // item, so the server eventually exhausts credits. The credit starvation
   // timeout fires, tearing down both halves of the bidi interaction.
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&> /*input*/)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -771,7 +780,8 @@ CO_TEST_F(BiDiServiceE2ETest, CreditStarvationTimeoutClientStopsConsuming) {
   auto bidi = co_await client->co_intStream();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink)
               .sink(
@@ -785,7 +795,7 @@ CO_TEST_F(BiDiServiceE2ETest, CreditStarvationTimeoutClientStopsConsuming) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         // Read one item, then stop consuming.
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
@@ -812,8 +822,8 @@ CO_TEST_F(BiDiServiceE2ETest, SinkChunkTimeout) {
   // then pauses longer than the timeout. The server-side timeout fires,
   // cancelling both halves of the bidi interaction.
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-        override {
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+    co_echo() override {
       co_return StreamTransformation<std::string, std::string>{
           .func = [](folly::coro::AsyncGenerator<std::string&&> input)
               -> folly::coro::AsyncGenerator<std::string&&> {
@@ -831,7 +841,8 @@ CO_TEST_F(BiDiServiceE2ETest, SinkChunkTimeout) {
 
   // Sink: send one item, then pause longer than the chunk timeout.
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink)
               .sink(
@@ -850,7 +861,7 @@ CO_TEST_F(BiDiServiceE2ETest, SinkChunkTimeout) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         // Read the first echoed item.
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
@@ -878,8 +889,8 @@ CO_TEST_F(BiDiServiceE2ETest, NoSinkChunkTimeoutWhenClientSendsPromptly) {
   constexpr int64_t kNumItems = 20;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           .func = [](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -896,7 +907,8 @@ CO_TEST_F(BiDiServiceE2ETest, NoSinkChunkTimeoutWhenClientSendsPromptly) {
   auto bidi = co_await client->co_intStream();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink)
             .sink(
                 folly::coro::co_invoke(
@@ -909,7 +921,7 @@ CO_TEST_F(BiDiServiceE2ETest, NoSinkChunkTimeoutWhenClientSendsPromptly) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -929,8 +941,8 @@ CO_TEST_F(BiDiServiceE2ETest, NoCreditStarvationWhenClientConsumes) {
   constexpr int64_t kStreamItems = 50;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&> /*input*/)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -952,7 +964,8 @@ CO_TEST_F(BiDiServiceE2ETest, NoCreditStarvationWhenClientConsumes) {
   auto bidi = co_await client->co_intStream();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink)
             .sink(
                 folly::coro::co_invoke(
@@ -963,7 +976,7 @@ CO_TEST_F(BiDiServiceE2ETest, NoCreditStarvationWhenClientConsumes) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kStreamItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -981,8 +994,8 @@ CO_TEST_F(BiDiServiceE2ETest, CustomBufferReplenishThreshold) {
   constexpr int64_t kNumItems = 20;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           .func = [](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -1010,13 +1023,14 @@ CO_TEST_F(BiDiServiceE2ETest, CustomBufferReplenishThreshold) {
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -1036,8 +1050,8 @@ CO_TEST_F(BiDiServiceE2ETest, ClientStreamCustomBufferReplenishThreshold) {
   constexpr int64_t kNumItems = 50;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           .func = [](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -1069,13 +1083,14 @@ CO_TEST_F(BiDiServiceE2ETest, ClientStreamCustomBufferReplenishThreshold) {
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -1098,8 +1113,8 @@ CO_TEST_F(BiDiServiceE2ETest, StreamGetsChunkBufferSizeCredits) {
   produced.store(0, std::memory_order_relaxed);
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_intStream()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_intStream() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&> /*input*/)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -1119,7 +1134,8 @@ CO_TEST_F(BiDiServiceE2ETest, StreamGetsChunkBufferSizeCredits) {
   auto bidi = co_await client->co_intStream(rpcOptions);
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink)
             .sink(
                 folly::coro::co_invoke(
@@ -1130,7 +1146,7 @@ CO_TEST_F(BiDiServiceE2ETest, StreamGetsChunkBufferSizeCredits) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         // The server produces an item only when it holds a credit. Read
         // nothing until it has spent all of them.
         for (int tries = 0; tries < 500 &&
@@ -1161,8 +1177,8 @@ CO_TEST_F(BiDiServiceE2ETest, MemoryBufferSizeStreamDeliversAllItems) {
   static constexpr size_t kItemBytes = 1024;
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-        override {
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+    co_echo() override {
       co_return StreamTransformation<std::string, std::string>{
           [](folly::coro::AsyncGenerator<std::string&&> /*input*/)
               -> folly::coro::AsyncGenerator<std::string&&> {
@@ -1182,7 +1198,8 @@ CO_TEST_F(BiDiServiceE2ETest, MemoryBufferSizeStreamDeliversAllItems) {
   auto bidi = co_await client->co_echo(rpcOptions);
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink)
             .sink(
                 folly::coro::co_invoke(
@@ -1193,7 +1210,7 @@ CO_TEST_F(BiDiServiceE2ETest, MemoryBufferSizeStreamDeliversAllItems) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         co_await folly::coro::sleep(std::chrono::milliseconds(200));
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
@@ -1292,13 +1309,14 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_CustomSinkBufferSize) {
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -1429,7 +1447,8 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_SinkThrowsDeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         EXPECT_THROW(
             co_await std::move(clientSink).sink(std::move(sinkGen)),
             apache::thrift::SinkThrew);
@@ -1437,7 +1456,7 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_SinkThrowsDeclaredException) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kTestLimit; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -1492,7 +1511,8 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_SinkThrowsUndeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         EXPECT_THROW(
             co_await std::move(clientSink).sink(std::move(sinkGen)),
             apache::thrift::SinkThrew);
@@ -1500,7 +1520,7 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_SinkThrowsUndeclaredException) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kTestLimit; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -1547,13 +1567,14 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_StreamThrowsDeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kStreamItemsUntilThrow; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -1601,13 +1622,14 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_StreamThrowsUndeclaredException) {
       });
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kStreamItemsUntilThrow; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -1657,7 +1679,7 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_IgnoreInputProduceOutput) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kTestLimit; ++i) {
           auto next = co_await streamGen.next();
           if (!next) {
@@ -1710,7 +1732,7 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_ConsumeInputNoOutput) {
 
   auto streamTask = folly::coro::co_invoke(
       [&, streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         while (auto item = co_await streamGen.next()) {
           CO_FAIL() << "Expected stream to be empty";
         }
@@ -1750,7 +1772,8 @@ CO_TEST_F(
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(bidi.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink).sink(std::move(sinkGen));
         } catch (...) {
@@ -1759,7 +1782,7 @@ CO_TEST_F(
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
         EXPECT_EQ(*first, "hello");
@@ -1797,7 +1820,8 @@ CO_TEST_F(
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(bidi.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink).sink(std::move(sinkGen));
         } catch (...) {
@@ -1806,7 +1830,7 @@ CO_TEST_F(
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
         EXPECT_EQ(*first, "hello");
@@ -1842,7 +1866,8 @@ CO_TEST_F(
   auto bidi = co_await client->co_echoEb();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           auto emptyGen = folly::coro::co_invoke(
               []() -> folly::coro::AsyncGenerator<std::string&&> {
@@ -1855,7 +1880,7 @@ CO_TEST_F(
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
         EXPECT_EQ(*first, "0");
@@ -1896,7 +1921,8 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_CreditStarvationTimeout) {
   auto bidi = co_await client->co_echoEb();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink)
               .sink(
@@ -1910,7 +1936,7 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_CreditStarvationTimeout) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
 
@@ -1958,7 +1984,8 @@ CO_TEST_F(
   auto bidi = co_await client->co_intStreamEb();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink)
               .sink(
@@ -1972,7 +1999,7 @@ CO_TEST_F(
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
 
@@ -2014,7 +2041,8 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_SinkChunkTimeout) {
   auto bidi = co_await client->co_echoEb();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink)
               .sink(
@@ -2031,7 +2059,7 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_SinkChunkTimeout) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         auto first = co_await streamGen.next();
         EXPECT_TRUE(first.has_value());
         EXPECT_EQ(*first, "hello");
@@ -2075,7 +2103,8 @@ CO_TEST_F(
   auto bidi = co_await client->co_intStreamEb();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink)
             .sink(
                 folly::coro::co_invoke(
@@ -2088,7 +2117,7 @@ CO_TEST_F(
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -2129,7 +2158,8 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_NoCreditStarvationWhenClientConsumes) {
   auto bidi = co_await client->co_intStreamEb();
 
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink)
             .sink(
                 folly::coro::co_invoke(
@@ -2140,7 +2170,7 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_NoCreditStarvationWhenClientConsumes) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kStreamItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -2188,13 +2218,14 @@ CO_TEST_F(BiDiServiceE2ETest, EbMode_CustomBufferReplenishThreshold) {
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());
@@ -2246,13 +2277,14 @@ CO_TEST_F(
 
   auto sinkTask = folly::coro::co_invoke(
       [clientSink = std::move(stream.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         co_await std::move(clientSink).sink(std::move(sinkGen));
       });
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(stream.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<void> {
+          -> folly::coro::movable_task<void> {
         for (int64_t i = 0; i < kNumItems; ++i) {
           auto next = co_await streamGen.next();
           EXPECT_TRUE(next.has_value());

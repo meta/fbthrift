@@ -82,7 +82,7 @@ folly::coro::AsyncGenerator<TChunk&&> toAsyncGeneratorImpl(
       });
 }
 
-folly::coro::Task<std::unique_ptr<folly::IOBuf>> invokeSinkCallback(
+folly::coro::movable_task<std::unique_ptr<folly::IOBuf>> invokeSinkCallback(
     PyObject* sink_callback,
     folly::Executor* exec,
     IOBufSinkGenerator sink_gen,
@@ -100,7 +100,7 @@ folly::coro::Task<std::unique_ptr<folly::IOBuf>> invokeSinkCallback(
   co_return co_await std::move(future);
 }
 
-folly::Function<folly::coro::Task<std::unique_ptr<folly::IOBuf>>(
+folly::Function<folly::coro::movable_task<std::unique_ptr<folly::IOBuf>>(
     folly::coro::AsyncGenerator<std::unique_ptr<folly::IOBuf>&&>)>
 makeSinkCallback(PyObject* sink_callback, folly::Executor* exec) {
   do_python_import();
@@ -112,7 +112,7 @@ makeSinkCallback(PyObject* sink_callback, folly::Executor* exec) {
       [sink_callback, exec, sink_gen = IOBufSinkGenerator(exec, sink_callback)](
           folly::coro::AsyncGenerator<std::unique_ptr<folly::IOBuf>&&>
               agen) mutable
-          -> folly::coro::Task<std::unique_ptr<folly::IOBuf>> {
+          -> folly::coro::movable_task<std::unique_ptr<folly::IOBuf>> {
         return invokeSinkCallback(
             sink_callback, exec, std::move(sink_gen), std::move(agen));
       };
@@ -179,7 +179,8 @@ IOBufSinkGenerator::IOBufSinkGenerator(IOBufSinkGenerator&& other) noexcept {
   other.sink_callback_ = nullptr;
 }
 
-folly::coro::Task<std::unique_ptr<folly::IOBuf>> IOBufSinkGenerator::getNext() {
+folly::coro::movable_task<std::unique_ptr<folly::IOBuf>>
+IOBufSinkGenerator::getNext() {
   auto res = co_await gen_.next();
   if (res) {
     co_return std::move(*res);

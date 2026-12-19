@@ -65,7 +65,7 @@ static_assert(TrustedAwaitable<coro::ReadAwaitable>);
 static_assert(TrustedAwaitable<coro::WriteAwaitable>);
 static_assert(TrustedAwaitable<coro::ExceptionAwaitable>);
 
-folly::coro::Task<Result> asyncFireRead(
+folly::coro::movable_task<Result> asyncFireRead(
     coro::ContextHandle handle,
     TypeErasedBox message,
     std::thread::id& coroutineThread) {
@@ -74,7 +74,7 @@ folly::coro::Task<Result> asyncFireRead(
   co_return co_await std::move(handle).co_fireRead(std::move(message));
 }
 
-folly::coro::Task<Result> asyncFireReadStarted(
+folly::coro::movable_task<Result> asyncFireReadStarted(
     coro::ContextHandle handle,
     TypeErasedBox message,
     folly::Baton<>& started) {
@@ -82,19 +82,19 @@ folly::coro::Task<Result> asyncFireReadStarted(
   co_return co_await std::move(handle).co_fireRead(std::move(message));
 }
 
-folly::coro::Task<Result> asyncFireWrite(
+folly::coro::movable_task<Result> asyncFireWrite(
     coro::ContextHandle handle, TypeErasedBox message) {
   co_await folly::coro::co_reschedule_on_current_executor;
   co_return co_await std::move(handle).co_fireWrite(std::move(message));
 }
 
-folly::coro::Task<void> asyncFireException(
+folly::coro::movable_task<void> asyncFireException(
     coro::ContextHandle handle, folly::exception_wrapper exception) {
   co_await folly::coro::co_reschedule_on_current_executor;
   co_await std::move(handle).co_fireException(std::move(exception));
 }
 
-folly::coro::Task<Result> suspendedFireRead(
+folly::coro::movable_task<Result> suspendedFireRead(
     coro::ContextHandle handle,
     TypeErasedBox message,
     folly::Baton<>& suspended,
@@ -610,7 +610,7 @@ struct GenericAwaitingProbe {
   std::thread::id afterThread;
 };
 
-folly::coro::Task<Result> genericAsyncFireRead(
+folly::coro::movable_task<Result> genericAsyncFireRead(
     coro::ContextHandle handle, GenericAwaitingProbe& awaiting) {
   co_await folly::coro::co_reschedule_on_current_executor;
   awaiting.before = co_await folly::coro::co_current_executor;

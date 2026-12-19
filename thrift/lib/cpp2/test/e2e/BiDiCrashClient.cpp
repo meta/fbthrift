@@ -58,7 +58,7 @@
 
 using namespace apache::thrift;
 
-folly::coro::Task<void> runClient(
+folly::coro::movable_task<void> runClient(
     Client<detail::test::TestBiDiService>& client, int numItems) {
   auto bidi = co_await client.co_echo();
 
@@ -74,7 +74,8 @@ folly::coro::Task<void> runClient(
 
   auto sinkTask = folly::coro::co_invoke(
       [sink = std::move(bidi.sink),
-       sinkGen = std::move(sinkGen)]() mutable -> folly::coro::Task<void> {
+       sinkGen =
+           std::move(sinkGen)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(sink).sink(std::move(sinkGen));
         } catch (...) {
@@ -83,7 +84,7 @@ folly::coro::Task<void> runClient(
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator(),
-       numItems]() mutable -> folly::coro::Task<void> {
+       numItems]() mutable -> folly::coro::movable_task<void> {
         for (int i = 0; i < numItems; ++i) {
           auto item = co_await streamGen.next();
           if (!item) {

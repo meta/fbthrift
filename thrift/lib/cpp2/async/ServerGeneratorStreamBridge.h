@@ -189,7 +189,7 @@ class ServerGeneratorStreamBridge : public TwoWayBridge<
  private:
 #if FOLLY_HAS_COROUTINES
   template <bool WithHeader, typename T>
-  static folly::coro::Task<> fromAsyncGeneratorImpl(
+  static folly::coro::movable_task<> fromAsyncGeneratorImpl(
       std::unique_ptr<ServerGeneratorStreamBridge, Deleter> stream,
       StreamElementEncoder<T>* encode,
       folly::coro::AsyncGenerator<
@@ -201,7 +201,7 @@ class ServerGeneratorStreamBridge : public TwoWayBridge<
      public:
       void consume() override { baton_.post(); }
       void canceled() override { LOG(WARNING) << "Server stream is cancelled"; }
-      folly::coro::Task<void> wait() { co_await baton_; }
+      folly::coro::movable_task<void> wait() { co_await baton_; }
 
      private:
       folly::coro::Baton baton_;

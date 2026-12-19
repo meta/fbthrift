@@ -324,7 +324,7 @@ BenchmarkResult runBenchmark(
     const std::string& name,
     folly::EventBase* evb,
     ClientT& client,
-    folly::coro::Task<void>(benchFn)(ClientT&),
+    folly::coro::movable_task<void>(benchFn)(ClientT&),
     int runtimeSeconds) {
   BenchmarkResult result;
   result.name = name;
@@ -335,19 +335,21 @@ BenchmarkResult runBenchmark(
   auto totalStart = std::chrono::high_resolution_clock::now();
 
   folly::coro::blockingWait(
-      folly::coro::co_withExecutor(evb, [&]() -> folly::coro::Task<void> {
-        while (std::chrono::steady_clock::now() < deadline) {
-          auto start = std::chrono::high_resolution_clock::now();
-          co_await benchFn(client);
-          auto end = std::chrono::high_resolution_clock::now();
+      folly::coro::co_withExecutor(
+          evb, [&]() -> folly::coro::movable_task<void> {
+            while (std::chrono::steady_clock::now() < deadline) {
+              auto start = std::chrono::high_resolution_clock::now();
+              co_await benchFn(client);
+              auto end = std::chrono::high_resolution_clock::now();
 
-          auto latency_us =
-              std::chrono::duration_cast<std::chrono::microseconds>(end - start)
-                  .count();
-          result.latencyHistogram.addValue(static_cast<double>(latency_us));
-          result.iterations++;
-        }
-      }()));
+              auto latency_us =
+                  std::chrono::duration_cast<std::chrono::microseconds>(
+                      end - start)
+                      .count();
+              result.latencyHistogram.addValue(static_cast<double>(latency_us));
+              result.iterations++;
+            }
+          }()));
 
   auto totalEnd = std::chrono::high_resolution_clock::now();
   result.totalTimeMs = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -362,18 +364,18 @@ BenchmarkResult runBenchmark(
 // Benchmark functions for standard Client<BenchmarkService>
 // =============================================================================
 
-folly::coro::Task<void> benchPing(
+folly::coro::movable_task<void> benchPing(
     apache::thrift::Client<BenchmarkService>& client) {
   co_await client.co_ping();
 }
 
-folly::coro::Task<void> benchEcho(
+folly::coro::movable_task<void> benchEcho(
     apache::thrift::Client<BenchmarkService>& client) {
   auto result = co_await client.co_echo("hello world");
   folly::doNotOptimizeAway(result);
 }
 
-folly::coro::Task<void> benchLargePayload(
+folly::coro::movable_task<void> benchLargePayload(
     apache::thrift::Client<BenchmarkService>& client) {
   auto result = co_await client.co_sendResponse(FLAGS_payload_size);
   folly::doNotOptimizeAway(result);
@@ -383,16 +385,16 @@ folly::coro::Task<void> benchLargePayload(
 // Benchmark functions for FastClient
 // =============================================================================
 
-folly::coro::Task<void> benchPingFast(FastClient& client) {
+folly::coro::movable_task<void> benchPingFast(FastClient& client) {
   co_await client.co_ping();
 }
 
-folly::coro::Task<void> benchEchoFast(FastClient& client) {
+folly::coro::movable_task<void> benchEchoFast(FastClient& client) {
   auto result = co_await client.co_echo("hello world");
   folly::doNotOptimizeAway(result);
 }
 
-folly::coro::Task<void> benchLargePayloadFast(FastClient& client) {
+folly::coro::movable_task<void> benchLargePayloadFast(FastClient& client) {
   auto result = co_await client.co_sendResponse(FLAGS_payload_size);
   folly::doNotOptimizeAway(result);
 }

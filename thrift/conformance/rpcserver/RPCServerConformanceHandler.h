@@ -79,30 +79,37 @@ class RPCServerConformanceHandler
       std::unique_ptr<Request> req) override;
 
   // =================== BiDi Streaming ===================
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiBasic(std::unique_ptr<Request> req) override;
 
-  folly::coro::Task<
+  folly::coro::movable_task<
       apache::thrift::
           ResponseAndStreamTransformation<Response, Request, Response>>
   co_bidiInitialResponse(std::unique_ptr<Request> req) override;
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiStreamDeclaredException(std::unique_ptr<Request> req) override;
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiStreamUndeclaredException(std::unique_ptr<Request> req) override;
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiSinkDeclaredException(std::unique_ptr<Request> req) override;
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiSinkUndeclaredException(std::unique_ptr<Request> req) override;
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiMethodDeclaredException(std::unique_ptr<Request> req) override;
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiMethodUndeclaredException(std::unique_ptr<Request> req) override;
 
   // =================== Interactions ===================
@@ -118,7 +125,7 @@ class RPCServerConformanceHandler
       sum_ += toAdd;
       return sum_;
     }
-    folly::coro::Task<void> co_onTermination() override {
+    folly::coro::movable_task<void> co_onTermination() override {
       switch (testCase_.serverInstruction()->getType()) {
         case ServerInstruction::Type::interactionTermination:
           result_.interactionTermination().ensure().terminationReceived() =

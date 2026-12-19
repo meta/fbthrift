@@ -149,7 +149,7 @@ PythonTile::~PythonTile() {
 }
 
 #if FOLLY_HAS_COROUTINES
-folly::coro::Task<void> PythonTile::co_onTermination() {
+folly::coro::movable_task<void> PythonTile::co_onTermination() {
   // Explicit client terminate. Claim the hook so the destructor's
   // connection-close path won't run it again. The framework holds a TilePtr
   // ref across this coroutine, so `handler_` stays alive until we return.
@@ -746,8 +746,8 @@ folly::SemiFuture<folly::Unit> PythonAsyncProcessor::dispatchRequestOneway(
   return folly::coro::co_invoke(
              [this,
               requestDispatchParameters = std::move(requestDispatchParameters),
-              callback = std::move(
-                  callback)]() mutable -> folly::coro::Task<folly::Unit> {
+              callback = std::move(callback)]() mutable
+                 -> folly::coro::movable_task<folly::Unit> {
                if (shouldProcessServiceInterceptorsOnRequest(*callback)) {
                  if (!co_await processServiceInterceptorsOnRequest(
                          *callback,
@@ -770,8 +770,8 @@ folly::SemiFuture<folly::Unit> PythonAsyncProcessor::dispatchRequestStreaming(
   return folly::coro::co_invoke(
              [this,
               requestDispatchParameters = std::move(requestDispatchParameters),
-              callback = std::move(
-                  callback)]() mutable -> folly::coro::Task<folly::Unit> {
+              callback = std::move(callback)]() mutable
+                 -> folly::coro::movable_task<folly::Unit> {
                if (shouldProcessServiceInterceptorsOnRequest(*callback)) {
                  if (!co_await processServiceInterceptorsOnRequest(
                          *callback,
@@ -795,8 +795,8 @@ folly::SemiFuture<folly::Unit> PythonAsyncProcessor::dispatchRequestSink(
   return folly::coro::co_invoke(
              [this,
               requestDispatchParameters = std::move(requestDispatchParameters),
-              callback = std::move(
-                  callback)]() mutable -> folly::coro::Task<folly::Unit> {
+              callback = std::move(callback)]() mutable
+                 -> folly::coro::movable_task<folly::Unit> {
                if (shouldProcessServiceInterceptorsOnRequest(*callback)) {
                  if (!co_await processServiceInterceptorsOnRequest(
                          *callback,
@@ -821,8 +821,8 @@ folly::SemiFuture<folly::Unit> PythonAsyncProcessor::dispatchRequestBidi(
   return folly::coro::co_invoke(
              [this,
               requestDispatchParameters = std::move(requestDispatchParameters),
-              callback = std::move(
-                  callback)]() mutable -> folly::coro::Task<folly::Unit> {
+              callback = std::move(callback)]() mutable
+                 -> folly::coro::movable_task<folly::Unit> {
                if (shouldProcessServiceInterceptorsOnRequest(*callback)) {
                  if (!co_await processServiceInterceptorsOnRequest(
                          *callback,
@@ -843,8 +843,8 @@ folly::SemiFuture<folly::Unit> PythonAsyncProcessor::dispatchRequestResponse(
   return folly::coro::co_invoke(
              [this,
               requestDispatchParameters = std::move(requestDispatchParameters),
-              callback = std::move(
-                  callback)]() mutable -> folly::coro::Task<folly::Unit> {
+              callback = std::move(callback)]() mutable
+                 -> folly::coro::movable_task<folly::Unit> {
                if (shouldProcessServiceInterceptorsOnRequest(*callback)) {
                  // On rejection the wrapper has already reported the exception
                  // (sending the error reply and driving onResponse) so we must

@@ -210,7 +210,7 @@ class ClientThread : public folly::HHWheelTimer::Callback {
 #endif
   }
 
-  folly::coro::Task<void> runConcurrentInternal(
+  folly::coro::movable_task<void> runConcurrentInternal(
       StressTestClient* client, const StressTestBase* test) {
     size_t count = 0;
     while (!testDone_ && client->connectionGood()) {
@@ -222,7 +222,7 @@ class ClientThread : public folly::HHWheelTimer::Callback {
     }
   }
 
-  folly::coro::Task<void> runLoadGeneratorInternal(
+  folly::coro::movable_task<void> runLoadGeneratorInternal(
       StressTestClient* client, const StressTestBase* test) {
     auto signals = loadGenerator_.getRequestCount();
     while (auto s = co_await signals.next()) {

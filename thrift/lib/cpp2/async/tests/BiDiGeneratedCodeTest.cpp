@@ -126,8 +126,9 @@ struct BiDiGeneratedCodeTest
           return BiDiServerCallbackPtr(callback);
         });
     connectToServer(
-        [clientCallbackFactory = std::move(clientCallbackFactory)](
-            Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+        [clientCallbackFactory =
+             std::move(clientCallbackFactory)](Client<TestBiDiService>& client)
+            -> folly::coro::movable_task<void> {
           DCHECK(clientCallbackFactory);
           auto completion = std::make_shared<CompletionSignal>();
           auto clientCallback = clientCallbackFactory(completion);
@@ -156,7 +157,7 @@ TEST_F(BiDiGeneratedCodeTest, StreamCompletesThenSinkCompletes) {
   });
 
   connectToServer(
-      [](Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+      [](Client<TestBiDiService>& client) -> folly::coro::movable_task<void> {
         auto [sink, stream] = co_await client.co_echo();
         auto gen = std::move(stream).toAsyncGenerator();
         EXPECT_EQ("stream-payload", *co_await gen.next());
@@ -175,7 +176,7 @@ TEST_F(BiDiGeneratedCodeTest, SinkCompletesThenStreamCompletes) {
   });
 
   connectToServer(
-      [](Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+      [](Client<TestBiDiService>& client) -> folly::coro::movable_task<void> {
         auto [sink, stream] = co_await client.co_echo();
         co_await sink.sink([&]() -> folly::coro::AsyncGenerator<std::string&&> {
           co_yield "sink-payload";
@@ -194,7 +195,7 @@ TEST_F(BiDiGeneratedCodeTest, StreamErrorsButSinkCompletes) {
   });
 
   connectToServer(
-      [](Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+      [](Client<TestBiDiService>& client) -> folly::coro::movable_task<void> {
         auto [sink, stream] = co_await client.co_echo();
         auto gen = std::move(stream).toAsyncGenerator();
 
@@ -230,7 +231,7 @@ TEST_F(BiDiGeneratedCodeTest, SinkErrorsButStreamCompletes) {
   });
 
   connectToServer(
-      [](Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+      [](Client<TestBiDiService>& client) -> folly::coro::movable_task<void> {
         auto [sink, stream] = co_await client.co_echo();
         auto gen = std::move(stream).toAsyncGenerator();
 
@@ -264,7 +265,7 @@ TEST_F(BiDiGeneratedCodeTest, StreamErrorsAndSinkCompletes) {
   });
 
   connectToServer(
-      [](Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+      [](Client<TestBiDiService>& client) -> folly::coro::movable_task<void> {
         auto [sink, stream] = co_await client.co_echo();
         auto gen = std::move(stream).toAsyncGenerator();
 

@@ -377,7 +377,7 @@ TEST_F(HTTP2StreamServerTest, StreamIsSentAsFrames) {
 
 TEST_F(HTTP2StreamServerTest, ResponseHeadersComeWithTheFirstResponse) {
   struct Handler : ServiceHandler<TestStreamE2EService> {
-    folly::coro::Task<ServerStream<int32_t>> co_range(
+    folly::coro::movable_task<ServerStream<int32_t>> co_range(
         int32_t from, int32_t) override {
       getRequestContext()->getHeader()->setHeader("x-stream-test", "hello");
       co_return folly::coro::co_invoke(
@@ -398,7 +398,7 @@ TEST_F(HTTP2StreamServerTest, ResponseHeadersComeWithTheFirstResponse) {
 
 TEST_F(HTTP2StreamServerTest, HandlerErrorIsASingleResponse) {
   struct Handler : ServiceHandler<TestStreamE2EService> {
-    folly::coro::Task<ServerStream<int32_t>> co_range(
+    folly::coro::movable_task<ServerStream<int32_t>> co_range(
         int32_t, int32_t) override {
       co_yield folly::coro::co_error(std::runtime_error{"no stream for you"});
     }
@@ -739,7 +739,7 @@ TEST_F(HTTP2StreamServerTest, PublisherStreamWaitsWhileTheClientDoesNotRead) {
 // handler does.
 TEST_F(HTTP2StreamServerTest, HandlerSlowerThanTheIdleTimeout) {
   struct Handler : ServiceHandler<TestStreamE2EService> {
-    folly::coro::Task<ServerStream<int32_t>> co_range(
+    folly::coro::movable_task<ServerStream<int32_t>> co_range(
         int32_t from, int32_t) override {
       co_await folly::coro::sleep(1500ms);
       co_return folly::coro::co_invoke(
@@ -761,7 +761,7 @@ TEST_F(HTTP2StreamServerTest, HandlerSlowerThanTheIdleTimeout) {
 // A client that ends its request and stops reading a single response is reset.
 TEST_F(HTTP2StreamServerTest, ClientThatStopsReadingAnErrorIsReset) {
   struct Handler : ServiceHandler<TestStreamE2EService> {
-    folly::coro::Task<ServerStream<int32_t>> co_range(
+    folly::coro::movable_task<ServerStream<int32_t>> co_range(
         int32_t, int32_t) override {
       co_yield folly::coro::co_error(
           std::runtime_error{std::string(10'000, 'x')});

@@ -68,7 +68,7 @@ class ServerSinkFactory {
       typename EncodeFinalResponseFunc,
       typename EncodeExceptionFunc>
   explicit ServerSinkFactory(
-      folly::Function<folly::coro::Task<FinalResponseType>(
+      folly::Function<folly::coro::movable_task<FinalResponseType>(
           folly::coro::AsyncGenerator<SinkType&&>)>&& consumer,
       SinkElementDecoder<SinkType>& decoder,
       EncodeFinalResponseFunc encodeFinalResponse,
@@ -119,7 +119,7 @@ class ServerSinkFactory {
                encodeFinalResponse = std::move(encodeFinalResponse),
                encodeException = std::move(encodeException)](
                   ServerSinkBridge::Ptr bridge) mutable
-                  -> folly::coro::Task<void> {
+                  -> folly::coro::movable_task<void> {
                 bridge->serverPush(
                     StreamMessage::RequestN{
                         static_cast<int32_t>(bridge->getBufferSize())});

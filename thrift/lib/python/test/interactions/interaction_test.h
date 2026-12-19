@@ -47,11 +47,11 @@ struct SemiCalculatorHandler : apache::thrift::ServiceHandler<Calculator> {
     semifuture_getPoint() override {
       return folly::copy_to_unique_ptr(pacc_);
     }
-    folly::coro::Task<apache::thrift::SinkConsumer<int32_t, int32_t>>
+    folly::coro::movable_task<apache::thrift::SinkConsumer<int32_t, int32_t>>
     co_sinkPrimitive() override {
       co_return apache::thrift::SinkConsumer<int32_t, int32_t>{
           [this](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<int32_t> {
+              -> folly::coro::movable_task<int32_t> {
             while (auto item = co_await gen.next()) {
               acc_ += *item;
             }
@@ -61,7 +61,7 @@ struct SemiCalculatorHandler : apache::thrift::ServiceHandler<Calculator> {
       };
     }
 
-    folly::coro::Task<apache::thrift::SinkConsumer<
+    folly::coro::movable_task<apache::thrift::SinkConsumer<
         ::interactions::test::thrift::Point,
         double>>
     co_sinkPoint() override {
@@ -70,7 +70,7 @@ struct SemiCalculatorHandler : apache::thrift::ServiceHandler<Calculator> {
           double>{
           [this](
               folly::coro::AsyncGenerator<::interactions::test::thrift::Point&&>
-                  gen) -> folly::coro::Task<double> {
+                  gen) -> folly::coro::movable_task<double> {
             while (auto item = co_await gen.next()) {
               *pacc_.x() += *item->x();
               *pacc_.y() += *item->y();

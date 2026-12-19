@@ -38,7 +38,7 @@ class CoroConsumer final : public QueueConsumer {
 
   void canceled() override { baton_.post(); }
 
-  folly::coro::Task<void> wait() { co_await baton_; }
+  folly::coro::movable_task<void> wait() { co_await baton_; }
 
  private:
   folly::coro::Baton baton_;

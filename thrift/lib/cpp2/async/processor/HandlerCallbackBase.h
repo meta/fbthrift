@@ -45,7 +45,7 @@ bool shouldProcessServiceInterceptorsOnRequest(HandlerCallbackBase&) noexcept;
 // ServiceInterceptor rejected the request (in which case the error reply and
 // onResponse chain have already been driven via
 // HandlerCallbackBase::exception).
-folly::coro::Task<bool> processServiceInterceptorsOnRequest(
+folly::coro::movable_task<bool> processServiceInterceptorsOnRequest(
     HandlerCallbackBase&,
     detail::ServiceInterceptorOnRequestArguments arguments,
     const SerializedRequest& serializedRequest);
@@ -325,7 +325,7 @@ class HandlerCallbackBase {
 
 #if FOLLY_HAS_COROUTINES
   template <class T>
-  void startOnExecutor(folly::coro::Task<T>&& task) {
+  void startOnExecutor(folly::coro::movable_task<T>&& task) {
     folly::Executor::KeepAlive<> executor =
         executor_ ? executor_ : folly::getKeepAliveToken(eb_);
     if (executor.get() == eb_ && eb_->isInEventBaseThread()) {
@@ -340,7 +340,7 @@ class HandlerCallbackBase {
   }
 
   template <class ExceptionHandler>
-  static folly::coro::Task<void>
+  static folly::coro::movable_task<void>
   doInvokeServiceInterceptorsOnResponseWithException(
       Ptr callback, ExceptionHandler handler) {
     folly::exception_wrapper ew = std::move(handler).exception();
@@ -431,13 +431,14 @@ class HandlerCallbackBase {
 
   bool shouldProcessServiceInterceptorsOnResponse() const noexcept;
 
-  folly::coro::Task<void> processServiceInterceptorsOnRequest(
+  folly::coro::movable_task<void> processServiceInterceptorsOnRequest(
       detail::ServiceInterceptorOnRequestArguments arguments,
       const SerializedRequest& serializedRequest);
-  folly::coro::Task<void> processServiceInterceptorsOnResponse(
+  folly::coro::movable_task<void> processServiceInterceptorsOnResponse(
       detail::ServiceInterceptorOnResponseResult resultOrActiveException);
 
-  friend folly::coro::Task<bool> detail::processServiceInterceptorsOnRequest(
+  friend folly::coro::movable_task<bool>
+  detail::processServiceInterceptorsOnRequest(
       HandlerCallbackBase&,
       detail::ServiceInterceptorOnRequestArguments arguments,
       const SerializedRequest& serializedRequest);

@@ -153,7 +153,7 @@ class ConformanceVerificationServer
   }
 
   // =================== Request-Response ===================
-  folly::coro::Task<std::unique_ptr<Response>> co_requestResponseBasic(
+  folly::coro::movable_task<std::unique_ptr<Response>> co_requestResponseBasic(
       std::unique_ptr<Request> req) override {
     if (auto serverError =
             testCase_.serverInstruction()->requestResponseServerError()) {
@@ -216,7 +216,7 @@ class ConformanceVerificationServer
   void requestResponseTimeout(
       Response&, std::unique_ptr<Request> req) override {
     serverResult_.requestResponseTimeout().emplace().request() = *req;
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       co_await folly::coro::sleep(
           std::chrono::milliseconds(*testCase_.serverInstruction()
                                          ->requestResponseTimeout()
@@ -225,8 +225,8 @@ class ConformanceVerificationServer
   }
 
   // =================== Stream ===================
-  folly::coro::Task<apache::thrift::ServerStream<Response>> co_streamBasic(
-      std::unique_ptr<Request> req) override {
+  folly::coro::movable_task<apache::thrift::ServerStream<Response>>
+  co_streamBasic(std::unique_ptr<Request> req) override {
     if (auto instruction = testCase_.serverInstruction()->streamCancel()) {
       serverResult_.streamCancel().emplace().request() = *req;
       if (auto delayMs = instruction->initialResponseDelayMs()) {
@@ -382,7 +382,7 @@ class ConformanceVerificationServer
   }
 
   // =================== Sink ===================
-  folly::coro::Task<apache::thrift::SinkConsumer<Request, Response>>
+  folly::coro::movable_task<apache::thrift::SinkConsumer<Request, Response>>
   co_sinkBasic(std::unique_ptr<Request> req) override {
     if (auto instruction = testCase_.serverInstruction()->sinkAbort()) {
       serverResult_.sinkAbort().emplace().request() = *req;
@@ -402,7 +402,7 @@ class ConformanceVerificationServer
     result.fds().from_optional(requestFds());
     return apache::thrift::SinkConsumer<Request, Response>{
         [&](folly::coro::AsyncGenerator<Request&&> gen)
-            -> folly::coro::Task<Response> {
+            -> folly::coro::movable_task<Response> {
           const auto& instruction = *testCase_.serverInstruction()->sinkBasic();
           auto& payloads = *serverResult_.sinkBasic()->sinkPayloads();
           while (!instruction.consumeCount().has_value() ||
@@ -423,7 +423,7 @@ class ConformanceVerificationServer
   apache::thrift::SinkConsumer<Request, Response> consumeUntilAborted() {
     return apache::thrift::SinkConsumer<Request, Response>{
         [&](folly::coro::AsyncGenerator<Request&&> gen)
-            -> folly::coro::Task<Response> {
+            -> folly::coro::movable_task<Response> {
           SCOPE_EXIT {
             sinkConsumerDone_.post();
           };
@@ -443,7 +443,7 @@ class ConformanceVerificationServer
     serverResult_.sinkChunkTimeout().emplace().request() = *req;
     return apache::thrift::SinkConsumer<Request, Response>{
         [&](folly::coro::AsyncGenerator<Request&&> gen)
-            -> folly::coro::Task<Response> {
+            -> folly::coro::movable_task<Response> {
           SCOPE_EXIT {
             sinkConsumerDone_.post();
           };
@@ -477,7 +477,7 @@ class ConformanceVerificationServer
              ->initialResponse(),
         apache::thrift::SinkConsumer<Request, Response>{
             [&](folly::coro::AsyncGenerator<Request&&> gen)
-                -> folly::coro::Task<Response> {
+                -> folly::coro::movable_task<Response> {
               while (auto item = co_await gen.next()) {
                 serverResult_.sinkInitialResponse()->sinkPayloads()->push_back(
                     std::move(*item));
@@ -497,7 +497,7 @@ class ConformanceVerificationServer
     result.request() = *req;
     return {
         [&](folly::coro::AsyncGenerator<Request&&> gen)
-            -> folly::coro::Task<Response> {
+            -> folly::coro::movable_task<Response> {
           try {
             std::ignore = co_await gen.next();
             throw std::logic_error("Publisher didn't throw");
@@ -522,7 +522,7 @@ class ConformanceVerificationServer
     result.request() = *req;
     return {
         [&](folly::coro::AsyncGenerator<Request&&> gen)
-            -> folly::coro::Task<Response> {
+            -> folly::coro::movable_task<Response> {
           try {
             std::ignore = co_await gen.next();
             throw std::logic_error("Publisher didn't throw");
@@ -551,7 +551,7 @@ class ConformanceVerificationServer
     result.request() = *req;
     return {
         [&](folly::coro::AsyncGenerator<Request&&> gen)
-            -> folly::coro::Task<Response> {
+            -> folly::coro::movable_task<Response> {
           while (auto item = co_await gen.next()) {
             // consume sink payloads
           }
@@ -565,7 +565,8 @@ class ConformanceVerificationServer
                                    ->bufferSize())};
   }
   // =================== BiDi Streaming ===================
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiBasic(std::unique_ptr<Request> req) override {
     if (auto instruction = testCase_.serverInstruction()->bidiAbort()) {
       serverResult_.bidiAbort().emplace().request() = *req;
@@ -610,7 +611,7 @@ class ConformanceVerificationServer
         }};
   }
 
-  folly::coro::Task<
+  folly::coro::movable_task<
       apache::thrift::
           ResponseAndStreamTransformation<Response, Request, Response>>
   co_bidiInitialResponse(std::unique_ptr<Request> req) override {
@@ -634,7 +635,8 @@ class ConformanceVerificationServer
             }}};
   }
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiStreamDeclaredException(std::unique_ptr<Request> req) override {
     serverResult_.bidiStreamDeclaredException().emplace().request() = *req;
     co_return apache::thrift::StreamTransformation<Request, Response>{
@@ -657,7 +659,8 @@ class ConformanceVerificationServer
         }};
   }
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiStreamUndeclaredException(std::unique_ptr<Request> req) override {
     serverResult_.bidiStreamUndeclaredException().emplace().request() = *req;
     co_return apache::thrift::StreamTransformation<Request, Response>{
@@ -680,7 +683,8 @@ class ConformanceVerificationServer
         }};
   }
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiSinkDeclaredException(std::unique_ptr<Request> req) override {
     serverResult_.bidiSinkDeclaredException().emplace().request() = *req;
     co_return apache::thrift::StreamTransformation<Request, Response>{
@@ -703,7 +707,8 @@ class ConformanceVerificationServer
         }};
   }
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiSinkUndeclaredException(std::unique_ptr<Request> req) override {
     serverResult_.bidiSinkUndeclaredException().emplace().request() = *req;
     co_return apache::thrift::StreamTransformation<Request, Response>{
@@ -733,7 +738,8 @@ class ConformanceVerificationServer
         }};
   }
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiMethodDeclaredException(std::unique_ptr<Request> req) override {
     serverResult_.bidiMethodDeclaredException().emplace().request() = *req;
     throw *testCase_.serverInstruction()
@@ -741,7 +747,8 @@ class ConformanceVerificationServer
         ->userException();
   }
 
-  folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+  folly::coro::movable_task<
+      apache::thrift::StreamTransformation<Request, Response>>
   co_bidiMethodUndeclaredException(std::unique_ptr<Request> req) override {
     serverResult_.bidiMethodUndeclaredException().emplace().request() = *req;
     throw std::runtime_error(*testCase_.serverInstruction()
@@ -762,7 +769,7 @@ class ConformanceVerificationServer
       sum_ += toAdd;
       return sum_;
     }
-    folly::coro::Task<void> co_onTermination() override {
+    folly::coro::movable_task<void> co_onTermination() override {
       switch (testCase_.serverInstruction()->getType()) {
         case ServerInstruction::Type::interactionTermination:
           serverResult_.interactionTermination()
@@ -915,7 +922,7 @@ class ConformanceVerificationServer
     return contents;
   }
 
-  folly::coro::Task<std::unique_ptr<Response>> answerLastToFirst(
+  folly::coro::movable_task<std::unique_ptr<Response>> answerLastToFirst(
       const RequestResponseConcurrentServerInstruction& instruction,
       Request req) {
     const auto count = static_cast<size_t>(*instruction.requestCount());
@@ -942,7 +949,7 @@ class ConformanceVerificationServer
   }
 
   // The handler's part in a server error. Whatever it answers is thrown away.
-  folly::coro::Task<std::unique_ptr<Response>> answerServerError(
+  folly::coro::movable_task<std::unique_ptr<Response>> answerServerError(
       const ServerError& error) {
     auto res = std::make_unique<Response>();
     res->data() = "the server should not send this";

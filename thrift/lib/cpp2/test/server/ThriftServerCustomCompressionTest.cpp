@@ -1313,10 +1313,11 @@ TEST_F(EmptyResponseConfigTest, EmptyResponseConfigIsUncompressed) {
 // Sink payloads are packed on a noexcept path, so a compressor that cannot
 // produce output must fail one sink rather than abort the process.
 class SinkTestHandler : public TestHandler {
-  folly::coro::Task<SinkConsumer<int32_t, int32_t>> co_sumSink() override {
+  folly::coro::movable_task<SinkConsumer<int32_t, int32_t>> co_sumSink()
+      override {
     SinkConsumer<int32_t, int32_t> sink;
     sink.consumer = [](folly::coro::AsyncGenerator<int32_t&&> gen)
-        -> folly::coro::Task<int32_t> {
+        -> folly::coro::movable_task<int32_t> {
       int32_t sum = 0;
       while (auto val = co_await gen.next()) {
         sum += *val;
@@ -1381,7 +1382,7 @@ TEST_F(RocketCustomCompressionSinkCompressorServerFailure, _) {
   // Reaching the end of the test is an additional liveness assertion: an
   // escaping throw would abort this binary with the server.
   auto result = folly::coro::blockingWait(
-      folly::coro::co_awaitTry([&]() -> folly::coro::Task<void> {
+      folly::coro::co_awaitTry([&]() -> folly::coro::movable_task<void> {
         auto consumer = co_await client->co_sumSink();
         co_await consumer.sink([]() -> folly::coro::AsyncGenerator<int32_t&&> {
           for (int32_t i = 1; i <= 5; ++i) {
@@ -1400,8 +1401,8 @@ TEST_F(RocketCustomCompressionSinkCompressorServerFailure, _) {
 // BiDi payloads are packed on a noexcept path as well.
 class BiDiTestHandler
     : public ServiceHandler<apache::thrift::detail::test::TestBiDiService> {
-  folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-      override {
+  folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+  co_echo() override {
     co_return StreamTransformation<std::string, std::string>{
         [](folly::coro::AsyncGenerator<std::string&&> input)
             -> folly::coro::AsyncGenerator<std::string&&> {
@@ -1420,7 +1421,7 @@ TEST_F(RocketCustomCompressionBiDiCompressorServerFailure, _) {
   auto client =
       makeCoroClient<apache::thrift::detail::test::TestBiDiService>(runner);
 
-  auto runEcho = [&]() -> folly::coro::Task<void> {
+  auto runEcho = [&]() -> folly::coro::movable_task<void> {
     auto stream = co_await client->co_echo();
     co_await std::move(stream.sink)
         .sink(

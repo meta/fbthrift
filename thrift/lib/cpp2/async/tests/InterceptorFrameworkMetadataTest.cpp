@@ -125,7 +125,7 @@ class ReadFrameworkMetadataInterceptor final
     return "ReadFrameworkMetadataInterceptor";
   }
 
-  folly::coro::Task<std::optional<EmptyRequestState>> onRequest(
+  folly::coro::movable_task<std::optional<EmptyRequestState>> onRequest(
       EmptyRequestState*, RequestInfo requestInfo) override {
     if (requestInfo.frameworkMetadata != nullptr) {
       metadataReadByServiceInterceptor_ = std::make_unique<FrameworkMetadata>(
@@ -164,9 +164,9 @@ struct TestHandler : public ServiceHandler<ClientInterceptorTest> {
   explicit TestHandler(folly::coro::Baton& fireAndForgetBaton)
       : fireAndForgetBaton_{fireAndForgetBaton} {}
 
-  folly::coro::Task<void> co_noop(bool) override { co_return; }
+  folly::coro::movable_task<void> co_noop(bool) override { co_return; }
 
-  folly::coro::Task<ServerStream<std::int32_t>> co_iota(
+  folly::coro::movable_task<ServerStream<std::int32_t>> co_iota(
       std::int32_t start, bool) override {
     co_return folly::coro::co_invoke(
         [current =
@@ -180,7 +180,7 @@ struct TestHandler : public ServiceHandler<ClientInterceptorTest> {
   SinkConsumer<std::int32_t, std::int32_t> dump() override {
     return SinkConsumer<std::int32_t, std::int32_t>{
         [](folly::coro::AsyncGenerator<std::int32_t&&> gen)
-            -> folly::coro::Task<std::int32_t> {
+            -> folly::coro::movable_task<std::int32_t> {
           std::int32_t count = 0;
           while (auto chunk = co_await gen.next()) {
             count++;
@@ -189,7 +189,7 @@ struct TestHandler : public ServiceHandler<ClientInterceptorTest> {
         }};
   }
 
-  folly::coro::Task<void> co_fireAndForget(std::int32_t) override {
+  folly::coro::movable_task<void> co_fireAndForget(std::int32_t) override {
     fireAndForgetBaton_.post();
     co_return;
   }

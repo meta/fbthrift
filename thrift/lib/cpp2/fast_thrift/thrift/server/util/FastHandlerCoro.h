@@ -46,7 +46,7 @@ namespace apache::thrift::fast_thrift::thrift::detail {
  */
 template <typename T>
 void fastRunCoro(
-    FastHandlerCallbackPtr<T> callback, folly::coro::Task<T> task) {
+    FastHandlerCallbackPtr<T> callback, folly::coro::movable_task<T> task) {
   auto* executor = callback->getHandlerExecutor();
   auto cancellationToken = callback->getCancellationToken();
   folly::coro::co_withExecutor(
@@ -75,7 +75,8 @@ void fastRunCoro(
 }
 
 inline void fastRunCoro(
-    FastHandlerCallbackPtr<void> callback, folly::coro::Task<void> task) {
+    FastHandlerCallbackPtr<void> callback,
+    folly::coro::movable_task<void> task) {
   auto* executor = callback->getHandlerExecutor();
   auto cancellationToken = callback->getCancellationToken();
   folly::coro::co_withExecutor(

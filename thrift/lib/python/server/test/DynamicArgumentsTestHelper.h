@@ -58,7 +58,7 @@ class DynamicArgumentsRecorder
   std::string getName() const override { return "DynamicArgumentsRecorder"; }
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override;
 #endif
 

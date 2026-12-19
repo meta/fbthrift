@@ -80,7 +80,7 @@ void Tile::decRef(folly::EventBase& eb, InteractionReleaseEvent event) {
 // Called as soon as termination signal is received
 // Destructor may or may not run as soon as this completes
 // Not called if connection closes before termination received
-folly::coro::Task<void> Tile::co_onTermination() {
+folly::coro::movable_task<void> Tile::co_onTermination() {
   co_return;
 }
 #endif
@@ -179,7 +179,7 @@ void TilePromise::failWith(
 }
 
 #if FOLLY_HAS_COROUTINES
-folly::coro::Task<void> TilePromise::co_onTermination() {
+folly::coro::movable_task<void> TilePromise::co_onTermination() {
   DCHECK(!tm_ && !executor_);
   terminated_ = true;
   co_return;

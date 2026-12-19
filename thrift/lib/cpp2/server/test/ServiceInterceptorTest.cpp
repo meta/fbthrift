@@ -123,9 +123,9 @@ class ServiceInterceptorTestP : public ::testing::TestWithParam<TransportType> {
 
 struct TestHandler
     : apache::thrift::ServiceHandler<test::ServiceInterceptorTest> {
-  folly::coro::Task<void> co_noop() override { co_return; }
+  folly::coro::movable_task<void> co_noop() override { co_return; }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> str) override {
     if (*str == "throw") {
       throw std::runtime_error("You asked for it!");
@@ -133,15 +133,15 @@ struct TestHandler
     co_return std::move(str);
   }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_requestArgs(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_requestArgs(
       std::int32_t,
       std::unique_ptr<std::string>,
       std::unique_ptr<test::RequestArgsStruct>) override {
     co_return std::make_unique<std::string>("return value");
   }
 
-  folly::coro::Task<std::unique_ptr<test::ResponseArgsStruct>> co_echoStruct(
-      std::unique_ptr<test::RequestArgsStruct> request) override {
+  folly::coro::movable_task<std::unique_ptr<test::ResponseArgsStruct>>
+  co_echoStruct(std::unique_ptr<test::RequestArgsStruct> request) override {
     auto result = std::make_unique<test::ResponseArgsStruct>();
     result->foo() = std::move(*request->foo());
     result->bar() = std::move(*request->bar());
@@ -154,10 +154,11 @@ struct TestHandler
     callback->result(*str);
   }
 
-  folly::coro::Task<apache::thrift::TileAndResponse<SampleInteractionIf, void>>
+  folly::coro::movable_task<
+      apache::thrift::TileAndResponse<SampleInteractionIf, void>>
   co_createInteraction() override {
     class SampleInteractionImpl : public SampleInteractionIf {
-      folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+      folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
           std::unique_ptr<std::string> str) override {
         co_return std::move(str);
       }
@@ -167,7 +168,7 @@ struct TestHandler
 
   std::unique_ptr<SampleInteraction2If> createSampleInteraction2() override {
     class SampleInteraction2Impl : public SampleInteraction2If {
-      folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+      folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
           std::unique_ptr<std::string> str) override {
         co_return std::move(str);
       }
@@ -186,11 +187,13 @@ struct TestHandler
         });
   }
 
-  folly::coro::Task<void> co_fireAndForget(std::int32_t) override { co_return; }
+  folly::coro::movable_task<void> co_fireAndForget(std::int32_t) override {
+    co_return;
+  }
 };
 
 struct CountingEchoHandler : TestHandler {
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> str) override {
     echoCount++;
     co_return std::move(str);
@@ -247,13 +250,13 @@ struct ServiceInterceptorCountWithRequestState
     onConnectionClosedCount += *connectionState;
   }
 
-  folly::coro::Task<std::optional<RequestState>> onRequest(
+  folly::coro::movable_task<std::optional<RequestState>> onRequest(
       ConnectionState*, RequestInfo) override {
     onRequestCount++;
     co_return 1;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       RequestState* requestState, ConnectionState*, ResponseInfo) override {
     onResponseCount += *requestState;
     co_return;
@@ -270,7 +273,7 @@ struct RequestOnlyInterceptor : public NamedServiceInterceptor<folly::Unit> {
 
   bool supportsResponseInterception() const override { return false; }
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     onRequestCount.fetch_add(1, std::memory_order_relaxed);
     co_return std::nullopt;
@@ -278,7 +281,7 @@ struct RequestOnlyInterceptor : public NamedServiceInterceptor<folly::Unit> {
 
   // Overridden despite the declaration above, so tests can observe that the
   // server never calls it.
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo) override {
     onResponseCount.fetch_add(1, std::memory_order_relaxed);
     co_return;
@@ -293,7 +296,7 @@ struct ServiceInterceptorThrowOnRequest
  public:
   using NamedServiceInterceptor::NamedServiceInterceptor;
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     onRequestCount++;
     throw std::runtime_error(
@@ -301,7 +304,7 @@ struct ServiceInterceptorThrowOnRequest
     co_return std::nullopt;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo) override {
     onResponseCount++;
     co_return;
@@ -316,7 +319,7 @@ struct ServiceInterceptorCoErrorOnRequest
  public:
   using NamedServiceInterceptor::NamedServiceInterceptor;
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     onRequestCount++;
     co_yield folly::coro::co_error(
@@ -324,7 +327,7 @@ struct ServiceInterceptorCoErrorOnRequest
             "Exception from ServiceInterceptorCoErrorOnRequest::onRequest"));
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo) override {
     onResponseCount++;
     co_return;
@@ -349,7 +352,7 @@ struct ServiceInterceptorRequestExceptionCatch
         expectedErrMsg_(expectedErrMsg),
         shouldSelfThrow_(shouldSelfThrow) {}
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     onRequestCount++;
     if (shouldSelfThrow_) {
@@ -359,7 +362,7 @@ struct ServiceInterceptorRequestExceptionCatch
     co_return std::nullopt;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo responseInfo) override {
     onResponseCount++;
     if (std::holds_alternative<folly::exception_wrapper>(
@@ -392,13 +395,13 @@ struct ServiceInterceptorThrowOnResponse
  public:
   using NamedServiceInterceptor::NamedServiceInterceptor;
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     onRequestCount++;
     co_return std::nullopt;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo) override {
     onResponseCount++;
     throw std::runtime_error(
@@ -415,13 +418,13 @@ struct ServiceInterceptorRethrowActiveExceptionOnResponse
  public:
   using NamedServiceInterceptor::NamedServiceInterceptor;
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     onRequestCount++;
     co_return std::nullopt;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo responseInfo) override {
     onResponseCount++;
     if (auto* ex = std::get_if<folly::exception_wrapper>(
@@ -451,12 +454,12 @@ struct ServiceInterceptorThrowOnConnection
     onConnectionClosedCount++;
   }
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     co_return std::nullopt;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo) override {
     co_return;
   }
@@ -470,7 +473,7 @@ struct ServiceInterceptorLogResultTypeOnResponse
  public:
   using NamedServiceInterceptor::NamedServiceInterceptor;
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       folly::Unit*, folly::Unit*, ResponseInfo responseInfo) override {
     results.emplace_back(
         folly::variant_match(
@@ -772,12 +775,12 @@ CO_TEST_P(ServiceInterceptorTestP, InterceptorControl) {
 
     // onConnectionClosed is noexcept
 
-    [[noreturn]] folly::coro::Task<std::optional<folly::Unit>> onRequest(
-        folly::Unit*, RequestInfo) override {
+    [[noreturn]] folly::coro::movable_task<std::optional<folly::Unit>>
+    onRequest(folly::Unit*, RequestInfo) override {
       throw std::runtime_error("Broken");
     }
 
-    [[noreturn]] folly::coro::Task<void> onResponse(
+    [[noreturn]] folly::coro::movable_task<void> onResponse(
         folly::Unit*, folly::Unit*, ResponseInfo) override {
       throw std::runtime_error("Broken");
     }
@@ -859,7 +862,7 @@ CO_TEST_P(ServiceInterceptorTestP, BasicOneWay) {
     explicit OneWayInterceptor(folly::coro::Baton& fireAndForgetBaton)
         : Base("OneWayInterceptor"), fireAndForgetBaton_(fireAndForgetBaton) {}
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         RequestState* requestState,
         ConnectionState* connectionState,
         ResponseInfo responseInfo) override {
@@ -923,12 +926,12 @@ CO_TEST_P(ServiceInterceptorTestP, NonTrivialRequestState) {
     ServiceInterceptorNonTrivialRequestState(std::string name, Counts& counts)
         : NamedServiceInterceptor(std::move(name)), counts_(counts) {}
 
-    folly::coro::Task<std::optional<RequestState>> onRequest(
+    folly::coro::movable_task<std::optional<RequestState>> onRequest(
         folly::Unit*, RequestInfo) override {
       co_return RequestState(counts_);
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         RequestState*, folly::Unit*, ResponseInfo) override {
       co_return;
     }
@@ -969,13 +972,13 @@ CO_TEST_P(ServiceInterceptorTestP, IterationOrder) {
         std::string name, int& seq)
         : NamedServiceInterceptor(std::move(name)), seq_(seq) {}
 
-    folly::coro::Task<std::optional<RequestState>> onRequest(
+    folly::coro::movable_task<std::optional<RequestState>> onRequest(
         folly::Unit*, RequestInfo) override {
       onRequestSeq = ++seq_;
       co_return std::nullopt;
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         RequestState*, folly::Unit*, ResponseInfo) override {
       onResponseSeq = ++seq_;
       co_return;
@@ -1019,17 +1022,17 @@ TEST_P(ServiceInterceptorTestP, OnStartServing) {
 
     using NamedServiceInterceptor::NamedServiceInterceptor;
 
-    folly::coro::Task<void> co_onStartServing(InitParams) override {
+    folly::coro::movable_task<void> co_onStartServing(InitParams) override {
       onStartServingCount++;
       co_return;
     }
 
-    folly::coro::Task<std::optional<RequestState>> onRequest(
+    folly::coro::movable_task<std::optional<RequestState>> onRequest(
         folly::Unit*, RequestInfo) override {
       co_return folly::unit;
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         RequestState*, folly::Unit*, ResponseInfo) override {
       co_return;
     }
@@ -1655,13 +1658,13 @@ CO_TEST_P(ServiceInterceptorTestP, StreamingInterceptorLifecycle) {
 
     bool supportsStreamInterception() const override { return true; }
 
-    folly::coro::Task<std::optional<RequestState>> onRequest(
+    folly::coro::movable_task<std::optional<RequestState>> onRequest(
         ConnectionState*, RequestInfo) override {
       // Initialize state that will be accessible during streaming
       co_return std::make_optional<RequestState>("stream-state-initialized");
     }
 
-    std::optional<folly::coro::Task<void>> onStreamBegin(
+    std::optional<folly::coro::movable_task<void>> onStreamBegin(
         RequestState*, StreamInfo info) override {
       onStreamBeginCalled = true;
       streamId = info.streamId;
@@ -1670,7 +1673,7 @@ CO_TEST_P(ServiceInterceptorTestP, StreamingInterceptorLifecycle) {
       return std::nullopt;
     }
 
-    std::optional<folly::coro::Task<void>> onStreamPayload(
+    std::optional<folly::coro::movable_task<void>> onStreamPayload(
         RequestState* requestState, StreamPayloadInfo info) override {
       ++payloadCount;
       sequenceNumbers.push_back(info.sequenceNumber);
@@ -1684,7 +1687,7 @@ CO_TEST_P(ServiceInterceptorTestP, StreamingInterceptorLifecycle) {
       return std::nullopt;
     }
 
-    std::optional<folly::coro::Task<void>> onStreamEnd(
+    std::optional<folly::coro::movable_task<void>> onStreamEnd(
         RequestState* requestState, const StreamEndInfo& info) override {
       onStreamEndCalled = true;
       endReason = info.reason;
@@ -1780,13 +1783,13 @@ CO_TEST_P(
 
     bool supportsStreamInterception() const override { return true; }
 
-    std::optional<folly::coro::Task<void>> onStreamBegin(
+    std::optional<folly::coro::movable_task<void>> onStreamBegin(
         RequestState*, StreamInfo) override {
       callOrder.push_back(name_ + ":begin");
       return std::nullopt;
     }
 
-    std::optional<folly::coro::Task<void>> onStreamPayload(
+    std::optional<folly::coro::movable_task<void>> onStreamPayload(
         RequestState*, StreamPayloadInfo) override {
       // Only track first payload to keep test simple
       if (callOrder.empty() ||
@@ -1797,7 +1800,7 @@ CO_TEST_P(
       return std::nullopt;
     }
 
-    std::optional<folly::coro::Task<void>> onStreamEnd(
+    std::optional<folly::coro::movable_task<void>> onStreamEnd(
         RequestState*, const StreamEndInfo&) override {
       callOrder.push_back(name_ + ":end");
       if (streamEndBaton_) {
@@ -1940,7 +1943,7 @@ CO_TEST_P(ServiceInterceptorTestP, RequestArguments) {
 
     using NamedServiceInterceptor::NamedServiceInterceptor;
 
-    folly::coro::Task<std::optional<RequestState>> onRequest(
+    folly::coro::movable_task<std::optional<RequestState>> onRequest(
         ConnectionState*, RequestInfo requestInfo) override {
       argsCount = requestInfo.arguments.count();
       arg1 = requestInfo.arguments.get(0)->value<std::int32_t>();
@@ -2070,7 +2073,7 @@ struct ServiceInterceptorCheckingServiceAndMethodNames
   ServiceInterceptorCheckingServiceAndMethodNames()
       : NamedServiceInterceptor("SomeName") {}
 
-  folly::coro::Task<std::optional<RequestState>> onRequest(
+  folly::coro::movable_task<std::optional<RequestState>> onRequest(
       ConnectionState*, RequestInfo requestInfo) override {
     namesOnRequest.emplace_back(
         std::string(requestInfo.serviceName),
@@ -2080,7 +2083,7 @@ struct ServiceInterceptorCheckingServiceAndMethodNames
     co_return std::nullopt;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       RequestState*, ConnectionState*, ResponseInfo requestInfo) override {
     namesOnResponse.emplace_back(
         std::string(requestInfo.serviceName),
@@ -2377,13 +2380,13 @@ CO_TEST_P(ServiceInterceptorTestP, OnConnectionAttempt) {
       onConnectionClosedCount++;
     }
 
-    folly::coro::Task<std::optional<RequestState>> onRequest(
+    folly::coro::movable_task<std::optional<RequestState>> onRequest(
         ConnectionState*, RequestInfo) override {
       onRequestCount++;
       co_return std::nullopt;
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         RequestState*, ConnectionState*, ResponseInfo) override {
       onResponseCount++;
       co_return;
@@ -2460,13 +2463,13 @@ struct ServiceInterceptorCountDrops
 
   void onConnectionClosed(ConnectionState*, ConnectionInfo) noexcept override {}
 
-  folly::coro::Task<std::optional<RequestState>> onRequest(
+  folly::coro::movable_task<std::optional<RequestState>> onRequest(
       ConnectionState*, RequestInfo) override {
     onRequestCount++;
     co_return std::nullopt;
   }
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       RequestState*, ConnectionState*, ResponseInfo) override {
     onResponseCount++;
     co_return;
@@ -2497,14 +2500,14 @@ struct ServiceInterceptorCountDrops
 
 struct BlockingTestHandler
     : apache::thrift::ServiceHandler<test::ServiceInterceptorTest> {
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> str) override {
     entered.post();
     co_await done;
     co_return std::move(str);
   }
 
-  folly::coro::Task<void> co_noop() override { co_return; }
+  folly::coro::movable_task<void> co_noop() override { co_return; }
 
   folly::coro::Baton entered;
   folly::coro::Baton done;

@@ -90,7 +90,7 @@ class ClientInterceptorBase {
 
     ClientInterceptorOnResponseResult result;
   };
-  virtual std::optional<folly::coro::Task<void>> internal_onResponse(
+  virtual std::optional<folly::coro::movable_task<void>> internal_onResponse(
       ResponseInfo) = 0;
 
   // Information provided for each decoded stream payload

@@ -48,7 +48,7 @@ HANDLER_TAG(chain_z);
 
 enum class PropagationKind { Success, Backpressure, Error };
 
-folly::coro::Task<Result> namedCoroFireRead(
+folly::coro::movable_task<Result> namedCoroFireRead(
     coro::ContextHandle handle, TypeErasedBox message) {
   co_return co_await std::move(handle).co_fireRead(std::move(message));
 }

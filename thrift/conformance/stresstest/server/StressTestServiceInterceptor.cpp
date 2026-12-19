@@ -77,12 +77,12 @@ std::string StressTestServiceInterceptor::getName() const {
   return "StressTestServiceInterceptor";
 }
 
-folly::coro::Task<std::optional<folly::Unit>>
+folly::coro::movable_task<std::optional<folly::Unit>>
 StressTestServiceInterceptor::onRequest(ConnectionState*, RequestInfo) {
   co_return std::nullopt;
 }
 
-folly::coro::Task<void> StressTestServiceInterceptor::onResponse(
+folly::coro::movable_task<void> StressTestServiceInterceptor::onResponse(
     RequestState*, ConnectionState*, ResponseInfo) {
   co_return;
 }

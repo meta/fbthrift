@@ -124,7 +124,7 @@ RPCServerConformanceHandler::sinkBasic(std::unique_ptr<Request> req) {
   result_.sinkBasic().emplace().request() = *req;
   return apache::thrift::SinkConsumer<Request, Response>{
       [&](folly::coro::AsyncGenerator<Request&&> gen)
-          -> folly::coro::Task<Response> {
+          -> folly::coro::movable_task<Response> {
         while (auto item = co_await gen.next()) {
           result_.sinkBasic()->sinkPayloads()->push_back(std::move(*item));
         }
@@ -139,7 +139,7 @@ RPCServerConformanceHandler::sinkChunkTimeout(std::unique_ptr<Request> req) {
   result_.sinkChunkTimeout().emplace().request() = *req;
   return apache::thrift::SinkConsumer<Request, Response>{
       [&](folly::coro::AsyncGenerator<Request&&> gen)
-          -> folly::coro::Task<Response> {
+          -> folly::coro::movable_task<Response> {
         try {
           while (auto item = co_await gen.next()) {
             result_.sinkChunkTimeout()->sinkPayloads()->push_back(
@@ -168,7 +168,7 @@ RPCServerConformanceHandler::sinkInitialResponse(std::unique_ptr<Request> req) {
       *testCase_->serverInstruction()->sinkInitialResponse()->initialResponse(),
       apache::thrift::SinkConsumer<Request, Response>{
           [&](folly::coro::AsyncGenerator<Request&&> gen)
-              -> folly::coro::Task<Response> {
+              -> folly::coro::movable_task<Response> {
             while (auto item = co_await gen.next()) {
               result_.sinkInitialResponse()->sinkPayloads()->push_back(
                   std::move(*item));
@@ -189,7 +189,7 @@ RPCServerConformanceHandler::sinkDeclaredException(
   result.request() = *req;
   return {
       [&](folly::coro::AsyncGenerator<Request&&> gen)
-          -> folly::coro::Task<Response> {
+          -> folly::coro::movable_task<Response> {
         try {
           std::ignore = co_await gen.next();
         } catch (const UserException& e) {
@@ -210,7 +210,7 @@ RPCServerConformanceHandler::sinkUndeclaredException(
   result.request() = *req;
   return {
       [&](folly::coro::AsyncGenerator<Request&&> gen)
-          -> folly::coro::Task<Response> {
+          -> folly::coro::movable_task<Response> {
         try {
           std::ignore = co_await gen.next();
           throw std::logic_error("Publisher didn't throw");
@@ -243,7 +243,7 @@ RPCServerConformanceHandler::sinkServerDeclaredException(
   result_.sinkServerDeclaredException().emplace().request() = *req;
   return {
       [&](folly::coro::AsyncGenerator<Request&&> gen)
-          -> folly::coro::Task<Response> {
+          -> folly::coro::movable_task<Response> {
         while (co_await gen.next()) {
           // Drain sink payloads before returning the declared sink exception.
         }
@@ -257,7 +257,8 @@ RPCServerConformanceHandler::sinkServerDeclaredException(
 }
 
 // =================== BiDi Streaming ===================
-folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+folly::coro::movable_task<
+    apache::thrift::StreamTransformation<Request, Response>>
 RPCServerConformanceHandler::co_bidiBasic(std::unique_ptr<Request> req) {
   result_.bidiBasic().emplace().request() = *req;
   co_return apache::thrift::StreamTransformation<Request, Response>{
@@ -273,7 +274,7 @@ RPCServerConformanceHandler::co_bidiBasic(std::unique_ptr<Request> req) {
       }};
 }
 
-folly::coro::Task<
+folly::coro::movable_task<
     apache::thrift::
         ResponseAndStreamTransformation<Response, Request, Response>>
 RPCServerConformanceHandler::co_bidiInitialResponse(
@@ -298,7 +299,8 @@ RPCServerConformanceHandler::co_bidiInitialResponse(
           }}};
 }
 
-folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+folly::coro::movable_task<
+    apache::thrift::StreamTransformation<Request, Response>>
 RPCServerConformanceHandler::co_bidiStreamDeclaredException(
     std::unique_ptr<Request> req) {
   result_.bidiStreamDeclaredException().emplace().request() = *req;
@@ -321,7 +323,8 @@ RPCServerConformanceHandler::co_bidiStreamDeclaredException(
       }};
 }
 
-folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+folly::coro::movable_task<
+    apache::thrift::StreamTransformation<Request, Response>>
 RPCServerConformanceHandler::co_bidiStreamUndeclaredException(
     std::unique_ptr<Request> req) {
   result_.bidiStreamUndeclaredException().emplace().request() = *req;
@@ -344,7 +347,8 @@ RPCServerConformanceHandler::co_bidiStreamUndeclaredException(
       }};
 }
 
-folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+folly::coro::movable_task<
+    apache::thrift::StreamTransformation<Request, Response>>
 RPCServerConformanceHandler::co_bidiSinkDeclaredException(
     std::unique_ptr<Request> req) {
   result_.bidiSinkDeclaredException().emplace().request() = *req;
@@ -367,7 +371,8 @@ RPCServerConformanceHandler::co_bidiSinkDeclaredException(
       }};
 }
 
-folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+folly::coro::movable_task<
+    apache::thrift::StreamTransformation<Request, Response>>
 RPCServerConformanceHandler::co_bidiSinkUndeclaredException(
     std::unique_ptr<Request> req) {
   result_.bidiSinkUndeclaredException().emplace().request() = *req;
@@ -396,7 +401,8 @@ RPCServerConformanceHandler::co_bidiSinkUndeclaredException(
       }};
 }
 
-folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+folly::coro::movable_task<
+    apache::thrift::StreamTransformation<Request, Response>>
 RPCServerConformanceHandler::co_bidiMethodDeclaredException(
     std::unique_ptr<Request> req) {
   result_.bidiMethodDeclaredException().emplace().request() = *req;
@@ -405,7 +411,8 @@ RPCServerConformanceHandler::co_bidiMethodDeclaredException(
       ->userException();
 }
 
-folly::coro::Task<apache::thrift::StreamTransformation<Request, Response>>
+folly::coro::movable_task<
+    apache::thrift::StreamTransformation<Request, Response>>
 RPCServerConformanceHandler::co_bidiMethodUndeclaredException(
     std::unique_ptr<Request> req) {
   result_.bidiMethodUndeclaredException().emplace().request() = *req;

@@ -36,8 +36,8 @@ struct EchoHandler : public ServiceHandler<detail::test::TestBiDiService> {
   explicit EchoHandler(std::shared_ptr<HandlerResult> r)
       : result(std::move(r)) {}
 
-  folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-      override {
+  folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+  co_echo() override {
     co_return StreamTransformation<std::string, std::string>{
         [result =
              this->result](folly::coro::AsyncGenerator<std::string&&> input)

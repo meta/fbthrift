@@ -75,7 +75,7 @@ class ServiceInterceptorBase {
     server::DecoratorDataHandleFactory* decoratorDataHandleFactory = nullptr;
   };
 
-  virtual folly::coro::Task<void> co_onStartServing(InitParams);
+  virtual folly::coro::movable_task<void> co_onStartServing(InitParams);
 
   struct ConnectionInfo {
     Cpp2ConnContext* context = nullptr;
@@ -149,7 +149,7 @@ class ServiceInterceptorBase {
      */
     const LazyDynamicArguments* dynamicArguments = nullptr;
   };
-  virtual folly::coro::Task<void> internal_onRequest(
+  virtual folly::coro::movable_task<void> internal_onRequest(
       ConnectionInfo, RequestInfo, InterceptorMetricCallback&) = 0;
 
   enum class DropReason {
@@ -242,7 +242,7 @@ class ServiceInterceptorBase {
      */
     const server::DecoratorData* decoratorData = nullptr;
   };
-  virtual folly::coro::Task<void> internal_onResponse(
+  virtual folly::coro::movable_task<void> internal_onResponse(
       ConnectionInfo, ResponseInfo, InterceptorMetricCallback&) = 0;
 
   /**
@@ -324,7 +324,7 @@ class ServiceInterceptorBase {
    * destroyed on IO thread). Interceptors needing connection state should
    * capture it during onRequest and store it in RequestState.
    */
-  virtual folly::coro::Task<void> internal_onStreamBegin(
+  virtual folly::coro::movable_task<void> internal_onStreamBegin(
       StreamInfo, InterceptorMetricCallback&) {
     co_return;
   }
@@ -337,8 +337,8 @@ class ServiceInterceptorBase {
    * or a Task<void> that the caller must co_await (async path).
    * This avoids coroutine frame allocation for synchronous interceptors.
    */
-  virtual std::optional<folly::coro::Task<void>> internal_onStreamPayload(
-      StreamPayloadInfo) {
+  virtual std::optional<folly::coro::movable_task<void>>
+  internal_onStreamPayload(StreamPayloadInfo) {
     return std::nullopt;
   }
 
@@ -346,7 +346,7 @@ class ServiceInterceptorBase {
    * Called when stream ends (complete, error, or cancelled).
    * Interceptors should clean up per-stream state here.
    */
-  virtual folly::coro::Task<void> internal_onStreamEnd(
+  virtual folly::coro::movable_task<void> internal_onStreamEnd(
       StreamEndInfo, InterceptorMetricCallback&) {
     co_return;
   }

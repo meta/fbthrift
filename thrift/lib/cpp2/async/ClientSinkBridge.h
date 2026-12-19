@@ -89,7 +89,7 @@ class ClientSinkBridge : public TwoWayBridge<
   // User (client) thread must call exactly one of sink and cancel
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<folly::Try<StreamPayload>> sink(
+  folly::coro::movable_task<folly::Try<StreamPayload>> sink(
       folly::coro::AsyncGenerator<folly::Try<StreamPayload>&&> generator);
 #endif
 

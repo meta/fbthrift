@@ -87,7 +87,7 @@ class HandlerCallbackOneWay : public HandlerCallbackBase {
 
  private:
 #if FOLLY_HAS_COROUTINES
-  static folly::coro::Task<void> doInvokeServiceInterceptorsOnResponse(
+  static folly::coro::movable_task<void> doInvokeServiceInterceptorsOnResponse(
       Ptr callback);
 #endif // FOLLY_HAS_COROUTINES
 

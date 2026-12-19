@@ -120,17 +120,17 @@ class HTTP2E2ETest : public test::E2ETestFixture {
 };
 
 struct EchoHandler : ServiceHandler<TestRequestResponseService> {
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> message) override {
     co_return std::move(message);
   }
-  folly::coro::Task<void> co_canThrow() override {
+  folly::coro::movable_task<void> co_canThrow() override {
     co_yield folly::coro::co_error(std::runtime_error{"undeclared"});
   }
 };
 
 template <typename T>
-folly::coro::Task<std::optional<T>> nextWithin(
+folly::coro::movable_task<std::optional<T>> nextWithin(
     folly::coro::AsyncGenerator<T&&>& gen,
     std::chrono::milliseconds wait = kWait) {
   auto item = co_await folly::coro::timeout(gen.next(), wait);
@@ -152,7 +152,7 @@ headerBeforeEachItem(int32_t from, int32_t to) {
 }
 
 // "item N", "ordered header N" or "unordered header N" for each message.
-folly::coro::Task<std::vector<std::string>> receiveWithHeaders(
+folly::coro::movable_task<std::vector<std::string>> receiveWithHeaders(
     ClientBufferedStream<int32_t> stream) {
   using Stream = ClientBufferedStream<int32_t>;
   auto gen = std::move(stream).toAsyncGeneratorWithHeader();
@@ -392,7 +392,7 @@ CO_TEST_F(HTTP2E2ETest, ItemsArriveAsTheyAreProduced) {
 
 CO_TEST_F(HTTP2E2ETest, HandlerThrowsBeforeTheStream) {
   struct Handler : ServiceHandler<TestStreamE2EService> {
-    folly::coro::Task<ServerStream<int32_t>> co_range(
+    folly::coro::movable_task<ServerStream<int32_t>> co_range(
         int32_t, int32_t) override {
       co_yield folly::coro::co_error(std::runtime_error{"no stream for you"});
     }
@@ -505,7 +505,7 @@ CO_TEST_F(HTTP2E2ETest, ServerStopEndsStreamsWhoseClientDoesNotRead) {
 // Response headers set before the stream starts reach the client.
 CO_TEST_F(HTTP2E2ETest, StreamResponseHeaders) {
   struct Handler : ServiceHandler<TestStreamE2EService> {
-    folly::coro::Task<ServerStream<int32_t>> co_range(
+    folly::coro::movable_task<ServerStream<int32_t>> co_range(
         int32_t from, int32_t) override {
       getRequestContext()->getHeader()->setHeader("x-stream-test", "hello");
       co_return folly::coro::co_invoke(
@@ -639,12 +639,12 @@ CO_TEST_F(HTTP2E2ETest, ConcurrentStreamsOnOneConnection) {
   serve(std::make_shared<Handler>());
   auto client = makeStickyClient<TestStreamE2EService>();
 
-  std::vector<folly::coro::Task<std::vector<int32_t>>> streams;
+  std::vector<folly::coro::movable_task<std::vector<int32_t>>> streams;
   streams.reserve(8);
   for (int32_t s = 0; s < 8; ++s) {
     streams.push_back(
         folly::coro::co_invoke(
-            [&, s]() -> folly::coro::Task<std::vector<int32_t>> {
+            [&, s]() -> folly::coro::movable_task<std::vector<int32_t>> {
               auto gen = (co_await client->co_range(s * 100, s * 100 + 19))
                              .toAsyncGenerator();
               std::vector<int32_t> items;
@@ -846,7 +846,7 @@ CO_TEST_F(HTTP2E2ETest, ExpireTimeCutsAStalledClient) {
 // handler does.
 CO_TEST_F(HTTP2E2ETest, HandlerSlowerThanTheIdleTimeout) {
   struct Handler : ServiceHandler<TestStreamE2EService> {
-    folly::coro::Task<ServerStream<int32_t>> co_range(
+    folly::coro::movable_task<ServerStream<int32_t>> co_range(
         int32_t from, int32_t) override {
       co_await folly::coro::sleep(1500ms);
       co_return folly::coro::co_invoke(

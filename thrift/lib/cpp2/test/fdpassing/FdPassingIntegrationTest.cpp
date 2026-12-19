@@ -107,7 +107,8 @@ std::string clientVerifyServerFdEcho(
 class DemoServiceHandler final
     : virtual public facebook::demo::DemoServiceSvIf {
  public:
-  folly::coro::Task<std::unique_ptr<facebook::demo::DemoResponse>> co_demo(
+  folly::coro::movable_task<std::unique_ptr<facebook::demo::DemoResponse>>
+  co_demo(
       apache::thrift::RequestParams params,
       std::unique_ptr<facebook::demo::DemoRequest> request) override {
     // NB: We must NOT access `reqCtx->getConnectionContext()` in a handler,

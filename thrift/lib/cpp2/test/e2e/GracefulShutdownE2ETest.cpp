@@ -183,7 +183,7 @@ CO_TEST_F(GracefulShutdownE2ETest, ActiveSinkTerminatesOnServerShutdown) {
     SinkConsumer<int32_t, std::string> consume(int32_t /*count*/) override {
       return SinkConsumer<int32_t, std::string>{
           [this](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             started_.post();
             int32_t received = 0;
             while (auto item = co_await gen.next()) {
@@ -205,7 +205,7 @@ CO_TEST_F(GracefulShutdownE2ETest, ActiveSinkTerminatesOnServerShutdown) {
   // The sink task must be running *before* stopServer() to test
   // mid-operation shutdown (not post-shutdown failure).
   auto sinkTask = folly::coro::co_invoke(
-      [sink = std::move(sink)]() mutable -> folly::coro::Task<bool> {
+      [sink = std::move(sink)]() mutable -> folly::coro::movable_task<bool> {
         try {
           co_await sink.sink([]() -> folly::coro::AsyncGenerator<int32_t&&> {
             for (int32_t i = 0; i < 1000; ++i) {
@@ -222,7 +222,7 @@ CO_TEST_F(GracefulShutdownE2ETest, ActiveSinkTerminatesOnServerShutdown) {
       });
 
   auto shutdownTask = folly::coro::co_invoke(
-      [this, &consumerStarted]() -> folly::coro::Task<void> {
+      [this, &consumerStarted]() -> folly::coro::movable_task<void> {
         EXPECT_TRUE(consumerStarted.try_wait_for(std::chrono::seconds(5)));
         co_await folly::coro::sleep(std::chrono::milliseconds(100));
         stopServer();
@@ -242,7 +242,7 @@ CO_TEST_F(GracefulShutdownE2ETest, ActiveBiDiTerminatesOnServerShutdown) {
   struct Handler : public ServiceHandler_ {
     explicit Handler(folly::Baton<>& started) : started_(started) {}
 
-    folly::coro::Task<StreamTransformation<std::string, std::string>>
+    folly::coro::movable_task<StreamTransformation<std::string, std::string>>
     co_bidiEcho() override {
       started_.post();
       co_return StreamTransformation<std::string, std::string>{
@@ -266,7 +266,8 @@ CO_TEST_F(GracefulShutdownE2ETest, ActiveBiDiTerminatesOnServerShutdown) {
   // All three tasks start at the same time so sink/stream are active
   // before shutdown triggers.
   auto sinkTask = folly::coro::co_invoke(
-      [clientSink = std::move(bidi.sink)]() mutable -> folly::coro::Task<void> {
+      [clientSink =
+           std::move(bidi.sink)]() mutable -> folly::coro::movable_task<void> {
         try {
           co_await std::move(clientSink)
               .sink([]() -> folly::coro::AsyncGenerator<std::string&&> {
@@ -282,7 +283,7 @@ CO_TEST_F(GracefulShutdownE2ETest, ActiveBiDiTerminatesOnServerShutdown) {
 
   auto streamTask = folly::coro::co_invoke(
       [streamGen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-          -> folly::coro::Task<bool> {
+          -> folly::coro::movable_task<bool> {
         try {
           while (co_await streamGen.next()) {
           }
@@ -295,7 +296,7 @@ CO_TEST_F(GracefulShutdownE2ETest, ActiveBiDiTerminatesOnServerShutdown) {
       });
 
   auto shutdownTask =
-      folly::coro::co_invoke([this]() -> folly::coro::Task<void> {
+      folly::coro::co_invoke([this]() -> folly::coro::movable_task<void> {
         // Let some items flow before shutdown
         co_await folly::coro::sleep(std::chrono::milliseconds(200));
         stopServer();
@@ -320,7 +321,7 @@ CO_TEST_F(GracefulShutdownE2ETest, InFlightRequestCompletesOrFailsOnShutdown) {
     Handler(folly::Baton<>& blocked, folly::Baton<>& p)
         : blocked_(blocked), proceed_(p) {}
 
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       blocked_.post();
       // Cooperatively wait until signaled; suspends without blocking
@@ -433,7 +434,7 @@ CO_TEST_F(GracefulShutdownE2ETest, OnStopRequestedCalledWithActiveStreams) {
     Handler(folly::Baton<>& stopCalled, folly::Baton<>& started)
         : stopCalled_(stopCalled), started_(started) {}
 
-    folly::coro::Task<void> co_onStopRequested() override {
+    folly::coro::movable_task<void> co_onStopRequested() override {
       stopCalled_.post();
       co_return;
     }
@@ -492,7 +493,7 @@ CO_TEST_F(GracefulShutdownE2ETest, MixedStreamAndSinkTerminateOnShutdown) {
     SinkConsumer<int32_t, std::string> consume(int32_t /*count*/) override {
       return SinkConsumer<int32_t, std::string>{
           [this](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             sinkStarted_.post();
             int32_t received = 0;
             while (auto item = co_await gen.next()) {
@@ -523,7 +524,7 @@ CO_TEST_F(GracefulShutdownE2ETest, MixedStreamAndSinkTerminateOnShutdown) {
   // Run sink and shutdown concurrently via collectAll so the sink
   // is actively sending before shutdown triggers.
   auto sinkTask = folly::coro::co_invoke(
-      [sink = std::move(sink)]() mutable -> folly::coro::Task<bool> {
+      [sink = std::move(sink)]() mutable -> folly::coro::movable_task<bool> {
         try {
           co_await sink.sink([]() -> folly::coro::AsyncGenerator<int32_t&&> {
             for (int32_t i = 0; i < 1000; ++i) {
@@ -538,7 +539,7 @@ CO_TEST_F(GracefulShutdownE2ETest, MixedStreamAndSinkTerminateOnShutdown) {
       });
 
   auto streamDrainTask =
-      folly::coro::co_invoke([&gen]() -> folly::coro::Task<bool> {
+      folly::coro::co_invoke([&gen]() -> folly::coro::movable_task<bool> {
         try {
           while (co_await gen.next()) {
           }
@@ -548,8 +549,8 @@ CO_TEST_F(GracefulShutdownE2ETest, MixedStreamAndSinkTerminateOnShutdown) {
         }
       });
 
-  auto shutdownTask =
-      folly::coro::co_invoke([this, &sinkStarted]() -> folly::coro::Task<void> {
+  auto shutdownTask = folly::coro::co_invoke(
+      [this, &sinkStarted]() -> folly::coro::movable_task<void> {
         EXPECT_TRUE(sinkStarted.try_wait_for(std::chrono::seconds(5)));
         co_await folly::coro::sleep(std::chrono::milliseconds(100));
         stopServer();

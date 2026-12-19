@@ -103,7 +103,7 @@ class Tile {
   // Called as soon as termination signal is received
   // Destructor may or may not run as soon as this completes
   // Not called if connection closes before termination received
-  virtual folly::coro::Task<void> co_onTermination();
+  virtual folly::coro::movable_task<void> co_onTermination();
 #endif
 
   void onDestroy(folly::Function<void()> cb) { onDestroy_ = std::move(cb); }
@@ -211,7 +211,7 @@ class TilePromise final : public Tile {
   void failWith(folly::exception_wrapper ew, const std::string& exCode);
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<void> co_onTermination() override;
+  folly::coro::movable_task<void> co_onTermination() override;
 #endif
 
  private:

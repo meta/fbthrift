@@ -225,7 +225,8 @@ ServerStream<int32_t> TestStreamMultiPublisherService::range(
     getAsyncScope()->add(co_withExecutor(
         getEventBase(),
         folly::coro::co_invoke(
-            [=, this, ew = std::move(ew)]() mutable -> folly::coro::Task<void> {
+            [=, this, ew = std::move(ew)]() mutable
+                -> folly::coro::movable_task<void> {
               for (int i = from; i <= to; i++) {
                 if (waitForCancellation && i == from + 1) {
                   co_await *waitForCancellation_;
@@ -298,7 +299,8 @@ ServerStream<int32_t> TestStreamMultiPublisherWithHeaderService::range(
     getAsyncScope()->add(co_withExecutor(
         getEventBase(),
         folly::coro::co_invoke(
-            [=, this, ew = std::move(ew)]() mutable -> folly::coro::Task<void> {
+            [=, this, ew = std::move(ew)]() mutable
+                -> folly::coro::movable_task<void> {
               for (int i = from; i <= to; i++) {
                 if (waitForCancellation && i == from + 1) {
                   co_await *waitForCancellation_;
@@ -457,7 +459,7 @@ ServerStream<int32_t> TestStreamClientCallbackService::range(
   return std::move(stream);
 }
 
-folly::coro::Task<int32_t> TestStreamClientCallbackService::co_test() {
+folly::coro::movable_task<int32_t> TestStreamClientCallbackService::co_test() {
   rocket::RocketStreamClientCallback* cb =
       static_cast<rocket::RocketStreamClientCallback*>(
           streamPublisher_->impl_->streamClientCallback_);

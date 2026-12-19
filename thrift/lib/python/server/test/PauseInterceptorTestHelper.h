@@ -39,7 +39,7 @@ class PauseInterceptor
   std::string getName() const override { return "PauseInterceptor"; }
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     co_await folly::futures::sleep(std::chrono::milliseconds(1));
     requests_.fetch_add(1, std::memory_order_relaxed);

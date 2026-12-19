@@ -355,7 +355,7 @@ CO_TEST_F(
     SinkConsumer<int32_t, std::string> canThrow() override {
       return SinkConsumer<int32_t, std::string>{
           [](folly::coro::AsyncGenerator<int32_t&&> gen)
-              -> folly::coro::Task<std::string> {
+              -> folly::coro::movable_task<std::string> {
             while (auto item = co_await gen.next()) {
             }
             throw detail::test::SinkFinalException{std::string(256, 'E')};
@@ -409,8 +409,8 @@ CO_TEST_F(BiDiCompressionE2ETest, BiDiStreamExceptionWithCpuDecompression) {
   THRIFT_FLAG_SET_MOCK(thrift_client_compress_request_on_cpu, true);
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       co_return StreamTransformation<int64_t, int64_t>{
           [](folly::coro::AsyncGenerator<int64_t&&> input)
               -> folly::coro::AsyncGenerator<int64_t&&> {
@@ -452,8 +452,8 @@ CO_TEST_F(
   THRIFT_FLAG_SET_MOCK(thrift_client_compress_request_on_cpu, true);
 
   struct Handler : public ServiceHandler<detail::test::TestBiDiService> {
-    folly::coro::Task<StreamTransformation<int64_t, int64_t>> co_canThrow()
-        override {
+    folly::coro::movable_task<StreamTransformation<int64_t, int64_t>>
+    co_canThrow() override {
       auto* header = getRequestContext()->getHeader();
       header->setHeader(
           "anyext", "facebook.com/thrift/test/e2e/SimulatedAnyException");

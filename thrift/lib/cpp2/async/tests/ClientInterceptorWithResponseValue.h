@@ -48,7 +48,7 @@ class ClientInterceptorWithResponseValue
     return folly::unit;
   }
 
-  std::optional<folly::coro::Task<void>> onResponse(
+  std::optional<folly::coro::movable_task<void>> onResponse(
       RequestState*, ResponseInfo responseInfo) override {
     // Store the method name
     methodName = responseInfo.methodName;

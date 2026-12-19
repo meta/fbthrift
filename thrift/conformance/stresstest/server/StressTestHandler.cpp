@@ -126,7 +126,7 @@ StressTestHandler::sinkTm(std::unique_ptr<StreamRequest> request) {
   auto consumer = SinkConsumer<BasicResponse, BasicResponse>{
       [this, request = std::move(request)](
           folly::coro::AsyncGenerator<BasicResponse&&> gen)
-          -> folly::coro::Task<BasicResponse> {
+          -> folly::coro::movable_task<BasicResponse> {
         while (co_await gen.next()) {
           co_await co_simulateWork(
               *request->processInfo()->serverChunkProcessingTimeMs(),
@@ -170,7 +170,7 @@ void StressTestHandler::simulateWork(
   }
 }
 
-folly::coro::Task<void> StressTestHandler::co_simulateWork(
+folly::coro::movable_task<void> StressTestHandler::co_simulateWork(
     int64_t timeMs, WorkSimulationMode mode) const {
   if (timeMs > 0) {
     auto duration = std::chrono::milliseconds(timeMs);
@@ -214,7 +214,7 @@ BasicResponse StressTestHandler::makeBasicResponse(
   return chunk;
 }
 
-folly::coro::Task<double> StressTestHandler::co_calculateSquares(
+folly::coro::movable_task<double> StressTestHandler::co_calculateSquares(
     int32_t count) {
   auto calculate = [&]() -> folly::coro::AsyncGenerator<double> {
     double d = folly::Random::randDouble(-100'000, 100'000);
@@ -225,7 +225,7 @@ folly::coro::Task<double> StressTestHandler::co_calculateSquares(
     }
   };
 
-  auto sum = [&]() -> folly::coro::Task<double> {
+  auto sum = [&]() -> folly::coro::movable_task<double> {
     double total = 0;
     auto generator = calculate();
     while (auto next = co_await generator.next()) {
@@ -235,8 +235,8 @@ folly::coro::Task<double> StressTestHandler::co_calculateSquares(
     co_return total;
   };
 
-  auto fanOut = [&]() -> folly::coro::Task<double> {
-    std::vector<folly::coro::Task<double>> tasks;
+  auto fanOut = [&]() -> folly::coro::movable_task<double> {
+    std::vector<folly::coro::movable_task<double>> tasks;
     for (int i = 0; i < count; i++) {
       tasks.emplace_back(sum());
     }

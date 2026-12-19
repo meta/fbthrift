@@ -56,10 +56,11 @@ class TestServiceServerMock
       (int32_t, int32_t),
       (override));
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<SinkConsumer<int32_t, int32_t>> co_sumSink() override {
+  folly::coro::movable_task<SinkConsumer<int32_t, int32_t>> co_sumSink()
+      override {
     SinkConsumer<int32_t, int32_t> sink;
     sink.consumer = [](folly::coro::AsyncGenerator<int32_t&&> gen)
-        -> folly::coro::Task<int32_t> {
+        -> folly::coro::movable_task<int32_t> {
       int32_t res = 0;
       while (auto val = co_await gen.next()) {
         res += *val;
@@ -88,7 +89,8 @@ class ReconnectingRequestChannelTest : public Test {
   void runReconnect(TestServiceAsyncClient& client, bool testStreaming);
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<std::shared_ptr<TestServiceAsyncClient>> co_getClient() {
+  folly::coro::movable_task<std::shared_ptr<TestServiceAsyncClient>>
+  co_getClient() {
     auto executor = co_await folly::coro::co_current_executor;
     auto channel = PooledRequestChannel::newChannel(
         executor, ioThread_, [this](folly::EventBase& evb) {
@@ -210,7 +212,7 @@ void ReconnectingRequestChannelTest::runReconnect(
 
 #if FOLLY_HAS_COROUTINES
 TEST_F(ReconnectingRequestChannelTest, sinkReconnect) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto client = co_await co_getClient();
     auto consumer = co_await client->co_sumSink();
     auto res =
@@ -242,7 +244,7 @@ TEST_F(ReconnectingRequestChannelTest, sinkReconnect) {
 
 #if FOLLY_HAS_COROUTINES
 TEST_F(ReconnectingRequestChannelTest, RequestsDuringReconnect) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     folly::AsyncSocket::ConnectCallback* cbPtr;
     folly::coro::Baton baton;
 
@@ -287,8 +289,8 @@ using BiDiService = apache::thrift::detail::test::TestBiDiService;
 
 class BiDiEchoHandler : public apache::thrift::ServiceHandler<BiDiService> {
  public:
-  folly::coro::Task<StreamTransformation<std::string, std::string>> co_echo()
-      override {
+  folly::coro::movable_task<StreamTransformation<std::string, std::string>>
+  co_echo() override {
     co_return StreamTransformation<std::string, std::string>{
         [](folly::coro::AsyncGenerator<std::string&&> input)
             -> folly::coro::AsyncGenerator<std::string&&> {
@@ -306,7 +308,7 @@ folly::coro::AsyncGenerator<std::string&&> yieldAll(
   }
 }
 
-folly::coro::Task<std::vector<std::string>> drainEcho(
+folly::coro::movable_task<std::vector<std::string>> drainEcho(
     BidirectionalStream<std::string, std::string> stream,
     std::vector<std::string> items) {
   co_await std::move(stream.sink).sink(yieldAll(std::move(items)));
@@ -354,7 +356,7 @@ class ReconnectingRequestChannelBiDiTest : public Test {
 };
 
 TEST_F(ReconnectingRequestChannelBiDiTest, BiDiReconnect) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto client = makeClient(
         co_await folly::coro::co_current_executor,
         [](folly::AsyncSocket::ConnectCallback& cb) { cb.connectSuccess(); });
@@ -372,7 +374,7 @@ TEST_F(ReconnectingRequestChannelBiDiTest, BiDiReconnect) {
 }
 
 TEST_F(ReconnectingRequestChannelBiDiTest, BiDiQueuedDuringReconnect) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     folly::AsyncSocket::ConnectCallback* connectCallback = nullptr;
     folly::coro::Baton connecting;
     auto client = makeClient(

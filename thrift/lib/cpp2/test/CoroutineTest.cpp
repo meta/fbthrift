@@ -50,36 +50,37 @@ class CoroutineServiceHandlerCoro
     *response.sum() = *request->x() + *request->y();
   }
 
-  folly::coro::Task<std::unique_ptr<SumResponse>> co_computeSum(
+  folly::coro::movable_task<std::unique_ptr<SumResponse>> co_computeSum(
       std::unique_ptr<SumRequest> request) override {
     auto response = std::make_unique<SumResponse>();
     *response->sum() = *request->x() + *request->y();
     co_return response;
   }
 
-  folly::coro::Task<int32_t> co_computeSumPrimitive(
+  folly::coro::movable_task<int32_t> co_computeSumPrimitive(
       int32_t x, int32_t y) override {
     co_return x + y;
   }
 
-  folly::coro::Task<void> co_computeSumVoid(int32_t x, int32_t y) override {
+  folly::coro::movable_task<void> co_computeSumVoid(
+      int32_t x, int32_t y) override {
     voidReturnValue = x + y;
     co_return;
   }
 
-  folly::coro::Task<std::unique_ptr<SumResponse>> co_computeSumThrows(
+  folly::coro::movable_task<std::unique_ptr<SumResponse>> co_computeSumThrows(
       std::unique_ptr<SumRequest> /* request */) override {
     co_await folly::coro::suspend_never{};
     throw std::runtime_error("Not implemented");
   }
 
-  folly::coro::Task<int32_t> co_computeSumThrowsPrimitive(
+  folly::coro::movable_task<int32_t> co_computeSumThrowsPrimitive(
       int32_t, int32_t) override {
     co_await folly::coro::suspend_never{};
     throw std::runtime_error("Not implemented");
   }
 
-  folly::coro::Task<int32_t> co_noParameters() override {
+  folly::coro::movable_task<int32_t> co_noParameters() override {
     co_return kNoParameterReturnValue;
   }
 
@@ -94,7 +95,7 @@ class CoroutineServiceHandlerCoro
     return folly::makeFuture(kNoParameterReturnValue);
   }
 
-  folly::coro::Task<int32_t> co_takesRequestParams(
+  folly::coro::movable_task<int32_t> co_takesRequestParams(
       RequestParams params) override {
     Cpp2RequestContext* requestContext = params.getRequestContext();
     folly::Executor* handlerExecutor = params.getHandlerExecutor();
@@ -107,17 +108,17 @@ class CoroutineServiceHandlerCoro
     co_return 0;
   }
 
-  folly::coro::Task<void> co_onewayRequest(int32_t x) override {
+  folly::coro::movable_task<void> co_onewayRequest(int32_t x) override {
     onewayRequestPromise.setValue(x);
     co_return;
   }
 
-  folly::coro::Task<std::unique_ptr<SumResponse>> co_computeSumThrowsUserEx(
-      std::unique_ptr<SumRequest>) override {
+  folly::coro::movable_task<std::unique_ptr<SumResponse>>
+  co_computeSumThrowsUserEx(std::unique_ptr<SumRequest>) override {
     throw Ex();
   }
 
-  folly::coro::Task<int32_t> co_computeSumThrowsUserExPrimitive(
+  folly::coro::movable_task<int32_t> co_computeSumThrowsUserExPrimitive(
       int32_t, int32_t) override {
     throw Ex();
   }
@@ -638,17 +639,17 @@ TEST(CoroutineExceptionTest, completesHandlerCallback) {
   class CoroutineServiceHandlerThrowing
       : virtual public apache::thrift::ServiceHandler<Coroutine> {
    public:
-    folly::coro::Task<std::unique_ptr<SumResponse>> co_computeSumThrows(
+    folly::coro::movable_task<std::unique_ptr<SumResponse>> co_computeSumThrows(
         std::unique_ptr<SumRequest> /* request */) override {
       throw std::runtime_error("Not implemented");
     }
 
-    folly::coro::Task<int32_t> co_computeSumThrowsPrimitive(
+    folly::coro::movable_task<int32_t> co_computeSumThrowsPrimitive(
         int32_t, int32_t) override {
       throw std::runtime_error("Not implemented");
     }
 
-    folly::coro::Task<void> co_onewayRequest(int32_t) override {
+    folly::coro::movable_task<void> co_onewayRequest(int32_t) override {
       throw std::runtime_error("Not implemented");
     }
   };
@@ -698,7 +699,8 @@ TEST(CoroutineExceptionTest, completesHandlerCallback) {
 TEST(CoroutineHeaderTest, customHeaderTest) {
   class CoroHandler : virtual public apache::thrift::ServiceHandler<Coroutine> {
    public:
-    folly::coro::Task<std::unique_ptr<::apache::thrift::test::SumResponse>>
+    folly::coro::movable_task<
+        std::unique_ptr<::apache::thrift::test::SumResponse>>
     co_computeSum(
         apache::thrift::RequestParams params,
         std::unique_ptr<::apache::thrift::test::SumRequest> request) override {

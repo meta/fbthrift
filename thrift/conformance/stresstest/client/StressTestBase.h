@@ -28,7 +28,7 @@ class StressTestBase {
  public:
   virtual ~StressTestBase() = default;
 
-  virtual folly::coro::Task<void> runWorkload(
+  virtual folly::coro::movable_task<void> runWorkload(
       StressTestClient* client) const = 0;
 };
 

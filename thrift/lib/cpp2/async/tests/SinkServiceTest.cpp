@@ -27,7 +27,7 @@ using namespace apache::thrift::detail::test;
 struct SinkServiceTest
     : public AsyncTestSetup<TestSinkService, Client<TestSinkService>> {};
 
-folly::coro::Task<bool> waitNoLeak(Client<TestSinkService>& client) {
+folly::coro::movable_task<bool> waitNoLeak(Client<TestSinkService>& client) {
   auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{2};
   do {
     bool unsubscribed = co_await client.co_isSinkUnSubscribed();
@@ -40,7 +40,7 @@ folly::coro::Task<bool> waitNoLeak(Client<TestSinkService>& client) {
 
 TEST_F(SinkServiceTest, SimpleSink) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_range(0, 100);
         bool finalResponse =
             co_await sink.sink([]() -> folly::coro::AsyncGenerator<int&&> {
@@ -54,7 +54,7 @@ TEST_F(SinkServiceTest, SimpleSink) {
 
 TEST_F(SinkServiceTest, SinkThrow) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_rangeThrow(0, 100);
         EXPECT_THROW(
             co_await sink.sink([]() -> folly::coro::AsyncGenerator<int&&> {
@@ -69,7 +69,7 @@ TEST_F(SinkServiceTest, SinkThrow) {
 
 TEST_F(SinkServiceTest, SinkThrowStruct) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_sinkThrow();
         bool exceptionThrown = false;
         try {
@@ -92,7 +92,7 @@ TEST_F(SinkServiceTest, SinkThrowStruct) {
 
 TEST_F(SinkServiceTest, SinkFinalThrow) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_rangeFinalResponseThrow(0, 100);
         bool throwed = false;
         try {
@@ -111,7 +111,7 @@ TEST_F(SinkServiceTest, SinkFinalThrow) {
 
 TEST_F(SinkServiceTest, SinkFinalThrowStruct) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_sinkFinalThrow();
         bool throwed = false;
         try {
@@ -130,7 +130,7 @@ TEST_F(SinkServiceTest, SinkFinalThrowStruct) {
 
 TEST_F(SinkServiceTest, SinkEarlyFinalResponse) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_rangeEarlyResponse(0, 100, 20);
 
         int finalResponse =
@@ -145,14 +145,14 @@ TEST_F(SinkServiceTest, SinkEarlyFinalResponse) {
 
 TEST_F(SinkServiceTest, SinkUnimplemented) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         EXPECT_THROW(co_await client.co_unimplemented(), std::exception);
       });
 }
 
 TEST_F(SinkServiceTest, SinkNotCalled) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         // even though don't really call sink.sink(...),
         // after sink get out of scope, the sink should be cancelled properly
         co_await client.co_unSubscribedSink();
@@ -162,7 +162,7 @@ TEST_F(SinkServiceTest, SinkNotCalled) {
 
 TEST_F(SinkServiceTest, SinkInitialThrows) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         try {
           co_await client.co_initialThrow();
         } catch (const MyException& ex) {
@@ -214,7 +214,7 @@ TEST_F(SinkServiceTest, SinkInitialThrowsOnFinalResponseCalled) {
     void resetServerCallback(SinkServerCallback&) override {}
   };
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         ThriftPresult<false> pargs;
         auto req = CompactSerializer::serialize<std::string>(pargs);
         for (auto onFirstResponseBool : {true, false}) {
@@ -238,12 +238,12 @@ TEST_F(SinkServiceTest, SinkInitialThrowsOnFinalResponseCalled) {
 
 TEST_F(SinkServiceTest, SinkChunkTimeout) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_rangeChunkTimeout();
 
         bool exceptionThrown = false;
         try {
-          co_await [&]() -> folly::coro::Task<void> {
+          co_await [&]() -> folly::coro::movable_task<void> {
             co_await sink.sink([]() -> folly::coro::AsyncGenerator<int&&> {
               for (int i = 0; i <= 100; i++) {
                 if (i == 20) {
@@ -263,7 +263,7 @@ TEST_F(SinkServiceTest, SinkChunkTimeout) {
 
 TEST_F(SinkServiceTest, ClientTimeoutNoLeak) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         EXPECT_THROW(
             co_await client.co_unSubscribedSinkSlowReturn(), std::exception);
         EXPECT_TRUE(co_await waitNoLeak(client));
@@ -272,7 +272,7 @@ TEST_F(SinkServiceTest, ClientTimeoutNoLeak) {
 
 TEST_F(SinkServiceTest, AssignmentNoLeak) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         {
           auto sink = co_await client.co_unSubscribedSink();
           sink = co_await client.co_unSubscribedSink();
@@ -281,7 +281,7 @@ TEST_F(SinkServiceTest, AssignmentNoLeak) {
       });
 }
 
-folly::coro::Task<void> neverStream() {
+folly::coro::movable_task<void> neverStream() {
   folly::coro::Baton baton;
   folly::CancellationCallback cb{
       co_await folly::coro::co_current_cancellation_token,
@@ -291,7 +291,7 @@ folly::coro::Task<void> neverStream() {
 
 TEST_F(SinkServiceTest, SinkEarlyFinalResponseWithLongWait) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         // return final response once received two numbers
         auto sink = co_await client.co_rangeEarlyResponse(0, 5, 2);
         int finalResponse =
@@ -311,7 +311,8 @@ TEST_F(SinkServiceTest, DISABLED_SinkEarlyClose) {
   for (int i = 0; i < 100; i++) {
     ths.emplace_back([this]() {
       connectToServer(
-          [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+          [](Client<TestSinkService>& client)
+              -> folly::coro::movable_task<void> {
             auto sink = co_await client.co_range(0, 100);
           });
     });
@@ -323,7 +324,7 @@ TEST_F(SinkServiceTest, DISABLED_SinkEarlyClose) {
 
 TEST_F(SinkServiceTest, SinkEmptyRocketExceptionCrash) {
   connectToServer(
-      [&](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [&](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_range(0, 100);
         server_->setIngressMemoryLimit(1);
         server_->setMinPayloadSizeToEnforceIngressMemoryLimit(0);
@@ -334,7 +335,7 @@ TEST_F(SinkServiceTest, SinkEmptyRocketExceptionCrash) {
 
 TEST_F(SinkServiceTest, SinkServerCancellation) {
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         // client sends values 0..100, server initiates cancellation at value 5
         auto sink = co_await client.co_rangeCancelAt(0, 100, 5);
         bool finalResponse =
@@ -353,14 +354,14 @@ TEST_F(SinkServiceTest, SinkServerCancellation) {
 TEST_F(SinkServiceTest, SinkClientCancellation) {
   // cancel when async generator get stuck
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_unSubscribedSink();
         folly::CancellationSource cancelSource;
 
         co_withExecutor(
             co_await folly::coro::co_current_executor,
             folly::coro::co_invoke(
-                [&cancelSource]() -> folly::coro::Task<void> {
+                [&cancelSource]() -> folly::coro::movable_task<void> {
                   co_await folly::coro::sleep(std::chrono::milliseconds{200});
                   cancelSource.requestCancellation();
                 }))
@@ -381,7 +382,7 @@ TEST_F(SinkServiceTest, SinkClientCancellation) {
 
   // cancel when final response being slow
   connectToServer(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         auto sink = co_await client.co_rangeSlowFinalResponse(0, 10);
         folly::CancellationSource cancelSource;
 
@@ -400,7 +401,7 @@ TEST_F(SinkServiceTest, SinkClientCancellation) {
 
 TEST_F(SinkServiceTest, DuplicateStreamIdThrows) {
   connectToServer<DuplicateWriteSocket>(
-      [](Client<TestSinkService>& client) -> folly::coro::Task<void> {
+      [](Client<TestSinkService>& client) -> folly::coro::movable_task<void> {
         // dummy request to send setup frame
         co_await client.co_test();
         // sink request frame will now be sent twice with the same stream id.

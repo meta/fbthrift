@@ -28,19 +28,19 @@
 #include <folly/coro/Sleep.h>
 #include <folly/coro/Task.h>
 
-#define THRIFT_STRESS_TEST(name)                                            \
-  class THRIFT_STRESS_TEST__##name                                          \
-      : public ::apache::thrift::stress::StressTestBase {                   \
-   public:                                                                  \
-    ::folly::coro::Task<void> runWorkload(                                  \
-        ::apache::thrift::stress::StressTestClient*) const override;        \
-                                                                            \
-   private:                                                                 \
-    static bool isRegistered_;                                              \
-  };                                                                        \
-  bool THRIFT_STRESS_TEST__##name::isRegistered_ =                          \
-      ::apache::thrift::stress::StressTestRegistry::getInstance().add(      \
-          #name,                                                            \
-          []() { return std::make_unique<THRIFT_STRESS_TEST__##name>(); }); \
-  ::folly::coro::Task<void> THRIFT_STRESS_TEST__##name::runWorkload(        \
+#define THRIFT_STRESS_TEST(name)                                             \
+  class THRIFT_STRESS_TEST__##name                                           \
+      : public ::apache::thrift::stress::StressTestBase {                    \
+   public:                                                                   \
+    ::folly::coro::movable_task<void> runWorkload(                           \
+        ::apache::thrift::stress::StressTestClient*) const override;         \
+                                                                             \
+   private:                                                                  \
+    static bool isRegistered_;                                               \
+  };                                                                         \
+  bool THRIFT_STRESS_TEST__##name::isRegistered_ =                           \
+      ::apache::thrift::stress::StressTestRegistry::getInstance().add(       \
+          #name,                                                             \
+          []() { return std::make_unique<THRIFT_STRESS_TEST__##name>(); });  \
+  ::folly::coro::movable_task<void> THRIFT_STRESS_TEST__##name::runWorkload( \
       ::apache::thrift::stress::StressTestClient* client) const

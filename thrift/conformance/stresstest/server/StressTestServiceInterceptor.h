@@ -39,10 +39,10 @@ class StressTestServiceInterceptor final
 
   std::string getName() const final;
 
-  folly::coro::Task<std::optional<RequestState>> onRequest(
+  folly::coro::movable_task<std::optional<RequestState>> onRequest(
       ConnectionState*, RequestInfo) final;
 
-  folly::coro::Task<void> onResponse(
+  folly::coro::movable_task<void> onResponse(
       RequestState*, ConnectionState*, ResponseInfo) final;
 
   std::optional<ConnectionState> onConnectionEstablished(ConnectionInfo) final;

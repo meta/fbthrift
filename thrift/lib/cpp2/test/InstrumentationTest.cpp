@@ -111,7 +111,7 @@ class TestInterface
     return folly::makeGuard([&] { --reqCount_; });
   }
 
-  folly::coro::Task<void> co_sendRequest() override {
+  folly::coro::movable_task<void> co_sendRequest() override {
     auto rg = requestGuard();
     auto ctx = folly::RequestContext::get();
     EXPECT_TRUE(
@@ -119,7 +119,7 @@ class TestInterface
     co_await finished_;
   }
 
-  folly::coro::Task<apache::thrift::ServerStream<int32_t>>
+  folly::coro::movable_task<apache::thrift::ServerStream<int32_t>>
   co_sendStreamingRequest() override {
     auto rg = requestGuard();
     if (failNextStreamingRequest_.exchange(false)) {
@@ -131,7 +131,7 @@ class TestInterface
         []() -> folly::coro::AsyncGenerator<int32_t&&> { co_yield 0; });
   }
 
-  folly::coro::Task<std::unique_ptr<::apache::thrift::test::IOBuf>>
+  folly::coro::movable_task<std::unique_ptr<::apache::thrift::test::IOBuf>>
   co_sendPayload(int32_t id, std::unique_ptr<::std::string> /*str*/) override {
     auto rg = requestGuard();
     auto payload = dynamic_cast<InstrumentationRequestPayload*>(
@@ -167,7 +167,7 @@ class TestInterface
     }
   }
 
-  folly::coro::Task<void> co_wait(
+  folly::coro::movable_task<void> co_wait(
       int value, bool busyWait, bool shallowRC) override {
     std::unique_ptr<folly::ShallowCopyRequestContextScopeGuard> g;
     if (shallowRC) {
@@ -182,7 +182,7 @@ class TestInterface
     co_await finished_;
   }
 
-  folly::coro::Task<void> co_noop() override { co_return; }
+  folly::coro::movable_task<void> co_noop() override { co_return; }
 
   std::unique_ptr<apache::thrift::AsyncProcessor> getProcessor() override {
     return std::make_unique<InstrumentationTestProcessor>(this);

@@ -52,13 +52,13 @@ class ServiceHandlerBase {
    * before the server starts accepting connections. It happens before
    * co_onStartServing() is called.
    */
-  virtual folly::coro::Task<void> co_onBeforeStartServing(
+  virtual folly::coro::movable_task<void> co_onBeforeStartServing(
       BeforeStartServingParams) {
     co_return;
   }
 
-  virtual folly::coro::Task<void> co_onStartServing() { co_return; }
-  virtual folly::coro::Task<void> co_onStopRequested() {
+  virtual folly::coro::movable_task<void> co_onStartServing() { co_return; }
+  virtual folly::coro::movable_task<void> co_onStopRequested() {
     throw MethodNotImplemented();
   }
 #endif

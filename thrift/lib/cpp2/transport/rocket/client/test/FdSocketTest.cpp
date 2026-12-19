@@ -27,7 +27,7 @@ using namespace apache::thrift::rocket::test;
 using namespace std::literals;
 
 struct EchoInterface : public TestHandler {
-  folly::coro::Task<std::unique_ptr<std::string>> co_echoRequest(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echoRequest(
       apache::thrift::RequestParams params,
       std::unique_ptr<std::string> s) override {
     auto& fds = params.getRequestContext()->getHeader()->fds;

@@ -476,7 +476,7 @@ TEST(AlignedParserStrategyTest, TestAlignmentWithRPC) {
   class TestServiceHandler
       : public apache::thrift::ServiceHandler<TestService> {
    public:
-    folly::coro::Task<std::unique_ptr<TestStruct>> co_test(
+    folly::coro::movable_task<std::unique_ptr<TestStruct>> co_test(
         std::unique_ptr<TestStruct> response) override {
       auto& buf = response->buf().value();
       EXPECT_FALSE(buf->isChained());

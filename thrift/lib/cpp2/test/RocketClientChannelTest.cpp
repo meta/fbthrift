@@ -60,7 +60,8 @@ THRIFT_PLUGGABLE_FUNC_SET(ClientHostMetadata, getClientHostMetadata) {
 
 class TestServiceHandler : public ServiceHandler<TestService> {
  public:
-  folly::coro::Task<int32_t> co_processHeader(RequestParams param) override {
+  folly::coro::movable_task<int32_t> co_processHeader(
+      RequestParams param) override {
     auto connContext = param.getRequestContext()->getConnectionContext();
     auto clientMetadata = connContext->getClientMetadataRef();
 

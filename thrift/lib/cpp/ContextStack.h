@@ -172,7 +172,7 @@ class ContextStack {
 
   template <typename T>
   using InterceptorResult =
-      std::variant<folly::Try<T>, folly::coro::Task<folly::Try<T>>>;
+      std::variant<folly::Try<T>, folly::coro::movable_task<folly::Try<T>>>;
 
   // RPC responses may be exceptions or values. If exception_wrapper has
   // a valid exception "result" is ignored. If exception_wrapper is empty

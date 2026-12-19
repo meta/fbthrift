@@ -61,7 +61,7 @@ std::shared_ptr<GlobalTracingClientInterceptor> globalTracingInterceptor =
 
 struct TestHandler : apache::thrift::ServiceHandler<
                          apache::thrift::test::ClientInterceptorTest> {
-  folly::coro::Task<void> co_noop(bool) override { co_return; }
+  folly::coro::movable_task<void> co_noop(bool) override { co_return; }
 };
 
 } // namespace

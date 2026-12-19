@@ -49,7 +49,7 @@ class PolledServiceHealth : public virtual ServiceHandlerBase {
    * PolledServiceHealth instances. In that case, the "most alarming"
    * ServiceHealth value is the one picked by ThriftServer.
    */
-  virtual folly::coro::Task<ServiceHealth> co_getServiceHealth() = 0;
+  virtual folly::coro::movable_task<ServiceHealth> co_getServiceHealth() = 0;
 };
 } // namespace apache::thrift
 

@@ -72,7 +72,8 @@ class ClientSink {
   }
 
   template <typename ExpectedException = folly::Unit>
-  folly::coro::Task<R> sink(folly::coro::AsyncGenerator<T&&> generator) {
+  folly::coro::movable_task<R> sink(
+      folly::coro::AsyncGenerator<T&&> generator) {
     folly::exception_wrapper sinkError;
     auto finalResponse = co_await folly::coro::co_nothrow(
         detail::ClientSinkBridge::Ptr(impl_.release())
@@ -129,7 +130,7 @@ struct SinkOptions {
 template <typename SinkElement, typename FinalResponse>
 struct SinkConsumer {
 #if FOLLY_HAS_COROUTINES
-  using Consumer = folly::Function<folly::coro::Task<FinalResponse>(
+  using Consumer = folly::Function<folly::coro::movable_task<FinalResponse>(
       folly::coro::AsyncGenerator<SinkElement&&>)>;
   Consumer consumer;
   uint64_t bufferSize{100};

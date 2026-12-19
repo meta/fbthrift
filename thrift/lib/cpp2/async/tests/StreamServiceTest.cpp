@@ -42,7 +42,7 @@ using OrderedHeader = ClientBufferedStream<int32_t>::OrderedHeader;
 
 TYPED_TEST(StreamServiceTest, Basic) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         auto gen = (co_await client.co_range(0, 100)).toAsyncGenerator();
         int i = 0;
         while (auto t = co_await gen.next()) {
@@ -55,7 +55,7 @@ TYPED_TEST(StreamServiceTest, Basic) {
 
 TYPED_TEST(StreamServiceTest, Throw) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         auto gen = (co_await client.co_rangeThrow(0, 100)).toAsyncGenerator();
         for (int i = 0; i <= 100; i++) {
           auto t = co_await gen.next();
@@ -67,7 +67,7 @@ TYPED_TEST(StreamServiceTest, Throw) {
 
 TYPED_TEST(StreamServiceTest, ThrowUDE) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         auto gen =
             (co_await client.co_rangeThrowUDE(0, 100)).toAsyncGenerator();
         for (int i = 0; i <= 100; i++) {
@@ -81,7 +81,7 @@ TYPED_TEST(StreamServiceTest, ThrowUDE) {
 TYPED_TEST(StreamServiceTest, ServerTimeout) {
   this->server_->setStreamExpireTime(std::chrono::milliseconds(1));
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         auto gen = (co_await client.co_range(0, 100)).toAsyncGenerator();
         co_await folly::coro::sleep(std::chrono::milliseconds(100));
         EXPECT_THROW(while (co_await gen.next()){}, TApplicationException);
@@ -90,7 +90,7 @@ TYPED_TEST(StreamServiceTest, ServerTimeout) {
 
 TYPED_TEST(StreamServiceTest, WithHeader) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         auto gen =
             (co_await client.co_range(0, 100)).toAsyncGeneratorWithHeader();
         int i = 0;
@@ -125,7 +125,7 @@ TYPED_TEST(StreamServiceTest, WithHeader) {
 
 TYPED_TEST(StreamServiceTest, WithSizeTarget) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         auto gen = (co_await client.co_range(
                         RpcOptions().setMemoryBufferSize(512, 10), 0, 100))
                        .toAsyncGenerator();
@@ -140,7 +140,7 @@ TYPED_TEST(StreamServiceTest, WithSizeTarget) {
 
 TYPED_TEST(StreamServiceTest, DuplicateStreamIdThrows) {
   this->template connectToServer<DuplicateWriteSocket>(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         // dummy request to send setup frame
         co_await client.co_test();
         // stream request frame will now be sent twice with the same stream id.
@@ -207,7 +207,7 @@ TEST_F(InitialThrowTest, InitialThrow) {
     void resetServerCallback(StreamServerCallback&) override {}
   };
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         ThriftPresult<false> pargs;
         auto req = CompactSerializer::serialize<std::string>(pargs);
         for (auto onFirstResponseBool : {true, false}) {
@@ -231,7 +231,8 @@ TEST_F(InitialThrowTest, InitialThrow) {
 
 TYPED_TEST(StreamServiceTest, EmptyRocketExceptionCrash) {
   this->connectToServer(
-      [&](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [&](Client<TestStreamService>& client)
+          -> folly::coro::movable_task<void> {
         auto gen = (co_await client.co_range(0, 100)).toAsyncGenerator();
         this->server_->setIngressMemoryLimit(1);
         this->server_->setMinPayloadSizeToEnforceIngressMemoryLimit(0);
@@ -258,11 +259,11 @@ TYPED_TEST_CASE(MultiStreamServiceTest, MultiTestTypes);
 
 TYPED_TEST(MultiStreamServiceTest, Basic) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
-        std::vector<folly::coro::Task<void>> tasks;
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
+        std::vector<folly::coro::movable_task<void>> tasks;
         for (int streamCount = 0; streamCount < 5; streamCount++) {
           tasks.push_back(
-              folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+              folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
                 auto gen =
                     (co_await client.co_range(0, 100)).toAsyncGenerator();
                 int i = 0;
@@ -280,11 +281,11 @@ TYPED_TEST(MultiStreamServiceTest, Basic) {
 
 TYPED_TEST(MultiStreamServiceTest, Throw) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
-        std::vector<folly::coro::Task<void>> tasks;
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
+        std::vector<folly::coro::movable_task<void>> tasks;
         for (int streamCount = 0; streamCount < 5; streamCount++) {
           tasks.push_back(
-              folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+              folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
                 auto gen =
                     (co_await client.co_rangeThrow(0, 100)).toAsyncGenerator();
                 for (int i = 0; i <= 100; i++) {
@@ -301,11 +302,11 @@ TYPED_TEST(MultiStreamServiceTest, Throw) {
 
 TYPED_TEST(MultiStreamServiceTest, ThrowUDE) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
-        std::vector<folly::coro::Task<void>> tasks;
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
+        std::vector<folly::coro::movable_task<void>> tasks;
         for (int streamCount = 0; streamCount < 5; streamCount++) {
           tasks.push_back(
-              folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+              folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
                 auto gen = (co_await client.co_rangeThrowUDE(0, 100))
                                .toAsyncGenerator();
                 for (int i = 0; i <= 100; i++) {
@@ -323,25 +324,26 @@ TYPED_TEST(MultiStreamServiceTest, ThrowUDE) {
 TYPED_TEST(MultiStreamServiceTest, ServerTimeout) {
   this->server_->setStreamExpireTime(std::chrono::milliseconds(1));
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
-        std::vector<folly::coro::Task<void>> tasks;
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
+        std::vector<folly::coro::movable_task<void>> tasks;
         for (int streamCount = 0; streamCount < 5; streamCount++) {
           tasks.push_back(
-              folly::coro::co_invoke([&client]() -> folly::coro::Task<void> {
-                auto gen = (co_await client.co_range(
-                                RpcOptions().setChunkBufferSize(0), 0, 100))
-                               .toAsyncGenerator();
-                co_await folly::coro::sleep(std::chrono::milliseconds{500});
+              folly::coro::co_invoke(
+                  [&client]() -> folly::coro::movable_task<void> {
+                    auto gen = (co_await client.co_range(
+                                    RpcOptions().setChunkBufferSize(0), 0, 100))
+                                   .toAsyncGenerator();
+                    co_await folly::coro::sleep(std::chrono::milliseconds{500});
 
-                bool exceptionThrown = false;
-                try {
-                  co_await gen.next();
-                } catch (const TApplicationException& ex) {
-                  exceptionThrown = true;
-                  EXPECT_EQ(TApplicationException::TIMEOUT, ex.getType());
-                }
-                EXPECT_TRUE(exceptionThrown);
-              }));
+                    bool exceptionThrown = false;
+                    try {
+                      co_await gen.next();
+                    } catch (const TApplicationException& ex) {
+                      exceptionThrown = true;
+                      EXPECT_EQ(TApplicationException::TIMEOUT, ex.getType());
+                    }
+                    EXPECT_TRUE(exceptionThrown);
+                  }));
         }
         co_await folly::coro::collectAllRange(std::move(tasks));
       });
@@ -349,43 +351,45 @@ TYPED_TEST(MultiStreamServiceTest, ServerTimeout) {
 
 TYPED_TEST(MultiStreamServiceTest, WithHeader) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
-        std::vector<folly::coro::Task<void>> tasks;
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
+        std::vector<folly::coro::movable_task<void>> tasks;
         for (int streamCount = 0; streamCount < 5; streamCount++) {
           tasks.push_back(
-              folly::coro::co_invoke([&client]() -> folly::coro::Task<void> {
-                auto gen = (co_await client.co_range(0, 100))
-                               .toAsyncGeneratorWithHeader();
-                int i = 0;
-                while (auto t = co_await gen.next()) {
-                  if (std::holds_alternative<RichPayloadReceived>(*t)) {
-                    auto pair = std::get<RichPayloadReceived>(*t);
-                    EXPECT_EQ(i, pair.payload);
-                    EXPECT_EQ(
-                        std::to_string(i),
-                        (*pair.metadata.otherMetadata_ref())["val"]);
+              folly::coro::co_invoke(
+                  [&client]() -> folly::coro::movable_task<void> {
+                    auto gen = (co_await client.co_range(0, 100))
+                                   .toAsyncGeneratorWithHeader();
+                    int i = 0;
+                    while (auto t = co_await gen.next()) {
+                      if (std::holds_alternative<RichPayloadReceived>(*t)) {
+                        auto pair = std::get<RichPayloadReceived>(*t);
+                        EXPECT_EQ(i, pair.payload);
+                        EXPECT_EQ(
+                            std::to_string(i),
+                            (*pair.metadata.otherMetadata_ref())["val"]);
 
-                    t = co_await gen.next();
-                    EXPECT_TRUE(std::holds_alternative<UnorderedHeader>(*t));
-                    EXPECT_EQ(
-                        std::to_string(i),
-                        (*std::get<UnorderedHeader>(*t)
-                              .metadata.otherMetadata_ref())["val"]);
+                        t = co_await gen.next();
+                        EXPECT_TRUE(
+                            std::holds_alternative<UnorderedHeader>(*t));
+                        EXPECT_EQ(
+                            std::to_string(i),
+                            (*std::get<UnorderedHeader>(*t)
+                                  .metadata.otherMetadata_ref())["val"]);
 
-                    t = co_await gen.next();
-                    EXPECT_TRUE(std::holds_alternative<OrderedHeader>(*t));
-                    EXPECT_EQ(
-                        std::to_string(i),
-                        (*std::get<OrderedHeader>(*t)
-                              .metadata.otherMetadata_ref())["val"]);
-                  } else {
-                    EXPECT_EQ(i, std::get<int32_t>(*t));
-                  }
-                  EXPECT_LE(++i, 101);
-                  co_await folly::coro::co_reschedule_on_current_executor;
-                }
-                EXPECT_EQ(i, 101);
-              }));
+                        t = co_await gen.next();
+                        EXPECT_TRUE(std::holds_alternative<OrderedHeader>(*t));
+                        EXPECT_EQ(
+                            std::to_string(i),
+                            (*std::get<OrderedHeader>(*t)
+                                  .metadata.otherMetadata_ref())["val"]);
+                      } else {
+                        EXPECT_EQ(i, std::get<int32_t>(*t));
+                      }
+                      EXPECT_LE(++i, 101);
+                      co_await folly::coro::co_reschedule_on_current_executor;
+                    }
+                    EXPECT_EQ(i, 101);
+                  }));
         }
         co_await folly::coro::collectAllRange(std::move(tasks));
       });
@@ -395,12 +399,13 @@ TYPED_TEST(MultiStreamServiceTest, Cancel) {
   folly::coro::Baton waitForCancellation;
   this->handler_->waitForCancellation_ = &waitForCancellation;
   this->connectToServer(
-      [&](Client<TestStreamService>& client) -> folly::coro::Task<void> {
-        std::vector<folly::coro::Task<void>> tasks;
+      [&](Client<TestStreamService>& client)
+          -> folly::coro::movable_task<void> {
+        std::vector<folly::coro::movable_task<void>> tasks;
         for (int streamCount = 0; streamCount < 5; streamCount++) {
           tasks.push_back(
               folly::coro::co_invoke(
-                  [&, streamCount]() -> folly::coro::Task<void> {
+                  [&, streamCount]() -> folly::coro::movable_task<void> {
                     auto gen =
                         (co_await client.co_rangeWaitForCancellation(0, 100))
                             .toAsyncGenerator();
@@ -428,7 +433,7 @@ TYPED_TEST(MultiStreamServiceTest, Cancel) {
 
 TYPED_TEST(MultiStreamServiceTest, UncompletedPublisherDestructor) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         co_await client.co_uncompletedPublisherDestructor(
             RpcOptions().setTimeout(std::chrono::seconds{10}));
       });
@@ -436,7 +441,7 @@ TYPED_TEST(MultiStreamServiceTest, UncompletedPublisherDestructor) {
 
 TYPED_TEST(MultiStreamServiceTest, UncompletedPublisherMoveAssignment) {
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         co_await client.co_uncompletedPublisherMoveAssignment(
             RpcOptions().setTimeout(std::chrono::seconds{10}));
       });
@@ -456,14 +461,14 @@ class MultiStreamStressedServiceTest
 TEST_F(MultiStreamStressedServiceTest, SubscriptionStressTest) {
   const uint32_t kNumStreams = 1000;
   this->connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
-        std::vector<folly::coro::Task<void>> tasks;
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
+        std::vector<folly::coro::movable_task<void>> tasks;
         tasks.reserve(kNumStreams);
         for (uint32_t streamCount = 0; streamCount < kNumStreams;
              streamCount++) {
           tasks.push_back(
               folly::coro::co_invoke(
-                  [&client, streamCount]() -> folly::coro::Task<void> {
+                  [&client, streamCount]() -> folly::coro::movable_task<void> {
                     auto gen = (co_await client.co_rangePassiveSubscription())
                                    .toAsyncGenerator();
                     co_await folly::coro::co_reschedule_on_current_executor;
@@ -485,7 +490,7 @@ class StreamClientCallbackTest : public AsyncTestSetup<
                                      Client<TestStreamService>> {};
 TEST_F(StreamClientCallbackTest, RpcMethodName) {
   connectToServer(
-      [](Client<TestStreamService>& client) -> folly::coro::Task<void> {
+      [](Client<TestStreamService>& client) -> folly::coro::movable_task<void> {
         auto gen = (co_await client.co_range(0, 0)).toAsyncGenerator();
         EXPECT_EQ(0, co_await client.co_test());
       });

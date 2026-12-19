@@ -112,7 +112,7 @@ class ServerBiDiStreamBridge : public TwoWayBridge<
   using TwoWayBridge::serverWait;
 
   template <typename Out>
-  static folly::coro::Task<> getTask(
+  static folly::coro::movable_task<> getTask(
       ServerBiDiStreamBridge::Ptr bridge,
       folly::coro::AsyncGenerator<Out&&> input,
       StreamElementEncoder<Out>* encode) {

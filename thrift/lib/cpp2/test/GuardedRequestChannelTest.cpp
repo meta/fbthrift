@@ -57,7 +57,8 @@ class TestServiceServerMock
       (override));
 #if FOLLY_HAS_COROUTINES
   MOCK_METHOD(
-      (folly::coro::Task<apache::thrift::SinkConsumer<int32_t, int32_t>>),
+      (folly::coro::movable_task<
+          apache::thrift::SinkConsumer<int32_t, int32_t>>),
       co_sumSink,
       (),
       (override));
@@ -71,19 +72,21 @@ struct CalculatorHandler : apache::thrift::ServiceHandler<Calculator> {
     Point pacc_;
 
 #if FOLLY_HAS_COROUTINES
-    folly::coro::Task<void> co_accumulatePrimitive(int32_t a) override {
+    folly::coro::movable_task<void> co_accumulatePrimitive(int32_t a) override {
       acc_ += a;
       co_return;
     }
-    folly::coro::Task<void> co_noop() override { co_return; }
-    folly::coro::Task<void> co_accumulatePoint(
+    folly::coro::movable_task<void> co_noop() override { co_return; }
+    folly::coro::movable_task<void> co_accumulatePoint(
         std::unique_ptr<::apache::thrift::test::Point> a) override {
       *pacc_.x() += *a->x();
       *pacc_.y() += *a->y();
       co_return;
     }
-    folly::coro::Task<int32_t> co_getPrimitive() override { co_return acc_; }
-    folly::coro::Task<std::unique_ptr<::apache::thrift::test::Point>>
+    folly::coro::movable_task<int32_t> co_getPrimitive() override {
+      co_return acc_;
+    }
+    folly::coro::movable_task<std::unique_ptr<::apache::thrift::test::Point>>
     co_getPoint() override {
       co_return folly::copy_to_unique_ptr(pacc_);
     }
@@ -245,10 +248,10 @@ TEST_F(GuardedRequestChannelTest, streamErrorFromServer) {
 #if FOLLY_HAS_COROUTINES
 TEST_F(GuardedRequestChannelTest, normalSinkResponseAndComplete) {
   EXPECT_CALL(*handler, co_sumSink()).WillOnce(Invoke([]() {
-    return [&]() -> folly::coro::Task<SinkConsumer<int32_t, int32_t>> {
+    return [&]() -> folly::coro::movable_task<SinkConsumer<int32_t, int32_t>> {
       SinkConsumer<int32_t, int32_t> sink;
       sink.consumer = [](folly::coro::AsyncGenerator<int32_t&&> gen)
-          -> folly::coro::Task<int32_t> {
+          -> folly::coro::movable_task<int32_t> {
         int32_t sum = 0;
         while (auto val = co_await gen.next()) {
           sum += *val;
@@ -260,7 +263,7 @@ TEST_F(GuardedRequestChannelTest, normalSinkResponseAndComplete) {
     }();
   }));
 
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto sinkConsumer = co_await testClient.co_sumSink();
     auto result = co_await sinkConsumer.sink(
         []() -> folly::coro::AsyncGenerator<int32_t&&> {
@@ -274,10 +277,10 @@ TEST_F(GuardedRequestChannelTest, normalSinkResponseAndComplete) {
 
 TEST_F(GuardedRequestChannelTest, sinkErrorFromServer) {
   EXPECT_CALL(*handler, co_sumSink()).WillOnce(Invoke([]() {
-    return [&]() -> folly::coro::Task<SinkConsumer<int32_t, int32_t>> {
+    return [&]() -> folly::coro::movable_task<SinkConsumer<int32_t, int32_t>> {
       SinkConsumer<int32_t, int32_t> sink;
       sink.consumer = [](folly::coro::AsyncGenerator<int32_t&&> /*gen*/)
-          -> folly::coro::Task<int32_t> {
+          -> folly::coro::movable_task<int32_t> {
         throw std::runtime_error("sink processing failed");
       };
       sink.bufferSize = 10;
@@ -285,7 +288,7 @@ TEST_F(GuardedRequestChannelTest, sinkErrorFromServer) {
     }();
   }));
 
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto sinkConsumer = co_await testClient.co_sumSink();
     bool exceptionCaught = false;
     try {
@@ -326,7 +329,7 @@ TEST_F(GuardedRequestChannelTest, basicRequestResponseMethodCallInteraction) {
 
   auto adder = client.createAddition();
 #if FOLLY_HAS_COROUTINES
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     co_await adder.co_accumulatePrimitive(1);
     co_await adder.semifuture_accumulatePrimitive(2);
     auto acc = co_await adder.co_getPrimitive();
@@ -368,7 +371,7 @@ TEST_F(GuardedRequestChannelTest, interactionConstructorError) {
 
   auto adder = client.createAddition();
 #if FOLLY_HAS_COROUTINES
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto t = co_await folly::coro::co_awaitTry(adder.co_accumulatePrimitive(1));
     EXPECT_STREQ(t.exception().what().c_str(), kExpectedErr);
     auto t2 = co_await folly::coro::co_awaitTry(adder.co_getPrimitive());
@@ -386,7 +389,8 @@ TEST_F(GuardedRequestChannelTest, interactionMethodException) {
         : apache::thrift::ServiceHandler<Calculator>::AdditionIf {
       int acc_{0};
 #if FOLLY_HAS_COROUTINES
-      folly::coro::Task<void> co_accumulatePrimitive(int32_t a) override {
+      folly::coro::movable_task<void> co_accumulatePrimitive(
+          int32_t a) override {
         acc_ += a;
         co_yield folly::coro::co_error(
             std::runtime_error("Not Implemented Yet"));
@@ -412,7 +416,7 @@ TEST_F(GuardedRequestChannelTest, interactionMethodException) {
 
   auto adder = client.createAddition();
 #if FOLLY_HAS_COROUTINES
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto t = co_await folly::coro::co_awaitTry(adder.co_accumulatePrimitive(1));
     EXPECT_STREQ(t.exception().what().c_str(), kExpectedErr);
   }());

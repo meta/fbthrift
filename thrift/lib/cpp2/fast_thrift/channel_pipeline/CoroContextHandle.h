@@ -161,7 +161,7 @@ class DomainAwaitable final {
   }
 
   // Trusted awaitable: we handle async-stack + cancellation ourselves,
-  // so folly::coro::Task doesn't wrap us in ViaIfAsync/WithAsyncStack.
+  // so folly::coro::movable_task doesn't wrap us in ViaIfAsync/WithAsyncStack.
   friend DomainAwaitable tag_invoke(
       folly::cpo_t<folly::coro::co_withAsyncStack>,
       DomainAwaitable&& self) noexcept {

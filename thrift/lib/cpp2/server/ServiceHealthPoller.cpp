@@ -41,8 +41,9 @@ ServiceHealthPoller::poll(
   DCHECK(!handlers.empty());
 
   const auto computeServiceHealth =
-      [handlers = std::move(handlers)]() -> folly::coro::Task<ServiceHealth> {
-    std::vector<folly::coro::Task<ServiceHealth>> tasks;
+      [handlers =
+           std::move(handlers)]() -> folly::coro::movable_task<ServiceHealth> {
+    std::vector<folly::coro::movable_task<ServiceHealth>> tasks;
     tasks.reserve(handlers.size());
     for (auto* handler : handlers) {
       tasks.emplace_back(handler->co_getServiceHealth());

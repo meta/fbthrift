@@ -60,10 +60,10 @@ class AsyncTestSetup : public TestSetup {
 
   template <class SocketT = folly::AsyncSocket>
   void connectToServer(
-      folly::Function<folly::coro::Task<void>(Client&)> callMe,
+      folly::Function<folly::coro::movable_task<void>(Client&)> callMe,
       std::chrono::milliseconds timeout = std::chrono::milliseconds{500}) {
     folly::coro::blockingWait(
-        [this, &callMe, &timeout]() -> folly::coro::Task<void> {
+        [this, &callMe, &timeout]() -> folly::coro::movable_task<void> {
           CHECK_GT(serverPort_, 0) << "Check if the server has started already";
           folly::Executor* executor = co_await folly::coro::co_current_executor;
           auto channel = PooledRequestChannel::newChannel(

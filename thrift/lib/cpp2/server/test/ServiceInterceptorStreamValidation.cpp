@@ -58,21 +58,21 @@ double getCpuSecs() {
 // ---------------------------------------------------------------------------
 
 struct BenchHandler : apache::thrift::ServiceHandler<ServiceInterceptorTest> {
-  folly::coro::Task<void> co_noop() override { co_return; }
+  folly::coro::movable_task<void> co_noop() override { co_return; }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> str) override {
     co_return std::move(str);
   }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_requestArgs(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_requestArgs(
       std::int32_t,
       std::unique_ptr<std::string>,
       std::unique_ptr<RequestArgsStruct>) override {
     co_return std::make_unique<std::string>("v");
   }
 
-  folly::coro::Task<std::unique_ptr<ResponseArgsStruct>> co_echoStruct(
+  folly::coro::movable_task<std::unique_ptr<ResponseArgsStruct>> co_echoStruct(
       std::unique_ptr<RequestArgsStruct> req) override {
     auto r = std::make_unique<ResponseArgsStruct>();
     r->foo() = *req->foo();
@@ -86,10 +86,10 @@ struct BenchHandler : apache::thrift::ServiceHandler<ServiceInterceptorTest> {
     cb->result(*std::move(str));
   }
 
-  folly::coro::Task<TileAndResponse<SampleInteractionIf, void>>
+  folly::coro::movable_task<TileAndResponse<SampleInteractionIf, void>>
   co_createInteraction() override {
     class Impl : public SampleInteractionIf {
-      folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+      folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
           std::unique_ptr<std::string> s) override {
         co_return std::move(s);
       }
@@ -99,7 +99,7 @@ struct BenchHandler : apache::thrift::ServiceHandler<ServiceInterceptorTest> {
 
   std::unique_ptr<SampleInteraction2If> createSampleInteraction2() override {
     class Impl : public SampleInteraction2If {
-      folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+      folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
           std::unique_ptr<std::string> s) override {
         co_return std::move(s);
       }
@@ -118,7 +118,9 @@ struct BenchHandler : apache::thrift::ServiceHandler<ServiceInterceptorTest> {
         });
   }
 
-  folly::coro::Task<void> co_fireAndForget(std::int32_t) override { co_return; }
+  folly::coro::movable_task<void> co_fireAndForget(std::int32_t) override {
+    co_return;
+  }
 };
 
 // ---------------------------------------------------------------------------
@@ -131,23 +133,23 @@ struct StreamAwareAsyncInterceptor
   std::string getName() const override { return name_; }
   bool supportsStreamInterception() const override { return true; }
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     co_return std::nullopt;
   }
 
-  std::optional<folly::coro::Task<void>> onStreamBegin(
+  std::optional<folly::coro::movable_task<void>> onStreamBegin(
       folly::Unit*, StreamInfo) override {
     return std::nullopt;
   }
 
-  std::optional<folly::coro::Task<void>> onStreamPayload(
+  std::optional<folly::coro::movable_task<void>> onStreamPayload(
       folly::Unit*, StreamPayloadInfo) override {
     return folly::coro::co_invoke(
-        []() -> folly::coro::Task<void> { co_return; });
+        []() -> folly::coro::movable_task<void> { co_return; });
   }
 
-  std::optional<folly::coro::Task<void>> onStreamEnd(
+  std::optional<folly::coro::movable_task<void>> onStreamEnd(
       folly::Unit*, const StreamEndInfo&) override {
     return std::nullopt;
   }
@@ -165,22 +167,22 @@ struct StreamAwareSyncInterceptor
 
   bool supportsStreamInterception() const override { return true; }
 
-  folly::coro::Task<std::optional<folly::Unit>> onRequest(
+  folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
       folly::Unit*, RequestInfo) override {
     co_return std::nullopt;
   }
 
-  std::optional<folly::coro::Task<void>> onStreamBegin(
+  std::optional<folly::coro::movable_task<void>> onStreamBegin(
       folly::Unit*, StreamInfo) override {
     return std::nullopt;
   }
 
-  std::optional<folly::coro::Task<void>> onStreamPayload(
+  std::optional<folly::coro::movable_task<void>> onStreamPayload(
       folly::Unit*, StreamPayloadInfo) override {
     return std::nullopt;
   }
 
-  std::optional<folly::coro::Task<void>> onStreamEnd(
+  std::optional<folly::coro::movable_task<void>> onStreamEnd(
       folly::Unit*, const StreamEndInfo&) override {
     return std::nullopt;
   }
@@ -236,11 +238,11 @@ struct BenchFixture {
     }
 
     // Warmup
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
-      std::vector<folly::coro::Task<void>> warmups;
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
+      std::vector<folly::coro::movable_task<void>> warmups;
       warmups.reserve(FLAGS_concurrent);
       for (int i = 0; i < FLAGS_concurrent; ++i) {
-        warmups.push_back([](auto* client) -> folly::coro::Task<void> {
+        warmups.push_back([](auto* client) -> folly::coro::movable_task<void> {
           auto stream = (co_await client->co_iota(0)).toAsyncGenerator();
           for (int p = 0; p < 100; ++p) {
             co_await stream.next();
@@ -255,12 +257,13 @@ struct BenchFixture {
   // FLAGS_concurrent streams. Returns CPU time consumed (seconds).
   double run() {
     double cpuBefore = getCpuSecs();
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
-      std::vector<folly::coro::Task<void>> tasks;
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
+      std::vector<folly::coro::movable_task<void>> tasks;
       tasks.reserve(FLAGS_concurrent);
       for (int i = 0; i < FLAGS_concurrent; ++i) {
         tasks.push_back(
-            [](auto* client, int numPayloads) -> folly::coro::Task<void> {
+            [](auto* client,
+               int numPayloads) -> folly::coro::movable_task<void> {
               auto stream = (co_await client->co_iota(0)).toAsyncGenerator();
               for (int p = 0; p < numPayloads; ++p) {
                 co_await stream.next();

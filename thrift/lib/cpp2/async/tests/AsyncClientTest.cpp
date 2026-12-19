@@ -28,7 +28,7 @@
 
 class TestHandler
     : public apache::thrift::ServiceHandler<apache::thrift::test::Test> {
-  folly::coro::Task<void> co_func() override { co_return; }
+  folly::coro::movable_task<void> co_func() override { co_return; }
 };
 
 namespace {
@@ -41,7 +41,7 @@ constexpr auto kLoadsheddingMessage = "shedding load";
 // arrive as UNKNOWN.)
 class ThrowingTestHandler
     : public apache::thrift::ServiceHandler<apache::thrift::test::Test> {
-  folly::coro::Task<void> co_func() override {
+  folly::coro::movable_task<void> co_func() override {
     throw apache::thrift::TrustedServerException::appOverloadError(
         kLoadsheddingMessage);
   }
@@ -49,7 +49,7 @@ class ThrowingTestHandler
 
 class AppOverloadedTestHandler
     : public apache::thrift::ServiceHandler<apache::thrift::test::Test> {
-  folly::coro::Task<void> co_func() override {
+  folly::coro::movable_task<void> co_func() override {
     throw apache::thrift::AppOverloadedException(
         "AppOverloadedException", kLoadsheddingMessage);
   }

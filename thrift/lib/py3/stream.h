@@ -45,7 +45,7 @@ class ClientBufferedStreamWrapper {
       apache::thrift::ClientBufferedStream<T>& s)
       : gen_{std::move(s).toAsyncGenerator()} {}
 
-  folly::coro::Task<folly::Optional<T>> getNext() {
+  folly::coro::movable_task<folly::Optional<T>> getNext() {
     auto res = co_await gen_.getNext();
     if (res.has_value()) {
       co_return std::move(res.value());

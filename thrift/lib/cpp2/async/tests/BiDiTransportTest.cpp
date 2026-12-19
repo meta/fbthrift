@@ -126,8 +126,9 @@ struct BiDiTransportTest
           return BiDiServerCallbackPtr(callback);
         });
     connectToServer(
-        [clientCallbackFactory = std::move(clientCallbackFactory)](
-            Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+        [clientCallbackFactory =
+             std::move(clientCallbackFactory)](Client<TestBiDiService>& client)
+            -> folly::coro::movable_task<void> {
           DCHECK(clientCallbackFactory);
           auto completion = std::make_shared<CompletionSignal>();
           auto clientCallback = clientCallbackFactory(completion);
@@ -447,8 +448,9 @@ struct FirstResponseErrorBiDiTransportTest : public AsyncTestSetup<
   void test(ClientCallbackFactory clientCallbackFactory) {
     DCHECK(clientCallbackFactory);
     connectToServer(
-        [clientCallbackFactory = std::move(clientCallbackFactory)](
-            Client<TestBiDiService>& client) -> folly::coro::Task<void> {
+        [clientCallbackFactory =
+             std::move(clientCallbackFactory)](Client<TestBiDiService>& client)
+            -> folly::coro::movable_task<void> {
           DCHECK(clientCallbackFactory);
           auto completion = std::make_shared<CompletionSignal>();
           auto clientCallback = clientCallbackFactory(completion);

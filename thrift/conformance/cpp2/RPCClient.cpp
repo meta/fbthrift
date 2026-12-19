@@ -417,8 +417,9 @@ RequestResponseConcurrentClientTestResult requestResponseConcurrentTest(
     const RequestResponseConcurrentClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<RequestResponseConcurrentClientTestResult> {
-        std::vector<folly::coro::Task<Response>> calls;
+      [&]() -> folly::coro::movable_task<
+                RequestResponseConcurrentClientTestResult> {
+        std::vector<folly::coro::movable_task<Response>> calls;
         for (const auto& request : *instruction.requests()) {
           calls.push_back(client->co_requestResponseBasic(request));
         }
@@ -485,7 +486,7 @@ std::vector<std::string> contentsOf(folly::SocketFds& fds) {
   return contents;
 }
 
-folly::coro::Task<StreamBasicClientTestResult> streamBasicFds(
+folly::coro::movable_task<StreamBasicClientTestResult> streamBasicFds(
     Client<RPCConformanceService>& client,
     RpcOptions& rpcOptions,
     const Request& request) {
@@ -533,7 +534,7 @@ StreamBasicClientTestResult streamBasicTest(
         streamBasicFds(*client, rpcOptions, *instruction.request()));
   }
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<StreamBasicClientTestResult> {
+      [&]() -> folly::coro::movable_task<StreamBasicClientTestResult> {
         auto gen = (co_await client->co_streamBasic(
                         rpcOptions, *instruction.request()))
                        .toAsyncGenerator();
@@ -546,7 +547,8 @@ StreamBasicClientTestResult streamBasicTest(
 }
 
 template <typename T>
-folly::coro::Task<void> dropUnread(folly::coro::Task<T> call, int64_t afterMs) {
+folly::coro::movable_task<void> dropUnread(
+    folly::coro::movable_task<T> call, int64_t afterMs) {
   auto onCpu = folly::coro::co_withExecutor(
       folly::getGlobalCPUExecutor(), std::move(call));
   auto started = std::move(onCpu).start();
@@ -557,7 +559,7 @@ StreamCancelClientTestResult streamCancelTest(
     Client<RPCConformanceService>& client,
     const StreamCancelClientInstruction& instruction) {
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<StreamCancelClientTestResult> {
+      [&]() -> folly::coro::movable_task<StreamCancelClientTestResult> {
         StreamCancelClientTestResult result;
         auto call = client.co_streamBasic(*instruction.request());
         if (auto giveUpAfterMs = instruction.giveUpAfterMs()) {
@@ -588,7 +590,7 @@ StreamServerErrorClientTestResult streamServerErrorTest(
   StreamServerErrorClientTestResult result;
   auto client = createClient();
   try {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto gen = (co_await client->co_streamBasic(*instruction.request()))
                      .toAsyncGenerator();
       while (co_await gen.next()) {
@@ -612,7 +614,7 @@ StreamChunkTimeoutClientTestResult streamChunkTimeoutTest(
     rpcOptions.setChunkBufferSize(*bufferSize);
   }
   try {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto gen = (co_await client->co_streamChunkTimeout(
                       rpcOptions, *instruction.request()))
                      .toAsyncGenerator();
@@ -637,7 +639,7 @@ StreamInitialResponseClientTestResult streamInitialResponseTest(
     const StreamInitialResponseClientInstruction& instruction) {
   auto client = createClient();
   StreamInitialResponseClientTestResult testResult;
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto result =
         co_await client->co_streamInitialResponse(*instruction.request());
     testResult.initialResponse() = std::move(result.response);
@@ -653,7 +655,7 @@ StreamCreditTimeoutClientTestResult streamCreditTimeoutTest(
     const StreamCreditTimeoutClientInstruction& instruction) {
   auto client = createClient();
   StreamCreditTimeoutClientTestResult result;
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto gen = (co_await client->co_streamCreditTimeout(
                     RpcOptions().setChunkBufferSize(0), *instruction.request()))
                    .toAsyncGenerator();
@@ -678,7 +680,8 @@ StreamDeclaredExceptionClientTestResult streamDeclaredExceptionTest(
     StreamDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<StreamDeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                StreamDeclaredExceptionClientTestResult> {
         auto gen = (co_await client->co_streamDeclaredException(
                         *instruction.request()))
                        .toAsyncGenerator();
@@ -696,7 +699,8 @@ StreamUndeclaredExceptionClientTestResult streamUndeclaredExceptionTest(
     StreamUndeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<StreamUndeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                StreamUndeclaredExceptionClientTestResult> {
         auto gen = (co_await client->co_streamUndeclaredException(
                         *instruction.request()))
                        .toAsyncGenerator();
@@ -715,8 +719,8 @@ streamInitialDeclaredExceptionTest(
     StreamInitialDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]()
-          -> folly::coro::Task<StreamInitialDeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                StreamInitialDeclaredExceptionClientTestResult> {
         StreamInitialDeclaredExceptionClientTestResult result;
         try {
           co_await client->co_streamInitialDeclaredException(
@@ -733,7 +737,7 @@ streamInitialUndeclaredExceptionTest(
     StreamInitialUndeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<
+      [&]() -> folly::coro::movable_task<
                 StreamInitialUndeclaredExceptionClientTestResult> {
         StreamInitialUndeclaredExceptionClientTestResult result;
         try {
@@ -750,7 +754,7 @@ StreamInitialTimeoutClientTestResult streamInitialTimeoutTest(
     StreamInitialTimeoutClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<StreamInitialTimeoutClientTestResult> {
+      [&]() -> folly::coro::movable_task<StreamInitialTimeoutClientTestResult> {
         StreamInitialTimeoutClientTestResult result;
         try {
           co_await client->co_streamInitialTimeout(
@@ -778,7 +782,7 @@ SinkBasicClientTestResult sinkBasicTest(
                   instruction.checksum().value_or(ChecksumKind::NONE)))
           .setFdsToSend(pipesHolding(instruction.fds().value_or({})));
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<SinkBasicClientTestResult> {
+      [&]() -> folly::coro::movable_task<SinkBasicClientTestResult> {
         auto sink =
             co_await client->co_sinkBasic(rpcOptions, *instruction.request());
         auto finalResponse =
@@ -798,7 +802,7 @@ SinkChunkTimeoutClientTestResult sinkChunkTimeoutTest(
   SinkChunkTimeoutClientTestResult result;
   auto client = createClient();
   try {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto sink = co_await client->co_sinkChunkTimeout(*instruction.request());
       co_await sink.sink([&]() -> folly::coro::AsyncGenerator<Request&&> {
         for (auto payload : *instruction.sinkPayloads()) {
@@ -819,7 +823,7 @@ SinkChunkTimeoutClientTestResult sinkChunkTimeoutTest(
 SinkAbortClientTestResult sinkAbortTest(
     Client<RPCConformanceService>& client,
     const SinkAbortClientInstruction& instruction) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto call = client.co_sinkBasic(*instruction.request());
     if (auto giveUpAfterMs = instruction.giveUpAfterMs()) {
       auto giveUpAfter = std::chrono::milliseconds(*giveUpAfterMs);
@@ -839,7 +843,7 @@ SinkServerErrorClientTestResult sinkServerErrorTest(
   SinkServerErrorClientTestResult result;
   auto client = createClient();
   try {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto sink = co_await client->co_sinkBasic(*instruction.request());
       co_await sink.sink(
           []() -> folly::coro::AsyncGenerator<Request&&> { co_return; }());
@@ -855,7 +859,7 @@ SinkInitialResponseClientTestResult sinkInitialResponseTest(
     SinkInitialResponseClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<SinkInitialResponseClientTestResult> {
+      [&]() -> folly::coro::movable_task<SinkInitialResponseClientTestResult> {
         SinkInitialResponseClientTestResult result;
         auto sinkAndResponse =
             co_await client->co_sinkInitialResponse(*instruction.request());
@@ -874,7 +878,8 @@ SinkDeclaredExceptionClientTestResult sinkDeclaredExceptionTest(
     SinkDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<SinkDeclaredExceptionClientTestResult> {
+      [&]()
+          -> folly::coro::movable_task<SinkDeclaredExceptionClientTestResult> {
         auto sink =
             co_await client->co_sinkDeclaredException(*instruction.request());
         auto finalResponse = co_await folly::coro::co_awaitTry(
@@ -892,7 +897,8 @@ SinkUndeclaredExceptionClientTestResult sinkUndeclaredExceptionTest(
     SinkUndeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<SinkUndeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                SinkUndeclaredExceptionClientTestResult> {
         auto sink =
             co_await client->co_sinkUndeclaredException(*instruction.request());
         auto finalResponse = co_await folly::coro::co_awaitTry(
@@ -910,7 +916,8 @@ SinkInitialDeclaredExceptionClientTestResult sinkInitialDeclaredExceptionTest(
     SinkInitialDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<SinkInitialDeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                SinkInitialDeclaredExceptionClientTestResult> {
         SinkInitialDeclaredExceptionClientTestResult result;
         try {
           co_await client->co_sinkInitialDeclaredException(
@@ -926,7 +933,8 @@ SinkServerDeclaredExceptionClientTestResult sinkServerDeclaredExceptionTest(
     SinkServerDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<SinkServerDeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                SinkServerDeclaredExceptionClientTestResult> {
         SinkServerDeclaredExceptionClientTestResult result;
         try {
           auto sink = co_await client->co_sinkServerDeclaredException(
@@ -951,12 +959,12 @@ BidiBasicClientTestResult bidiBasicTest(
                   instruction.checksum().value_or(ChecksumKind::NONE)))
           .setFdsToSend(pipesHolding(instruction.fds().value_or({})));
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<BidiBasicClientTestResult> {
+      [&]() -> folly::coro::movable_task<BidiBasicClientTestResult> {
         auto bidi =
             co_await client->co_bidiBasic(rpcOptions, *instruction.request());
         BidiBasicClientTestResult result;
         co_await folly::coro::collectAll(
-            folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+            folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
               co_await bidi.sink.sink(
                   [&]() -> folly::coro::AsyncGenerator<Request&&> {
                     for (auto payload : *instruction.sinkPayloads()) {
@@ -966,7 +974,7 @@ BidiBasicClientTestResult bidiBasicTest(
             }),
             folly::coro::co_invoke(
                 [&, gen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-                    -> folly::coro::Task<void> {
+                    -> folly::coro::movable_task<void> {
                   while (auto val = co_await gen.next()) {
                     result.streamPayloads()->push_back(std::move(*val));
                   }
@@ -979,13 +987,13 @@ BidiInitialResponseClientTestResult bidiInitialResponseTest(
     BidiInitialResponseClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<BidiInitialResponseClientTestResult> {
+      [&]() -> folly::coro::movable_task<BidiInitialResponseClientTestResult> {
         auto bidi =
             co_await client->co_bidiInitialResponse(*instruction.request());
         BidiInitialResponseClientTestResult result;
         result.initialResponse() = std::move(bidi.response);
         co_await folly::coro::collectAll(
-            folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+            folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
               co_await bidi.sink.sink(
                   [&]() -> folly::coro::AsyncGenerator<Request&&> {
                     for (auto payload : *instruction.sinkPayloads()) {
@@ -995,7 +1003,7 @@ BidiInitialResponseClientTestResult bidiInitialResponseTest(
             }),
             folly::coro::co_invoke(
                 [&, gen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-                    -> folly::coro::Task<void> {
+                    -> folly::coro::movable_task<void> {
                   while (auto val = co_await gen.next()) {
                     result.streamPayloads()->push_back(std::move(*val));
                   }
@@ -1008,12 +1016,13 @@ BidiStreamDeclaredExceptionClientTestResult bidiStreamDeclaredExceptionTest(
     BidiStreamDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<BidiStreamDeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                BidiStreamDeclaredExceptionClientTestResult> {
         auto bidi = co_await client->co_bidiStreamDeclaredException(
             *instruction.request());
         BidiStreamDeclaredExceptionClientTestResult result;
         co_await folly::coro::collectAll(
-            folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+            folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
               co_await bidi.sink.sink(
                   [&]() -> folly::coro::AsyncGenerator<Request&&> {
                     for (auto payload : *instruction.sinkPayloads()) {
@@ -1023,7 +1032,7 @@ BidiStreamDeclaredExceptionClientTestResult bidiStreamDeclaredExceptionTest(
             }),
             folly::coro::co_invoke(
                 [&, gen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-                    -> folly::coro::Task<void> {
+                    -> folly::coro::movable_task<void> {
                   try {
                     while (auto val = co_await gen.next()) {
                       result.streamPayloads()->push_back(std::move(*val));
@@ -1040,13 +1049,13 @@ BidiStreamUndeclaredExceptionClientTestResult bidiStreamUndeclaredExceptionTest(
     BidiStreamUndeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]()
-          -> folly::coro::Task<BidiStreamUndeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                BidiStreamUndeclaredExceptionClientTestResult> {
         auto bidi = co_await client->co_bidiStreamUndeclaredException(
             *instruction.request());
         BidiStreamUndeclaredExceptionClientTestResult result;
         co_await folly::coro::collectAll(
-            folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+            folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
               co_await bidi.sink.sink(
                   [&]() -> folly::coro::AsyncGenerator<Request&&> {
                     for (auto payload : *instruction.sinkPayloads()) {
@@ -1056,7 +1065,7 @@ BidiStreamUndeclaredExceptionClientTestResult bidiStreamUndeclaredExceptionTest(
             }),
             folly::coro::co_invoke(
                 [&, gen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-                    -> folly::coro::Task<void> {
+                    -> folly::coro::movable_task<void> {
                   try {
                     while (auto val = co_await gen.next()) {
                       result.streamPayloads()->push_back(std::move(*val));
@@ -1077,12 +1086,13 @@ BidiSinkDeclaredExceptionClientTestResult bidiSinkDeclaredExceptionTest(
     BidiSinkDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<BidiSinkDeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                BidiSinkDeclaredExceptionClientTestResult> {
         auto bidi = co_await client->co_bidiSinkDeclaredException(
             *instruction.request());
         BidiSinkDeclaredExceptionClientTestResult result;
         co_await folly::coro::collectAll(
-            folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+            folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
               auto sinkResult =
                   co_await folly::coro::co_awaitTry(bidi.sink.sink(
                       [&]() -> folly::coro::AsyncGenerator<Request&&> {
@@ -1096,7 +1106,7 @@ BidiSinkDeclaredExceptionClientTestResult bidiSinkDeclaredExceptionTest(
             }),
             folly::coro::co_invoke(
                 [&, gen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-                    -> folly::coro::Task<void> {
+                    -> folly::coro::movable_task<void> {
                   while (auto val = co_await gen.next()) {
                     result.streamPayloads()->push_back(std::move(*val));
                   }
@@ -1109,12 +1119,13 @@ BidiSinkUndeclaredExceptionClientTestResult bidiSinkUndeclaredExceptionTest(
     BidiSinkUndeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<BidiSinkUndeclaredExceptionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                BidiSinkUndeclaredExceptionClientTestResult> {
         auto bidi = co_await client->co_bidiSinkUndeclaredException(
             *instruction.request());
         BidiSinkUndeclaredExceptionClientTestResult result;
         co_await folly::coro::collectAll(
-            folly::coro::co_invoke([&]() -> folly::coro::Task<void> {
+            folly::coro::co_invoke([&]() -> folly::coro::movable_task<void> {
               auto sinkResult =
                   co_await folly::coro::co_awaitTry(bidi.sink.sink(
                       [&]() -> folly::coro::AsyncGenerator<Request&&> {
@@ -1129,7 +1140,7 @@ BidiSinkUndeclaredExceptionClientTestResult bidiSinkUndeclaredExceptionTest(
             }),
             folly::coro::co_invoke(
                 [&, gen = std::move(bidi.stream).toAsyncGenerator()]() mutable
-                    -> folly::coro::Task<void> {
+                    -> folly::coro::movable_task<void> {
                   while (auto val = co_await gen.next()) {
                     result.streamPayloads()->push_back(std::move(*val));
                   }
@@ -1142,7 +1153,7 @@ BidiMethodDeclaredExceptionClientTestResult bidiMethodDeclaredExceptionTest(
     BidiMethodDeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   BidiMethodDeclaredExceptionClientTestResult result;
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     try {
       co_await client->co_bidiMethodDeclaredException(*instruction.request());
     } catch (const UserException& e) {
@@ -1156,7 +1167,7 @@ BidiMethodUndeclaredExceptionClientTestResult bidiMethodUndeclaredExceptionTest(
     BidiMethodUndeclaredExceptionClientInstruction& instruction) {
   auto client = createClient();
   BidiMethodUndeclaredExceptionClientTestResult result;
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     try {
       co_await client->co_bidiMethodUndeclaredException(*instruction.request());
     } catch (const TApplicationException& e) {
@@ -1173,7 +1184,7 @@ BidiMethodUndeclaredExceptionClientTestResult bidiMethodUndeclaredExceptionTest(
 BidiAbortClientTestResult bidiAbortTest(
     Client<RPCConformanceService>& client,
     const BidiAbortClientInstruction& instruction) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     auto call = client.co_bidiBasic(*instruction.request());
     if (auto giveUpAfterMs = instruction.giveUpAfterMs()) {
       auto giveUpAfter = std::chrono::milliseconds(*giveUpAfterMs);
@@ -1193,7 +1204,7 @@ BidiServerErrorClientTestResult bidiServerErrorTest(
   BidiServerErrorClientTestResult result;
   auto client = createClient();
   try {
-    folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+    folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
       auto bidi = co_await client->co_bidiBasic(*instruction.request());
       auto gen = std::move(bidi.stream).toAsyncGenerator();
       while (co_await gen.next()) {
@@ -1209,7 +1220,7 @@ BidiServerErrorClientTestResult bidiServerErrorTest(
 ClosingFrameClientTestResult closingFrameTest(
     Client<RPCConformanceService>& client,
     const ClosingFrameClientInstruction& instruction) {
-  folly::coro::blockingWait([&]() -> folly::coro::Task<void> {
+  folly::coro::blockingWait([&]() -> folly::coro::movable_task<void> {
     const auto& request = *instruction.request();
     switch (*instruction.call()) {
       case CallKind::REQUEST_RESPONSE:
@@ -1235,7 +1246,8 @@ InteractionConstructorClientTestResult interactionConstructorTest(
     InteractionConstructorClientInstruction&) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<InteractionConstructorClientTestResult> {
+      [&]()
+          -> folly::coro::movable_task<InteractionConstructorClientTestResult> {
         auto interaction = client->createBasicInteraction();
         co_await interaction.co_init();
         co_return InteractionConstructorClientTestResult();
@@ -1246,7 +1258,8 @@ InteractionFactoryFunctionClientTestResult interactionFactoryFunctionTest(
     InteractionFactoryFunctionClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<InteractionFactoryFunctionClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                InteractionFactoryFunctionClientTestResult> {
         co_await client->co_basicInteractionFactoryFunction(
             *instruction.initialSum());
         co_return InteractionFactoryFunctionClientTestResult();
@@ -1257,7 +1270,8 @@ InteractionPersistsStateClientTestResult interactionPersistsStateTest(
     InteractionPersistsStateClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<InteractionPersistsStateClientTestResult> {
+      [&]() -> folly::coro::movable_task<
+                InteractionPersistsStateClientTestResult> {
         auto interaction = createInteraction(instruction);
         InteractionPersistsStateClientTestResult result;
         for (auto& arg : *instruction.valuesToAdd()) {
@@ -1271,7 +1285,8 @@ InteractionTerminationClientTestResult interactionTerminationTest(
     InteractionTerminationClientInstruction& instruction) {
   auto client = createClient();
   return folly::coro::blockingWait(
-      [&]() -> folly::coro::Task<InteractionTerminationClientTestResult> {
+      [&]()
+          -> folly::coro::movable_task<InteractionTerminationClientTestResult> {
         auto interaction = createInteraction(instruction);
         co_await interaction.co_init();
         co_return InteractionTerminationClientTestResult();

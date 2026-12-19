@@ -39,7 +39,7 @@ StreamPayload makeSinkPayload();
 
 class CompletionSignal {
  public:
-  folly::coro::Task<void> waitForDone() { co_return co_await done_; }
+  folly::coro::movable_task<void> waitForDone() { co_return co_await done_; }
   void post() { done_.post(); }
 
  protected:

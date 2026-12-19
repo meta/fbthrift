@@ -73,7 +73,7 @@ TEST(PoissonLoadGeneratorTest, SpreadsArrivalsOverTime) {
   generator.start();
 
   const int backToBack =
-      folly::coro::blockingWait([&]() -> folly::coro::Task<int> {
+      folly::coro::blockingWait([&]() -> folly::coro::movable_task<int> {
         Signals signals = generator.getRequestCount();
         std::chrono::steady_clock::time_point previous =
             std::chrono::steady_clock::now();
@@ -149,7 +149,7 @@ TEST(PoissonLoadGeneratorTest, BoundaryOrdersSignalsAndGenerationContinues) {
 
   const std::vector<BaseLoadGenerator::RequestSignal> received =
       folly::coro::blockingWait(
-          [&]() -> folly::coro::Task<
+          [&]() -> folly::coro::movable_task<
                     std::vector<BaseLoadGenerator::RequestSignal>> {
             DetailedSignals signals = generator.getRequestSignals();
             std::vector<BaseLoadGenerator::RequestSignal> collected;

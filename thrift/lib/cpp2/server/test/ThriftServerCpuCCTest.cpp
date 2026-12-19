@@ -30,7 +30,7 @@ namespace {
 
 class TestServicehandler
     : public apache::thrift::ServiceHandler<test::TestService> {
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> str) override {
     co_return std::move(str);
   }

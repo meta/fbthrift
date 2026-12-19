@@ -52,7 +52,7 @@ void createMethodMetadataForTest(
 }
 
 #if FOLLY_HAS_COROUTINES
-folly::coro::Task<std::optional<folly::Unit>>
+folly::coro::movable_task<std::optional<folly::Unit>>
 DynamicArgumentsRecorder::onRequest(folly::Unit*, RequestInfo requestInfo) {
   records_.wlock()->push_back(render(requestInfo));
   co_return std::nullopt;

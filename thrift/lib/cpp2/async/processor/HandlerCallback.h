@@ -151,7 +151,7 @@ class HandlerCallback : public HandlerCallbackBase {
     Ptr callback;
     std::decay_t<InputType> result;
   };
-  static folly::coro::Task<void> doInvokeServiceInterceptorsOnResponse(
+  static folly::coro::movable_task<void> doInvokeServiceInterceptorsOnResponse(
       ResponseArgs args) {
     folly::Try<void> onResponseResult = co_await folly::coro::co_awaitTry(
         args.callback->processServiceInterceptorsOnResponse(
@@ -254,7 +254,7 @@ class HandlerCallback<void> : public HandlerCallbackBase {
           DecoratorAfterCallback::noop());
 
 #if FOLLY_HAS_COROUTINES
-  static folly::coro::Task<void> doInvokeServiceInterceptorsOnResponse(
+  static folly::coro::movable_task<void> doInvokeServiceInterceptorsOnResponse(
       Ptr callback) {
     folly::Try<void> onResponseResult = co_await folly::coro::co_awaitTry(
         callback->processServiceInterceptorsOnResponse(

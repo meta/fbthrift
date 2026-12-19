@@ -34,7 +34,7 @@ namespace apache::thrift::fast_thrift::bench {
  * The function receives a Client reference for sending requests.
  * Returns a Task<void> to allow async operations with co_await.
  */
-using BenchmarkFn = std::function<folly::coro::Task<void>(Client&)>;
+using BenchmarkFn = std::function<folly::coro::movable_task<void>(Client&)>;
 
 /**
  * A registered benchmark with its configuration.
@@ -89,9 +89,9 @@ struct BenchmarkRegistrar {
  *   name - Unique name for the benchmark
  */
 #define BENCHMARK_SUITE(name)                                     \
-  static ::folly::coro::Task<void> benchSuiteFn_##name(           \
+  static ::folly::coro::movable_task<void> benchSuiteFn_##name(   \
       ::apache::thrift::fast_thrift::bench::Client& client);      \
   static ::apache::thrift::fast_thrift::bench::BenchmarkRegistrar \
       benchSuiteReg_##name(#name, benchSuiteFn_##name);           \
-  static ::folly::coro::Task<void> benchSuiteFn_##name(           \
+  static ::folly::coro::movable_task<void> benchSuiteFn_##name(   \
       [[maybe_unused]] ::apache::thrift::fast_thrift::bench::Client& client)

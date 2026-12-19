@@ -30,7 +30,8 @@ using apache::thrift::test::TrackingTProcessorEventHandler;
 namespace {
 
 struct TestHandler : apache::thrift::ServiceHandler<test::HandlerGeneric> {
-  folly::coro::Task<std::unique_ptr<std::string>> co_get_string() override {
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_get_string()
+      override {
     co_return std::make_unique<std::string>("reply");
   }
 };

@@ -1910,7 +1910,8 @@ inline void async_tm_semifuture(
 
 #if FOLLY_HAS_COROUTINES
 template <typename T, typename CallbackPtr>
-void async_tm_coro_impl(CallbackPtr callback, folly::coro::Task<T>&& task) {
+void async_tm_coro_impl(
+    CallbackPtr callback, folly::coro::movable_task<T>&& task) {
   auto ka = callback->getInternalKeepAlive();
   co_withExecutor(std::move(ka), std::move(task))
       .startInlineUnsafe([callback = std::move(callback)](
@@ -1927,12 +1928,13 @@ void async_tm_coro_impl(CallbackPtr callback, folly::coro::Task<T>&& task) {
       });
 }
 template <typename T>
-void async_tm_coro(CallbackPtr<T> callback, folly::coro::Task<T>&& task) {
+void async_tm_coro(
+    CallbackPtr<T> callback, folly::coro::movable_task<T>&& task) {
   HandlerCallbackUnsafeAPI::allowSendResponse(*callback);
   async_tm_coro_impl(std::move(callback), std::move(task));
 }
 inline void async_tm_coro(
-    CallbackOneWayPtr callback, folly::coro::Task<void>&& task) {
+    CallbackOneWayPtr callback, folly::coro::movable_task<void>&& task) {
   async_tm_coro_impl(std::move(callback), std::move(task));
 }
 #endif

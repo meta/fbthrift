@@ -76,7 +76,7 @@ struct FactoryCalculatorHandler final
  private:
   static SinkConsumer<int32_t, int32_t> sumSink() {
     return {
-        [](IntGenerator input) -> folly::coro::Task<int32_t> {
+        [](IntGenerator input) -> folly::coro::movable_task<int32_t> {
           int32_t sum = 0;
           while (IntGenerator::NextResult item = co_await input.next()) {
             sum += *item;

@@ -199,12 +199,12 @@ folly::SemiFuture<ClientReceiveState> sendRawRequest(
 }
 
 struct EchoHandler : public ServiceHandler<TestRequestResponseService> {
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> message) override {
     co_return std::move(message);
   }
-  folly::coro::Task<void> co_voidMethod() override { co_return; }
-  [[noreturn]] folly::coro::Task<void> co_canThrow() override {
+  folly::coro::movable_task<void> co_voidMethod() override { co_return; }
+  [[noreturn]] folly::coro::movable_task<void> co_canThrow() override {
     throw RRDeclaredException{kMessage};
   }
 };

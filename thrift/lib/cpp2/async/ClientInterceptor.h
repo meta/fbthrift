@@ -45,7 +45,7 @@ class ClientInterceptor : public ClientInterceptorBase {
   virtual std::optional<RequestState> onRequest(RequestInfo) {
     return std::nullopt;
   }
-  virtual std::optional<folly::coro::Task<void>> onResponse(
+  virtual std::optional<folly::coro::movable_task<void>> onResponse(
       RequestState*, ResponseInfo) {
     return std::nullopt;
   }
@@ -64,7 +64,7 @@ class ClientInterceptor : public ClientInterceptorBase {
     }
   }
 
-  std::optional<folly::coro::Task<void>> internal_onResponse(
+  std::optional<folly::coro::movable_task<void>> internal_onResponse(
       ResponseInfo responseInfo) final {
     auto* requestState = getValueAsType<RequestState>(*responseInfo.storage);
     return onResponse(requestState, std::move(responseInfo));

@@ -60,7 +60,7 @@ class StressTestHandler : public apache::thrift::ServiceHandler<StressTest> {
   ResponseAndSinkConsumer<BasicResponse, BasicResponse, BasicResponse> sinkTm(
       std::unique_ptr<StreamRequest> request) override;
 
-  folly::coro::Task<double> co_calculateSquares(int32_t count) override;
+  folly::coro::movable_task<double> co_calculateSquares(int32_t count) override;
 
   void async_tm_alignedRequestResponseTm(
       HandlerCallbackPtr<std::unique_ptr<AlignedResponse>> callback,
@@ -109,7 +109,7 @@ class StressTestHandler : public apache::thrift::ServiceHandler<StressTest> {
 
   void simulateWork(int64_t timeMs, WorkSimulationMode mode) const;
 
-  folly::coro::Task<void> co_simulateWork(
+  folly::coro::movable_task<void> co_simulateWork(
       int64_t timeMs, WorkSimulationMode mode) const;
 
   void busyWait(std::chrono::milliseconds duration) const;

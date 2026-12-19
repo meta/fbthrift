@@ -50,7 +50,7 @@ class SimpleServiceHealth : public PolledServiceHealth {
  public:
   explicit SimpleServiceHealth(ServiceHealth health) : health_(health) {}
 
-  folly::coro::Task<ServiceHealth> co_getServiceHealth() override {
+  folly::coro::movable_task<ServiceHealth> co_getServiceHealth() override {
     co_return health_.load(std::memory_order_relaxed);
   }
 
@@ -69,13 +69,15 @@ class ServiceHealthResult {
  public:
   explicit ServiceHealthResult(PrivateTag) {}
 
-  using PollLoop =
-      std::tuple<std::shared_ptr<ServiceHealthResult>, folly::coro::Task<void>>;
+  using PollLoop = std::tuple<
+      std::shared_ptr<ServiceHealthResult>,
+      folly::coro::movable_task<void>>;
 
   static PollLoop createLoop(folly::coro::AsyncGenerator<ServiceHealth> loop) {
     auto result = std::make_shared<ServiceHealthResult>(PrivateTag{});
     auto backgroundLoop = folly::coro::co_invoke(
-        [result, loop = std::move(loop)]() mutable -> folly::coro::Task<void> {
+        [result,
+         loop = std::move(loop)]() mutable -> folly::coro::movable_task<void> {
           while (auto value = co_await loop.next()) {
             co_await folly::coro::co_safe_point;
             result->value_.store(*value, std::memory_order_relaxed);
@@ -88,7 +90,7 @@ class ServiceHealthResult {
 
   ServiceHealth get() const { return value_.load(std::memory_order_relaxed); }
 
-  folly::coro::Task<void> co_wait() {
+  folly::coro::movable_task<void> co_wait() {
     CHECK(!waiting_.exchange(true, std::memory_order_relaxed))
         << "Only one concurrent waiter is allowed";
     called_.lock()->reset();
@@ -97,7 +99,7 @@ class ServiceHealthResult {
     waiting_.store(false, std::memory_order_relaxed);
   }
 
-  folly::coro::Task<ServiceHealth> co_next() {
+  folly::coro::movable_task<ServiceHealth> co_next() {
     co_await co_wait();
     co_return get();
   }

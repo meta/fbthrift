@@ -84,7 +84,7 @@ class MyServiceImpl : public apache::thrift::ServiceHandler<MyService> {
   }
 
 #if FOLLY_HAS_COROUTINES
-  folly::coro::Task<void> co_cppDoNothing() override {
+  folly::coro::movable_task<void> co_cppDoNothing() override {
     callCount_++;
     co_return;
   }

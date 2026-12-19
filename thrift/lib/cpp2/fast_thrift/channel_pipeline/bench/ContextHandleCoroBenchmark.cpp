@@ -103,7 +103,7 @@ struct BenchAllocator {
 using HandleVector = std::vector<ContextHandle>;
 using MessageVector = std::vector<TypeErasedBox>;
 
-folly::coro::Task<Result> coFireReadBatch(
+folly::coro::movable_task<Result> coFireReadBatch(
     HandleVector handles, MessageVector messages) {
   Result result = Result::Success;
   for (size_t i = 0; i < handles.size(); ++i) {
@@ -113,7 +113,7 @@ folly::coro::Task<Result> coFireReadBatch(
   co_return result;
 }
 
-folly::coro::Task<Result> coFireWriteBatch(
+folly::coro::movable_task<Result> coFireWriteBatch(
     HandleVector handles, MessageVector messages) {
   Result result = Result::Success;
   for (size_t i = 0; i < handles.size(); ++i) {

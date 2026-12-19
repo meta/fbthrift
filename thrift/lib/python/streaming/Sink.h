@@ -63,7 +63,7 @@ class IOBufSinkGenerator {
       folly::coro::AsyncGenerator<std::unique_ptr<folly::IOBuf>&&>
           gen) noexcept;
 
-  folly::coro::Task<std::unique_ptr<folly::IOBuf>> getNext();
+  folly::coro::movable_task<std::unique_ptr<folly::IOBuf>> getNext();
 
  private:
   folly::Executor::KeepAlive<> executor_;

@@ -59,7 +59,7 @@ enum class ClientCallbackKind { CORO, SYNC, SEMIFUTURE, FUTURE };
 
 struct TestHandler
     : apache::thrift::ServiceHandler<test::ClientInterceptorTest> {
-  folly::coro::Task<void> co_noop(
+  folly::coro::movable_task<void> co_noop(
       RequestParams requestParams, bool shouldThrow) override {
     auto* header = requestParams.getRequestContext()->getHeader();
     auto& readHeaders = header->getHeaders();
@@ -76,7 +76,7 @@ struct TestHandler
     co_return;
   }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> str) override {
     if (*str == "exception") {
       apache::thrift::test::TestException ex;
@@ -86,7 +86,8 @@ struct TestHandler
     co_return std::move(str);
   }
 
-  folly::coro::Task<apache::thrift::TileAndResponse<SampleInteractionIf, void>>
+  folly::coro::movable_task<
+      apache::thrift::TileAndResponse<SampleInteractionIf, void>>
   co_createInteraction(bool shouldThrow) override {
     if (shouldThrow) {
       apache::thrift::test::TestException ex;
@@ -95,7 +96,7 @@ struct TestHandler
     }
 
     class SampleInteractionImpl : public SampleInteractionIf {
-      folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+      folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
           std::unique_ptr<std::string> str) override {
         if (*str == "exception") {
           apache::thrift::test::TestException ex;
@@ -108,7 +109,7 @@ struct TestHandler
     co_return {std::make_unique<SampleInteractionImpl>()};
   }
 
-  folly::coro::Task<apache::thrift::TileAndResponse<
+  folly::coro::movable_task<apache::thrift::TileAndResponse<
       SampleInteractionIf,
       std::unique_ptr<std::string>>>
   co_createInteractionAndEcho(
@@ -120,7 +121,7 @@ struct TestHandler
     }
 
     class SampleInteractionImpl : public SampleInteractionIf {
-      folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+      folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
           std::unique_ptr<std::string> str) override {
         if (*str == "exception") {
           apache::thrift::test::TestException ex;
@@ -133,7 +134,7 @@ struct TestHandler
     co_return {std::make_unique<SampleInteractionImpl>(), std::move(str)};
   }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_requestArgs(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_requestArgs(
       std::int32_t,
       std::unique_ptr<std::string>,
       std::unique_ptr<test::RequestArgsStruct>) override {
@@ -176,7 +177,7 @@ struct TestHandler
   apache::thrift::SinkConsumer<std::int32_t, std::int32_t> dump() override {
     return apache::thrift::SinkConsumer<std::int32_t, std::int32_t>{
         [](folly::coro::AsyncGenerator<std::int32_t&&> gen)
-            -> folly::coro::Task<std::int32_t> {
+            -> folly::coro::movable_task<std::int32_t> {
           std::int32_t count = 0;
           while (auto chunk = co_await gen.next()) {
             count++;
@@ -185,7 +186,7 @@ struct TestHandler
         }};
   }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_headerClientMethod(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_headerClientMethod(
       std::unique_ptr<std::string> p_str) override {
     co_return std::move(p_str);
   }
@@ -200,34 +201,34 @@ class ClientInterface {
 
   virtual ~ClientInterface() = default;
 
-  virtual folly::coro::Task<std::string> echo(std::string str) = 0;
-  virtual folly::coro::Task<void> noop(bool shouldThrow = false) = 0;
-  virtual folly::coro::Task<void> noop(
+  virtual folly::coro::movable_task<std::string> echo(std::string str) = 0;
+  virtual folly::coro::movable_task<void> noop(bool shouldThrow = false) = 0;
+  virtual folly::coro::movable_task<void> noop(
       RpcOptions&, bool shouldThrow = false) = 0;
-  virtual folly::coro::Task<
+  virtual folly::coro::movable_task<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction>
   createInteraction(bool shouldThrow = false) = 0;
-  virtual folly::coro::Task<std::pair<
+  virtual folly::coro::movable_task<std::pair<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction,
       std::string>>
   createInteractionAndEcho(std::string str, bool shouldThrow = false) = 0;
 
-  virtual folly::coro::Task<std::string> requestArgs(
+  virtual folly::coro::movable_task<std::string> requestArgs(
       std::int32_t arg1, std::string arg2, test::RequestArgsStruct arg3) = 0;
 
-  virtual folly::coro::Task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
-      std::int32_t start, bool shouldThrow = false) = 0;
-  virtual folly::coro::Task<
+  virtual folly::coro::movable_task<folly::coro::AsyncGenerator<std::int32_t&&>>
+  iota(std::int32_t start, bool shouldThrow = false) = 0;
+  virtual folly::coro::movable_task<
       std::pair<std::int32_t, folly::coro::AsyncGenerator<std::int32_t&&>>>
   iotaWithResponse(std::int32_t start, bool shouldThrow = false) = 0;
 
-  virtual folly::coro::Task<
+  virtual folly::coro::movable_task<
       apache::thrift::ClientSink<std::int32_t, std::int32_t>>
   dump() = 0;
 
-  virtual folly::coro::Task<void> fireAndForget(std::int32_t value) = 0;
+  virtual folly::coro::movable_task<void> fireAndForget(std::int32_t value) = 0;
 
-  virtual folly::coro::Task<std::pair<
+  virtual folly::coro::movable_task<std::pair<
       std::string,
       std::unique_ptr<apache::thrift::transport::THeader>>>
   headerClientMethod(std::string str) = 0;
@@ -240,31 +241,31 @@ class CoroClientInterface : public ClientInterface {
  public:
   using ClientInterface::ClientInterface;
 
-  folly::coro::Task<std::string> echo(std::string str) override {
+  folly::coro::movable_task<std::string> echo(std::string str) override {
     co_return co_await client_->co_echo(std::move(str));
   }
-  folly::coro::Task<void> noop(bool shouldThrow = false) override {
+  folly::coro::movable_task<void> noop(bool shouldThrow = false) override {
     co_await client_->co_noop(shouldThrow);
     co_return;
   }
-  folly::coro::Task<void> noop(
+  folly::coro::movable_task<void> noop(
       RpcOptions& rpcOptions, bool shouldThrow = false) override {
     co_await client_->co_noop(rpcOptions, shouldThrow);
     co_return;
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction>
   createInteraction(bool shouldThrow = false) override {
     co_return co_await client_->co_createInteraction(shouldThrow);
   }
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction,
       std::string>>
   createInteractionAndEcho(std::string str, bool shouldThrow = false) override {
     co_return co_await client_->co_createInteractionAndEcho(str, shouldThrow);
   }
 
-  folly::coro::Task<std::string> requestArgs(
+  folly::coro::movable_task<std::string> requestArgs(
       std::int32_t arg1,
       std::string arg2,
       test::RequestArgsStruct arg3) override {
@@ -272,12 +273,12 @@ class CoroClientInterface : public ClientInterface {
         arg1, std::move(arg2), std::move(arg3));
   }
 
-  folly::coro::Task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
+  folly::coro::movable_task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
       std::int32_t start, bool shouldThrow = false) override {
     co_return (co_await client_->co_iota(start, shouldThrow))
         .toAsyncGenerator();
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       std::pair<std::int32_t, folly::coro::AsyncGenerator<std::int32_t&&>>>
   iotaWithResponse(std::int32_t start, bool shouldThrow = false) override {
     auto [initialResponse, stream] =
@@ -286,16 +287,17 @@ class CoroClientInterface : public ClientInterface {
         initialResponse, std::move(stream).toAsyncGenerator());
   }
 
-  folly::coro::Task<apache::thrift::ClientSink<std::int32_t, std::int32_t>>
+  folly::coro::movable_task<
+      apache::thrift::ClientSink<std::int32_t, std::int32_t>>
   dump() override {
     co_return co_await client_->co_dump();
   }
 
-  folly::coro::Task<void> fireAndForget(std::int32_t value) override {
+  folly::coro::movable_task<void> fireAndForget(std::int32_t value) override {
     co_await client_->co_fireAndForget(value);
   }
 
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       std::string,
       std::unique_ptr<apache::thrift::transport::THeader>>>
   headerClientMethod(std::string) override {
@@ -307,33 +309,33 @@ class SyncClientInterface : public ClientInterface {
  public:
   using ClientInterface::ClientInterface;
 
-  folly::coro::Task<std::string> echo(std::string str) override {
+  folly::coro::movable_task<std::string> echo(std::string str) override {
     std::string ret;
     client_->sync_echo(ret, std::move(str));
     co_return ret;
   }
-  folly::coro::Task<void> noop(bool shouldThrow = false) override {
+  folly::coro::movable_task<void> noop(bool shouldThrow = false) override {
     client_->sync_noop(shouldThrow);
     co_return;
   }
-  folly::coro::Task<void> noop(
+  folly::coro::movable_task<void> noop(
       RpcOptions& rpcOptions, bool shouldThrow = false) override {
     client_->sync_noop(rpcOptions, shouldThrow);
     co_return;
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction>
   createInteraction(bool shouldThrow = false) override {
     co_return client_->sync_createInteraction(shouldThrow);
   }
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction,
       std::string>>
   createInteractionAndEcho(std::string str, bool shouldThrow = false) override {
     co_return client_->sync_createInteractionAndEcho(str, shouldThrow);
   }
 
-  folly::coro::Task<std::string> requestArgs(
+  folly::coro::movable_task<std::string> requestArgs(
       std::int32_t arg1,
       std::string arg2,
       test::RequestArgsStruct arg3) override {
@@ -342,11 +344,11 @@ class SyncClientInterface : public ClientInterface {
     co_return ret;
   }
 
-  folly::coro::Task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
+  folly::coro::movable_task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
       std::int32_t start, bool shouldThrow = false) override {
     co_return client_->sync_iota(start, shouldThrow).toAsyncGenerator();
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       std::pair<std::int32_t, folly::coro::AsyncGenerator<std::int32_t&&>>>
   iotaWithResponse(std::int32_t start, bool shouldThrow = false) override {
     auto [initialResponse, stream] =
@@ -355,17 +357,18 @@ class SyncClientInterface : public ClientInterface {
         initialResponse, std::move(stream).toAsyncGenerator());
   }
 
-  folly::coro::Task<apache::thrift::ClientSink<std::int32_t, std::int32_t>>
+  folly::coro::movable_task<
+      apache::thrift::ClientSink<std::int32_t, std::int32_t>>
   dump() override {
     throw std::logic_error("sync_* functions do not support sinks");
   }
 
-  folly::coro::Task<void> fireAndForget(std::int32_t value) override {
+  folly::coro::movable_task<void> fireAndForget(std::int32_t value) override {
     client_->sync_fireAndForget(value);
     co_return;
   }
 
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       std::string,
       std::unique_ptr<apache::thrift::transport::THeader>>>
   headerClientMethod(std::string) override {
@@ -377,22 +380,22 @@ class SemiFutureClientInterface : public ClientInterface {
  public:
   using ClientInterface::ClientInterface;
 
-  folly::coro::Task<std::string> echo(std::string str) override {
+  folly::coro::movable_task<std::string> echo(std::string str) override {
     co_return co_await client_->semifuture_echo(str);
   }
-  folly::coro::Task<void> noop(bool shouldThrow = false) override {
+  folly::coro::movable_task<void> noop(bool shouldThrow = false) override {
     co_await client_->semifuture_noop(shouldThrow);
   }
-  folly::coro::Task<void> noop(
+  folly::coro::movable_task<void> noop(
       RpcOptions& rpcOptions, bool shouldThrow = false) override {
     co_await client_->semifuture_noop(rpcOptions, shouldThrow);
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction>
   createInteraction(bool shouldThrow = false) override {
     co_return co_await client_->semifuture_createInteraction(shouldThrow);
   }
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction,
       std::string>>
   createInteractionAndEcho(std::string str, bool shouldThrow = false) override {
@@ -400,7 +403,7 @@ class SemiFutureClientInterface : public ClientInterface {
         str, shouldThrow);
   }
 
-  folly::coro::Task<std::string> requestArgs(
+  folly::coro::movable_task<std::string> requestArgs(
       std::int32_t arg1,
       std::string arg2,
       test::RequestArgsStruct arg3) override {
@@ -408,12 +411,12 @@ class SemiFutureClientInterface : public ClientInterface {
         arg1, std::move(arg2), std::move(arg3));
   }
 
-  folly::coro::Task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
+  folly::coro::movable_task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
       std::int32_t start, bool shouldThrow = false) override {
     co_return (co_await client_->semifuture_iota(start, shouldThrow))
         .toAsyncGenerator();
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       std::pair<std::int32_t, folly::coro::AsyncGenerator<std::int32_t&&>>>
   iotaWithResponse(std::int32_t start, bool shouldThrow = false) override {
     auto [initialResponse, stream] =
@@ -422,16 +425,17 @@ class SemiFutureClientInterface : public ClientInterface {
         initialResponse, std::move(stream).toAsyncGenerator());
   }
 
-  folly::coro::Task<apache::thrift::ClientSink<std::int32_t, std::int32_t>>
+  folly::coro::movable_task<
+      apache::thrift::ClientSink<std::int32_t, std::int32_t>>
   dump() override {
     throw std::logic_error("semifuture_* functions do not support sinks");
   }
 
-  folly::coro::Task<void> fireAndForget(std::int32_t value) override {
+  folly::coro::movable_task<void> fireAndForget(std::int32_t value) override {
     co_await client_->semifuture_fireAndForget(value);
   }
 
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       std::string,
       std::unique_ptr<apache::thrift::transport::THeader>>>
   headerClientMethod(std::string str) override {
@@ -445,29 +449,29 @@ class FutureClientInterface : public ClientInterface {
  public:
   using ClientInterface::ClientInterface;
 
-  folly::coro::Task<std::string> echo(std::string str) override {
+  folly::coro::movable_task<std::string> echo(std::string str) override {
     co_return co_await client_->future_echo(str);
   }
-  folly::coro::Task<void> noop(bool shouldThrow = false) override {
+  folly::coro::movable_task<void> noop(bool shouldThrow = false) override {
     co_await client_->future_noop(shouldThrow);
   }
-  folly::coro::Task<void> noop(
+  folly::coro::movable_task<void> noop(
       RpcOptions& rpcOptions, bool shouldThrow = false) override {
     co_await client_->future_noop(rpcOptions, shouldThrow);
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction>
   createInteraction(bool = false) override {
     throw std::logic_error("future_* functions do not support interactions");
   }
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       apache::thrift::Client<test::ClientInterceptorTest>::SampleInteraction,
       std::string>>
   createInteractionAndEcho(std::string = "", bool = false) override {
     throw std::logic_error("future_* functions do not support interactions");
   }
 
-  folly::coro::Task<std::string> requestArgs(
+  folly::coro::movable_task<std::string> requestArgs(
       std::int32_t arg1,
       std::string arg2,
       test::RequestArgsStruct arg3) override {
@@ -475,26 +479,27 @@ class FutureClientInterface : public ClientInterface {
         arg1, std::move(arg2), std::move(arg3));
   }
 
-  folly::coro::Task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
+  folly::coro::movable_task<folly::coro::AsyncGenerator<std::int32_t&&>> iota(
       std::int32_t, bool = false) override {
     throw std::logic_error("future_* functions do not support streaming");
   }
-  folly::coro::Task<
+  folly::coro::movable_task<
       std::pair<int32_t, folly::coro::AsyncGenerator<std::int32_t&&>>>
   iotaWithResponse(std::int32_t, bool = false) override {
     throw std::logic_error("future_* functions do not support streaming");
   }
 
-  folly::coro::Task<apache::thrift::ClientSink<std::int32_t, std::int32_t>>
+  folly::coro::movable_task<
+      apache::thrift::ClientSink<std::int32_t, std::int32_t>>
   dump() override {
     throw std::logic_error("future_* functions do not support sinks");
   }
 
-  folly::coro::Task<void> fireAndForget(std::int32_t value) override {
+  folly::coro::movable_task<void> fireAndForget(std::int32_t value) override {
     co_await client_->future_fireAndForget(value);
   }
 
-  folly::coro::Task<std::pair<
+  folly::coro::movable_task<std::pair<
       std::string,
       std::unique_ptr<apache::thrift::transport::THeader>>>
   headerClientMethod(std::string str) override {
@@ -606,7 +611,7 @@ class ClientInterceptorCountWithRequestState
     return 1;
   }
 
-  std::optional<folly::coro::Task<void>> onResponse(
+  std::optional<folly::coro::movable_task<void>> onResponse(
       RequestState* requestState, ResponseInfo) override {
     onResponseCount += *requestState;
     return std::nullopt;
@@ -634,7 +639,7 @@ class ClientInterceptorThatThrowsOnResponse
   using ClientInterceptorCountWithRequestState::
       ClientInterceptorCountWithRequestState;
 
-  std::optional<folly::coro::Task<void>> onResponse(
+  std::optional<folly::coro::movable_task<void>> onResponse(
       RequestState* requestState, ResponseInfo responseInfo) override {
     ClientInterceptorCountWithRequestState::onResponse(
         requestState, std::move(responseInfo));
@@ -657,7 +662,7 @@ class TracingClientInterceptor : public NamedClientInterceptor<folly::Unit> {
     return folly::unit;
   }
 
-  std::optional<folly::coro::Task<void>> onResponse(
+  std::optional<folly::coro::movable_task<void>> onResponse(
       folly::Unit*, ResponseInfo responseInfo) override {
     responses_.emplace_back(
         std::string(responseInfo.serviceName),
@@ -692,7 +697,7 @@ class ClientInterceptorWithResponseValue
     return folly::unit;
   }
 
-  std::optional<folly::coro::Task<void>> onResponse(
+  std::optional<folly::coro::movable_task<void>> onResponse(
       RequestState*, ResponseInfo responseInfo) override {
     // Store the method name
     methodName = responseInfo.methodName;
@@ -777,7 +782,7 @@ class ClientInterceptorOnResponse : public NamedClientInterceptor<folly::Unit> {
     return folly::unit;
   }
 
-  std::optional<folly::coro::Task<void>> onResponse(
+  std::optional<folly::coro::movable_task<void>> onResponse(
       RequestState*, ResponseInfo responseInfo) override {
     // Call the provided callback with the response info
     if (callback_) {
@@ -980,7 +985,7 @@ CO_TEST_P(ClientInterceptorTestP, IterationOrder) {
       return std::nullopt;
     }
 
-    std::optional<folly::coro::Task<void>> onResponse(
+    std::optional<folly::coro::movable_task<void>> onResponse(
         RequestState*, ResponseInfo) override {
       onResponseSeq = seq_++;
       return std::nullopt;
@@ -1104,7 +1109,7 @@ CO_TEST_P(ClientInterceptorTestP, NonTrivialRequestState) {
     std::optional<RequestState> onRequest(RequestInfo) override {
       return RequestState(counts_);
     }
-    std::optional<folly::coro::Task<void>> onResponse(
+    std::optional<folly::coro::movable_task<void>> onResponse(
         RequestState*, ResponseInfo) override {
       return std::nullopt;
     }
@@ -1279,7 +1284,7 @@ CO_TEST_P(ClientInterceptorTestP, Headers) {
       onRequestHeader = requestInfo.headers->getWriteHeaders().at(kDummyHeader);
       return std::nullopt;
     }
-    std::optional<folly::coro::Task<void>> onResponse(
+    std::optional<folly::coro::movable_task<void>> onResponse(
         RequestState*, ResponseInfo responseInfo) override {
       onResponseHeader = responseInfo.headers->getHeaders().at(kDummyHeader);
       return std::nullopt;
@@ -1889,7 +1894,7 @@ CO_TEST_P(ClientInterceptorTestP, StreamInterceptorLifecycle) {
     std::optional<RequestState> onRequest(RequestInfo) override {
       return folly::unit;
     }
-    std::optional<folly::coro::Task<void>> onResponse(
+    std::optional<folly::coro::movable_task<void>> onResponse(
         RequestState*, ResponseInfo) override {
       return std::nullopt;
     }

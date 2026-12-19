@@ -838,7 +838,8 @@ void ThriftServer::setup() {
             std::move(handlers), getPolledServiceHealthLivenessObserver());
         auto loop = folly::coro::co_invoke(
             [this,
-             poll = std::move(poll)]() mutable -> folly::coro::Task<void> {
+             poll =
+                 std::move(poll)]() mutable -> folly::coro::movable_task<void> {
               while (auto value = co_await poll.next()) {
                 co_await folly::coro::co_safe_point;
                 cachedServiceHealth_.store(*value, std::memory_order_relaxed);
@@ -1858,7 +1859,7 @@ void ThriftServer::callInterceptorsOnStartServing(
       decoratedProcessorFactory_->getServiceSchemaNodes();
   auto decoratorDataHandleFactory = decoratorDataSetup.getHandleFactory();
   initParams.decoratorDataHandleFactory = &decoratorDataHandleFactory;
-  std::vector<folly::coro::Task<void>> tasks;
+  std::vector<folly::coro::movable_task<void>> tasks;
   for (const auto& interceptor : getServiceInterceptors()) {
     tasks.emplace_back(interceptor->co_onStartServing(initParams));
   }

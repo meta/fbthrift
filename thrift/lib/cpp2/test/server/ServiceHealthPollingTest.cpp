@@ -46,7 +46,7 @@ class Handler : public apache::thrift::ServiceHandler<DummyStatus>,
   explicit Handler(ServiceHealth serviceHealth)
       : serviceHealth_(serviceHealth) {}
 
-  folly::coro::Task<ServiceHealth> co_getServiceHealth() override {
+  folly::coro::movable_task<ServiceHealth> co_getServiceHealth() override {
     std::shared_lock guard{healthMutex_};
     // ensure the baton is not reset() while posting
     polled_.lock()->post();
@@ -64,7 +64,7 @@ class Handler : public apache::thrift::ServiceHandler<DummyStatus>,
             server->getServiceHealth().value_or(ServiceHealth{})));
   }
 
-  folly::coro::Task<void> co_waitForPoll() {
+  folly::coro::movable_task<void> co_waitForPoll() {
     polled_.lock()->reset();
     // waiting and posting a baton concurrently is safe
     co_await polled_.unsafeGetUnlocked();

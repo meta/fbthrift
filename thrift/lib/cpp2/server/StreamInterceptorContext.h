@@ -89,7 +89,7 @@ class StreamInterceptorContext {
    * Invoke onStreamBegin for all registered interceptors.
    * Called when a stream is established.
    */
-  folly::coro::Task<void> invokeOnStreamBegin() {
+  folly::coro::movable_task<void> invokeOnStreamBegin() {
     InterceptorTimer totalTimer(metricCallback_);
     for (std::size_t i = 0; i < interceptors_.size(); ++i) {
       auto streamInfo = ServiceInterceptorBase::StreamInfo{
@@ -111,7 +111,7 @@ class StreamInterceptorContext {
    * Called for each typed payload BEFORE serialization.
    */
   template <typename T>
-  folly::coro::Task<void> invokeOnStreamPayload(
+  folly::coro::movable_task<void> invokeOnStreamPayload(
       const T& payload, uint64_t sequenceNumber) {
     InterceptorTimer totalTimer(metricCallback_);
     InterceptorTimer interceptorTimer(metricCallback_);
@@ -140,7 +140,7 @@ class StreamInterceptorContext {
    * Interceptors are called in REVERSE order (LIFO) to match onResponse
    * pattern.
    */
-  folly::coro::Task<void> invokeOnStreamEnd(
+  folly::coro::movable_task<void> invokeOnStreamEnd(
       details::STREAM_ENDING_TYPES reason,
       folly::exception_wrapper error,
       uint64_t totalPayloads) {

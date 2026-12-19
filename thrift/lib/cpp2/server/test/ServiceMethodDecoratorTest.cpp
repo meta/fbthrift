@@ -164,12 +164,12 @@ CO_TEST_P(ServiceMethodDecoratorTestP, DecoratorMethodsAreRun) {
 
     std::string getName() const override { return "Interceptor"; }
 
-    folly::coro::Task<void> co_onStartServing(InitParams) override {
+    folly::coro::movable_task<void> co_onStartServing(InitParams) override {
       state_.useDecoratorData++;
       co_return;
     }
 
-    folly::coro::Task<std::optional<folly::Unit>> onRequest(
+    folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
         folly::Unit*, RequestInfo) override {
       state_.onRequest++;
       co_return std::nullopt;
@@ -196,24 +196,24 @@ CO_TEST_P(ServiceMethodDecoratorTestP, DecoratorMethodsAreRun) {
   struct Handler : public ServiceHandler<ServiceMethodDecoratorTest> {
     explicit Handler(TestState::Handler& state) : state_{state} {}
 
-    folly::coro::Task<void> co_onBeforeStartServing(
+    folly::coro::movable_task<void> co_onBeforeStartServing(
         BeforeStartServingParams) override {
       state_.useDecoratorData++;
       co_return;
     }
 
-    folly::coro::Task<void> co_noop() override {
+    folly::coro::movable_task<void> co_noop() override {
       state_.coNoop++;
       co_return;
     }
 
-    folly::coro::Task<int64_t> co_sum(
+    folly::coro::movable_task<int64_t> co_sum(
         std::unique_ptr<std::vector<int64_t>> values) override {
       state_.coSum++;
       co_return std::accumulate(values->begin(), values->end(), 0);
     }
 
-    folly::coro::Task<std::unique_ptr<EchoResponse>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<EchoResponse>> co_echo(
         std::unique_ptr<EchoRequest> request) override {
       state_.coEcho++;
       EchoResponse response;
@@ -295,7 +295,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, MultipleDecorators) {
   };
 
   struct Handler : public ServiceHandler<ServiceMethodDecoratorTest> {
-    folly::coro::Task<void> co_noop() override { co_return; }
+    folly::coro::movable_task<void> co_noop() override { co_return; }
   };
 
   TestState state;
@@ -383,7 +383,8 @@ CO_TEST_P(ServiceMethodDecoratorTestP, DecoratorDataPassed) {
       return "AssetExtractionInterceptor";
     }
 
-    folly::coro::Task<void> co_onStartServing(InitParams params) override {
+    folly::coro::movable_task<void> co_onStartServing(
+        InitParams params) override {
       assetDataOnRequest_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kAssetsOnRequest);
       assetDataOnResponse_ =
@@ -392,7 +393,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, DecoratorDataPassed) {
       co_return;
     }
 
-    folly::coro::Task<std::optional<folly::Unit>> onRequest(
+    folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
         folly::Unit*, RequestInfo info) override {
       if (const auto* extractedAssets =
               info.decoratorData->get(assetDataOnRequest_)) {
@@ -401,7 +402,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, DecoratorDataPassed) {
       co_return std::nullopt;
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         folly::Unit*, folly::Unit*, ResponseInfo info) override {
       if (const auto* extractedAssets =
               info.decoratorData->get(assetDataOnResponse_)) {
@@ -435,14 +436,14 @@ CO_TEST_P(ServiceMethodDecoratorTestP, DecoratorDataPassed) {
   struct Handler : public ServiceHandler<ServiceMethodDecoratorTest> {
     explicit Handler(TestState& state) : state_{state} {}
 
-    folly::coro::Task<void> co_onBeforeStartServing(
+    folly::coro::movable_task<void> co_onBeforeStartServing(
         BeforeStartServingParams params) override {
       assetData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kAssetsOnRequest);
       co_return;
     }
 
-    folly::coro::Task<std::unique_ptr<EchoResponse>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<EchoResponse>> co_echo(
         RequestParams params, std::unique_ptr<EchoRequest> request) override {
       if (const auto* extractedAssets =
               params.getRequestContext()->getDecoratorData().get(assetData_)) {
@@ -528,14 +529,14 @@ CO_TEST_P(ServiceMethodDecoratorTestP, AdaptedData) {
   struct Handler : public ServiceHandler<TestAdapter> {
     explicit Handler(TestState& state) : state_{state} {}
 
-    folly::coro::Task<void> co_onBeforeStartServing(
+    folly::coro::movable_task<void> co_onBeforeStartServing(
         BeforeStartServingParams params) override {
       assetData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kAssetsOnRequest);
       co_return;
     }
 
-    folly::coro::Task<std::unique_ptr<AdaptedEchoResponse>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<AdaptedEchoResponse>> co_echo(
         RequestParams params,
         std::unique_ptr<EchoRequestAdapted> request) override {
       if (const auto* extractedAssets =
@@ -627,7 +628,8 @@ CO_TEST_P(ServiceMethodDecoratorTestP, PerformsInteractions) {
   struct Interceptor : public ServiceInterceptor<folly::Unit, folly::Unit> {
     std::string getName() const override { return "Interceptor"; }
 
-    folly::coro::Task<void> co_onStartServing(InitParams params) override {
+    folly::coro::movable_task<void> co_onStartServing(
+        InitParams params) override {
       onRequestData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kOnRequestData);
       onResponseData_ =
@@ -635,7 +637,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, PerformsInteractions) {
       co_return;
     }
 
-    folly::coro::Task<std::optional<folly::Unit>> onRequest(
+    folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
         folly::Unit*, RequestInfo info) override {
       const auto* onRequestData = info.decoratorData->get(onRequestData_);
       EXPECT_NE(onRequestData, nullptr);
@@ -643,7 +645,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, PerformsInteractions) {
       co_return std::nullopt;
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         folly::Unit*, folly::Unit*, ResponseInfo info) override {
       const auto* onResponseData = info.decoratorData->get(onResponseData_);
       EXPECT_NE(onResponseData, nullptr);
@@ -678,7 +680,8 @@ CO_TEST_P(ServiceMethodDecoratorTestP, PerformsInteractions) {
           const server::DecoratorDataHandle<bool>& onRequestData)
           : onRequestData_{onRequestData} {}
 
-      folly::coro::Task<void> co_perform(RequestParams params) override {
+      folly::coro::movable_task<void> co_perform(
+          RequestParams params) override {
         const auto* onRequestData =
             params.getRequestContext()->getDecoratorData().get(onRequestData_);
         EXPECT_NE(onRequestData, nullptr);
@@ -689,7 +692,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, PerformsInteractions) {
       const server::DecoratorDataHandle<bool>& onRequestData_;
     };
 
-    folly::coro::Task<void> co_onBeforeStartServing(
+    folly::coro::movable_task<void> co_onBeforeStartServing(
         BeforeStartServingParams params) override {
       onRequestData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kOnRequestData);
@@ -790,7 +793,8 @@ CO_TEST_P(ServiceMethodDecoratorTestP, ReturnsInteractions) {
   struct Interceptor : public ServiceInterceptor<folly::Unit, folly::Unit> {
     std::string getName() const override { return "Interceptor"; }
 
-    folly::coro::Task<void> co_onStartServing(InitParams params) override {
+    folly::coro::movable_task<void> co_onStartServing(
+        InitParams params) override {
       onRequestData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kOnRequestData);
       onResponseData_ =
@@ -798,7 +802,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, ReturnsInteractions) {
       co_return;
     }
 
-    folly::coro::Task<std::optional<folly::Unit>> onRequest(
+    folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
         folly::Unit*, RequestInfo info) override {
       const auto* onRequestData = info.decoratorData->get(onRequestData_);
       EXPECT_NE(onRequestData, nullptr);
@@ -806,7 +810,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, ReturnsInteractions) {
       co_return std::nullopt;
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         folly::Unit*, folly::Unit*, ResponseInfo info) override {
       const auto* onResponseData = info.decoratorData->get(onResponseData_);
       EXPECT_NE(onResponseData, nullptr);
@@ -842,7 +846,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, ReturnsInteractions) {
           const server::DecoratorDataHandle<bool>& onRequestData)
           : sum_{initValue}, onRequestData_{onRequestData} {}
 
-      folly::coro::Task<int64_t> co_add(
+      folly::coro::movable_task<int64_t> co_add(
           RequestParams params, int64_t val) override {
         const auto* onRequestData =
             params.getRequestContext()->getDecoratorData().get(onRequestData_);
@@ -857,15 +861,15 @@ CO_TEST_P(ServiceMethodDecoratorTestP, ReturnsInteractions) {
       const server::DecoratorDataHandle<bool>& onRequestData_;
     };
 
-    folly::coro::Task<void> co_onBeforeStartServing(
+    folly::coro::movable_task<void> co_onBeforeStartServing(
         BeforeStartServingParams params) override {
       onRequestData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kOnRequestData);
       co_return;
     }
 
-    folly::coro::Task<TileAndResponse<RunningSumIf, int64_t>> co_startAdding(
-        int64_t initValue) override {
+    folly::coro::movable_task<TileAndResponse<RunningSumIf, int64_t>>
+    co_startAdding(int64_t initValue) override {
       co_return TileAndResponse<RunningSumIf, int64_t>{
           std::make_unique<RunningSum>(initValue, onRequestData_), initValue};
     }
@@ -963,7 +967,8 @@ CO_TEST_P(ServiceMethodDecoratorTestP, InheritedInteractions) {
   struct Interceptor : public ServiceInterceptor<folly::Unit, folly::Unit> {
     std::string getName() const override { return "Interceptor"; }
 
-    folly::coro::Task<void> co_onStartServing(InitParams params) override {
+    folly::coro::movable_task<void> co_onStartServing(
+        InitParams params) override {
       onRequestData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kOnRequestData);
       onResponseData_ =
@@ -971,7 +976,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, InheritedInteractions) {
       co_return;
     }
 
-    folly::coro::Task<std::optional<folly::Unit>> onRequest(
+    folly::coro::movable_task<std::optional<folly::Unit>> onRequest(
         folly::Unit*, RequestInfo info) override {
       const auto* onRequestData = info.decoratorData->get(onRequestData_);
       EXPECT_NE(onRequestData, nullptr);
@@ -979,7 +984,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, InheritedInteractions) {
       co_return std::nullopt;
     }
 
-    folly::coro::Task<void> onResponse(
+    folly::coro::movable_task<void> onResponse(
         folly::Unit*, folly::Unit*, ResponseInfo info) override {
       const auto* onResponseData = info.decoratorData->get(onResponseData_);
       EXPECT_NE(onResponseData, nullptr);
@@ -1014,7 +1019,8 @@ CO_TEST_P(ServiceMethodDecoratorTestP, InheritedInteractions) {
           const server::DecoratorDataHandle<bool>& onRequestData)
           : onRequestData_{onRequestData} {}
 
-      folly::coro::Task<void> co_perform(RequestParams params) override {
+      folly::coro::movable_task<void> co_perform(
+          RequestParams params) override {
         const auto* onRequestData =
             params.getRequestContext()->getDecoratorData().get(onRequestData_);
         EXPECT_NE(onRequestData, nullptr);
@@ -1025,7 +1031,7 @@ CO_TEST_P(ServiceMethodDecoratorTestP, InheritedInteractions) {
       const server::DecoratorDataHandle<bool>& onRequestData_;
     };
 
-    folly::coro::Task<void> co_onBeforeStartServing(
+    folly::coro::movable_task<void> co_onBeforeStartServing(
         BeforeStartServingParams params) override {
       onRequestData_ =
           params.decoratorDataHandleFactory->makeHandleForKey(kOnRequestData);

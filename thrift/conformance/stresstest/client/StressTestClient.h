@@ -33,34 +33,40 @@ class StressTestClient {
   explicit StressTestClient(ClientRpcStats& stats) : stats_(stats) {}
   virtual ~StressTestClient() {}
 
-  virtual folly::coro::Task<void> co_ping() = 0;
-  virtual folly::coro::Task<std::string> co_echo(const std::string&) = 0;
-  virtual folly::coro::Task<std::string> co_echoEb(const std::string&) = 0;
-  virtual folly::coro::Task<void> co_requestResponseEb(const BasicRequest&) = 0;
-  virtual folly::coro::Task<void> co_requestResponseTm(const BasicRequest&) = 0;
-  virtual folly::coro::Task<void> co_streamTm(const StreamRequest&) = 0;
-  virtual folly::coro::Task<void> co_streamEb(const StreamRequest&) = 0;
-  virtual folly::coro::Task<void> co_sinkTm(const StreamRequest&) = 0;
-  virtual folly::coro::Task<double> co_calculateSquares(int32_t) = 0;
-  virtual folly::coro::Task<void> co_alignedRequestResponseEb(
+  virtual folly::coro::movable_task<void> co_ping() = 0;
+  virtual folly::coro::movable_task<std::string> co_echo(
+      const std::string&) = 0;
+  virtual folly::coro::movable_task<std::string> co_echoEb(
+      const std::string&) = 0;
+  virtual folly::coro::movable_task<void> co_requestResponseEb(
+      const BasicRequest&) = 0;
+  virtual folly::coro::movable_task<void> co_requestResponseTm(
+      const BasicRequest&) = 0;
+  virtual folly::coro::movable_task<void> co_streamTm(const StreamRequest&) = 0;
+  virtual folly::coro::movable_task<void> co_streamEb(const StreamRequest&) = 0;
+  virtual folly::coro::movable_task<void> co_sinkTm(const StreamRequest&) = 0;
+  virtual folly::coro::movable_task<double> co_calculateSquares(int32_t) = 0;
+  virtual folly::coro::movable_task<void> co_alignedRequestResponseEb(
       RpcOptions&, AlignedResponse&, const AlignedRequest&) = 0;
-  virtual folly::coro::Task<void> co_alignedRequestResponseTm(
+  virtual folly::coro::movable_task<void> co_alignedRequestResponseTm(
       RpcOptions&, AlignedResponse&, const AlignedRequest&) = 0;
 
-  virtual folly::coro::Task<StorageReadResponse> co_storageReadTm(
+  virtual folly::coro::movable_task<StorageReadResponse> co_storageReadTm(
       const StorageReadRequest&) = 0;
-  virtual folly::coro::Task<StorageReadResponse> co_storageReadEb(
+  virtual folly::coro::movable_task<StorageReadResponse> co_storageReadEb(
       const StorageReadRequest&) = 0;
-  virtual folly::coro::Task<void> readStorageTm(const StorageReadRequest&);
-  virtual folly::coro::Task<void> readStorageEb(const StorageReadRequest&);
-  virtual folly::coro::Task<void> readStorageEbAndVerify(
+  virtual folly::coro::movable_task<void> readStorageTm(
       const StorageReadRequest&);
-  virtual folly::coro::Task<StorageWriteResponse> co_storageWriteTm(
+  virtual folly::coro::movable_task<void> readStorageEb(
+      const StorageReadRequest&);
+  virtual folly::coro::movable_task<void> readStorageEbAndVerify(
+      const StorageReadRequest&);
+  virtual folly::coro::movable_task<StorageWriteResponse> co_storageWriteTm(
       const StorageWriteRequest&) = 0;
-  virtual folly::coro::Task<StorageWriteResponse> co_storageWriteEb(
+  virtual folly::coro::movable_task<StorageWriteResponse> co_storageWriteEb(
       const StorageWriteRequest&) = 0;
-  virtual folly::coro::Task<StorageWriteResponse> co_retainedStorageWriteEb(
-      const RetainedStorageWriteRequest&) = 0;
+  virtual folly::coro::movable_task<StorageWriteResponse>
+  co_retainedStorageWriteEb(const RetainedStorageWriteRequest&) = 0;
 
   virtual folly::AsyncTransport* getTransport() = 0;
   virtual bool reattach(std::unordered_map<int, folly::EventBase*>& evbs) = 0;
@@ -84,43 +90,47 @@ class ThriftStressTestClient : public StressTestClient {
         client_(std::move(client)),
         enableChecksum_(enableChecksum) {}
 
-  folly::coro::Task<void> co_ping() override;
+  folly::coro::movable_task<void> co_ping() override;
 
-  folly::coro::Task<std::string> co_echo(const std::string&) override;
+  folly::coro::movable_task<std::string> co_echo(const std::string&) override;
 
-  folly::coro::Task<std::string> co_echoEb(const std::string&) override;
+  folly::coro::movable_task<std::string> co_echoEb(const std::string&) override;
 
-  folly::coro::Task<void> co_requestResponseEb(const BasicRequest&) override;
+  folly::coro::movable_task<void> co_requestResponseEb(
+      const BasicRequest&) override;
 
-  folly::coro::Task<void> co_requestResponseTm(const BasicRequest&) override;
+  folly::coro::movable_task<void> co_requestResponseTm(
+      const BasicRequest&) override;
 
-  folly::coro::Task<void> co_streamTm(const StreamRequest&) override;
+  folly::coro::movable_task<void> co_streamTm(const StreamRequest&) override;
 
-  folly::coro::Task<void> co_streamEb(const StreamRequest&) override;
+  folly::coro::movable_task<void> co_streamEb(const StreamRequest&) override;
 
-  folly::coro::Task<void> co_sinkTm(const StreamRequest&) override;
+  folly::coro::movable_task<void> co_sinkTm(const StreamRequest&) override;
 
-  folly::coro::Task<double> co_calculateSquares(int32_t) override;
+  folly::coro::movable_task<double> co_calculateSquares(int32_t) override;
 
-  folly::coro::Task<void> co_alignedRequestResponseEb(
+  folly::coro::movable_task<void> co_alignedRequestResponseEb(
       RpcOptions&, AlignedResponse&, const AlignedRequest&) override;
 
-  folly::coro::Task<void> co_alignedRequestResponseTm(
+  folly::coro::movable_task<void> co_alignedRequestResponseTm(
       RpcOptions&, AlignedResponse&, const AlignedRequest&) override;
 
-  folly::coro::Task<StorageReadResponse> co_storageReadTm(
+  folly::coro::movable_task<StorageReadResponse> co_storageReadTm(
       const StorageReadRequest&) override;
-  folly::coro::Task<StorageReadResponse> co_storageReadEb(
+  folly::coro::movable_task<StorageReadResponse> co_storageReadEb(
       const StorageReadRequest&) override;
-  folly::coro::Task<void> readStorageTm(const StorageReadRequest&) override;
-  folly::coro::Task<void> readStorageEb(const StorageReadRequest&) override;
-  folly::coro::Task<void> readStorageEbAndVerify(
+  folly::coro::movable_task<void> readStorageTm(
       const StorageReadRequest&) override;
-  folly::coro::Task<StorageWriteResponse> co_storageWriteTm(
+  folly::coro::movable_task<void> readStorageEb(
+      const StorageReadRequest&) override;
+  folly::coro::movable_task<void> readStorageEbAndVerify(
+      const StorageReadRequest&) override;
+  folly::coro::movable_task<StorageWriteResponse> co_storageWriteTm(
       const StorageWriteRequest&) override;
-  folly::coro::Task<StorageWriteResponse> co_storageWriteEb(
+  folly::coro::movable_task<StorageWriteResponse> co_storageWriteEb(
       const StorageWriteRequest&) override;
-  folly::coro::Task<StorageWriteResponse> co_retainedStorageWriteEb(
+  folly::coro::movable_task<StorageWriteResponse> co_retainedStorageWriteEb(
       const RetainedStorageWriteRequest&) override;
 
   folly::AsyncTransport* getTransport() override;
@@ -128,7 +138,7 @@ class ThriftStressTestClient : public StressTestClient {
 
  protected:
   template <class Fn>
-  folly::coro::Task<void> timedExecute(Fn&& fn);
+  folly::coro::movable_task<void> timedExecute(Fn&& fn);
 
   std::shared_ptr<StressTestAsyncClient> client_;
 
@@ -141,14 +151,16 @@ class ChainThriftStressTestClient final : public ThriftStressTestClient {
  public:
   using ThriftStressTestClient::ThriftStressTestClient;
 
-  folly::coro::Task<StorageReadChainResponse> co_storageReadChainTm(
+  folly::coro::movable_task<StorageReadChainResponse> co_storageReadChainTm(
       const StorageReadChainRequest&);
-  folly::coro::Task<StorageReadChainResponse> co_storageReadChainEb(
+  folly::coro::movable_task<StorageReadChainResponse> co_storageReadChainEb(
       const StorageReadChainRequest&);
 
-  folly::coro::Task<void> readStorageTm(const StorageReadRequest&) override;
-  folly::coro::Task<void> readStorageEb(const StorageReadRequest&) override;
-  folly::coro::Task<void> readStorageEbAndVerify(
+  folly::coro::movable_task<void> readStorageTm(
+      const StorageReadRequest&) override;
+  folly::coro::movable_task<void> readStorageEb(
+      const StorageReadRequest&) override;
+  folly::coro::movable_task<void> readStorageEbAndVerify(
       const StorageReadRequest&) override;
 };
 

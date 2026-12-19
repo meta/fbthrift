@@ -67,7 +67,7 @@ struct BlockableHandler : public ServiceHandler_ {
   explicit BlockableHandler(folly::Baton<>& blocked, std::atomic<bool>& proceed)
       : blocked_(blocked), proceed_(proceed) {}
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> message) override {
     if (!alreadyBlocked_.exchange(true)) {
       blocked_.post();
@@ -78,9 +78,9 @@ struct BlockableHandler : public ServiceHandler_ {
     co_return std::move(message);
   }
 
-  folly::coro::Task<void> co_voidMethod() override { co_return; }
+  folly::coro::movable_task<void> co_voidMethod() override { co_return; }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_slowEcho(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_slowEcho(
       std::unique_ptr<std::string> message) override {
     co_return std::move(message);
   }
@@ -92,18 +92,18 @@ struct BlockableHandler : public ServiceHandler_ {
 
 // Handler that records which thread executed each method.
 struct TrackingHandler : public ServiceHandler_ {
-  folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
       std::unique_ptr<std::string> message) override {
     echoThreadId.store(std::this_thread::get_id());
     co_return std::move(message);
   }
 
-  folly::coro::Task<void> co_voidMethod() override {
+  folly::coro::movable_task<void> co_voidMethod() override {
     voidThreadId.store(std::this_thread::get_id());
     co_return;
   }
 
-  folly::coro::Task<std::unique_ptr<std::string>> co_slowEcho(
+  folly::coro::movable_task<std::unique_ptr<std::string>> co_slowEcho(
       std::unique_ptr<std::string> message) override {
     slowEchoThreadId.store(std::this_thread::get_id());
     co_return std::move(message);
@@ -153,7 +153,7 @@ class RoutingProcessorFactory : public AsyncProcessorFactory {
 
 TEST_F(ResourcePoolE2ETest, DefaultPoolHandlesAllRequests) {
   struct Handler : public ServiceHandler_ {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       co_return std::move(message);
     }
@@ -266,7 +266,7 @@ TEST_F(ResourcePoolE2ETest, PriorityBasedRouting) {
         std::mutex& mu)
         : blocked_(blocked), proceed_(proceed), order_(order), mu_(mu) {}
 
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       if (*message == "blocker") {
         blocked_.post();
@@ -336,7 +336,7 @@ TEST_F(ResourcePoolE2ETest, PoolExhaustionDoesNotAffectOtherPools) {
     Handler(folly::Baton<>& blocked, std::atomic<bool>& proceed)
         : blocked_(blocked), proceed_(proceed) {}
 
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       if (!alreadyBlocked_.exchange(true)) {
         blocked_.post();
@@ -347,7 +347,7 @@ TEST_F(ResourcePoolE2ETest, PoolExhaustionDoesNotAffectOtherPools) {
       co_return std::move(message);
     }
 
-    folly::coro::Task<std::unique_ptr<std::string>> co_slowEcho(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_slowEcho(
         std::unique_ptr<std::string> message) override {
       co_return std::move(message);
     }
@@ -420,7 +420,7 @@ TEST_F(ResourcePoolE2ETest, PoolExhaustionDoesNotAffectOtherPools) {
 
 TEST_F(ResourcePoolE2ETest, DynamicConcurrencyLimitChange) {
   struct Handler : public ServiceHandler_ {
-    folly::coro::Task<std::unique_ptr<std::string>> co_echo(
+    folly::coro::movable_task<std::unique_ptr<std::string>> co_echo(
         std::unique_ptr<std::string> message) override {
       co_return std::move(message);
     }

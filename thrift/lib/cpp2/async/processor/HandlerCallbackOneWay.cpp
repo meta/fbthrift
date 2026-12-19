@@ -36,7 +36,7 @@ void HandlerCallbackOneWay::complete(folly::Try<folly::Unit>&& r) noexcept {
 }
 
 #if FOLLY_HAS_COROUTINES
-/* static */ folly::coro::Task<void>
+/* static */ folly::coro::movable_task<void>
 HandlerCallbackOneWay::doInvokeServiceInterceptorsOnResponse(Ptr callback) {
   folly::Try<void> onResponseResult = co_await folly::coro::co_awaitTry(
       callback->processServiceInterceptorsOnResponse(

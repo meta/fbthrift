@@ -77,7 +77,7 @@ class ClientRunner::ClientThread {
   const std::vector<double>& getLatencies() const { return latencies_; }
 
  private:
-  folly::coro::Task<void> runBenchmarkLoop() {
+  folly::coro::movable_task<void> runBenchmarkLoop() {
     while (!testDone_) {
       auto start = std::chrono::high_resolution_clock::now();
       co_await bench_.fn(*client_);
