@@ -18,6 +18,7 @@
 
 #include <glog/logging.h>
 
+#include <folly/CPortability.h>
 #include <folly/lang/SafeAssert.h>
 
 #include <concepts>
@@ -53,7 +54,7 @@ class RefCountTag {
   template <typename T>
   friend class fast_thrift::IntrusivePtr;
 
-  // The count that reset() writes before it deletes the object.
+  // The count that IntrusivePtr::destroy() writes before it deletes the object.
   static constexpr std::uint32_t kDying = 1u << 31;
 
   mutable std::uint32_t references_{0};
@@ -241,9 +242,8 @@ class IntrusivePtr {
   //   makeIntrusive<A>();  // compiles, but wrong: ~A() takes a reference
   void reset() noexcept {
     T* const object = std::exchange(object_, nullptr);
-    if (object != nullptr && --count(*object) == 0) {
-      count(*object) = detail::RefCountTag::kDying;
-      delete object;
+    if (object != nullptr && --count(*object) == 0) [[unlikely]] {
+      destroy(object);
     }
   }
 
@@ -299,9 +299,17 @@ class IntrusivePtr {
     return static_cast<const detail::RefCountTag&>(object).references_;
   }
 
+  // Marks `object` as dying and deletes it, after its last reference ended. It
+  // stays out of line, so that a caller that inlines reset() gets only the
+  // decrement and the test of the count.
+  FOLLY_NOINLINE static void destroy(T* object) noexcept {
+    count(*object) = detail::RefCountTag::kDying;
+    delete object;
+  }
+
   static void addReference(const T& object) noexcept {
-    // Only reset() writes kDying, right before its delete. A live object would
-    // need 2^31 references to reach it.
+    // Only destroy() writes kDying, right before its delete. A live object
+    // would need 2^31 references to reach it.
     DCHECK_LT(count(object), detail::RefCountTag::kDying);
     ++count(object);
   }
