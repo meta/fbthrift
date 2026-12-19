@@ -361,18 +361,15 @@ func (p *compactJSONFormat) ReadBool() (bool, error) {
 }
 
 func (p *compactJSONFormat) ReadByte() (byte, error) {
-	v, err := p.ReadI64()
-	return byte(v), err
+	return p.simpleJSONFormat.ReadByte()
 }
 
 func (p *compactJSONFormat) ReadI16() (int16, error) {
-	v, err := p.ReadI64()
-	return int16(v), err
+	return p.simpleJSONFormat.ReadI16()
 }
 
 func (p *compactJSONFormat) ReadI32() (int32, error) {
-	v, err := p.ReadI64()
-	return int32(v), err
+	return p.simpleJSONFormat.ReadI32()
 }
 
 func (p *compactJSONFormat) ReadI64() (int64, error) {
