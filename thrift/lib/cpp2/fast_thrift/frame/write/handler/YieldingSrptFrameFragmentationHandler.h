@@ -44,7 +44,8 @@ namespace apache::thrift::fast_thrift::frame::write::handler {
  * `CANCEL` and `ERROR` first drop the deferred frames of their stream, and the
  * rest of its frame if the stream is pinned. If a downstream write fails
  * during a callback, the handler drops every deferred frame and the rest of
- * the pinned frame. Then it calls `fireException()`.
+ * the pinned frame. Then it calls `fireException()`, unless the write removed
+ * the handler.
  *
  * QuantumFragmentationHandlerBase decides which frames go downstream at once,
  * and handles write-ready, write errors and the completion tracker.

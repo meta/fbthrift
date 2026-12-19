@@ -25,7 +25,9 @@
 #include <folly/portability/GMock.h>
 
 #include <cstring>
+#include <functional>
 #include <optional>
+#include <tuple>
 #include <vector>
 
 namespace apache::thrift::fast_thrift::frame::write::handler {
@@ -85,6 +87,9 @@ class MockContext {
     if (batch) {
       writtenBatches_.push_back(std::move(batch));
     }
+    if (writeObserver_) {
+      writeObserver_();
+    }
     if (writtenBatches_.size() > errorAt_) {
       return channel_pipeline::Result::Error;
     }
@@ -103,6 +108,10 @@ class MockContext {
 
   void setBackpressureAt(size_t n) { backpressureAt_ = n; }
   void setErrorAt(size_t n) { errorAt_ = n; }
+  // Runs inside each write, before the write returns its result.
+  void setWriteObserver(std::function<void()> observer) {
+    writeObserver_ = std::move(observer);
+  }
 
   const std::vector<std::unique_ptr<folly::IOBuf>>& writtenBatches() const {
     return writtenBatches_;
@@ -127,6 +136,7 @@ class MockContext {
  private:
   ExecutionDomainType executionDomain_;
   std::vector<std::unique_ptr<folly::IOBuf>> writtenBatches_;
+  std::function<void()> writeObserver_;
   size_t backpressureAt_{SIZE_MAX}; // Default: never backpressure
   size_t errorAt_{SIZE_MAX}; // Default: never error
   bool awaitWriteReadyCalled_{false};
@@ -417,6 +427,74 @@ TEST_F(
 
   EXPECT_TRUE(handler.isBackpressured());
   EXPECT_TRUE(ctx_->awaitWriteReadyCalled());
+}
+
+// A handler below deactivates the pipeline inside a flush write that returns
+// Backpressure.
+TEST_F(
+    IntervalBatchingFrameHandlerTest,
+    ADeactivateInABackpressuredWriteArmsNoWait) {
+  IntervalBatchingFrameHandler handler(IntervalBatchingHandlerConfig{});
+  handler.handlerAdded(*ctx_);
+  ctx_->setBackpressureAt(0);
+  ctx_->setWriteObserver([&] { handler.onPipelineInactive(*ctx_); });
+  (void)handler.onWrite(*ctx_, wrapFrame(makePayload(100)));
+
+  runEventBaseLoop();
+  ctx_->setWriteObserver(nullptr);
+
+  EXPECT_THAT(
+      std::tuple(
+          ctx_->writtenBatches().size(),
+          ctx_->awaitWriteReadyCalled(),
+          handler.isBackpressured()),
+      Eq(std::tuple(size_t{1}, false, false)));
+}
+
+TEST_F(
+    IntervalBatchingFrameHandlerTest, DeactivateCancelsAnArmedWriteReadyWait) {
+  IntervalBatchingFrameHandler handler(IntervalBatchingHandlerConfig{});
+  handler.handlerAdded(*ctx_);
+  ctx_->setBackpressureAt(0);
+  (void)handler.onWrite(*ctx_, wrapFrame(makePayload(100)));
+  runEventBaseLoop();
+
+  handler.onPipelineInactive(*ctx_);
+
+  EXPECT_THAT(
+      std::tuple(ctx_->awaitWriteReadyCalled(), handler.isBackpressured()),
+      Eq(std::tuple(false, false)));
+}
+
+// A close in a failed flush write removes the handler, so the flush reports
+// nothing through its context. After a deactivate the handler stays, and the
+// flush reports the failed write.
+TEST_F(
+    IntervalBatchingFrameHandlerTest,
+    OnlyADeactivateInAFailedWriteFiresTheException) {
+  const auto exceptionAfterFailedWrite = [this](MockContext& ctx, bool close) {
+    IntervalBatchingFrameHandler handler(IntervalBatchingHandlerConfig{});
+    handler.handlerAdded(ctx);
+    ctx.setErrorAt(0);
+    ctx.setWriteObserver([&] {
+      if (close) {
+        handler.handlerRemoved(ctx);
+      } else {
+        handler.onPipelineInactive(ctx);
+      }
+    });
+    (void)handler.onWrite(ctx, wrapFrame(makePayload(100)));
+    runEventBaseLoop();
+    ctx.setWriteObserver(nullptr);
+    return ctx.firedException().has_value();
+  };
+  MockContext deactivatedCtx(evb_.get());
+
+  EXPECT_THAT(
+      std::tuple(
+          exceptionAfterFailedWrite(*ctx_, /*close=*/true),
+          exceptionAfterFailedWrite(deactivatedCtx, /*close=*/false)),
+      Eq(std::tuple(false, true)));
 }
 
 TEST_F(

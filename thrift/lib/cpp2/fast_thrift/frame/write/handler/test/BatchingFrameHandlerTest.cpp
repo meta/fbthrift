@@ -25,12 +25,17 @@
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
+#include <folly/portability/GMock.h>
 
 #include <cstdint>
 #include <cstring>
+#include <functional>
+#include <tuple>
 #include <vector>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Event.h>
+
+using namespace testing;
 
 namespace apache::thrift::fast_thrift::frame::write::handler {
 namespace {
@@ -85,6 +90,9 @@ class MockContext {
     if (batch) {
       writtenBatches_.push_back(std::move(batch));
     }
+    if (writeObserver_) {
+      writeObserver_();
+    }
     if (forceWriteError_) {
       return apache::thrift::fast_thrift::channel_pipeline::Result::Error;
     }
@@ -106,6 +114,10 @@ class MockContext {
 
   void setBackpressureAt(size_t n) { backpressureAt_ = n; }
   void setForceWriteError(bool b) { forceWriteError_ = b; }
+  // Runs inside each write, before the write returns its result.
+  void setWriteObserver(std::function<void()> observer) {
+    writeObserver_ = std::move(observer);
+  }
 
   const std::vector<std::unique_ptr<folly::IOBuf>>& writtenBatches() const {
     return writtenBatches_;
@@ -131,6 +143,7 @@ class MockContext {
  private:
   ExecutionDomainType executionDomain_;
   std::vector<std::unique_ptr<folly::IOBuf>> writtenBatches_;
+  std::function<void()> writeObserver_;
   size_t backpressureAt_{SIZE_MAX}; // Default: never backpressure
   bool awaitWriteReadyCalled_{false};
   bool forceWriteError_{false};
@@ -327,6 +340,70 @@ TEST_F(BatchingFrameHandlerTest, BackpressureHandled) {
   EXPECT_TRUE(ctx_->awaitWriteReadyCalled());
   EXPECT_TRUE(handler.isBackpressured());
   EXPECT_FALSE(handler.isScheduled());
+}
+
+// A handler below deactivates the pipeline inside a flush write that returns
+// Backpressure.
+TEST_F(BatchingFrameHandlerTest, ADeactivateInABackpressuredWriteArmsNoWait) {
+  BatchingFrameHandler handler(BatchingHandlerConfig{});
+  handler.handlerAdded(*ctx_);
+  ctx_->setBackpressureAt(0);
+  ctx_->setWriteObserver([&] { handler.onPipelineInactive(*ctx_); });
+  (void)handler.onWrite(*ctx_, wrapFrame(makePayload(50)));
+
+  runEventBaseLoop();
+  ctx_->setWriteObserver(nullptr);
+
+  EXPECT_THAT(
+      std::tuple(
+          ctx_->writtenBatches().size(),
+          ctx_->awaitWriteReadyCalled(),
+          handler.isBackpressured()),
+      Eq(std::tuple(size_t{1}, false, false)));
+}
+
+TEST_F(BatchingFrameHandlerTest, DeactivateCancelsAnArmedWriteReadyWait) {
+  BatchingFrameHandler handler(BatchingHandlerConfig{});
+  handler.handlerAdded(*ctx_);
+  ctx_->setBackpressureAt(0);
+  (void)handler.onWrite(*ctx_, wrapFrame(makePayload(50)));
+  runEventBaseLoop();
+
+  handler.onPipelineInactive(*ctx_);
+
+  EXPECT_THAT(
+      std::tuple(ctx_->awaitWriteReadyCalled(), handler.isBackpressured()),
+      Eq(std::tuple(false, false)));
+}
+
+// A close in a failed flush write removes the handler, so the flush reports
+// nothing through its context. After a deactivate the handler stays, and the
+// flush reports the failed write.
+TEST_F(
+    BatchingFrameHandlerTest, OnlyADeactivateInAFailedWriteFiresTheException) {
+  const auto exceptionsAfterFailedWrite = [this](MockContext& ctx, bool close) {
+    BatchingFrameHandler handler(BatchingHandlerConfig{});
+    handler.handlerAdded(ctx);
+    ctx.setForceWriteError(true);
+    ctx.setWriteObserver([&] {
+      if (close) {
+        handler.handlerRemoved(ctx);
+      } else {
+        handler.onPipelineInactive(ctx);
+      }
+    });
+    (void)handler.onWrite(ctx, wrapFrame(makePayload(50)));
+    runEventBaseLoop();
+    ctx.setWriteObserver(nullptr);
+    return ctx.exceptionCount();
+  };
+  MockContext deactivatedCtx(evb_.get());
+
+  EXPECT_THAT(
+      std::tuple(
+          exceptionsAfterFailedWrite(*ctx_, /*close=*/true),
+          exceptionsAfterFailedWrite(deactivatedCtx, /*close=*/false)),
+      Eq(std::tuple(size_t{0}, size_t{1})));
 }
 
 TEST_F(BatchingFrameHandlerTest, BackpressureStillSchedulesAcceptedFrames) {
@@ -793,6 +870,34 @@ class BatchingFrameHandlerPipelineTest : public ::testing::Test {
     return buf;
   }
 
+  enum class Teardown { Close, Deactivate };
+
+  // Runs the loop flush of one frame. The transport closes or deactivates the
+  // pipeline inside that write and then returns `writeResult`. Returns the
+  // transport writes, whether a write-ready wait is pending, and the
+  // exceptions that reached the tail.
+  std::tuple<int, bool, int> flushWhoseWriteStopsThePipeline(
+      Teardown teardown, cp::Result writeResult) {
+    auto pipeline = buildPipeline();
+    pipeline->activate();
+    transport_.setWriteCallback([&](std::unique_ptr<folly::IOBuf>) {
+      if (teardown == Teardown::Close) {
+        pipeline->close();
+      } else {
+        pipeline->deactivate();
+      }
+      return writeResult;
+    });
+    (void)pipeline->fireWrite(wrapFrame(makePayload(100)));
+    evb_.loopOnce(EVLOOP_NONBLOCK);
+    transport_.setWriteCallback(nullptr);
+
+    return std::tuple(
+        transport_.writeCount(),
+        pipeline->hasPendingWriteReady(),
+        app_.exceptionCount());
+  }
+
   folly::EventBase evb_;
   StaticMockHeadHandler transport_;
   StaticMockTailHandler app_;
@@ -905,6 +1010,34 @@ TEST_F(BatchingFrameHandlerPipelineTest, TransportErrorPropagatesToTail) {
   evb_.loopOnce(EVLOOP_NONBLOCK);
 
   EXPECT_EQ(app_.exceptionCount(), 1);
+}
+
+TEST_F(
+    BatchingFrameHandlerPipelineTest,
+    ADeactivateInABackpressuredFlushWriteLeavesNoWait) {
+  EXPECT_THAT(
+      flushWhoseWriteStopsThePipeline(
+          Teardown::Deactivate, cp::Result::Backpressure),
+      Eq(std::tuple(1, false, 0)));
+}
+
+// The close removes the handler, so the failed write reaches no handler.
+TEST_F(
+    BatchingFrameHandlerPipelineTest,
+    ACloseInAFailedFlushWriteFiresNoException) {
+  EXPECT_THAT(
+      flushWhoseWriteStopsThePipeline(Teardown::Close, cp::Result::Error),
+      Eq(std::tuple(1, false, 0)));
+}
+
+// After a deactivate the handler stays in the pipeline, so the tail hears of
+// the failed write.
+TEST_F(
+    BatchingFrameHandlerPipelineTest,
+    ADeactivateInAFailedFlushWriteFiresTheException) {
+  EXPECT_THAT(
+      flushWhoseWriteStopsThePipeline(Teardown::Deactivate, cp::Result::Error),
+      Eq(std::tuple(1, false, 1)));
 }
 
 // ============================================================================

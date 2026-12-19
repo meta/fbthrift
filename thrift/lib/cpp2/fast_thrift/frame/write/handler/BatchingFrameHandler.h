@@ -95,6 +95,8 @@ class BatchingFrameHandlerT {
 
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {
+    removed_ = true;
+    ++queueGeneration_;
     clearPendingState();
     scheduler_.setExecutionDomain(nullptr);
     scheduler_.clearFlushFunction();
@@ -139,7 +141,11 @@ class BatchingFrameHandlerT {
   }
 
   template <typename Context>
-  void onPipelineInactive(Context& /*ctx*/) noexcept {
+  void onPipelineInactive(Context& ctx) noexcept {
+    ++queueGeneration_;
+    if (backpressured_) {
+      ctx.cancelAwaitWriteReady();
+    }
     clearPendingState();
   }
 
@@ -247,8 +253,10 @@ class BatchingFrameHandlerT {
 
   template <typename Context>
   void flushAndPropagateErrors(Context& ctx) noexcept {
-    if (doFlush(ctx) ==
-        apache::thrift::fast_thrift::channel_pipeline::Result::Error) {
+    const channel_pipeline::Result result = doFlush(ctx);
+    // A close in the flush removes the handler, and its context is valid only
+    // until then.
+    if (result == channel_pipeline::Result::Error && !removed_) {
       ctx.fireException(
           folly::make_exception_wrapper<std::runtime_error>(
               "BatchingFrameHandler: downstream write failed"));
@@ -271,10 +279,16 @@ class BatchingFrameHandlerT {
       batchToSend->coalesce();
     }
 
+    const uint32_t generation = queueGeneration_;
     auto result = ctx.fireWrite(
         apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox(
             std::move(batchToSend)));
 
+    // A deactivate or a close in this write dropped the pending frames, so the
+    // handler arms no write-ready wait after it.
+    if (queueGeneration_ != generation) {
+      return result;
+    }
     if (result ==
         apache::thrift::fast_thrift::channel_pipeline::Result::Backpressure) {
       backpressured_ = true;
@@ -297,6 +311,15 @@ class BatchingFrameHandlerT {
   std::unique_ptr<folly::IOBuf> batch_;
 
   bool backpressured_{false};
+
+  // Set by handlerRemoved(). A pipeline calls handlerRemoved() once per
+  // handler and never adds the handler again, so nothing resets it.
+  bool removed_{false};
+
+  // Raised by onPipelineInactive() and handlerRemoved(), which drop the
+  // pending frames and clear the backpressured state. A write that raised it
+  // arms no write-ready wait. Nothing resets it, handlerAdded() included.
+  uint32_t queueGeneration_{0};
 
   // Per-write tracker mixin; NoOp by default.
   [[no_unique_address]] Tracker tracker_{};

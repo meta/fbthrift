@@ -45,12 +45,16 @@ namespace apache::thrift::fast_thrift::frame::write::handler {
  * other data frame. Frames that cannot be fragmented go downstream at once,
  * also ahead of deferred data of their stream.
  *
- * Each callback runs one pass of `State`, and Backpressure does not stop it:
+ * Each callback runs one pass of `State`, and Backpressure alone does not stop
+ * it:
  * - `startPass()`, then `nextFragment()` until it returns nullopt, then
  *   `finishPass()`. Then `needsFlushCallback()` must be true exactly when
  *   deferred work remains.
  * - A write error ends the pass at once. `clearPending()` runs instead of
  *   `finishPass()`, so it must also end the pass.
+ * - A deactivate or a close during a write calls `clearPending()`. The pass
+ *   ends after that write, with no `finishPass()` and no `onFlush()` to the
+ *   tracker, although nothing is left queued.
  * - Downstream code can call back into the handler during a pass, so `State`
  *   can change between two `nextFragment()` calls.
  */
@@ -77,6 +81,7 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
 
   template <typename Context>
   void handlerRemoved(Context& ctx) noexcept {
+    ++queueGeneration_;
     cancelAwaitWriteReady(ctx);
     clearPending();
     eventBase_ = nullptr;
@@ -110,6 +115,7 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
 
   template <typename Context>
   void onPipelineInactive(Context& ctx) noexcept {
+    ++queueGeneration_;
     cancelAwaitWriteReady(ctx);
     clearPending();
   }
@@ -190,9 +196,15 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
       channel_pipeline::TypeErasedBox&& msg,
       uint32_t streamId) noexcept {
     tracker_.onFragment(streamId, true);
+    const uint32_t generation = queueGeneration_;
     const channel_pipeline::Result result = ctx.fireWrite(std::move(msg));
     if (result == channel_pipeline::Result::Error) {
       tracker_.onFragmentAborted();
+      return result;
+    }
+    // A deactivate or a close in this write dropped the pending frames, so the
+    // handler arms no write-ready wait after it.
+    if (queueGeneration_ != generation) {
       return result;
     }
     if (result == channel_pipeline::Result::Backpressure) {
@@ -205,12 +217,23 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
 
   template <typename Context>
   void flushAndPropagateErrors(Context& ctx) noexcept {
+    const uint32_t generation = queueGeneration_;
     if (flushOnePass(ctx) == channel_pipeline::Result::Error) {
-      clearPending();
-      cancelAwaitWriteReady(ctx);
-      ctx.fireException(
-          folly::make_exception_wrapper<std::runtime_error>(
-              std::string(State::kHandlerName) + ": downstream write failed"));
+      // A close in the pass removes the handler, and its context is valid
+      // only until then.
+      if (context_ != nullptr) {
+        clearPending();
+        cancelAwaitWriteReady(ctx);
+        ctx.fireException(
+            folly::make_exception_wrapper<std::runtime_error>(
+                std::string(State::kHandlerName) +
+                ": downstream write failed"));
+      }
+      return;
+    }
+    // A deactivate or a close in the pass dropped the pending fragments and
+    // ended the pass.
+    if (queueGeneration_ != generation) {
       return;
     }
     state_.finishPass();
@@ -228,11 +251,17 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
                state_.nextFragment()) {
       tracker_.onFragment(
           scheduled->streamId, scheduled->fragment.currentFrameDone);
+      const uint32_t generation = queueGeneration_;
       const channel_pipeline::Result result = ctx.fireWrite(
           channel_pipeline::erase_and_box(
               std::move(scheduled->fragment.outFrame)));
       if (result == channel_pipeline::Result::Error) {
         tracker_.onFragmentAborted();
+        return result;
+      }
+      // A deactivate or a close in this write dropped the pending fragments,
+      // so the pass arms no write-ready wait after it.
+      if (queueGeneration_ != generation) {
         return result;
       }
       if (result == channel_pipeline::Result::Backpressure) {
@@ -269,6 +298,12 @@ class QuantumFragmentationHandlerBase : private folly::EventBase::LoopCallback,
   }
 
   bool backpressured_{false};
+
+  // Raised by onPipelineInactive() and handlerRemoved(), which drop the
+  // pending frames and clear the backpressured state. A write that raised it
+  // arms no write-ready wait. Nothing resets it, handlerAdded() included.
+  uint32_t queueGeneration_{0};
+
   [[no_unique_address]] Tracker tracker_{};
   State state_;
   folly::EventBase* eventBase_{nullptr};

@@ -78,6 +78,7 @@ class LoopBatchingFrameHandlerT {
 
   template <typename Context>
   void handlerRemoved(Context& /*ctx*/) noexcept {
+    removed_ = true;
     clearPendingState();
     scheduler_.setExecutionDomain(nullptr);
     scheduler_.clearFlushFunction();
@@ -181,7 +182,10 @@ class LoopBatchingFrameHandlerT {
 
   template <typename Context>
   void flushAndPropagateErrors(Context& ctx) noexcept {
-    if (doFlush(ctx) == channel_pipeline::Result::Error) {
+    const channel_pipeline::Result result = doFlush(ctx);
+    // A close in the flush removes the handler, and its context is valid only
+    // until then.
+    if (result == channel_pipeline::Result::Error && !removed_) {
       ctx.fireException(
           folly::make_exception_wrapper<std::runtime_error>(
               "LoopBatchingFrameHandler: downstream write failed"));
@@ -203,6 +207,10 @@ class LoopBatchingFrameHandlerT {
   Scheduler scheduler_;
 
   folly::IOBufQueue bufferedWritesQueue_{folly::IOBufQueue::cacheChainLength()};
+
+  // Set by handlerRemoved(). A pipeline calls handlerRemoved() once per
+  // handler and never adds the handler again, so nothing resets it.
+  bool removed_{false};
 
   // Per-write tracker mixin; NoOp by default.
   [[no_unique_address]] Tracker tracker_{};

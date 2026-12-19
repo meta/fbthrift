@@ -88,8 +88,13 @@ struct RemainingBytesFn {
  * reference into the stream heap across each fragment write, and the call can
  * move or remove the entry behind that reference.
  *
- * A close or a deactivate during the write is allowed, and the flush stops
- * after it.
+ * A close or a deactivate during a write is allowed. After that write the
+ * handler arms no write-ready wait, and a flush stops with no `onFlush()` to
+ * the tracker, although nothing is left queued.
+ *
+ * When a flush from the event loop or from write-ready ends with a failed
+ * write, the handler calls `fireException()`, unless that write closed the
+ * pipeline.
  */
 template <FragmentCompletionTracker Tracker = NoOpFragmentCompletionTracker>
 class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
@@ -270,10 +275,16 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
       apache::thrift::fast_thrift::channel_pipeline::TypeErasedBox&& msg,
       uint32_t streamId) noexcept {
     tracker_.onFragment(streamId, /*isLastFragment=*/true);
+    const uint32_t generation = queueGeneration_;
     auto result = ctx.fireWrite(std::move(msg));
     if (result ==
         apache::thrift::fast_thrift::channel_pipeline::Result::Error) {
       tracker_.onFragmentAborted();
+    }
+    // A deactivate or a close in this write dropped the pending frames, so the
+    // handler arms no write-ready wait after it.
+    if (queueGeneration_ != generation) {
+      return result;
     }
     if (result == channel_pipeline::Result::Backpressure) {
       backpressured_ = true;
@@ -508,9 +519,11 @@ class FrameFragmentationHandlerT : public folly::EventBase::LoopCallback {
   bool isScheduled_{false};
 
   // Raised by onPipelineInactive() and handlerRemoved(), which drop every
-  // queued frame. doFlush() stops after a write that raised it. Nothing lowers
-  // or resets it, so a flush also stops when the pipeline deactivates and
-  // activates again inside one write.
+  // queued frame. doFlush() stops after a write that raised it, and
+  // passThrough() arms no write-ready wait after one.
+  //
+  // Nothing lowers or resets it, so this also holds when the pipeline
+  // deactivates and activates again inside one write.
   uint32_t queueGeneration_{0};
 
   size_t pendingBytes_{0};

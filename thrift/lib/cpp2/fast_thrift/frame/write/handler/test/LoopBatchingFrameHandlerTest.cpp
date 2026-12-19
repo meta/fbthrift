@@ -21,9 +21,14 @@
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/async/EventBase.h>
+#include <folly/portability/GMock.h>
 
 #include <cstring>
+#include <functional>
+#include <tuple>
 #include <vector>
+
+using namespace testing;
 
 namespace apache::thrift::fast_thrift::frame::write::handler {
 namespace {
@@ -75,6 +80,9 @@ class MockContext {
     if (batch) {
       writtenBatches_.push_back(std::move(batch));
     }
+    if (writeObserver_) {
+      writeObserver_();
+    }
     if (forceWriteError_) {
       return channel_pipeline::Result::Error;
     }
@@ -101,6 +109,10 @@ class MockContext {
   }
 
   void setForceWriteError(bool b) { forceWriteError_ = b; }
+  // Runs inside each write, before the write returns its result.
+  void setWriteObserver(std::function<void()> observer) {
+    writeObserver_ = std::move(observer);
+  }
   size_t exceptionCount() const { return exceptionCount_; }
   const folly::exception_wrapper& lastException() const {
     return lastException_;
@@ -109,6 +121,7 @@ class MockContext {
  private:
   ExecutionDomainType executionDomain_;
   std::vector<std::unique_ptr<folly::IOBuf>> writtenBatches_;
+  std::function<void()> writeObserver_;
   bool forceWriteError_{false};
   size_t exceptionCount_{0};
   folly::exception_wrapper lastException_;
@@ -341,6 +354,39 @@ TEST_F(LoopBatchingFrameHandlerTest, LoopTickErrorFiresException) {
 
   EXPECT_EQ(ctx_->exceptionCount(), 1);
   EXPECT_TRUE(bool(ctx_->lastException()));
+}
+
+// A close in a failed flush write removes the handler, so the flush reports
+// nothing through its context. After a deactivate the handler stays, and the
+// flush reports the failed write.
+TEST_F(
+    LoopBatchingFrameHandlerTest,
+    OnlyADeactivateInAFailedWriteFiresTheException) {
+  const auto exceptionsAfterFailedWrite = [this](MockContext& ctx, bool close) {
+    LoopBatchingFrameHandler handler;
+    handler.handlerAdded(ctx);
+    ctx.setForceWriteError(true);
+    ctx.setWriteObserver([&] {
+      if (close) {
+        handler.handlerRemoved(ctx);
+      } else {
+        handler.onPipelineInactive(ctx);
+      }
+    });
+    (void)handler.onWrite(ctx, wrapFrame(makePayload(100)));
+    // The handler reschedules once before it flushes.
+    runEventBaseLoop();
+    runEventBaseLoop();
+    ctx.setWriteObserver(nullptr);
+    return ctx.exceptionCount();
+  };
+  MockContext deactivatedCtx(evb_.get());
+
+  EXPECT_THAT(
+      std::tuple(
+          exceptionsAfterFailedWrite(*ctx_, /*close=*/true),
+          exceptionsAfterFailedWrite(deactivatedCtx, /*close=*/false)),
+      Eq(std::tuple(size_t{0}, size_t{1})));
 }
 
 // ============================================================================

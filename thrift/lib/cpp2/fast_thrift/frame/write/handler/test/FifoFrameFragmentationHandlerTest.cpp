@@ -64,6 +64,11 @@ class PipelineHeadHandler {
   template <typename Context>
   cp::Result onWrite(Context&, cp::TypeErasedBox&&) noexcept {
     ++writeCount_;
+    if (onNextWrite_) {
+      const std::function<void()> onNextWrite =
+          std::exchange(onNextWrite_, nullptr);
+      onNextWrite();
+    }
     if (!nextWriteResults_.empty()) {
       const cp::Result result = nextWriteResults_.front();
       nextWriteResults_.pop_front();
@@ -85,11 +90,16 @@ class PipelineHeadHandler {
   void setNextWriteResults(std::deque<cp::Result> results) {
     nextWriteResults_ = std::move(results);
   }
+  // Runs once, inside the next write, before the write returns.
+  void setOnNextWrite(std::function<void()> onNextWrite) {
+    onNextWrite_ = std::move(onNextWrite);
+  }
   [[nodiscard]] size_t writeCount() const noexcept { return writeCount_; }
 
  private:
   cp::Result writeResult_{cp::Result::Success};
   std::deque<cp::Result> nextWriteResults_;
+  std::function<void()> onNextWrite_;
   size_t writeCount_{0};
 };
 
@@ -100,7 +110,7 @@ class PipelineTailHandler {
     return cp::Result::Success;
   }
 
-  void onException(folly::exception_wrapper&&) noexcept {}
+  void onException(folly::exception_wrapper&&) noexcept { ++exceptionCount_; }
   void handlerAdded() noexcept {}
   void handlerRemoved() noexcept {}
   void onPipelineActive() noexcept {}
@@ -118,10 +128,14 @@ class PipelineTailHandler {
   [[nodiscard]] size_t writeReadyCount() const noexcept {
     return writeReadyCount_;
   }
+  [[nodiscard]] size_t exceptionCount() const noexcept {
+    return exceptionCount_;
+  }
 
  private:
   std::function<void()> onWriteReady_;
   size_t writeReadyCount_{0};
+  size_t exceptionCount_{0};
 };
 
 // Handles Backpressure as ContextImpl::awaitWriteReady() asks: it queues the
@@ -1112,6 +1126,48 @@ TEST_F(
   EXPECT_THAT(handler.isScheduled(), IsFalse());
 }
 
+// A small frame bypasses the queue. A handler below deactivates the pipeline
+// inside its write and returns Backpressure.
+TEST_F(
+    FifoFrameFragmentationHandlerTest,
+    ADeactivateInABackpressuredBypassWriteArmsNoWait) {
+  Handler handler;
+  handler.handlerAdded(context_);
+  context_.setResult(channel_pipeline::Result::Backpressure);
+  context_.setReentrantWrite([&] { handler.onPipelineInactive(context_); });
+
+  const channel_pipeline::Result result =
+      handler.onWrite(context_, makeFrame(FrameType::REQUEST_RESPONSE, 1, 1));
+
+  EXPECT_THAT(
+      std::tuple(
+          result, handler.isBackpressured(), context_.awaitingWriteReady()),
+      Eq(std::tuple(channel_pipeline::Result::Backpressure, false, false)));
+}
+
+// The pass sends the first fragment, and that write deactivates the pipeline
+// and returns Backpressure.
+TEST_F(
+    FifoFrameFragmentationHandlerTest,
+    ADeactivateInABackpressuredFragmentWriteArmsNoWait) {
+  Handler handler;
+  handler.handlerAdded(context_);
+  (void)handler.onWrite(
+      context_, makeFrame(FrameType::REQUEST_RESPONSE, 1, kStreamQuantum + 1));
+  context_.setResult(channel_pipeline::Result::Backpressure);
+  context_.setReentrantWrite([&] { handler.onPipelineInactive(context_); });
+
+  runLoop();
+
+  EXPECT_THAT(
+      std::tuple(
+          context_.written().size(),
+          handler.isBackpressured(),
+          context_.awaitingWriteReady(),
+          handler.tracker().flushCount),
+      Eq(std::tuple(size_t{1}, false, false, size_t{0})));
+}
+
 TEST_F(
     FifoFrameFragmentationHandlerTest, DownstreamErrorCancelsWriteReadyWait) {
   Handler handler;
@@ -1131,6 +1187,39 @@ TEST_F(
           context_.awaitingWriteReady(),
           handler.isBackpressured()),
       Eq(std::tuple(size_t{1}, false, false)));
+}
+
+// A close in a failed fragment write removes the handler, so the pass reports
+// nothing through its context. After a deactivate the handler stays, and the
+// pass reports the failed write.
+TEST_F(
+    FifoFrameFragmentationHandlerTest,
+    OnlyADeactivateInAFailedFragmentWriteFiresTheException) {
+  const auto exceptionsAfterFailedWrite =
+      [this](TestContext& context, bool close) {
+        Handler handler;
+        handler.handlerAdded(context);
+        (void)handler.onWrite(
+            context, makeFrame(FrameType::PAYLOAD, 1, kStreamQuantum + 1));
+        context.setErrorOnAttempt(1);
+        context.setWriteAttemptObserver([&] {
+          if (close) {
+            handler.handlerRemoved(context);
+          } else {
+            handler.onPipelineInactive(context);
+          }
+        });
+        runLoop();
+        context.setWriteAttemptObserver(nullptr);
+        return context.fireExceptionCount();
+      };
+  TestContext deactivatedContext{&eventBase_};
+
+  EXPECT_THAT(
+      std::tuple(
+          exceptionsAfterFailedWrite(context_, /*close=*/true),
+          exceptionsAfterFailedWrite(deactivatedContext, /*close=*/false)),
+      Eq(std::tuple(size_t{0}, size_t{1})));
 }
 
 TEST(
@@ -1514,6 +1603,35 @@ class FifoFrameFragmentationHandlerPipelineTest : public Test {
         .build();
   }
 
+  enum class Teardown { Close, Deactivate };
+
+  // Runs a pass over one frame that needs fragments. The transport closes or
+  // deactivates the pipeline inside the first write of the pass and then
+  // returns `writeResult`. Returns the transport writes, whether a write-ready
+  // wait is pending, and the exceptions that reached the tail.
+  std::tuple<size_t, bool, size_t> passWhoseFirstWriteStopsThePipeline(
+      Teardown teardown, cp::Result writeResult) {
+    auto pipeline = buildStaticPipeline();
+    pipeline->activate();
+    (void)pipeline->fireWrite(
+        makeFrame(FrameType::REQUEST_RESPONSE, 1, kStreamQuantum + 1));
+    transport_.setNextWriteResults({writeResult});
+    transport_.setOnNextWrite([&] {
+      if (teardown == Teardown::Close) {
+        pipeline->close();
+      } else {
+        pipeline->deactivate();
+      }
+    });
+    eventBase_.loopOnce(EVLOOP_NONBLOCK);
+    transport_.setOnNextWrite(nullptr);
+
+    return std::tuple(
+        transport_.writeCount(),
+        pipeline->hasPendingWriteReady(),
+        app_.exceptionCount());
+  }
+
   void verifyWriteReadyWiring(auto pipeline) {
     transport_.setWriteResult(cp::Result::Backpressure);
     EXPECT_THAT(
@@ -1699,6 +1817,35 @@ TEST_F(
   EXPECT_THAT(
       std::tuple(app_.writeReadyCount(), transport_.writeCount()),
       Eq(std::tuple(size_t{2}, size_t{5})));
+}
+
+TEST_F(
+    FifoFrameFragmentationHandlerPipelineTest,
+    ADeactivateInABackpressuredFragmentWriteLeavesNoWait) {
+  EXPECT_THAT(
+      passWhoseFirstWriteStopsThePipeline(
+          Teardown::Deactivate, cp::Result::Backpressure),
+      Eq(std::tuple(size_t{1}, false, size_t{0})));
+}
+
+// The close removes the handler, so the failed write reaches no handler.
+TEST_F(
+    FifoFrameFragmentationHandlerPipelineTest,
+    ACloseInAFailedFragmentWriteFiresNoException) {
+  EXPECT_THAT(
+      passWhoseFirstWriteStopsThePipeline(Teardown::Close, cp::Result::Error),
+      Eq(std::tuple(size_t{1}, false, size_t{0})));
+}
+
+// After a deactivate the handler stays in the pipeline, so the tail hears of
+// the failed write.
+TEST_F(
+    FifoFrameFragmentationHandlerPipelineTest,
+    ADeactivateInAFailedFragmentWriteFiresTheException) {
+  EXPECT_THAT(
+      passWhoseFirstWriteStopsThePipeline(
+          Teardown::Deactivate, cp::Result::Error),
+      Eq(std::tuple(size_t{1}, false, size_t{1})));
 }
 
 } // namespace

@@ -514,7 +514,10 @@ enum class Teardown { Close, Deactivate };
 // Runs the flush from the event loop over the queued frames of streams 1 and 3.
 // In the first write of the flush, downstream calls handlerRemoved() alone, as
 // a close of a pipeline that is not active does, or onPipelineInactive() alone,
-// as a deactivate does. Then it returns `writeResult`.
+// as a deactivate does.
+//
+// Then downstream returns `writeResult`, which must be Success or Backpressure,
+// because MockContext runs no write observer in a write that fails.
 //
 // Stream 3 needs fragments when its data is above 64 KB. Data above 1 KB and
 // up to 64 KB waits in the queue of whole frames, which the flush sends first.
@@ -609,6 +612,26 @@ TEST_F(
           2 * 1024,
           Teardown::Deactivate),
       Eq(std::tuple(size_t{2}, false, size_t{0})));
+}
+
+// A small frame bypasses the queues, and its write deactivates the pipeline
+// and returns Backpressure.
+TEST_F(
+    FrameFragmentationHandlerTest,
+    ADeactivateInABackpressuredBypassWriteArmsNoWait) {
+  FrameFragmentationHandler handler;
+  handler.handlerAdded(*ctx_);
+  (void)handler.onWrite(*ctx_, makePayloadFrame(1, 100));
+  ctx_->setBackpressureAt(1);
+  ctx_->setWriteObserver([&] { handler.onPipelineInactive(*ctx_); });
+
+  const channel_pipeline::Result result =
+      handler.onWrite(*ctx_, makePayloadFrame(3, 100));
+  ctx_->setWriteObserver(nullptr);
+
+  EXPECT_THAT(
+      std::tuple(result, ctx_->awaitWriteReadyCalled()),
+      Eq(std::tuple(channel_pipeline::Result::Backpressure, false)));
 }
 
 // ============================================================================
