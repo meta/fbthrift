@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp/util/THttpParser.h>
 
+#include <thrift/common/detail/string.h>
 #include <thrift/lib/cpp/transport/TTransportException.h>
 
 #include <fmt/core.h>
@@ -36,6 +37,10 @@ using namespace std;
 using namespace folly;
 using apache::thrift::transport::TMemoryBuffer;
 using apache::thrift::transport::TTransportException;
+
+// ASCII case-insensitive comparison, as used for HTTP header names (RFC 2616
+// tokens are ASCII).
+using ::apache::thrift::detail::iequals;
 
 const int THttpParser::CRLF_LEN = 2;
 const char* const CRLF = "\r\n";
@@ -326,22 +331,23 @@ void THttpClientParser::parseHeaderLine(folly::StringPiece header) {
     return;
   }
 
+  const std::string_view name = header.subpiece(0, colonPos);
   const std::string_view value =
       folly::ltrimWhitespace(header.subpiece(colonPos + 1));
 
-  readHeaders_.emplace(header.subpiece(0, colonPos).str(), std::string(value));
+  readHeaders_.emplace(std::string(name), std::string(value));
 
   const folly::AsciiCaseInsensitive i{};
 
-  if (header.startsWith("Transfer-Encoding", i)) {
+  if (iequals(name, "Transfer-Encoding")) {
     if (value.size() >= 7 &&
         std::equal(value.end() - 7, value.end(), "chunked", i)) {
       chunked_ = true;
     }
-  } else if (header.startsWith("Content-Length", i)) {
+  } else if (iequals(name, "Content-Length")) {
     chunked_ = false;
     contentLength_ = atoi(value.data());
-  } else if (header.startsWith("Connection", i)) {
+  } else if (iequals(name, "Connection")) {
     if (header.endsWith("close", i)) {
       connectionClosedByServer_ = true;
     }
