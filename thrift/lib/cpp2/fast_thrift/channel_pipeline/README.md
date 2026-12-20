@@ -142,7 +142,7 @@ operation completes inline without suspending or scheduling another task.
 Otherwise, the adapter dispatches the pipeline operation through the domain.
 With `EvbExecutionDomain`, this enqueues calls from other threads and calls made
 while a non-strict EventBase is idle. The awaitables implement Folly's
-`viaIfAsync` contract directly, so an asynchronously completing `folly::coro::Task`
+`viaIfAsync` contract directly, so an asynchronously completing `folly::coro::movable_task`
 continues on its bound executor without the generic `ViaIfAsyncAwaitable` wrapper.
 A raw coroutine that directly awaits the adapter resumes where the adapter
 completes. The coroutine adapter lives in a separate target, so the base pipeline

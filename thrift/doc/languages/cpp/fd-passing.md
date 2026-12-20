@@ -41,7 +41,7 @@ client.header_semifuture_METHOD(rpcOptions, ...).thenTry([](auto maybeRet) {
 On the server handler, FDs can be received and sent via `THeader::fds`:
 
 ```
-folly::coro::Task<...> co_METHOD(
+folly::coro::movable_task<...> co_METHOD(
     apache::thrift::RequestParams params, ...) override {
   auto& headerFds = reqCtx->getHeader()->fds;
   CHECK(!headerFds.empty());
@@ -115,7 +115,7 @@ Specific code (from a real service!) that could segfault (but probably won't
 do so often):
 
 ```
-folly::coro::Task<std::unique_ptr<MyResponse>>
+folly::coro::movable_task<std::unique_ptr<MyResponse>>
 MyServiceThriftHandler::co_doCredentialAwareThing(
     apache::thrift::RequestParams params,
     std::unique_ptr<MyRequest> request) {
