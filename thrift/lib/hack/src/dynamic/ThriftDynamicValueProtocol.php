@@ -166,7 +166,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
     }
     $frame = $this->pop();
     $this->deliver(
-      new ThriftDynamicList(
+      ThriftDynamicList::fromData(
         $frame['type'] as ThriftListTypeRef,
         $frame['elements'],
       ),
@@ -585,7 +585,13 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
   private function deliver(mixed $data)[write_props]: void {
     $top = $this->depth - 1;
     if ($top < 0) {
-      $this->result = ThriftDynamicData::wrap($this->type, $data);
+      if ($data is IThriftDynamicValue) {
+        $this->result = $data;
+      } else {
+        $class = ThriftDynamicData::primitiveClassOf($this->type);
+        invariant($class is nonnull, 'Raw data is stored only for primitives');
+        $this->result = new $class($this->type, $data);
+      }
       return;
     }
     // Reads parts of the frame rather than a copy of it, so the appends below

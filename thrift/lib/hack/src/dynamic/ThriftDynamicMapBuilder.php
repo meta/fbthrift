@@ -28,14 +28,21 @@ module thrift.dynamic;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftDynamicMapBuilder {
 
-  private bool $native;
-  private dict<arraykey, mixed> $entries = dict[];
-  private vec<mixed> $keys = vec[];
-  private vec<mixed> $values = vec[];
+  private ?class<ThriftDynamicPrimitive<mixed>> $nativeClass;
+  private ?class<ThriftDynamicPrimitive<mixed>> $keyClass;
+  private ?class<ThriftDynamicPrimitive<mixed>> $valueClass;
+  private dict<arraykey, mixed> $primitiveEntries = dict[];
+  private dict<arraykey, IThriftDynamicValue> $compositeEntries = dict[];
+  private vec<IThriftDynamicValue> $keys = vec[];
+  private vec<mixed> $primitiveValues = vec[];
+  private vec<IThriftDynamicValue> $compositeValues = vec[];
   private dict<int, vec<int>> $buckets = dict[];
 
   public function __construct(private ThriftMapTypeRef $type)[write_props] {
-    $this->native = ThriftDynamicData::isNativeKey($type->keyType());
+    $key_type = $type->keyType();
+    $this->nativeClass = ThriftDynamicData::nativeKeyClass($key_type);
+    $this->keyClass = ThriftDynamicData::primitiveClassOf($key_type);
+    $this->valueClass = ThriftDynamicData::primitiveClassOf($type->valueType());
   }
 
   /**
@@ -54,9 +61,23 @@ final class ThriftDynamicMapBuilder {
    * it.
    */
   internal function setData(mixed $key, mixed $value)[write_props]: this {
-    if ($this->native) {
-      $this->entries[$key as arraykey] = $value;
+    if ($this->nativeClass is nonnull) {
+      $key = $key as arraykey;
+      if ($this->valueClass is nonnull) {
+        $this->primitiveEntries[$key] = $value;
+        return $this;
+      }
+      invariant(
+        $value is IThriftDynamicValue,
+        'Composite values are stored as values',
+      );
+      $this->compositeEntries[$key] = $value;
       return $this;
+    }
+    if (!$key is IThriftDynamicValue) {
+      $class = $this->keyClass;
+      invariant($class is nonnull, 'Raw data is stored only for primitives');
+      $key = new $class($this->type->keyType(), $key);
     }
     $hash = ThriftDynamicData::hash($key);
     $at = ThriftDynamicData::positionOf(
@@ -64,24 +85,60 @@ final class ThriftDynamicMapBuilder {
       $this->buckets[$hash] ?? vec[],
       $key,
     );
-    if ($at is nonnull) {
-      $this->values[$at] = $value;
+    if ($at is null) {
+      $this->buckets[$hash] ??= vec[];
+      $this->buckets[$hash][] = C\count($this->keys);
+      $this->keys[] = $key;
+    }
+    if ($this->valueClass is nonnull) {
+      if ($at is null) {
+        $this->primitiveValues[] = $value;
+      } else {
+        $this->primitiveValues[$at] = $value;
+      }
       return $this;
     }
-    $this->buckets[$hash] ??= vec[];
-    $this->buckets[$hash][] = C\count($this->keys);
-    $this->keys[] = $key;
-    $this->values[] = $value;
+    invariant(
+      $value is IThriftDynamicValue,
+      'Composite values are stored as values',
+    );
+    if ($at is null) {
+      $this->compositeValues[] = $value;
+    } else {
+      $this->compositeValues[$at] = $value;
+    }
     return $this;
   }
 
   public function build()[]: IThriftDynamicMap {
-    return $this->native
-      ? new ThriftDynamicNativeMap($this->type, $this->entries)
-      : new ThriftDynamicHashedMap(
+    $key_class = $this->nativeClass;
+    $value_class = $this->valueClass;
+    if ($key_class is nonnull) {
+      return $value_class is nonnull
+        ? new ThriftDynamicNativeMapOfPrimitives(
+            $this->type,
+            $key_class,
+            $value_class,
+            $this->primitiveEntries,
+          )
+        : new ThriftDynamicNativeMapOfComposites(
+            $this->type,
+            $key_class,
+            $this->compositeEntries,
+          );
+    }
+    return $value_class is nonnull
+      ? new ThriftDynamicHashedMapOfPrimitives(
+          $this->type,
+          $value_class,
+          $this->keys,
+          $this->primitiveValues,
+          $this->buckets,
+        )
+      : new ThriftDynamicHashedMapOfComposites(
           $this->type,
           $this->keys,
-          $this->values,
+          $this->compositeValues,
           $this->buckets,
         );
   }

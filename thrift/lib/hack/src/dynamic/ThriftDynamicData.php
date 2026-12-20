@@ -62,22 +62,6 @@ internal abstract final class ThriftDynamicData {
     return $class::acceptData($type, $value);
   }
 
-  /**
-   * A stored element as a value: objects are values already, raw primitives
-   * get wrapped. `$data` is what `accept` or `defaultOf` gave for `$type`, so
-   * a value object in it already has that type.
-   */
-  public static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[write_props]: IThriftDynamicValue {
-    if ($data is IThriftDynamicValue) {
-      return $data;
-    }
-    $class = self::primitiveClass($type);
-    return new $class($type, $data);
-  }
-
   public static function isEmptyForTerseWrite(mixed $data)[write_props]: bool {
     if ($data is IThriftDynamicValue) {
       return $data->isEmptyForTerseWrite();
@@ -179,6 +163,16 @@ internal abstract final class ThriftDynamicData {
   }
 
   /**
+   * The value class of `$type`'s raw data, or null when `$type` isn't a
+   * primitive or enum type.
+   */
+  public static function primitiveClassOf(
+    ThriftTypeRef $type,
+  )[]: ?class<ThriftDynamicPrimitive<mixed>> {
+    return self::PRIMITIVES[$type->kind()] ?? null;
+  }
+
+  /**
    * The value class of `$type`'s raw data: `$type` is a primitive or enum
    * type.
    */
@@ -238,12 +232,15 @@ internal abstract final class ThriftDynamicData {
   }
 
   /**
-   * Whether set elements or map keys of `$type` are their own dict keys:
-   * integers, enums, strings and binaries. Others are found by hash.
+   * The value class of set elements or map keys of `$type` when they are
+   * their own dict keys: integers, enums, strings and binaries. Null for
+   * others, which are found by hash.
    */
-  public static function isNativeKey(ThriftTypeRef $type)[]: bool {
+  public static function nativeKeyClass(
+    ThriftTypeRef $type,
+  )[]: ?class<ThriftDynamicPrimitive<mixed>> {
     $class = self::PRIMITIVES[$type->kind()] ?? null;
-    return $class is nonnull && $class::NATIVE_KEY;
+    return $class is nonnull && $class::NATIVE_KEY ? $class : null;
   }
 
   /**

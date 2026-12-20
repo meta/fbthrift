@@ -508,6 +508,8 @@ final class ThriftDynamicValueTest extends WWWTest {
     expect($set->contains(ThriftDynamicValue::makeDouble(0.0)))->toBeTrue();
     expect($set->contains(ThriftDynamicValue::makeDouble(Math\NAN)))
       ->toBeFalse();
+    expect($set->contains(ThriftDynamicValue::makeFloat(0.0)))->toBeFalse();
+    expect($set->find(ThriftDynamicValue::makeFloat(0.0)))->toBeNull();
   }
 
   public function testStructAndContainerElements(): void {

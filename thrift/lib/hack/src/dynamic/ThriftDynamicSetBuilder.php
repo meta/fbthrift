@@ -28,13 +28,16 @@ module thrift.dynamic;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftDynamicSetBuilder {
 
-  private bool $native;
+  private ?class<ThriftDynamicPrimitive<mixed>> $nativeClass;
+  private ?class<ThriftDynamicPrimitive<mixed>> $elementClass;
   private keyset<arraykey> $keys = keyset[];
-  private vec<mixed> $elements = vec[];
+  private vec<IThriftDynamicValue> $elements = vec[];
   private dict<int, vec<int>> $buckets = dict[];
 
   public function __construct(private ThriftSetTypeRef $type)[write_props] {
-    $this->native = ThriftDynamicData::isNativeKey($type->elementType());
+    $element_type = $type->elementType();
+    $this->nativeClass = ThriftDynamicData::nativeKeyClass($element_type);
+    $this->elementClass = ThriftDynamicData::primitiveClassOf($element_type);
   }
 
   /**
@@ -51,9 +54,14 @@ final class ThriftDynamicSetBuilder {
    * `$element`: stored data, as `ThriftDynamicData::accept` gives it.
    */
   internal function addData(mixed $element)[write_props]: this {
-    if ($this->native) {
+    if ($this->nativeClass is nonnull) {
       $this->keys[] = $element as arraykey;
       return $this;
+    }
+    if (!$element is IThriftDynamicValue) {
+      $class = $this->elementClass;
+      invariant($class is nonnull, 'Raw data is stored only for primitives');
+      $element = new $class($this->type->elementType(), $element);
     }
     $hash = ThriftDynamicData::hash($element);
     if (
@@ -72,12 +80,9 @@ final class ThriftDynamicSetBuilder {
   }
 
   public function build()[]: IThriftDynamicSet {
-    return $this->native
-      ? new ThriftDynamicNativeSet($this->type, $this->keys)
-      : new ThriftDynamicHashedSet(
-          $this->type,
-          $this->elements,
-          $this->buckets,
-        );
+    $class = $this->nativeClass;
+    return $class is null
+      ? new ThriftDynamicHashedSet($this->type, $this->elements, $this->buckets)
+      : new ThriftDynamicNativeSet($this->type, $class, $this->keys);
   }
 }

@@ -95,7 +95,7 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
         "Field '".$field->name()."' is not the active field in union",
       );
     }
-    return ThriftDynamicData::wrap($field->type(), $active[1]);
+    return self::fieldValueFromData($field, $active[1]);
   }
 
   <<__Override>>

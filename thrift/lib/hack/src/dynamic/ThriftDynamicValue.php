@@ -111,7 +111,7 @@ abstract final class ThriftDynamicValue {
     vec<mixed> $elements,
   )[write_props]: ThriftDynamicList {
     $element_type = $type->elementType();
-    return new ThriftDynamicList(
+    return ThriftDynamicList::fromData(
       $type,
       Vec\map(
         $elements,
@@ -200,7 +200,14 @@ abstract final class ThriftDynamicValue {
   public static function makeDefault(
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicValue {
-    return ThriftDynamicData::wrap($type, ThriftDynamicData::defaultOf($type));
+    $class = ThriftDynamicData::classOf($type);
+    $data = $class::defaultData($type);
+    if ($data is IThriftDynamicValue) {
+      return $data;
+    }
+    $primitive = ThriftDynamicData::primitiveClassOf($type);
+    invariant($primitive is nonnull, 'Raw data is stored only for primitives');
+    return new $primitive($type, $data);
   }
 
   /**
@@ -214,7 +221,13 @@ abstract final class ThriftDynamicValue {
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicValue {
     $class = ThriftDynamicData::classOf($type);
-    return ThriftDynamicData::wrap($type, $class::readData($type, $protocol));
+    $data = $class::readData($type, $protocol);
+    if ($data is IThriftDynamicValue) {
+      return $data;
+    }
+    $primitive = ThriftDynamicData::primitiveClassOf($type);
+    invariant($primitive is nonnull, 'Raw data is stored only for primitives');
+    return new $primitive($type, $data);
   }
 
   /**
@@ -227,10 +240,14 @@ abstract final class ThriftDynamicValue {
     facebook\thrift\type_system\SerializableRecord $record,
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicValue {
-    return ThriftDynamicData::wrap(
-      $type,
-      ThriftDynamicData::fromRecord($type, $record),
-    );
+    $class = ThriftDynamicData::classOf($type);
+    $data = $class::dataFromRecord($type, $record);
+    if ($data is IThriftDynamicValue) {
+      return $data;
+    }
+    $primitive = ThriftDynamicData::primitiveClassOf($type);
+    invariant($primitive is nonnull, 'Raw data is stored only for primitives');
+    return new $primitive($type, $data);
   }
 
   /**

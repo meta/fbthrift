@@ -21,15 +21,15 @@ use namespace FlibSL\{C, Vec}; // @oss-enable
 module thrift.dynamic;
 
 /**
- * A set of bools, floats, doubles or composites: element data by position,
- * and the positions of each element hash.
+ * A set of bools, floats, doubles or composites: the elements as values by
+ * position, and the positions of each element hash.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
 
   public function __construct(
     ThriftSetTypeRef $set_type,
-    private vec<mixed> $elements,
+    private vec<IThriftDynamicValue> $elements,
     private dict<int, vec<int>> $buckets,
   )[] {
     parent::__construct($set_type);
@@ -42,39 +42,70 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
 
   <<__Override>>
   public function contains(IThriftDynamicValue $element)[write_props]: bool {
-    return $this->positionOf($this->acceptElement($element)) is nonnull;
+    return $this->positionOf($element) is nonnull;
   }
 
   <<__Override>>
   public function find(
     IThriftDynamicValue $element,
   )[write_props]: ?IThriftDynamicValue {
-    $position = $this->positionOf($this->acceptElement($element));
-    return $position is null
-      ? null
-      : ThriftDynamicData::wrap(
-          $this->setType()->elementType(),
-          $this->elements[$position],
-        );
+    $position = $this->positionOf($element);
+    return $position is null ? null : $this->elements[$position];
   }
 
   <<__Override>>
-  internal function data()[]: vec<mixed> {
-    return $this->elements;
+  public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
+    if (
+      !$other is ThriftDynamicHashedSet ||
+      !$this->type()->isEqualIdentityTo($other->type()) ||
+      C\count($this->elements) !== C\count($other->elements)
+    ) {
+      return false;
+    }
+    foreach ($this->elements as $element) {
+      if ($other->positionOf($element) is null) {
+        return false;
+      }
+    }
+    return true;
   }
 
   <<__Override>>
-  internal function containsData(dynamic $element)[write_props]: bool {
-    return $this->positionOf($element) is nonnull;
+  protected function computeHash()[write_props]: int {
+    // Sorted, so the order elements were added in doesn't change the hash.
+    $hashes = vec[];
+    foreach ($this->elements as $element) {
+      $hashes[] = $element->hash();
+    }
+    return ThriftDynamicData::hashCombine(Vec\sort($hashes));
   }
 
   <<__Override>>
   public function elements()[write_props]: vec<IThriftDynamicValue> {
-    $type = $this->setType()->elementType();
-    return Vec\map(
-      $this->elements,
-      $element ==> ThriftDynamicData::wrap($type, $element),
+    return $this->elements;
+  }
+
+  <<__Override>>
+  public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
+      'setDatum' => Vec\map($this->elements, $element ==> $element->toRecord()),
+    ));
+  }
+
+  <<__Override>>
+  public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    ThriftDynamicData::expectInsertionOrder($protocol);
+    $protocol->writeSetBegin(
+      ThriftDynamicData::wireType($this->setType()->elementType()),
+      C\count($this->elements),
     );
+    foreach ($this->elements as $element) {
+      $element->writeTo($protocol);
+    }
+    $protocol->writeSetEnd();
   }
 
   private function positionOf(mixed $element)[write_props]: ?int {

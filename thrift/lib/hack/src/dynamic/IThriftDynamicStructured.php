@@ -72,6 +72,22 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
     ThriftFieldDefinition $field,
   )[write_props]: bool;
 
+  /**
+   * `$data`, stored for `$field`, as a value.
+   */
+  final protected static function fieldValueFromData(
+    ThriftFieldDefinition $field,
+    mixed $data,
+  )[write_props]: IThriftDynamicValue {
+    if ($data is IThriftDynamicValue) {
+      return $data;
+    }
+    $type = $field->type();
+    $class = ThriftDynamicData::primitiveClassOf($type);
+    invariant($class is nonnull, 'Raw data is stored only for primitives');
+    return new $class($type, $data);
+  }
+
   final protected function structuredType()[]: ThriftStructuredTypeRef {
     return $this->structuredType;
   }

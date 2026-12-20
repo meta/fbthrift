@@ -16,8 +16,6 @@
  *
  */
 
-use namespace FlibSL\{C, Vec}; // @oss-enable
-
 module thrift.dynamic;
 
 /**
@@ -69,112 +67,8 @@ abstract class IThriftDynamicMap
   abstract public function entries(
   )[write_props]: vec<(IThriftDynamicValue, IThriftDynamicValue)>;
 
-  /**
-   * The stored key and value data of each entry, in insertion order.
-   */
-  abstract internal function data()[]: vec<(mixed, mixed)>;
-
-  /**
-   * The stored value data of stored key data `$key`, or null when absent.
-   */
-  abstract internal function dataAt(dynamic $key)[write_props]: mixed;
-
-  <<__Override>>
-  final public function isEqualTo(
-    IThriftDynamicValue $other,
-  )[write_props]: bool {
-    if (
-      !$other is IThriftDynamicMap ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
-      $this->count() !== $other->count()
-    ) {
-      return false;
-    }
-    foreach ($this->data() as list($key, $value)) {
-      $theirs = $other->dataAt($key);
-      if ($theirs is null || !ThriftDynamicData::equals($value, $theirs)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  <<__Override>>
-  final public function toRecord(
-  )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $key_type = $this->mapType->keyType();
-    $value_type = $this->mapType->valueType();
-    $key_class = ThriftDynamicData::classOf($key_type);
-    $value_class = ThriftDynamicData::classOf($value_type);
-    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
-      'mapDatum' => Vec\map(
-        $this->data(),
-        $entry ==>
-          facebook\thrift\type_system\SerializableRecordMapEntry::fromShape(
-            shape(
-              'key' => $key_class::dataToRecord($key_type, $entry[0]),
-              'value' => $value_class::dataToRecord($value_type, $entry[1]),
-            ),
-          ),
-      ),
-    ));
-  }
-
   final protected function mapType()[]: ThriftMapTypeRef {
     return $this->mapType;
-  }
-
-  final protected function acceptKey(
-    IThriftDynamicValue $key,
-  )[write_props]: mixed {
-    return ThriftDynamicData::accept($this->mapType->keyType(), $key);
-  }
-
-  <<__Override>>
-  final protected function computeHash()[write_props]: int {
-    // Sorted, so the order entries were added in doesn't change the hash.
-    $hashes = Vec\map(
-      $this->data(),
-      $entry ==> ThriftDynamicData::hashCombine(vec[
-        ThriftDynamicData::hash($entry[0]),
-        ThriftDynamicData::hash($entry[1]),
-      ]),
-    );
-    return ThriftDynamicData::hashCombine(Vec\sort($hashes));
-  }
-
-  <<__Override>>
-  final public function writeTo(
-    TProtocol $protocol,
-  )[$protocol::CReadWriteDefault, write_props]: void {
-    ThriftDynamicData::expectInsertionOrder($protocol);
-    $key_type = $this->mapType->keyType();
-    $value_type = $this->mapType->valueType();
-    $entries = $this->data();
-    $key_kind = $key_type->kind();
-    if (
-      $key_kind === ThriftTypeRefKind::STRING ||
-      $key_kind === ThriftTypeRefKind::ENUM
-    ) {
-      $protocol->writeMapBeginWithAlternativeKeyForm(
-        ThriftDynamicData::wireType($key_type),
-        ThriftDynamicData::wireType($value_type),
-        C\count($entries),
-      );
-    } else {
-      $protocol->writeMapBegin(
-        ThriftDynamicData::wireType($key_type),
-        ThriftDynamicData::wireType($value_type),
-        C\count($entries),
-      );
-    }
-    $key_class = ThriftDynamicData::classOf($key_type);
-    $value_class = ThriftDynamicData::classOf($value_type);
-    foreach ($entries as list($key, $value)) {
-      $key_class::writeData($key_type, $key, $protocol);
-      $value_class::writeData($value_type, $value, $protocol);
-    }
-    $protocol->writeMapEnd();
   }
 
   <<__Override>>

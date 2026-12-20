@@ -28,6 +28,7 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
 
   public function __construct(
     ThriftSetTypeRef $set_type,
+    private class<ThriftDynamicPrimitive<mixed>> $elementClass,
     private keyset<arraykey> $elements,
   )[] {
     parent::__construct($set_type);
@@ -42,7 +43,8 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   public function contains(IThriftDynamicValue $element)[write_props]: bool {
     return C\contains_key(
       $this->elements,
-      $this->acceptElement($element) as arraykey,
+      ThriftDynamicData::accept($this->setType()->elementType(), $element)
+        as arraykey,
     );
   }
 
@@ -54,22 +56,71 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   }
 
   <<__Override>>
-  internal function data()[]: vec<mixed> {
-    return vec($this->elements);
+  public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
+    if (
+      !$other is ThriftDynamicNativeSet ||
+      !$this->type()->isEqualIdentityTo($other->type()) ||
+      C\count($this->elements) !== C\count($other->elements)
+    ) {
+      return false;
+    }
+    foreach ($this->elements as $element) {
+      if (!C\contains_key($other->elements, $element)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   <<__Override>>
-  internal function containsData(arraykey $element)[write_props]: bool {
-    return C\contains_key($this->elements, $element);
+  protected function computeHash()[write_props]: int {
+    // Sorted, so the order elements were added in doesn't change the hash.
+    $hashes = vec[];
+    foreach ($this->elements as $element) {
+      $hashes[] = ThriftDynamicData::hash($element);
+    }
+    return ThriftDynamicData::hashCombine(Vec\sort($hashes));
   }
 
   <<__Override>>
   public function elements()[write_props]: vec<IThriftDynamicValue> {
     $type = $this->setType()->elementType();
-    return Vec\map(
-      $this->elements,
-      $element ==> ThriftDynamicData::wrap($type, $element),
+    $class = $this->elementClass;
+    $elements = vec[];
+    foreach ($this->elements as $element) {
+      $elements[] = new $class($type, $element);
+    }
+    return $elements;
+  }
+
+  <<__Override>>
+  public function toRecord(
+  )[write_props]: facebook\thrift\type_system\SerializableRecord {
+    $type = $this->setType()->elementType();
+    $class = $this->elementClass;
+    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
+      'setDatum' => Vec\map(
+        $this->elements,
+        $element ==> $class::dataToRecord($type, $element),
+      ),
+    ));
+  }
+
+  <<__Override>>
+  public function writeTo(
+    TProtocol $protocol,
+  )[$protocol::CReadWriteDefault, write_props]: void {
+    ThriftDynamicData::expectInsertionOrder($protocol);
+    $type = $this->setType()->elementType();
+    $protocol->writeSetBegin(
+      ThriftDynamicData::wireType($type),
+      C\count($this->elements),
     );
+    $class = $this->elementClass;
+    foreach ($this->elements as $element) {
+      $class::writeData($type, $element, $protocol);
+    }
+    $protocol->writeSetEnd();
   }
 
 }

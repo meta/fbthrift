@@ -16,8 +16,6 @@
  *
  */
 
-use namespace FlibSL\{C, Vec}; // @oss-enable
-
 module thrift.dynamic;
 
 /**
@@ -61,80 +59,8 @@ abstract class IThriftDynamicSet
    */
   abstract public function elements()[write_props]: vec<IThriftDynamicValue>;
 
-  /**
-   * The stored elements, in insertion order.
-   */
-  abstract internal function data()[]: vec<mixed>;
-
-  /**
-   * Whether the set has stored element data `$element`.
-   */
-  abstract internal function containsData(dynamic $element)[write_props]: bool;
-
-  <<__Override>>
-  final public function isEqualTo(
-    IThriftDynamicValue $other,
-  )[write_props]: bool {
-    if (
-      !$other is IThriftDynamicSet ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
-      $this->count() !== $other->count()
-    ) {
-      return false;
-    }
-    foreach ($this->data() as $element) {
-      if (!$other->containsData($element)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  <<__Override>>
-  final public function toRecord(
-  )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $type = $this->setType->elementType();
-    $class = ThriftDynamicData::classOf($type);
-    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
-      'setDatum' =>
-        Vec\map($this->data(), $data ==> $class::dataToRecord($type, $data)),
-    ));
-  }
-
   final protected function setType()[]: ThriftSetTypeRef {
     return $this->setType;
-  }
-
-  final protected function acceptElement(
-    IThriftDynamicValue $element,
-  )[write_props]: mixed {
-    return ThriftDynamicData::accept($this->setType->elementType(), $element);
-  }
-
-  <<__Override>>
-  final protected function computeHash()[write_props]: int {
-    // Sorted, so the order elements were added in doesn't change the hash.
-    return ThriftDynamicData::hashCombine(Vec\sort(
-      Vec\map($this->data(), $element ==> ThriftDynamicData::hash($element)),
-    ));
-  }
-
-  <<__Override>>
-  final public function writeTo(
-    TProtocol $protocol,
-  )[$protocol::CReadWriteDefault, write_props]: void {
-    ThriftDynamicData::expectInsertionOrder($protocol);
-    $element_type = $this->setType->elementType();
-    $elements = $this->data();
-    $protocol->writeSetBegin(
-      ThriftDynamicData::wireType($element_type),
-      C\count($elements),
-    );
-    $class = ThriftDynamicData::classOf($element_type);
-    foreach ($elements as $element) {
-      $class::writeData($element_type, $element, $protocol);
-    }
-    $protocol->writeSetEnd();
   }
 
   <<__Override>>

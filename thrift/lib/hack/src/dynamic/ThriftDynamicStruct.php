@@ -82,7 +82,7 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
   )[write_props]: ?IThriftDynamicValue {
     $id = $field->id();
     return C\contains_key($this->fields, $id)
-      ? ThriftDynamicData::wrap($field->type(), $this->fields[$id])
+      ? self::fieldValueFromData($field, $this->fields[$id])
       : null;
   }
 

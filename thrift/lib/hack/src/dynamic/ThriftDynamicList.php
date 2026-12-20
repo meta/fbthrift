@@ -20,105 +20,104 @@ use namespace FlibSL\{C, Vec}; // @oss-enable
 
 module thrift.dynamic;
 
-/** A list value.
+/**
+ * A list value. Primitive elements are stored as raw data, others as values.
  */
-// @oss-disable: <<Oncalls('thrift')>>
-final class ThriftDynamicList
+<<
+  // @oss-disable: Oncalls('thrift'),
+  __Sealed(
+    ThriftDynamicListOfPrimitives::class,
+    ThriftDynamicListOfComposites::class,
+  ),
+>>
+abstract class ThriftDynamicList
   extends IThriftDynamicComposite
   implements Countable {
   <<__Override>>
-  public function asList()[]: ThriftDynamicList {
+  final public function asList()[]: ThriftDynamicList {
     return $this;
   }
 
-  /**
-   * `$elements`: stored data, as `ThriftDynamicData::accept` gives it.
-   */
-  internal function __construct(
-    private ThriftListTypeRef $listType,
-    private vec<mixed> $elements,
-  )[] {
+  internal function __construct(private ThriftListTypeRef $listType)[] {
     parent::__construct($listType);
   }
 
-  public function count()[]: int {
-    return C\count($this->elements);
+  /**
+   * A list of `$type` with `$elements`: stored data, as
+   * `ThriftDynamicData::accept` gives it.
+   */
+  internal static function fromData(
+    ThriftListTypeRef $type,
+    vec<mixed> $elements,
+  )[]: ThriftDynamicList {
+    $class = ThriftDynamicData::primitiveClassOf($type->elementType());
+    if ($class is nonnull) {
+      return new ThriftDynamicListOfPrimitives($type, $class, $elements);
+    }
+    $values = vec[];
+    foreach ($elements as $element) {
+      invariant(
+        $element is IThriftDynamicValue,
+        'Composite elements are stored as values',
+      );
+      $values[] = $element;
+    }
+    return new ThriftDynamicListOfComposites($type, $values);
+  }
+
+  final public function count()[]: int {
+    return C\count($this->data());
   }
 
   /**
    * The element at `$index`, or null when out of range.
    */
-  public function get(int $index)[write_props]: ?IThriftDynamicValue {
-    return C\contains_key($this->elements, $index)
-      ? ThriftDynamicData::wrap(
-          $this->listType->elementType(),
-          $this->elements[$index],
-        )
-      : null;
-  }
+  abstract public function get(int $index)[write_props]: ?IThriftDynamicValue;
 
-  public function elements()[write_props]: vec<IThriftDynamicValue> {
-    $type = $this->listType->elementType();
-    return Vec\map(
-      $this->elements,
-      $element ==> ThriftDynamicData::wrap($type, $element),
-    );
-  }
+  abstract public function elements()[write_props]: vec<IThriftDynamicValue>;
+
+  /**
+   * The stored elements, in order.
+   */
+  abstract internal function data()[]: vec<mixed>;
 
   <<__Override>>
-  public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
+  final public function isEqualTo(
+    IThriftDynamicValue $other,
+  )[write_props]: bool {
     if (
       !$other is ThriftDynamicList ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
-      C\count($this->elements) !== C\count($other->elements)
+      !$this->type()->isEqualIdentityTo($other->type())
     ) {
       return false;
     }
-    foreach ($this->elements as $i => $element) {
-      if (!ThriftDynamicData::equals($element, $other->elements[$i])) {
+    $mine = $this->data();
+    $theirs = $other->data();
+    if (C\count($mine) !== C\count($theirs)) {
+      return false;
+    }
+    foreach ($mine as $i => $element) {
+      if (!ThriftDynamicData::equals($element, $theirs[$i])) {
         return false;
       }
     }
     return true;
   }
 
-  <<__Override>>
-  public function toRecord(
-  )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $type = $this->listType->elementType();
-    $class = ThriftDynamicData::classOf($type);
-    return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
-      'listDatum' =>
-        Vec\map($this->elements, $data ==> $class::dataToRecord($type, $data)),
-    ));
+  final protected function listType()[]: ThriftListTypeRef {
+    return $this->listType;
   }
 
   <<__Override>>
-  protected function computeHash()[write_props]: int {
+  final protected function computeHash()[write_props]: int {
     return ThriftDynamicData::hashCombine(
-      Vec\map($this->elements, $element ==> ThriftDynamicData::hash($element)),
+      Vec\map($this->data(), $element ==> ThriftDynamicData::hash($element)),
     );
   }
 
   <<__Override>>
-  public function writeTo(
-    TProtocol $protocol,
-  )[$protocol::CReadWriteDefault, write_props]: void {
-    $element_type = $this->listType->elementType();
-    $protocol->writeListBegin(
-      ThriftDynamicData::wireType($element_type),
-      C\count($this->elements),
-    );
-    $class = ThriftDynamicData::classOf($element_type);
-    foreach ($this->elements as $element) {
-      $class::writeData($element_type, $element, $protocol);
-    }
-    $protocol->writeListEnd();
-  }
-
-  <<__Override>>
-  internal function isEmptyForTerseWrite()[]: bool {
-    return C\is_empty($this->elements);
+  final internal function isEmptyForTerseWrite()[]: bool {
+    return C\is_empty($this->data());
   }
 
   <<__Override>>
@@ -147,14 +146,14 @@ final class ThriftDynamicList
       $elements[] = $class::readData($element_type, $protocol);
     }
     $protocol->readListEnd();
-    return new self($type, $elements);
+    return self::fromData($type, $elements);
   }
 
   <<__Override>>
   internal static function defaultData(
     ThriftTypeRef $type,
   )[]: ThriftDynamicList {
-    return new self($type as ThriftListTypeRef, vec[]);
+    return self::fromData($type as ThriftListTypeRef, vec[]);
   }
 
   <<__Override>>
@@ -168,7 +167,7 @@ final class ThriftDynamicList
       facebook\thrift\type_system\SerializableRecordEnum::listDatum,
     );
     $element_type = $type->elementType();
-    return new self(
+    return self::fromData(
       $type,
       Vec\map(
         $record->getx_listDatum(),
