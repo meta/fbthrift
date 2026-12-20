@@ -68,12 +68,4 @@ final class ThriftDynamicString extends ThriftDynamicByteString {
   )[$protocol::CReadWriteDefault, write_props]: void {
     $protocol->writeString($data as string);
   }
-
-  <<__Override>>
-  internal static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[]: ThriftDynamicString {
-    return new self($type, $data as string);
-  }
 }

@@ -79,12 +79,4 @@ final class ThriftDynamicDouble extends ThriftDynamicFloatingPoint {
   )[$protocol::CReadWriteDefault, write_props]: void {
     $protocol->writeDouble($data as float);
   }
-
-  <<__Override>>
-  internal static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[]: ThriftDynamicDouble {
-    return new self($type, $data as float);
-  }
 }

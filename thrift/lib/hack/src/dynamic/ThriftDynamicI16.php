@@ -82,12 +82,4 @@ final class ThriftDynamicI16 extends ThriftDynamicInteger {
   )[$protocol::CReadWriteDefault, write_props]: void {
     $protocol->writeI16($data as int);
   }
-
-  <<__Override>>
-  internal static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[]: ThriftDynamicI16 {
-    return new self($type, $data as int);
-  }
 }

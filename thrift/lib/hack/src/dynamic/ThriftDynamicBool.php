@@ -86,12 +86,4 @@ final class ThriftDynamicBool extends ThriftDynamicPrimitive<bool> {
   )[$protocol::CReadWriteDefault, write_props]: void {
     $protocol->writeBool($data as bool);
   }
-
-  <<__Override>>
-  internal static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[]: ThriftDynamicBool {
-    return new self($type, $data as bool);
-  }
 }

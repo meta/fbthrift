@@ -23,6 +23,7 @@ module thrift.dynamic;
  * each subclass also handles that raw data for its kind.
  */
 <<
+  __ConsistentConstruct,
   __Sealed(
     ThriftDynamicBool::class,
     ThriftDynamicInteger::class,
@@ -76,16 +77,6 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
   final internal function isEmptyForTerseWrite()[write_props]: bool {
     return ThriftDynamicData::isEmptyForTerseWrite($this->value);
   }
-
-  /**
-   * Raw data of this kind as a value of `$type`. `$data` came from this
-   * class (`acceptData`, `defaultData`, `dataFromRecord` or `readData`), so it
-   * is already range-checked and rounded.
-   */
-  abstract internal static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[]: ThriftDynamicPrimitive<mixed>;
 
   /**
    * `$value`, given for a `$type` of this kind, checked as raw data:

@@ -68,12 +68,4 @@ final class ThriftDynamicBinary extends ThriftDynamicByteString {
   )[$protocol::CReadWriteDefault, write_props]: void {
     $protocol->writeBinary($data as string);
   }
-
-  <<__Override>>
-  internal static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[]: ThriftDynamicBinary {
-    return new self($type, $data as string);
-  }
 }

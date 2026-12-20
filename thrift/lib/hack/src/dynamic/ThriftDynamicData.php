@@ -75,7 +75,7 @@ internal abstract final class ThriftDynamicData {
       return $data;
     }
     $class = self::primitiveClass($type);
-    return $class::wrap($type, $data);
+    return new $class($type, $data);
   }
 
   public static function isEmptyForTerseWrite(mixed $data)[write_props]: bool {

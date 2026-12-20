@@ -88,12 +88,4 @@ final class ThriftDynamicFloat extends ThriftDynamicFloatingPoint {
     );
     return $unpacked[1] as float;
   }
-
-  <<__Override>>
-  internal static function wrap(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[]: ThriftDynamicFloat {
-    return new self($type, $data as float);
-  }
 }
