@@ -78,7 +78,9 @@ TEST_F(HandlerTest, async_tm_result_nullptr) {
 #if FOLLY_HAS_COROUTINES
 TEST_F(HandlerTest, co_nullptr) {
   struct Handler : apache::thrift::ServiceHandler<HandlerGeneric> {
-    Task<unique_ptr<string>> co_get_string() override { co_return nullptr; }
+    movable_task<unique_ptr<string>> co_get_string() override {
+      co_return nullptr;
+    }
   };
   ScopedServerInterfaceThread runner{make_shared<Handler>()};
   auto client =
