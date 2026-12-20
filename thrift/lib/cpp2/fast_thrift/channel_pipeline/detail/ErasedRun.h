@@ -588,8 +588,10 @@ class ErasedRun {
     }
   }
 
-  void activateStaticHandlers() noexcept {
-    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
+  // Calls onPipelineActive() of each handler of the run from head to tail. It
+  // stops before the next handler once stopped() returns true.
+  void activateStaticHandlers(const auto& stopped) noexcept {
+    for (std::size_t i = 0; i < staticHandlerCount() && !stopped(); ++i) {
       staticOnPipelineActive(i);
     }
   }
@@ -600,8 +602,10 @@ class ErasedRun {
     }
   }
 
-  void callStaticHandlersAdded() noexcept {
-    for (std::size_t i = 0; i < staticHandlerCount(); ++i) {
+  // Calls handlerAdded() of each handler of the run from head to tail. It stops
+  // before the next handler once stopped() returns true.
+  void callStaticHandlersAdded(const auto& stopped) noexcept {
+    for (std::size_t i = 0; i < staticHandlerCount() && !stopped(); ++i) {
       staticHandlerAdded(i);
     }
   }

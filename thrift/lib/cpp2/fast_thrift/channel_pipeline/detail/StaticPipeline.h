@@ -229,7 +229,8 @@ class StaticPipelineImpl final {
       resources_.headHandler_->onPipelineActive();
     }
     handlers_.template activate<kHasStaticHandlers, kStaticHandlerIndex>(
-        [this] { erasedRun().activateStaticHandlers(); });
+        [] { return false; },
+        [this] { erasedRun().activateStaticHandlers([] { return false; }); });
     if constexpr (kHasTailEndpoint) {
       resources_.tailHandler_->onPipelineActive();
     }
@@ -408,6 +409,7 @@ class StaticPipelineImpl final {
   void deactivateFrom() noexcept {
     handlers_
         .template deactivate<Count, kHasStaticHandlers, kStaticHandlerIndex>(
+            [] { return false; },
             [this] {
               erasedRun().deactivateStaticHandlersFrom(
                   erasedRun().staticHandlerCount());
@@ -920,7 +922,7 @@ class StaticPipelineImpl final {
   // erased run, also when Count is the run's position.
   template <std::size_t Count>
   void deactivateTypedHandlers() noexcept {
-    handlers_.template deactivate<Count, false, 0>([] {});
+    handlers_.template deactivate<Count, false, 0>([] { return false; }, [] {});
   }
 
   void callHandlerAdded() noexcept {
@@ -930,7 +932,10 @@ class StaticPipelineImpl final {
     }
     handlers_
         .template callHandlerAdded<kHasStaticHandlers, kStaticHandlerIndex>(
-            [this] { erasedRun().callStaticHandlersAdded(); });
+            [] { return false; },
+            [this] {
+              erasedRun().callStaticHandlersAdded([] { return false; });
+            });
     if constexpr (kHasTailEndpoint) {
       if constexpr (EndpointHandlerAddedWithContext<TailHandler, TailContext>) {
         resources_.tailHandler_->handlerAdded(tailContext_);

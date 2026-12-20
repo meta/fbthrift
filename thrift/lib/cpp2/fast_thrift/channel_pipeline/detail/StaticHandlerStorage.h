@@ -244,30 +244,37 @@ class StaticHandlerStorage
 
   // Calls onPipelineActive() of the handlers from head to tail, and hook() as
   // callHookAt() says.
+  //
+  // It calls no further handler and no hook once stopped() returns true. From
+  // then on, stopped() must return true on every call.
   template <bool HasHook, std::size_t HookIndex, typename Hook>
-  void activate(const Hook& hook) noexcept {
-    walkForward<HasHook, HookIndex>(hook, []<typename Slot>(Slot& slot) {
-      if constexpr (StaticActiveCallback<
-                        Pipeline,
-                        typename Slot::Handler,
-                        typename Slot::Context>) {
-        slot.handler().onPipelineActive(slot.context());
-      }
-    });
+  void activate(const auto& stopped, const Hook& hook) noexcept {
+    walkForward<HasHook, HookIndex>(
+        stopped, hook, []<typename Slot>(Slot& slot) {
+          if constexpr (StaticActiveCallback<
+                            Pipeline,
+                            typename Slot::Handler,
+                            typename Slot::Context>) {
+            slot.handler().onPipelineActive(slot.context());
+          }
+        });
   }
 
   // Calls onPipelineInactive() of the handlers from the one at Count - 1 to
   // the head, and hook() as callHookAt() says if HookIndex is at most Count.
   // Count must be at most the position after the last handler; a larger Count
   // does not build.
+  //
+  // It calls no further handler and no hook once stopped() returns true. From
+  // then on, stopped() must return true on every call.
   template <
       std::size_t Count,
       bool HasHook,
       std::size_t HookIndex,
       typename Hook>
-  void deactivate(const Hook& hook) noexcept {
+  void deactivate(const auto& stopped, const Hook& hook) noexcept {
     walkBackward<Count, HasHook, HookIndex>(
-        hook, []<typename Slot>(Slot& slot) {
+        stopped, hook, []<typename Slot>(Slot& slot) {
           if constexpr (StaticInactiveCallback<
                             Pipeline,
                             typename Slot::Handler,
@@ -279,25 +286,30 @@ class StaticHandlerStorage
 
   // Calls handlerAdded() of the handlers from head to tail, and hook() as
   // callHookAt() says.
+  //
+  // It calls no further handler and no hook once stopped() returns true. From
+  // then on, stopped() must return true on every call.
   template <bool HasHook, std::size_t HookIndex, typename Hook>
-  void callHandlerAdded(const Hook& hook) noexcept {
-    walkForward<HasHook, HookIndex>(
-        hook, [](auto& slot) { slot.handler().handlerAdded(slot.context()); });
+  void callHandlerAdded(const auto& stopped, const Hook& hook) noexcept {
+    walkForward<HasHook, HookIndex>(stopped, hook, [](auto& slot) {
+      slot.handler().handlerAdded(slot.context());
+    });
   }
 
   // Calls handlerRemoved() of the handlers from tail to head, and hook() as
   // callHookAt() says.
   template <bool HasHook, std::size_t HookIndex, typename Hook>
   void callHandlerRemoved(const Hook& hook) noexcept {
-    walkBackward<kEnd, HasHook, HookIndex>(hook, [](auto& slot) {
-      slot.handler().handlerRemoved(slot.context());
-    });
+    walkBackward<kEnd, HasHook, HookIndex>(
+        [] { return false; },
+        hook,
+        [](auto& slot) { slot.handler().handlerRemoved(slot.context()); });
   }
 
  private:
-  // Calls hook() if HasHook is true and Position is HookIndex. Each walk calls
-  // it at each position that it reaches, so the hook falls between the
-  // handlers at HookIndex - 1 and HookIndex.
+  // Calls hook() if HasHook is true, Position is HookIndex and stopped()
+  // returns false. Each walk calls it at each position that it reaches, so the
+  // hook falls between the handlers at HookIndex - 1 and HookIndex.
   //
   // HookIndex must be at most the position after the last handler. A larger
   // HookIndex matches no position, so no walk calls hook().
@@ -306,38 +318,46 @@ class StaticHandlerStorage
       std::size_t HookIndex,
       std::size_t Position,
       typename Hook>
-  static void callHookAt(const Hook& hook) noexcept {
+  static void callHookAt(const auto& stopped, const Hook& hook) noexcept {
     if constexpr (HasHook && HookIndex == Position) {
-      hook();
+      if (!stopped()) {
+        hook();
+      }
     }
   }
 
   // Calls call() on each handler from head to tail, and hook() once at
-  // position HookIndex.
+  // position HookIndex, until stopped() returns true.
   template <bool HasHook, std::size_t HookIndex, typename Hook, typename Call>
-  void walkForward(const Hook& hook, const Call& call) noexcept {
+  void walkForward(
+      const auto& stopped, const Hook& hook, const Call& call) noexcept {
     [&]<std::size_t... I>(std::index_sequence<I...>) {
-      ((callHookAt<HasHook, HookIndex, I>(hook), call(get<I>())), ...);
+      (void)((callHookAt<HasHook, HookIndex, I>(stopped, hook),
+              !stopped() && (call(get<I>()), true)) &&
+             ...);
     }(std::make_index_sequence<sizeof...(Specs)>{});
-    callHookAt<HasHook, HookIndex, kEnd>(hook);
+    callHookAt<HasHook, HookIndex, kEnd>(stopped, hook);
   }
 
   // Calls call() on each handler from the one at Count - 1 to the head, and
-  // hook() once at position HookIndex if HookIndex is at most Count.
+  // hook() once at position HookIndex if HookIndex is at most Count, until
+  // stopped() returns true.
   template <
       std::size_t Count,
       bool HasHook,
       std::size_t HookIndex,
       typename Hook,
       typename Call>
-  void walkBackward(const Hook& hook, const Call& call) noexcept {
+  void walkBackward(
+      const auto& stopped, const Hook& hook, const Call& call) noexcept {
     static_assert(
         Count <= kEnd, "deactivate() starts past the last typed handler");
-    callHookAt<HasHook, HookIndex, Count>(hook);
+    callHookAt<HasHook, HookIndex, Count>(stopped, hook);
     [&]<std::size_t... I>(std::index_sequence<I...>) {
-      ((call(get<Count - 1 - I>()),
-        callHookAt<HasHook, HookIndex, Count - 1 - I>(hook)),
-       ...);
+      (void)((!stopped() && (call(get<Count - 1 - I>()), true) &&
+              (callHookAt<HasHook, HookIndex, Count - 1 - I>(stopped, hook),
+               true)) &&
+             ...);
     }(std::make_index_sequence<Count>{});
   }
 

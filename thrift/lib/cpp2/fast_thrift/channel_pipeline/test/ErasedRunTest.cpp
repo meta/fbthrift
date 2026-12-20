@@ -37,6 +37,8 @@
 namespace apache::thrift::fast_thrift::channel_pipeline::test {
 namespace {
 
+constexpr auto kNeverStopped = [] { return false; };
+
 using namespace testing;
 
 constexpr std::array<HandlerId, 5> kIds{11, 12, 13, 14, 15};
@@ -460,8 +462,8 @@ TEST_F(ErasedRunTest, CrossesIntoTypedCodeAtTheRunEnds) {
 }
 
 TEST_F(ErasedRunTest, RunsLifecycleLoopsInOrder) {
-  handlerRun_.callStaticHandlersAdded();
-  handlerRun_.activateStaticHandlers();
+  handlerRun_.callStaticHandlersAdded(kNeverStopped);
+  handlerRun_.activateStaticHandlers(kNeverStopped);
   handlerRun_.deactivateStaticHandlersFrom(2);
   handlerRun_.callStaticHandlersRemoved();
 
@@ -529,8 +531,8 @@ TEST_F(ErasedRunTest, BindsEachContextToItsLogicalIndex) {
 
   run.bindStaticHandlerContexts(&pipeline_);
   segmentRun.bindStaticHandlerContexts(&pipeline_);
-  run.callStaticHandlersAdded();
-  segmentRun.callStaticHandlersAdded();
+  run.callStaticHandlersAdded(kNeverStopped);
+  segmentRun.callStaticHandlersAdded(kNeverStopped);
 
   const std::vector<std::size_t> expected{1, 2, 3, 0, 1, 2, 3, 4};
   EXPECT_THAT(indices, Eq(expected));
