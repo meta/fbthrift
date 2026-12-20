@@ -31,6 +31,7 @@
 
 #include <folly/ExceptionWrapper.h>
 #include <folly/Executor.h>
+#include <folly/portability/GMock.h>
 #include <folly/portability/GTest.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/BufferAllocator.h>
@@ -41,6 +42,8 @@
 namespace apache::thrift::fast_thrift::channel_pipeline {
 namespace {
 
+using namespace testing;
+
 // Observation point owned by the test. The built pipeline is held through the
 // erased PipelineOwner, which exposes no typed state accessor, so
 // handlers record into counters the test owns (reached via the TaskState)
@@ -49,6 +52,8 @@ struct Counters {
   std::size_t pipelineSize{0};
   int added{0};
   int active{0};
+  int inactive{0};
+  int removed{0};
   int readsAtTail{0};
   int writesAtHead{0};
   int inboundExceptions{0};
@@ -74,13 +79,17 @@ struct CountingBase {
     ++ctx.taskState().counters->added;
   }
   template <typename C>
-  void handlerRemoved(C&) noexcept {}
+  void handlerRemoved(C& ctx) noexcept {
+    ++ctx.taskState().counters->removed;
+  }
   template <typename C>
   void onPipelineActive(C& ctx) noexcept {
     ++ctx.taskState().counters->active;
   }
   template <typename C>
-  void onPipelineInactive(C&) noexcept {}
+  void onPipelineInactive(C& ctx) noexcept {
+    ++ctx.taskState().counters->inactive;
+  }
   template <typename C>
   void onReadReady(C&) noexcept {}
   template <typename C>
@@ -361,6 +370,45 @@ TEST(PipelineSpecTest, ActivateRunsOverEveryHandler) {
   auto pipeline = makePipeline(counters);
   pipeline->activate();
   EXPECT_EQ(counters.active, 3);
+}
+
+TEST(PipelineSpecTest, CloseOfAnActivePipelineRunsTheInactiveHooks) {
+  Counters counters;
+  auto pipeline = makePipeline(counters);
+  pipeline->activate();
+  pipeline->close();
+  EXPECT_THAT(counters.inactive, Eq(3));
+  EXPECT_THAT(counters.removed, Eq(3));
+}
+
+TEST(PipelineSpecTest, CloseAfterDeactivateRunsNoSecondInactiveHook) {
+  Counters counters;
+  auto pipeline = makePipeline(counters);
+  pipeline->activate();
+  pipeline->deactivate();
+  EXPECT_THAT(counters.inactive, Eq(3));
+  pipeline->close();
+  EXPECT_THAT(counters.inactive, Eq(3));
+  EXPECT_THAT(counters.removed, Eq(3));
+}
+
+TEST(PipelineSpecTest, CloseOfAReactivatedPipelineRunsTheInactiveHooksAgain) {
+  Counters counters;
+  auto pipeline = makePipeline(counters);
+  pipeline->activate();
+  pipeline->deactivate();
+  pipeline->activate();
+  pipeline->close();
+  EXPECT_THAT(counters.inactive, Eq(6));
+  EXPECT_THAT(counters.removed, Eq(3));
+}
+
+TEST(PipelineSpecTest, CloseOfANeverActivatedPipelineRunsNoInactiveHook) {
+  Counters counters;
+  auto pipeline = makePipeline(counters);
+  pipeline->close();
+  EXPECT_THAT(counters.inactive, Eq(0));
+  EXPECT_THAT(counters.removed, Eq(3));
 }
 
 TEST(PipelineSpecTest, ReadFlowsToTail) {

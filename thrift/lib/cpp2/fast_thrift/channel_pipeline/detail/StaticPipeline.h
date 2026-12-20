@@ -447,7 +447,7 @@ class StaticPipelineImpl final {
     const bool wasActive = state_ == State::Active;
     state_ = State::Closing;
     invalidateFusedCloseLinks();
-    if (wasActive || kUniformHandlers) {
+    if (wasActive) {
       if constexpr (kHasTailEndpoint) {
         resources_.tailHandler_->onPipelineInactive();
       }
