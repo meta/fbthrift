@@ -21,11 +21,10 @@ use namespace FlibSL\{C, Vec}; // @oss-enable
 module thrift.dynamic;
 
 /**
- * A set value. Holds each element once and keeps insertion order. Elements
- * given to lookups are values of the element type or, for a primitive type,
- * raw Hack data. Integer, enum, string and binary elements are stored in a
- * native keyset; others are found by hash and equality, so `-0.0` and `0.0`
- * are the same element and NaN is kept but never found, as in C++.
+ * A set value. Holds each element once and keeps insertion order. Integer,
+ * enum, string and binary elements are stored in a native keyset; others are
+ * found by hash and equality, so `-0.0` and `0.0` are the same element and
+ * NaN is kept but never found, as in C++.
  */
 <<
   // @oss-disable: Oncalls('thrift'),
@@ -45,14 +44,16 @@ abstract class IThriftDynamicSet
 
   abstract public function count()[]: int;
 
-  abstract public function contains(mixed $element)[write_props]: bool;
+  abstract public function contains(
+    IThriftDynamicValue $element,
+  )[write_props]: bool;
 
   /**
    * The stored element equal to `$element`, or null. It differs from
    * `$element` where equality isn't identity, as `0.0` and `-0.0`.
    */
   abstract public function find(
-    mixed $element,
+    IThriftDynamicValue $element,
   )[write_props]: ?IThriftDynamicValue;
 
   /**
@@ -68,7 +69,7 @@ abstract class IThriftDynamicSet
   /**
    * Whether the set has stored element data `$element`.
    */
-  abstract internal function containsData(mixed $element)[write_props]: bool;
+  abstract internal function containsData(dynamic $element)[write_props]: bool;
 
   <<__Override>>
   final public function isEqualTo(
@@ -104,7 +105,9 @@ abstract class IThriftDynamicSet
     return $this->setType;
   }
 
-  final protected function acceptElement(mixed $element)[write_props]: mixed {
+  final protected function acceptElement(
+    IThriftDynamicValue $element,
+  )[write_props]: mixed {
     return ThriftDynamicData::accept($this->setType->elementType(), $element);
   }
 

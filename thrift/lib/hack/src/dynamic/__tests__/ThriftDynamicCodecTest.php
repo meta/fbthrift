@@ -541,7 +541,8 @@ final class ThriftDynamicCodecTest extends WWWTest {
       self::protocol($protocol, new TMemoryBuffer($buffer->getBuffer())),
     );
     expect($read->isEqualTo($value))->toBeTrue();
-    expect($read->asMap()->get(2.5)?->asI32())->toEqual(1);
+    expect($read->asMap()->get(ThriftDynamicValue::makeDouble(2.5))?->asI32())
+      ->toEqual(1);
   }
 
   public function testFieldNameAndIdMustAgree(): void {

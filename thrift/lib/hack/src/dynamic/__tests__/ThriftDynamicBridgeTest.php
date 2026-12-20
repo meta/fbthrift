@@ -162,7 +162,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     $map_field = (string $key) ==> $value->asStructured()
       ->getField('mapField')
       ?->asMap()
-      ?->get($key)
+      ?->get(ThriftDynamicValue::makeString($key))
       ?->asStructured()
       ?->getField('field')
       ?->asI32();
@@ -261,7 +261,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     );
     $ids = $recursive->asStructured()->getField('ids')?->asSet();
     expect($ids?->count())->toEqual(1);
-    expect($ids?->contains(5))->toBeTrue();
+    expect($ids?->contains(ThriftDynamicValue::makeI32(5)))->toBeTrue();
     $union = $types->userDefined(ThriftDynamicJson5TestTypes::UNION)
       as ThriftUnionTypeRef;
     $other = facebook\thrift\json5\ExampleUnion::withDefaultValues();

@@ -39,7 +39,7 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   }
 
   <<__Override>>
-  public function contains(mixed $element)[write_props]: bool {
+  public function contains(IThriftDynamicValue $element)[write_props]: bool {
     return C\contains_key(
       $this->elements,
       $this->acceptElement($element) as arraykey,
@@ -47,13 +47,10 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   }
 
   <<__Override>>
-  public function find(mixed $element)[write_props]: ?IThriftDynamicValue {
-    return $this->contains($element)
-      ? ThriftDynamicData::wrap(
-          $this->setType()->elementType(),
-          $this->acceptElement($element),
-        )
-      : null;
+  public function find(
+    IThriftDynamicValue $element,
+  )[write_props]: ?IThriftDynamicValue {
+    return $this->contains($element) ? $element : null;
   }
 
   <<__Override>>
@@ -62,8 +59,8 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   }
 
   <<__Override>>
-  internal function containsData(mixed $element)[write_props]: bool {
-    return C\contains_key($this->elements, $element as arraykey);
+  internal function containsData(arraykey $element)[write_props]: bool {
+    return C\contains_key($this->elements, $element);
   }
 
   <<__Override>>

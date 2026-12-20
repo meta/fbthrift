@@ -41,12 +41,14 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
   }
 
   <<__Override>>
-  public function contains(mixed $element)[write_props]: bool {
+  public function contains(IThriftDynamicValue $element)[write_props]: bool {
     return $this->positionOf($this->acceptElement($element)) is nonnull;
   }
 
   <<__Override>>
-  public function find(mixed $element)[write_props]: ?IThriftDynamicValue {
+  public function find(
+    IThriftDynamicValue $element,
+  )[write_props]: ?IThriftDynamicValue {
     $position = $this->positionOf($this->acceptElement($element));
     return $position is null
       ? null
@@ -62,7 +64,7 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
   }
 
   <<__Override>>
-  internal function containsData(mixed $element)[write_props]: bool {
+  internal function containsData(dynamic $element)[write_props]: bool {
     return $this->positionOf($element) is nonnull;
   }
 

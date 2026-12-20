@@ -22,11 +22,9 @@ module thrift.dynamic;
 
 /**
  * A map value. Holds each key once and keeps entries in insertion order.
- * Keys given to lookups are values of the key type or, for a
- * primitive key type, raw Hack data. Integer, enum, string
- * and binary keys are stored in a native dict; other keys are found by hash
- * and equality, so `-0.0` and `0.0` are the same key and a NaN key is kept
- * but never found, as in C++.
+ * Integer, enum, string and binary keys are stored in a native dict; other
+ * keys are found by hash and equality, so `-0.0` and `0.0` are the same key
+ * and a NaN key is kept but never found, as in C++.
  */
 <<
   // @oss-disable: Oncalls('thrift'),
@@ -49,9 +47,11 @@ abstract class IThriftDynamicMap
   /**
    * The value of `$key`, or null when the map doesn't have it.
    */
-  abstract public function get(mixed $key)[write_props]: ?IThriftDynamicValue;
+  abstract public function get(
+    IThriftDynamicValue $key,
+  )[write_props]: ?IThriftDynamicValue;
 
-  final public function contains(mixed $key)[write_props]: bool {
+  final public function contains(IThriftDynamicValue $key)[write_props]: bool {
     return $this->get($key) is nonnull;
   }
 
@@ -60,7 +60,7 @@ abstract class IThriftDynamicMap
    * equality isn't identity, as `0.0` and `-0.0`.
    */
   abstract public function findKey(
-    mixed $key,
+    IThriftDynamicValue $key,
   )[write_props]: ?IThriftDynamicValue;
 
   /**
@@ -77,7 +77,7 @@ abstract class IThriftDynamicMap
   /**
    * The stored value data of stored key data `$key`, or null when absent.
    */
-  abstract internal function dataAt(mixed $key)[write_props]: mixed;
+  abstract internal function dataAt(dynamic $key)[write_props]: mixed;
 
   <<__Override>>
   final public function isEqualTo(
@@ -124,7 +124,9 @@ abstract class IThriftDynamicMap
     return $this->mapType;
   }
 
-  final protected function acceptKey(mixed $key)[write_props]: mixed {
+  final protected function acceptKey(
+    IThriftDynamicValue $key,
+  )[write_props]: mixed {
     return ThriftDynamicData::accept($this->mapType->keyType(), $key);
   }
 

@@ -46,7 +46,9 @@ internal final class ThriftDynamicHashedMap extends IThriftDynamicMap {
   }
 
   <<__Override>>
-  public function get(mixed $key)[write_props]: ?IThriftDynamicValue {
+  public function get(
+    IThriftDynamicValue $key,
+  )[write_props]: ?IThriftDynamicValue {
     $position = $this->positionOf($this->acceptKey($key));
     return $position is null
       ? null
@@ -57,7 +59,9 @@ internal final class ThriftDynamicHashedMap extends IThriftDynamicMap {
   }
 
   <<__Override>>
-  public function findKey(mixed $key)[write_props]: ?IThriftDynamicValue {
+  public function findKey(
+    IThriftDynamicValue $key,
+  )[write_props]: ?IThriftDynamicValue {
     $position = $this->positionOf($this->acceptKey($key));
     return $position is null
       ? null
@@ -73,7 +77,7 @@ internal final class ThriftDynamicHashedMap extends IThriftDynamicMap {
   }
 
   <<__Override>>
-  internal function dataAt(mixed $key)[write_props]: mixed {
+  internal function dataAt(dynamic $key)[write_props]: mixed {
     $position = $this->positionOf($key);
     return $position is null ? null : $this->values[$position];
   }

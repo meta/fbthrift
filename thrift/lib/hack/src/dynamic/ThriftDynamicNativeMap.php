@@ -43,7 +43,9 @@ internal final class ThriftDynamicNativeMap extends IThriftDynamicMap {
   }
 
   <<__Override>>
-  public function get(mixed $key)[write_props]: ?IThriftDynamicValue {
+  public function get(
+    IThriftDynamicValue $key,
+  )[write_props]: ?IThriftDynamicValue {
     $key = $this->acceptKey($key) as arraykey;
     return C\contains_key($this->entries, $key)
       ? ThriftDynamicData::wrap(
@@ -54,10 +56,11 @@ internal final class ThriftDynamicNativeMap extends IThriftDynamicMap {
   }
 
   <<__Override>>
-  public function findKey(mixed $key)[write_props]: ?IThriftDynamicValue {
-    $key = $this->acceptKey($key);
-    return C\contains_key($this->entries, $key as arraykey)
-      ? ThriftDynamicData::wrap($this->mapType()->keyType(), $key)
+  public function findKey(
+    IThriftDynamicValue $key,
+  )[write_props]: ?IThriftDynamicValue {
+    return C\contains_key($this->entries, $this->acceptKey($key) as arraykey)
+      ? $key
       : null;
   }
 
@@ -71,8 +74,8 @@ internal final class ThriftDynamicNativeMap extends IThriftDynamicMap {
   }
 
   <<__Override>>
-  internal function dataAt(mixed $key)[write_props]: mixed {
-    return $this->entries[$key as arraykey] ?? null;
+  internal function dataAt(arraykey $key)[write_props]: mixed {
+    return $this->entries[$key] ?? null;
   }
 
   <<__Override>>
