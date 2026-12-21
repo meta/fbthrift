@@ -193,6 +193,15 @@ final class ThriftDynamicBridgeTest extends WWWTest {
           dict['' => shape('str' => '45'), 'k' => shape('str' => '44')],
       )),
     );
+    $buffer = new TMemoryBuffer();
+    $value->writeTo(new TCompactProtocolAccelerated($buffer));
+    expect(
+      ThriftDynamicBridge::fromDynamicValue($value, AdapterTest\Foo::class),
+    )
+      ->toBePHPEqual(TCompactSerializer::deserialize(
+        $buffer->getBuffer(),
+        AdapterTest\Foo::withDefaultValues(),
+      ));
   }
 
   public static function providerAnyFields(): dict<
@@ -249,7 +258,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
 
   /**
    * An `any` field of an opaque alias type holds its `AnyStruct` with the
-   * alias type.
+   * alias type, and converts back.
    */
   public function testAnyFieldOfAnAliasType(): void {
     $alias = 'meta.com/thrift/test/AnyAlias';
@@ -261,12 +270,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ->addType(
         self::FIXTURE.'Everything',
         ThriftTypeDefinitionHelper::struct(vec[
-          ThriftTypeDefinitionHelper::field(
-            id=21,
-            name='anyField',
-            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-            type_id=ThriftTypeIds::uri($alias),
-          ),
+          self::field(21, 'anyField', ThriftTypeIds::uri($alias)),
         ]),
       )
       ->build()
@@ -283,6 +287,14 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     expect($field->type()->typeName())->toEqual($alias);
     expect(TCompactSerializer::serialize($field->asAny()->anyStruct()))
       ->toEqual(TCompactSerializer::serialize($any));
+    expect(
+      TCompactSerializer::serialize(
+        ThriftDynamicBridge::fromDynamicValue(
+          $value,
+          apache_thrift_fixture_Everything::class,
+        )->anyField as nonnull,
+      ),
+    )->toEqual(TCompactSerializer::serialize($any));
   }
 
   /**
@@ -301,12 +313,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
         self::FIXTURE.'Everything',
         ThriftTypeDefinitionHelper::struct(Vec\map(
           $fields,
-          $field ==> ThriftTypeDefinitionHelper::field(
-            id=$field[0],
-            name=$field[1],
-            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-            type_id=ThriftTypeIds::i32(),
-          ),
+          $field ==> self::field($field[0], $field[1], ThriftTypeIds::i32()),
         )),
       )
       ->build()
@@ -333,17 +340,429 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     );
   }
 
-  public function testMismatchedType(): void {
-    expect(
-      () ==> ThriftDynamicBridge::toDynamicValue(
-        ThriftDynamicJson5TestTypes::struct(
-          ThriftDynamicJson5TestTypes::OUT_OF_ORDER,
-        ),
-        facebook\thrift\json5\Nested::fromShape(shape('nested' => 'n')),
+  public static function providerData(): dict<string, shape(
+    'type' => ThriftTypeRef,
+    'data' => mixed,
+    'value' => IThriftDynamicValue,
+  )> {
+    $types = self::fixtureTypes();
+    $color = $types->userDefined(self::FIXTURE.'Color')->asEnum();
+    $point = $types->userDefined(self::FIXTURE.'Point')->asStruct();
+    $user_id = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::USER_ID)
+      ->asOpaqueAlias();
+    $i32 = (int $i) ==> ThriftDynamicValue::makeI32($i);
+    $i32_list = ThriftTypeSystem::listOf(ThriftTypeSystem::i32());
+    return dict[
+      'i64' => shape(
+        'type' => ThriftTypeSystem::i64(),
+        'data' => -5,
+        'value' => ThriftDynamicValue::makeI64(-5),
       ),
-    )->toThrow(
-      nameof ThriftInvalidValueException,
-      "Wrote string where type 'i32' is expected",
+      'enum' => shape(
+        'type' => $color,
+        'data' => apache_thrift_fixture_Color::GREEN,
+        'value' => ThriftDynamicValue::makeEnum($color, 1),
+      ),
+      'opaque alias' => shape(
+        'type' => $user_id,
+        'data' => 7,
+        'value' => ThriftDynamicValue::makeOpaqueAlias($user_id, $i32(7)),
+      ),
+      'map of opaque aliases' => shape(
+        'type' => ThriftTypeSystem::mapOf($user_id, $user_id),
+        'data' => dict[1 => 2],
+        'value' => ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf($user_id, $user_id),
+          vec[tuple(
+            ThriftDynamicValue::makeOpaqueAlias($user_id, $i32(1)),
+            ThriftDynamicValue::makeOpaqueAlias($user_id, $i32(2)),
+          )],
+        ),
+      ),
+      'set of opaque aliases' => shape(
+        'type' => ThriftTypeSystem::setOf($user_id),
+        'data' => keyset[4],
+        'value' => ThriftDynamicValue::makeSet(
+          ThriftTypeSystem::setOf($user_id),
+          vec[ThriftDynamicValue::makeOpaqueAlias($user_id, $i32(4))],
+        ),
+      ),
+      'list of opaque aliases' => shape(
+        'type' => ThriftTypeSystem::listOf($user_id),
+        'data' => vec[3],
+        'value' => ThriftDynamicValue::makeList(
+          ThriftTypeSystem::listOf($user_id),
+          vec[ThriftDynamicValue::makeOpaqueAlias($user_id, $i32(3))],
+        ),
+      ),
+      'list' => shape(
+        'type' => ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+        'data' => vec[3, 1],
+        'value' => ThriftDynamicValue::makeList(
+          ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+          vec[$i32(3), $i32(1)],
+        ),
+      ),
+      'set' => shape(
+        'type' => ThriftTypeSystem::setOf(ThriftTypeSystem::string()),
+        'data' => keyset['a'],
+        'value' => ThriftDynamicValue::makeSet(
+          ThriftTypeSystem::setOf(ThriftTypeSystem::string()),
+          vec[ThriftDynamicValue::makeString('a')],
+        ),
+      ),
+      'set of doubles' => shape(
+        'type' => ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+        'data' => ThriftSet::forFloat()->add(1.5),
+        'value' => ThriftDynamicValue::makeSet(
+          ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+          vec[ThriftDynamicValue::makeDouble(1.5)],
+        ),
+      ),
+      'list of sets of doubles' => shape(
+        'type' => ThriftTypeSystem::listOf(
+          ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+        ),
+        'data' => vec[ThriftSet::forFloat()->add(1.5)],
+        'value' => ThriftDynamicValue::makeList(
+          ThriftTypeSystem::listOf(
+            ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+          ),
+          vec[ThriftDynamicValue::makeSet(
+            ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+            vec[ThriftDynamicValue::makeDouble(1.5)],
+          )],
+        ),
+      ),
+      'map keyed by lists' => shape(
+        'type' => ThriftTypeSystem::mapOf($i32_list, ThriftTypeSystem::i32()),
+        'data' => (
+          new ThriftMap<vec<int>, int>(
+            TType::LST,
+            shape(
+              'type' => TType::LST,
+              'etype' => TType::I32,
+              'elem' => shape('type' => TType::I32),
+              'format' => 'harray',
+            ),
+          )
+        )->set(vec[1], 2),
+        'value' => ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf($i32_list, ThriftTypeSystem::i32()),
+          vec[tuple(ThriftDynamicValue::makeList($i32_list, vec[$i32(1)]), $i32(2))],
+        ),
+      ),
+      'map keyed by structs' => shape(
+        'type' => ThriftTypeSystem::mapOf($point, ThriftTypeSystem::i32()),
+        'data' => ThriftMap::forStruct<apache_thrift_fixture_Point, int>()->set(
+          apache_thrift_fixture_Point::fromShape(shape('x' => 1, 'y' => 2)),
+          3,
+        ),
+        'value' => ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf($point, ThriftTypeSystem::i32()),
+          vec[tuple(
+            ThriftDynamicValue::makeStruct(
+              $point,
+              dict['x' => $i32(1), 'y' => $i32(2)],
+            ),
+            $i32(3),
+          )],
+        ),
+      ),
+      'map of structs' => shape(
+        'type' => ThriftTypeSystem::mapOf(ThriftTypeSystem::string(), $point),
+        'data' => dict[
+          'p' =>
+            apache_thrift_fixture_Point::fromShape(shape('x' => 1, 'y' => 2)),
+        ],
+        'value' => ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf(ThriftTypeSystem::string(), $point),
+          vec[tuple(
+            ThriftDynamicValue::makeString('p'),
+            ThriftDynamicValue::makeStruct(
+              $point,
+              dict['x' => $i32(1), 'y' => $i32(2)],
+            ),
+          )],
+        ),
+      ),
+    ];
+  }
+
+  /**
+   * Values that aren't struct objects convert both ways through the
+   * generated serializers' writer and reader for their type.
+   */
+  <<DataProvider('providerData')>>
+  public function testDataBothWays(
+    ThriftTypeRef $type,
+    mixed $data,
+    IThriftDynamicValue $value,
+  ): void {
+    expect(
+      ThriftDynamicBridge::toDynamicValueOf($type, $data)->isEqualTo($value),
+    )
+      ->toBeTrue();
+    expect(ThriftDynamicBridge::fromDynamicValueOf($value))->toBePHPEqual(
+      $data,
+    );
+  }
+
+  /**
+   * Generated enums can't hold undeclared values, so one at the root reads as
+   * null, and a list element or a map entry holding one is dropped.
+   */
+  public function testUndeclaredEnumValuesAreDropped(): void {
+    $color = self::fixtureTypes()->userDefined(self::FIXTURE.'Color')->asEnum();
+    $green = ThriftDynamicValue::makeEnum($color, 1);
+    $undeclared = ThriftDynamicValue::makeEnum($color, 99);
+    expect(ThriftDynamicBridge::fromDynamicValueOf($undeclared))->toBeNull();
+    expect(ThriftDynamicBridge::fromDynamicValueOf(ThriftDynamicValue::makeList(
+      ThriftTypeSystem::listOf($color),
+      vec[$green, $undeclared],
+    )))->toEqual(vec[apache_thrift_fixture_Color::GREEN]);
+    expect(ThriftDynamicBridge::fromDynamicValueOf(ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::string(), $color),
+      vec[
+        tuple(ThriftDynamicValue::makeString('a'), $undeclared),
+        tuple(ThriftDynamicValue::makeString('b'), $green),
+      ],
+    )))->toEqual(dict['b' => apache_thrift_fixture_Color::GREEN]);
+  }
+
+  /**
+   * The generated serializers' writer casts the data to the type.
+   */
+  public function testDataIsCastToTheType(): void {
+    expect(
+      ThriftDynamicBridge::toDynamicValueOf(ThriftTypeSystem::i32(), '7')
+        ->isEqualTo(ThriftDynamicValue::makeI32(7)),
+    )->toBeTrue();
+  }
+
+  /**
+   * The type system accepts an alias that refers to itself, directly
+   * (`A = list<A>`) or through another (`A = list<B>`, `B = list<A>`), whose
+   * spec would be infinite.
+   */
+  public function testSelfReferencingAliasIsRejected(): void {
+    $prefix = 'meta.com/thrift/test/';
+    $alias = (string $target) ==> ThriftTypeDefinitionHelper::opaqueAlias(
+      ThriftTypeIds::list(ThriftTypeIds::uri($prefix.$target)),
+    );
+    $types = (new ThriftTypeSystemBuilder())
+      ->addType($prefix.'SelfList', $alias('SelfList'))
+      ->addType($prefix.'A', $alias('B'))
+      ->addType($prefix.'B', $alias('A'))
+      ->build();
+    foreach (vec['SelfList', 'A'] as $name) {
+      $type = $types->userDefined($prefix.$name);
+      $message = "Opaque alias '".$prefix.$name."' refers to itself";
+      expect(() ==> ThriftDynamicBridge::toDynamicValueOf($type, vec[]))
+        ->toThrow(nameof ThriftInvalidTypeException, $message);
+      expect(
+        () ==> ThriftDynamicBridge::fromDynamicValueOf(
+          ThriftDynamicValue::makeDefault($type),
+        ),
+      )->toThrow(nameof ThriftInvalidTypeException, $message);
+    }
+  }
+
+  /**
+   * Only a root `AnyStruct` needs an `any` value: in a field, a struct value
+   * fills an `AnyStruct` field by field, as C++ reads a nested `AnyStruct` as
+   * a struct.
+   */
+  public function testStructValueFillsAnyStructField(): void {
+    $any_like = 'meta.com/thrift/test/AnyStructLike';
+    $type = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $any_like,
+        ThriftTypeDefinitionHelper::struct(
+          vec[self::field(3, 'data', ThriftTypeIds::binary())],
+        ),
+      )
+      ->addType(
+        self::FIXTURE.'Everything',
+        ThriftTypeDefinitionHelper::struct(
+          vec[self::field(21, 'anyField', ThriftTypeIds::uri($any_like))],
+        ),
+      )
+      ->build()
+      ->userDefined(self::FIXTURE.'Everything')
+      ->asStruct();
+    $value = ThriftDynamicValue::makeStruct($type, dict[
+      'anyField' => ThriftDynamicValue::makeStruct(
+        $type->atId(21)->type()->asStruct(),
+        dict['data' => ThriftDynamicValue::makeBinary('x')],
+      ),
+    ]);
+    expect(
+      ThriftDynamicBridge::fromDynamicValue(
+        $value,
+        apache_thrift_fixture_Everything::class,
+      )->anyField?->data,
+    )->toEqual('x');
+  }
+
+  /**
+   * A struct value becomes the generated object again, `any` field included.
+   */
+  public function testFromDynamicValue(): void {
+    $object = apache_thrift_fixture_Everything::withDefaultValues();
+    $object->i32Field = 9;
+    $object->listField = vec[4, 5];
+    $object->setField = keyset['s'];
+    $object->mapField = dict['m' => 6];
+    $object->unionField = apache_thrift_fixture_Shape::fromShape(
+      shape(
+        'square' => apache_thrift_fixture_Point::fromShape(shape('x' => 1)),
+      ),
+    );
+    $object->anyField = ThriftDynamicValue::makeAnyOf(
+      ThriftDynamicValue::makeI32(7),
+    )->anyStruct();
+    $value = ThriftDynamicBridge::toDynamicValue(self::everything(), $object);
+
+    expect(
+      TCompactSerializer::serialize(ThriftDynamicBridge::fromDynamicValue(
+        $value,
+        apache_thrift_fixture_Everything::class,
+      )),
+    )->toEqual(TCompactSerializer::serialize($object));
+  }
+
+  /**
+   * As in C++, fields are matched by id: the value's URI and field names need
+   * not match the class's, and fields the class doesn't define, `any` fields
+   * included, are skipped.
+   */
+  public function testFromDynamicValueMatchesFieldsById(): void {
+    $uri = 'meta.com/thrift/test/OtherPoint';
+    $type = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $uri,
+        ThriftTypeDefinitionHelper::struct(vec[
+          self::field(1, 'a', ThriftTypeIds::i32(), is_optional=false),
+          self::field(2, 'b', ThriftTypeIds::i32(), is_optional=false),
+          self::field(3, 'c', ThriftTypeIds::any(), is_optional=false),
+          self::field(
+            4,
+            'd',
+            ThriftTypeIds::list(ThriftTypeIds::i32()),
+            is_optional=false,
+          ),
+        ]),
+      )
+      ->build()
+      ->userDefined($uri)
+      ->asStruct();
+
+    $point = ThriftDynamicBridge::fromDynamicValue(
+      ThriftDynamicValue::makeStruct($type, dict[
+        'a' => ThriftDynamicValue::makeI32(3),
+        'b' => ThriftDynamicValue::makeI32(4),
+        'c' => ThriftDynamicValue::makeAnyOf(ThriftDynamicValue::makeI32(5)),
+        'd' => ThriftDynamicValue::makeList(
+          ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+          vec[ThriftDynamicValue::makeI32(6)],
+        ),
+      ]),
+      apache_thrift_fixture_Point::class,
+    );
+
+    expect($point->x)->toEqual(3);
+    expect($point->y)->toEqual(4);
+  }
+
+  /**
+   * As in C++, an `any` value converts to and from its `AnyStruct` at the
+   * root.
+   */
+  public function testAnyAtTheRoot(): void {
+    $value = ThriftDynamicValue::makeAnyOf(ThriftDynamicValue::makeI32(7));
+    $any = $value->anyStruct();
+
+    expect(
+      ThriftDynamicBridge::toDynamicValueOf(ThriftTypeSystem::any(), $any)
+        ->isEqualTo($value),
+    )->toBeTrue();
+    expect(ThriftDynamicBridge::fromDynamicValue(
+      $value,
+      apache_thrift_type_AnyStruct::class,
+    ))->toBePHPEqual($any);
+    expect(ThriftDynamicBridge::fromDynamicValueOf($value))->toBePHPEqual($any);
+  }
+
+  /**
+   * An empty union converts back as an empty generated union.
+   */
+  public function testEmptyUnionConvertsBack(): void {
+    $union = ThriftDynamicBridge::fromDynamicValue(
+      ThriftDynamicValue::makeDefault(
+        self::fixtureTypes()->userDefined(self::FIXTURE.'Shape')->asUnion(),
+      ),
+      apache_thrift_fixture_Shape::class,
+    );
+
+    expect($union->getType())->toEqual(
+      apache_thrift_fixture_ShapeEnum::_EMPTY_,
+    );
+  }
+
+  /**
+   * As in C++, a struct and a union don't convert to each other, at the root
+   * or in a field; a scalar doesn't fill a generated struct; and only an
+   * `any` value fills a root `AnyStruct`.
+   */
+  public function testFromDynamicValueKindsMustMatch(): void {
+    $everything = ThriftDynamicBridge::toDynamicValue(
+      self::everything(),
+      apache_thrift_fixture_Everything::withDefaultValues(),
+    );
+    self::expectReadRejected(
+      $everything,
+      apache_thrift_fixture_Shape::class,
+      "Read union where the value's type is '".self::FIXTURE."Everything'",
+    );
+    self::expectReadRejected(
+      ThriftDynamicValue::makeI32(1),
+      apache_thrift_fixture_Point::class,
+      "Read struct where the value's type is 'i32'",
+    );
+    self::expectReadRejected(
+      $everything,
+      apache_thrift_type_AnyStruct::class,
+      "Read any where the value's type is '".self::FIXTURE."Everything'",
+    );
+
+    $uri = 'meta.com/thrift/test/PointAtUnionId';
+    $type = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $uri,
+        ThriftTypeDefinitionHelper::struct(vec[
+          self::field(
+            15,
+            'unionField',
+            ThriftTypeIds::uri(self::FIXTURE.'Point'),
+          ),
+        ]),
+      )
+      ->addType(
+        self::FIXTURE.'Point',
+        ThriftTypeDefinitionHelper::struct(vec[]),
+      )
+      ->build()
+      ->userDefined($uri)
+      ->asStruct();
+    self::expectReadRejected(
+      ThriftDynamicValue::makeStruct($type, dict[
+        'unionField' =>
+          ThriftDynamicValue::makeStruct($type->atId(15)->type()->asStruct()),
+      ]),
+      apache_thrift_fixture_Everything::class,
+      "Read union where the value's type is '".self::FIXTURE."Point'",
     );
   }
 
@@ -353,33 +772,23 @@ final class ThriftDynamicBridgeTest extends WWWTest {
    * list of structs.
    */
   public function testFieldsTheTypeDoesntDefineAreSkipped(): void {
-    $field = (int $id, string $name, bool $optional) ==>
-      ThriftTypeDefinitionHelper::field(
-        id=$id,
-        name=$name,
-        presence=$optional
-          ? facebook\thrift\type_system\PresenceQualifier::OPTIONAL
-          : facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
-        type_id=ThriftTypeIds::i32(),
-      );
     $types = (new ThriftTypeSystemBuilder())
       ->addType(
         ThriftDynamicJson5TestTypes::OUT_OF_ORDER,
-        ThriftTypeDefinitionHelper::struct(vec[$field(2, 'Two', false)]),
+        ThriftTypeDefinitionHelper::struct(vec[
+          self::field(2, 'Two', ThriftTypeIds::i32(), is_optional=false),
+        ]),
       )
       ->addType(
         ThriftDynamicJson5TestTypes::UNION,
-        ThriftTypeDefinitionHelper::union(vec[$field(7, 'i32Value', true)]),
+        ThriftTypeDefinitionHelper::union(
+          vec[self::field(7, 'i32Value', ThriftTypeIds::i32())],
+        ),
       )
       ->addType(
         'facebook.com/thrift/json5/Recursive',
         ThriftTypeDefinitionHelper::struct(vec[
-          ThriftTypeDefinitionHelper::field(
-            id=3,
-            name='ids',
-            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-            type_id=ThriftTypeIds::set(ThriftTypeIds::i32()),
-          ),
+          self::field(3, 'ids', ThriftTypeIds::set(ThriftTypeIds::i32())),
         ]),
       )
       ->build();
@@ -422,7 +831,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ),
     )->toThrow(
       nameof ThriftInvalidValueException,
-      "A struct can't be converted to 'facebook.com/thrift/json5/ExampleUnion'",
+      "Wrote struct where type 'facebook.com/thrift/json5/ExampleUnion' is expected",
     );
     expect(
       () ==> ThriftDynamicBridge::toDynamicValue(
@@ -433,59 +842,53 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ),
     )->toThrow(
       nameof ThriftInvalidValueException,
-      "A union can't be converted to 'facebook.com/thrift/json5/Nested'",
+      "Wrote union where type 'facebook.com/thrift/json5/Nested' is expected",
     );
   }
 
   /**
-   * Below the root, a struct written into a union-typed field becomes that
-   * union, with its one field active.
+   * As in C++, a struct written into a union-typed field is rejected.
    */
-  public function testNestedStructFillsUnionField(): void {
+  public function testNestedStructDoesntFillUnionField(): void {
     $prefix = 'meta.com/thrift/test/';
-    $field = (
-      int $id,
-      string $name,
-      facebook\thrift\type_system\TypeId $type,
-    ) ==> ThriftTypeDefinitionHelper::field(
-      id=$id,
-      name=$name,
-      presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-      type_id=$type,
-    );
     $type = (new ThriftTypeSystemBuilder())
       ->addType(
         $prefix.'NestedUnion',
         ThriftTypeDefinitionHelper::union(
-          vec[$field(1, 'nested', ThriftTypeIds::string())],
+          vec[self::field(1, 'nested', ThriftTypeIds::string())],
         ),
       )
       ->addType(
         $prefix.'UnionField',
         ThriftTypeDefinitionHelper::struct(vec[
-          $field(2, 'structValue', ThriftTypeIds::uri($prefix.'NestedUnion')),
+          self::field(
+            2,
+            'structValue',
+            ThriftTypeIds::uri($prefix.'NestedUnion'),
+          ),
         ]),
       )
       ->build()
       ->userDefined($prefix.'UnionField')
       ->asStruct();
-    $union = ThriftDynamicBridge::toDynamicValue(
-      $type,
-      facebook\thrift\json5\Unqualified::fromShape(shape(
-        'structValue' =>
-          facebook\thrift\json5\Nested::fromShape(shape('nested' => 'n')),
-      )),
-    )
-      ->asStructured()
-      ->getField('structValue')
-      ?->asUnion();
-    expect($union?->activeField()?->name())->toEqual('nested');
-    expect($union?->getField('nested')?->asString())->toEqual('n');
+    expect(
+      () ==> ThriftDynamicBridge::toDynamicValue(
+        $type,
+        facebook\thrift\json5\Unqualified::fromShape(shape(
+          'structValue' =>
+            facebook\thrift\json5\Nested::fromShape(shape('nested' => 'n')),
+        )),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Wrote struct where type '".$prefix."NestedUnion' is expected",
+    );
   }
 
   /**
-   * As in C++, an i32 and an enum don't convert to each other, nor a binary
-   * into a string. A string may fill a binary.
+   * A write or read of the wrong kind is rejected. As in C++, an i32 and an
+   * enum don't convert to each other. Writes let a string fill a binary;
+   * reads let a binary fill a string.
    */
   public function testScalarKindsMustMatch(): void {
     $prefix = 'meta.com/thrift/test/';
@@ -494,12 +897,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       string $name,
       facebook\thrift\type_system\TypeId $type,
     ) ==> ThriftTypeDefinitionHelper::struct(vec[
-      ThriftTypeDefinitionHelper::field(
-        id=$id,
-        name=$name,
-        presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-        type_id=$type,
-      ),
+      self::field($id, $name, $type),
     ]);
     $types = (new ThriftTypeSystemBuilder())
       ->addType(
@@ -515,6 +913,10 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ->addType(
         $prefix.'I32Field',
         $struct(1, 'enumValue', ThriftTypeIds::i32()),
+      )
+      ->addType(
+        $prefix.'NestedI32Field',
+        $struct(1, 'nested', ThriftTypeIds::i32()),
       )
       ->addType(
         $prefix.'StringField',
@@ -535,6 +937,11 @@ final class ThriftDynamicBridgeTest extends WWWTest {
         ->toThrow(nameof ThriftInvalidValueException, $message);
     };
 
+    $rejects(
+      'NestedI32Field',
+      facebook\thrift\json5\Nested::fromShape(shape('nested' => 'n')),
+      "Wrote string where type 'i32' is expected",
+    );
     $rejects(
       'EnumField',
       facebook\thrift\json5\OutOfOrderFields::fromShape(shape('One' => 1)),
@@ -561,6 +968,103 @@ final class ThriftDynamicBridgeTest extends WWWTest {
         ->getField('nested')
         ?->asBinary(),
     )->toEqual('n');
+
+    $value = (string $name, string $field, IThriftDynamicValue $field_value) ==>
+      ThriftDynamicValue::makeStruct(
+        $types->userDefined($prefix.$name)->asStruct(),
+        dict[$field => $field_value],
+      );
+    self::expectReadRejected(
+      $value('I32Field', 'enumValue', ThriftDynamicValue::makeI32(1)),
+      facebook\thrift\json5\Unqualified::class,
+      "Read enum where the value's type is 'i32'",
+    );
+    self::expectReadRejected(
+      $value(
+        'EnumField',
+        'One',
+        ThriftDynamicValue::makeEnum(
+          $types->userDefined($prefix.'Enum')->asEnum(),
+          1,
+        ),
+      ),
+      apache_thrift_fixture_Point::class,
+      "Read i32 where the value's type is '".$prefix."Enum'",
+    );
+    self::expectReadRejected(
+      $value('StringField', 'binaryValue', ThriftDynamicValue::makeString('b')),
+      facebook\thrift\json5\Example::class,
+      "Read binary where the value's type is 'string'",
+    );
+    expect(
+      ThriftDynamicBridge::fromDynamicValue(
+        $value('BinaryField', 'nested', ThriftDynamicValue::makeBinary('n')),
+        facebook\thrift\json5\Nested::class,
+      )->nested,
+    )->toEqual('n');
+  }
+
+  /**
+   * Writes the serializers can't make are rejected, as are reads that don't
+   * match the value; a rejected read leaves the value to the next read.
+   */
+  public function testProtocolMisuseIsRejected(): void {
+    $union = ThriftDynamicJson5TestTypes::typeSystem()
+      ->userDefined(ThriftDynamicJson5TestTypes::UNION)
+      ->asUnion();
+    $protocol = new ThriftDynamicValueProtocol($union);
+    expect(() ==> $protocol->result())->toThrow(
+      nameof ThriftInvalidValueException,
+      'No complete value was written',
+    );
+    $protocol->writeUnionBegin('');
+    expect(() ==> $protocol->writeI32(1))->toThrow(
+      nameof ThriftInvalidValueException,
+      "Value written outside a field of '".$union->uri()."'",
+    );
+    $protocol->writeFieldBegin('', TType::I32, 7);
+    $protocol->writeI32(1);
+    $protocol->writeFieldEnd();
+    $protocol->writeFieldBegin('', TType::I64, 1);
+    $protocol->writeI64(2);
+    $protocol->writeFieldEnd();
+    expect(() ==> $protocol->writeStructEnd())->toThrow(
+      nameof ThriftInvalidValueException,
+      "More than one field written for union '".$union->uri()."'",
+    );
+
+    $written = new ThriftDynamicValueProtocol($union);
+    facebook\thrift\json5\ExampleUnion::withDefaultValues()->write($written);
+    expect(() ==> $written->writeUnionBegin(''))->toThrow(
+      nameof ThriftInvalidValueException,
+      'The value is already written',
+    );
+
+    $read = ThriftDynamicValueProtocol::reading(ThriftDynamicValue::makeI32(1));
+    $string = '';
+    expect(() ==> $read->readString(inout $string))->toThrow(
+      nameof ThriftInvalidValueException,
+      "Read string where the value's type is 'i32'",
+    );
+    $i32 = 0;
+    $read->readI32(inout $i32);
+    expect($i32)->toEqual(1);
+    expect(() ==> $read->readI32(inout $i32))->toThrow(
+      nameof TProtocolException,
+      'Read past the end of the value',
+    );
+
+    $list = ThriftDynamicValueProtocol::reading(ThriftDynamicValue::makeList(
+      ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+      vec[ThriftDynamicValue::makeI32(1)],
+    ));
+    $element_type = null;
+    $size = null;
+    $list->readListBegin(inout $element_type, inout $size);
+    expect(() ==> $list->readEnum('', inout $i32))->toThrow(
+      nameof ThriftInvalidValueException,
+      "Read enum where the value's type is 'i32'",
+    );
   }
 
   /**
@@ -570,16 +1074,6 @@ final class ThriftDynamicBridgeTest extends WWWTest {
   public function testOpaqueAliasFields(): void {
     $user_id = 'meta.com/thrift/test/OneAlias';
     $int_list = 'meta.com/thrift/test/IntList';
-    $field = (
-      int $id,
-      string $name,
-      facebook\thrift\type_system\TypeId $type,
-    ) ==> ThriftTypeDefinitionHelper::field(
-      id=$id,
-      name=$name,
-      presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
-      type_id=$type,
-    );
     $types = (new ThriftTypeSystemBuilder())
       ->addType(
         $user_id,
@@ -594,15 +1088,15 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ->addType(
         ThriftDynamicJson5TestTypes::OUT_OF_ORDER,
         ThriftTypeDefinitionHelper::struct(vec[
-          $field(3, 'Three', ThriftTypeIds::i32()),
-          $field(1, 'One', ThriftTypeIds::uri($user_id)),
-          $field(2, 'Two', ThriftTypeIds::i32()),
+          self::field(3, 'Three', ThriftTypeIds::i32()),
+          self::field(1, 'One', ThriftTypeIds::uri($user_id)),
+          self::field(2, 'Two', ThriftTypeIds::i32()),
         ]),
       )
       ->addType(
         ThriftDynamicJson5TestTypes::UNION,
         ThriftTypeDefinitionHelper::union(vec[
-          $field(12, 'listValue', ThriftTypeIds::uri($int_list)),
+          self::field(12, 'listValue', ThriftTypeIds::uri($int_list)),
         ]),
       )
       ->build();
@@ -745,5 +1239,30 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     $actual = $bytes($value);
     expect($actual)->toEqual($bytes($expected));
     return $actual;
+  }
+
+  private static function expectReadRejected(
+    IThriftDynamicValue $value,
+    classname<IThriftStruct> $class,
+    string $message,
+  ): void {
+    expect(() ==> ThriftDynamicBridge::fromDynamicValue($value, $class))
+      ->toThrow(nameof ThriftInvalidValueException, $message);
+  }
+
+  private static function field(
+    int $id,
+    string $name,
+    facebook\thrift\type_system\TypeId $type_id,
+    named bool $is_optional = true,
+  )[]: facebook\thrift\type_system\SerializableFieldDefinition {
+    return ThriftTypeDefinitionHelper::field(
+      id=$id,
+      name=$name,
+      presence=$is_optional
+        ? facebook\thrift\type_system\PresenceQualifier::OPTIONAL
+        : facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
+      type_id=$type_id,
+    );
   }
 }

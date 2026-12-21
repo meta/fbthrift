@@ -58,6 +58,11 @@ final class ThriftTypeStructAdapter implements IThriftAdapter {
     return $this->typeStruct;
   }
 
+  /**
+   * The spec of this type. Sets and maps keyed by values that aren't Hack
+   * array keys use the `object_key` format (`ThriftSet`, `ThriftMap`), as
+   * generated classes hold them; others use `harray`.
+   */
   public function toTypeSpec()[]: ThriftStructTypes::TGenericSpec {
     $type_struct = $this->typeStruct;
     $type_spec = shape('type' => TType::VOID);
@@ -118,28 +123,30 @@ final class ThriftTypeStructAdapter implements IThriftAdapter {
         break;
       case apache_thrift_type_standard_TypeNameEnum::listType:
         $type_spec['type'] = TType::LST;
-        $type_spec['elem'] =
-          self::fromThrift($type_struct->params[0])->toTypeSpec();
+        $type_spec['elem'] = self::fromThrift($type_struct->params[0])
+          ->toTypeSpec();
         $type_spec['etype'] = $type_spec['elem']['type'];
         $type_spec['format'] = 'harray';
         break;
       case apache_thrift_type_standard_TypeNameEnum::setType:
         $type_spec['type'] = TType::SET;
-        $type_spec['elem'] =
-          self::fromThrift($type_struct->params[0])->toTypeSpec();
+        $type_spec['elem'] = self::fromThrift($type_struct->params[0])
+          ->toTypeSpec();
         $type_spec['etype'] = $type_spec['elem']['type'];
-        $type_spec['format'] = 'harray';
+        $type_spec['format'] =
+          self::keyedContainerFormat($type_spec['elem']['type']);
         break;
       case apache_thrift_type_standard_TypeNameEnum::mapType:
         $type_spec['type'] = TType::MAP;
 
-        $type_spec['key'] =
-          self::fromThrift($type_struct->params[0])->toTypeSpec();
+        $type_spec['key'] = self::fromThrift($type_struct->params[0])
+          ->toTypeSpec();
         $type_spec['ktype'] = $type_spec['key']['type'];
-        $type_spec['val'] =
-          self::fromThrift($type_struct->params[1])->toTypeSpec();
+        $type_spec['val'] = self::fromThrift($type_struct->params[1])
+          ->toTypeSpec();
         $type_spec['vtype'] = $type_spec['val']['type'];
-        $type_spec['format'] = 'harray';
+        $type_spec['format'] =
+          self::keyedContainerFormat($type_spec['key']['type']);
         break;
       case apache_thrift_type_standard_TypeNameEnum::typedefType:
         throw new TApplicationException(
@@ -151,6 +158,19 @@ final class ThriftTypeStructAdapter implements IThriftAdapter {
     return HH\FIXME\UNSAFE_CAST<shape(...), ThriftStructTypes::TGenericSpec>(
       $type_spec,
     );
+  }
+
+  private static function keyedContainerFormat(TType $key)[]: string {
+    switch ($key) {
+      case TType::BYTE:
+      case TType::I16:
+      case TType::I32:
+      case TType::I64:
+      case TType::STRING:
+        return 'harray';
+      default:
+        return 'object_key';
+    }
   }
 
   public static function fromTypeSpec(

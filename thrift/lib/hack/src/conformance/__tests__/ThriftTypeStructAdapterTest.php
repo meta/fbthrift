@@ -80,4 +80,24 @@ final class ThriftTypeStructAdapterTest extends WWWTest {
       )),
     );
   }
+
+  /**
+   * Sets and maps keyed by values that aren't Hack array keys get the
+   * `object_key` format at every depth, as codegen gives them.
+   */
+  public function testToTypeSpecObjectKeys(): void {
+    $adapter = ThriftTypeStructAdapter::fromThrift(
+      ThriftTypeSystem::toAnyType(ThriftTypeSystem::mapOf(
+        ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+        ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+      )),
+    );
+    $formats = (ThriftStructTypes::TGenericSpec $spec) ==> vec[
+      Shapes::idx($spec, 'format'),
+      Shapes::idx(Shapes::at($spec, 'key'), 'format'),
+      Shapes::idx(Shapes::at($spec, 'val'), 'format'),
+    ];
+    expect($formats($adapter->toTypeSpec()))
+      ->toEqual(vec['object_key', 'harray', 'object_key']);
+  }
 }

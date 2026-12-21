@@ -11,14 +11,14 @@ Only what Thrift Path needs: immutable values, the codec for SimpleJSON, compact
 | `DynamicValue` (immutable use) | `ThriftDynamicValue` |
 | `serializeValue`, `deserializeValue` | `IThriftDynamicValue::writeTo`, `ThriftDynamicValue::readFrom` |
 | `SimpleJSONProtocolWriter` output | `TSimpleJSONProtocol` with C++ switches |
-| `toDynamicValue` | `ThriftDynamicBridge::toDynamicValue` |
+| `toDynamicValue`, `fromDynamicValue` | `ThriftDynamicBridge::toDynamicValue`, `toDynamicValueOf`, `fromDynamicValue`, `fromDynamicValueOf` |
 | `Any`: `makeAny`, `Any::store`, `Any::load`, `asAny` (needed by Path's `any` steps) | `makeAny`, `makeAnyOf`, `asAny`, `ThriftDynamicAny::load`, `loadAs`, `anyStruct` |
 
-Later, with a consumer: `fromDynamicValue`, mutable values, `protocol::Object` records.
+Planned: mutable values (C++ `DynamicRef`) and `protocol::Object` records. `SerializableRecord`s of `any` stay unsupported, as in C++.
 
 ## Commits
 
-Commits 1–5 are checked in Hack and need nothing from conformance; 5b also waits for linked types (type system phase 2). Commits 6–8 write SimpleJSON as C++ does and land after Path phase 0 ([../path/PLAN.md](../path/PLAN.md)), whose cases supply the C++ output.
+Commits 1–5 are checked in Hack and need nothing from conformance. Commits 6–8 write SimpleJSON as C++ does and land after Path phase 0 ([../path/PLAN.md](../path/PLAN.md)), whose cases supply the C++ output.
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Commits 1–5 are checked in Hack and need nothing from conformance; 5b also wai
 | 3 | Values: sets and maps | Ordered entries; native keys in a `keyset` or `dict`, other keys by hash and equality, equal where C++ `DatumEqual` is; repeated elements and keys handled as C++ `insert`. | `int`, `string`, `bool`, `float` (`-0.0`, NaN), struct and container keys; custom defaults. |
 | 4 | Codec: compact and binary | `writeTo`, `ThriftDynamicValue::readFrom`; missing fields default, unknown fields skipped. | Bytes equal the generated classes' compact and binary serializers for the same values (conformance already checks those against C++); round trips. |
 | 5 | Bridge: generated object → value | Value protocol driven by the existing serializer, for structs and unions. | Fixture classes with matching types: every kind, adapters, terse fields, null unqualified fields, strict unions. |
-| 5b | Bridge: field wrappers, collection options, non-struct values | Async unwrapping; non-struct values with their spec node from `ThriftLinkedTypeSystem` (type system phase 2). | Field-wrapper and collection-option fixtures. |
+| 5b | Bridge: non-struct values, `fromDynamicValue` | Non-struct values (`toDynamicValueOf`/`fromDynamicValueOf`) with their spec from the type's `any` name (`ThriftTypeStructAdapter`); `fromDynamicValue` through reads of the same value protocol. | Every kind both ways; `any` fields. |
 | 6 | SimpleJSON: C++ string and binary output | Opt-in switches: raw bytes ≥ 0x20 except `"` and `\`; unpadded base64. | C++ writer output for every escape class, 0x7F, UTF-8 and non-UTF-8 bytes and every base64 remainder; default output unchanged. |
 | 7 | SimpleJSON: C++ float output | Opt-in switch: shortest round-trip doubles and floats, in scientific notation where fmt 12.2.0 switches (below 1e-4; from 1e16 for doubles, 1e7 for floats), as `fbcode/thrift` builds do. | C++ `path` case values and strings, notation boundaries, powers of two and floats given more than 32 bits, read back; non-finite values; default output unchanged. |
 | 8 | Codec: SimpleJSON | The codec over `TSimpleJSONProtocol` with the switches. | C++ `path` selector strings written exactly, read back alone and from a longer string; unions, unknown fields, JSON kinds each field type accepts and rejects. |
@@ -35,7 +35,7 @@ Commits 1–5 are checked in Hack and need nothing from conformance; 5b also wai
 ## Risks
 
 - **Float output across C++ builds.** C++ writes floats with whichever fmt its binary links: `fbcode/thrift` selects 12.2.0, but binaries outside it still default to 9.1.0, which prints floats from 1e7 to 1e16 in fixed notation. Hack follows 12.2.0, as conformance does.
-- **Serializer coverage.** Unverified that the existing serializer runs through a custom protocol for every codegen variant, async field wrappers especially. Fallback: compact round trip.
+- **Serializer coverage.** Unverified that the existing serializer runs through a custom protocol for every codegen variant, async field wrappers especially. No fallback is implemented.
 - **C++ set and map order** is hash order, so the bytes of a value with more than one set element or map entry can't be compared across languages.
 - **Hashed-key cost** for `bool`, float, struct and container keys: a hash per key when built and per lookup, then an equality check against each key with the same hash. Structs and containers remember their hash.
 

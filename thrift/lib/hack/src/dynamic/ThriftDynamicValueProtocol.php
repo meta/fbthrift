@@ -21,9 +21,11 @@ use namespace FlibSL\C; // @oss-enable
 module thrift.dynamic;
 
 /**
- * A protocol that builds an `IThriftDynamicValue` from the writes of a
- * generated object's serializer, checking each against the type. An `any`'s
- * `AnyStruct` is taken whole. Reading is not supported.
+ * A protocol over one `IThriftDynamicValue`, through which the generated
+ * serializers convert generated objects and values to dynamic values and back.
+ * Writes build a value, checking each against the type. Reads walk an existing
+ * value, with field ids and wire types from its type. An `any`'s `AnyStruct`
+ * is taken whole both ways.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 internal final class ThriftDynamicValueProtocol
@@ -57,8 +59,34 @@ internal final class ThriftDynamicValueProtocol
   // are open within it. Null otherwise.
   private ?int $skipDepth = null;
 
+  // Reading: a frame per open struct or container, with the stored data its
+  // reads take in order (raw primitives or value objects) and, for a struct
+  // or union, the field of each, at the same index; `next` indexes both.
+  // `type` is the type of raw primitives, which only a list holds. Frames are
+  // kept for reuse as with `$frames`.
+  const type TReadFrame = shape(
+    'data' => vec<mixed>,
+    'fields' => vec<ThriftFieldDefinition>,
+    'type' => ?ThriftTypeRef,
+    'next' => int,
+  );
+
+  private vec<this::TReadFrame> $reads = vec[];
+  private int $readDepth = 0;
+
   public function __construct(private ThriftTypeRef $type)[] {
     parent::__construct(new TNullTransport());
+  }
+
+  /**
+   * A protocol whose reads walk `$value`.
+   */
+  public static function reading(
+    IThriftDynamicValue $value,
+  )[write_props]: ThriftDynamicValueProtocol {
+    $protocol = new self($value->type());
+    $protocol->startReading(vec[$value]);
+    return $protocol;
   }
 
   /**
@@ -84,13 +112,31 @@ internal final class ThriftDynamicValueProtocol
     return 0;
   }
 
-  public function readStructValue(IThriftStruct $_struct)[]: ?int {
-    return null;
+  /**
+   * Fills the `AnyStruct` read where the value holds an `any`. Otherwise
+   * returns null and leaves the next value to the struct's field reads, so a
+   * struct value fills it field by field, as C++ reads a nested `AnyStruct`.
+   */
+  public function readStructValue(IThriftStruct $struct)[write_props]: ?int {
+    if (!$struct is apache_thrift_type_AnyStruct || $this->readDepth === 0) {
+      return null;
+    }
+    $frame = $this->reads[$this->readDepth - 1];
+    $any = $frame['data'][$frame['next']] ?? null;
+    if (!$any is ThriftDynamicAny) {
+      return null;
+    }
+    $this->take<ThriftDynamicAny>('any');
+    $copy = $any->anyStruct();
+    $struct->type = $copy->type;
+    $struct->protocol = $copy->protocol;
+    $struct->data = $copy->data;
+    return 0;
   }
 
   public function result()[]: IThriftDynamicValue {
     $result = $this->result;
-    if ($result is null || $this->depth !== 0) {
+    if ($result is null) {
       throw new ThriftInvalidValueException('No complete value was written');
     }
     return $result;
@@ -101,13 +147,16 @@ internal final class ThriftDynamicValueProtocol
     if ($this->skipped(1)) {
       return 0;
     }
-    $this->push(
-      $this->expect(
-        'struct',
-        ThriftTypeRefKind::STRUCT,
-        ThriftTypeRefKind::UNION,
-      ),
-    );
+    $this->push($this->expect('struct', ThriftTypeRefKind::STRUCT));
+    return 0;
+  }
+
+  <<__Override>>
+  public function writeUnionBegin(string $_name)[write_props]: int {
+    if ($this->skipped(1)) {
+      return 0;
+    }
+    $this->push($this->expect('union', ThriftTypeRefKind::UNION));
     return 0;
   }
 
@@ -417,101 +466,207 @@ internal final class ThriftDynamicValueProtocol
   }
 
   <<__Override>>
-  public function readStructBegin(inout ?string $_name)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readStructBegin(inout ?string $_name)[write_props]: int {
+    $value = $this->take<ThriftDynamicStruct>('struct');
+    $fields = vec[];
+    $values = vec[];
+    foreach ($value->type()->asStruct()->fields() as $field) {
+      $field_value = $value->getFieldById($field->id());
+      if ($field_value is nonnull) {
+        $fields[] = $field;
+        $values[] = $field_value;
+      }
+    }
+    $this->startReading($values, $fields);
+    return 0;
   }
 
   <<__Override>>
-  public function readStructEnd()[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readUnionBegin(inout ?string $_name)[write_props]: int {
+    $value = $this->take<ThriftDynamicUnion>('union');
+    $field = $value->activeField();
+    if ($field is null) {
+      $this->startReading(vec[]);
+    } else {
+      $this->startReading(vec[$value->getFieldById($field->id())], vec[$field]);
+    }
+    return 0;
+  }
+
+  <<__Override>>
+  public function readStructEnd()[write_props]: int {
+    $this->endReading();
+    return 0;
   }
 
   <<__Override>>
   public function readFieldBegin(
-    inout ?string $_name,
-    inout ?TType $_type,
-    inout ?int $_id,
-  )[]: int {
-    throw new TProtocolException('Not Supported');
+    inout ?string $name,
+    inout ?TType $type,
+    inout ?int $id,
+  )[write_props]: int {
+    $frame = $this->reads[$this->readDepth - 1];
+    $field = $frame['fields'][$frame['next']] ?? null;
+    if ($field is null) {
+      $type = TType::STOP;
+      return 0;
+    }
+    $name = $field->name();
+    $type = $field->type()->wireType();
+    $id = $field->id();
+    return 0;
   }
 
   <<__Override>>
   public function readFieldEnd()[]: int {
-    throw new TProtocolException('Not Supported');
+    return 0;
   }
 
   <<__Override>>
   public function readMapBegin(
-    inout ?TType $_key_type,
-    inout ?TType $_value_type,
-    inout ?int $_size,
-  )[]: int {
-    throw new TProtocolException('Not Supported');
+    inout ?TType $key_type,
+    inout ?TType $value_type,
+    inout ?int $size,
+  )[write_props]: int {
+    $map = $this->take<IThriftDynamicMap>('map');
+    $map_type = ThriftOpaqueAliasTypeRef::resolve($map->type())->asMap();
+    $entries = $map->entries();
+    $keys_and_values = vec[];
+    foreach ($entries as list($key, $value)) {
+      $keys_and_values[] = $key;
+      $keys_and_values[] = $value;
+    }
+    $key_type = $map_type->keyType()->wireType();
+    $value_type = $map_type->valueType()->wireType();
+    $size = C\count($entries);
+    $this->startReading($keys_and_values);
+    return 0;
   }
 
   <<__Override>>
-  public function readMapEnd()[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readMapEnd()[write_props]: int {
+    $this->endReading();
+    return 0;
   }
 
   <<__Override>>
-  public function readListBegin(inout ?TType $_type, inout ?int $_size)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readListBegin(
+    inout ?TType $type,
+    inout ?int $size,
+  )[write_props]: int {
+    $list = $this->take<ThriftDynamicList>('list');
+    $elements = $list->data();
+    $element_type = ThriftOpaqueAliasTypeRef::resolve($list->type())
+      ->asList()
+      ->elementType();
+    $type = $element_type->wireType();
+    $size = C\count($elements);
+    $this->startReading($elements, vec[], $element_type);
+    return 0;
   }
 
   <<__Override>>
-  public function readListEnd()[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readListEnd()[write_props]: int {
+    $this->endReading();
+    return 0;
   }
 
   <<__Override>>
-  public function readSetBegin(inout ?TType $_type, inout ?int $_size)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readSetBegin(
+    inout ?TType $type,
+    inout ?int $size,
+  )[write_props]: int {
+    $set = $this->take<IThriftDynamicSet>('set');
+    $elements = $set->elements();
+    $type = ThriftOpaqueAliasTypeRef::resolve($set->type())
+      ->asSet()
+      ->elementType()
+      ->wireType();
+    $size = C\count($elements);
+    $this->startReading($elements);
+    return 0;
   }
 
   <<__Override>>
-  public function readSetEnd()[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readSetEnd()[write_props]: int {
+    $this->endReading();
+    return 0;
+  }
+
+  /**
+   * Passes over the next value whole, whatever its kind.
+   */
+  <<__Override>>
+  public function skip(TType $_type)[write_props]: int {
+    $this->take<mixed>('skip');
+    return 0;
   }
 
   <<__Override>>
-  public function readBool(inout bool $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readBool(inout bool $value)[write_props]: int {
+    $value = $this->take<bool>('bool', ThriftTypeRefKind::BOOL);
+    return 0;
   }
 
   <<__Override>>
-  public function readByte(inout int $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readByte(inout int $value)[write_props]: int {
+    $value = $this->take<int>('byte', ThriftTypeRefKind::BYTE);
+    return 0;
   }
 
   <<__Override>>
-  public function readI16(inout int $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readI16(inout int $value)[write_props]: int {
+    $value = $this->take<int>('i16', ThriftTypeRefKind::I16);
+    return 0;
   }
 
   <<__Override>>
-  public function readI32(inout int $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readI32(inout int $value)[write_props]: int {
+    $value = $this->take<int>('i32', ThriftTypeRefKind::I32);
+    return 0;
   }
 
   <<__Override>>
-  public function readI64(inout int $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readI64(inout int $value)[write_props]: int {
+    $value = $this->take<int>('i64', ThriftTypeRefKind::I64);
+    return 0;
   }
 
   <<__Override>>
-  public function readDouble(inout float $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readDouble(inout float $value)[write_props]: int {
+    $value = $this->take<float>('double', ThriftTypeRefKind::DOUBLE);
+    return 0;
   }
 
   <<__Override>>
-  public function readFloat(inout float $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readFloat(inout float $value)[write_props]: int {
+    $value = $this->take<float>('float', ThriftTypeRefKind::FLOAT);
+    return 0;
+  }
+
+  /**
+   * A binary may fill a string, as C++ `fromDynamicValue` allows.
+   */
+  <<__Override>>
+  public function readString(inout string $value)[write_props]: int {
+    $value = $this->take<string>(
+      'string',
+      ThriftTypeRefKind::STRING,
+      ThriftTypeRefKind::BINARY,
+    );
+    return 0;
   }
 
   <<__Override>>
-  public function readString(inout string $_value)[]: int {
-    throw new TProtocolException('Not Supported');
+  public function readBinary(inout string $value)[write_props]: int {
+    $value = $this->take<string>('binary', ThriftTypeRefKind::BINARY);
+    return 0;
+  }
+
+  <<__Override>>
+  public function readEnum(string $_enum, inout int $value)[write_props]: int {
+    $value = $this->take<int>('enum', ThriftTypeRefKind::ENUM);
+    return 0;
   }
 
   /**
@@ -520,11 +675,12 @@ internal final class ThriftDynamicValueProtocol
    */
   private function expect(
     string $written,
-    ThriftTypeRefKind ...$kinds
+    ThriftTypeRefKind $kind,
+    ?ThriftTypeRefKind $or_kind = null,
   )[write_props]: ThriftTypeRef {
     $type = $this->expectedType();
-    $kind = ThriftOpaqueAliasTypeRef::resolve($type)->kind();
-    if (!C\contains($kinds, $kind)) {
+    $actual = ThriftOpaqueAliasTypeRef::resolve($type)->kind();
+    if ($actual !== $kind && $actual !== $or_kind) {
       throw new ThriftInvalidValueException(
         'Wrote '.$written." where type '".$type->typeName()."' is expected",
       );
@@ -652,5 +808,73 @@ internal final class ThriftDynamicValueProtocol
     } else {
       $this->frames[$top]['elements'][] = $data;
     }
+  }
+
+  /**
+   * The next stored data, for a read of `$read`: a `T` and, when `$kind` is
+   * given, of kind `$kind` or `$or_kind` (an opaque alias as its target). A
+   * primitive value is read as its raw data. Throws
+   * `ThriftInvalidValueException` otherwise, as a mismatched write does, and
+   * `TProtocolException` past the end.
+   */
+  private function take<<<__Enforceable>> reify T>(
+    string $read,
+    ?ThriftTypeRefKind $kind = null,
+    ?ThriftTypeRefKind $or_kind = null,
+  )[write_props]: T {
+    $top = $this->readDepth - 1;
+    $next = $this->reads[$top]['next'];
+    if ($next >= C\count($this->reads[$top]['data'])) {
+      throw new TProtocolException('Read past the end of the value');
+    }
+    $data = $this->reads[$top]['data'][$next];
+    $type =
+      $data is IThriftDynamicValue ? $data->type() : $this->reads[$top]['type'];
+    $actual = $kind is null || $type is null
+      ? null
+      : ThriftOpaqueAliasTypeRef::resolve($type)->kind();
+    $raw = $data is ThriftDynamicPrimitive<_> ? $data->value() : $data;
+    if (
+      $raw is T &&
+      (
+        $kind is null ||
+        ($actual is nonnull && ($actual === $kind || $actual === $or_kind))
+      )
+    ) {
+      $this->reads[$top]['next'] = $next + 1;
+      return $raw;
+    }
+    throw new ThriftInvalidValueException(
+      'Read '.
+      $read.
+      " where the value's type is '".
+      ($type?->typeName() ?? 'unknown').
+      "'",
+    );
+  }
+
+  private function startReading(
+    vec<mixed> $data,
+    vec<ThriftFieldDefinition> $fields = vec[],
+    ?ThriftTypeRef $type = null,
+  )[write_props]: void {
+    $frame = shape(
+      'data' => $data,
+      'fields' => $fields,
+      'type' => $type,
+      'next' => 0,
+    );
+    if ($this->readDepth < C\count($this->reads)) {
+      $this->reads[$this->readDepth] = $frame;
+    } else {
+      $this->reads[] = $frame;
+    }
+    $this->readDepth++;
+  }
+
+  private function endReading()[write_props]: void {
+    $this->readDepth--;
+    $this->reads[$this->readDepth] =
+      shape('data' => vec[], 'fields' => vec[], 'type' => null, 'next' => 0);
   }
 }

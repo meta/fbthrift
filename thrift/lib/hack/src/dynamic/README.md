@@ -51,7 +51,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 
 ### Bridges
 
-Implemented so far: `toDynamicValue` for structs and unions without field wrappers or collection options. Field wrappers, collection options and non-struct values come with PLAN row 5b, and `fromDynamicValue` after these commits.
+Implemented so far: `toDynamicValue` and `fromDynamicValue` for structs and unions, and `toDynamicValueOf` and `fromDynamicValueOf` for other values (PLAN row 5b).
 
 ```
 generated object ──► existing serializer (reads SPEC) ──► value protocol (guided by ThriftTypeRef) ──► ThriftDynamicValue
@@ -60,15 +60,14 @@ generated object ──► existing serializer (reads SPEC) ──► value prot
 
 - The existing Hack serializer already turns a generated object into Thrift-level calls (`writeFieldBegin`, `writeI32`, …). The bridge passes it a protocol that builds a value instead of bytes.
 - The Hack writer skips null unqualified struct and enum fields. When a struct ends, the protocol writes the defaults of the non-optional fields it didn't see, so the value matches what C++ holds.
-- A non-struct Hack value (a raw container of adapted values, say) goes through the same serializer with the spec node for its position, which comes from the generated class through `ThriftLinkedTypeSystem`.
-- `fromDynamicValue` is the reverse: a protocol answers the existing deserializer's reads from a value.
-- Fallback for a codegen variant the protocol can't serve: a round trip through compact bytes.
-- An `any` is its `AnyStruct` to generated code. The protocol takes the `AnyStruct` whole (`IThriftStructValueProtocol`), at the root and in fields. C++ converts an `AnyStruct` only at the root.
+- A value that isn't a struct object (`toDynamicValueOf`) goes through the serializers' generic writer, with the spec of its type built from the type's `any` name. User-defined types need generated classes. Opaque aliases, inside containers too, convert as their targets. Sets and maps keyed by values that aren't Hack array keys are `ThriftSet`s and `ThriftMap`s, as generated classes hold them. An alias that refers to itself (`A = list<A>`) is rejected, since its spec would be infinite.
+- `fromDynamicValue` and `fromDynamicValueOf` are the reverse: the generated reader reads the value through the same protocol, which walks it with field ids and wire types from the value's type. No bytes are produced.
+- An `any` is its `AnyStruct` to generated code. The protocol takes the `AnyStruct` whole in both directions (`IThriftStructValueProtocol`), at the root and in fields. C++ converts an `AnyStruct` only at the root.
 - No new code reads `SPEC`; the existing serializer is the only reader.
 
 ### Coeffects
 
-Values are `[write_props]`: they hold types, and a type lookup can return a shared primitive type, which Hack reads with `write_props`. The codec and bridges are `[write_props]` too, as the protocols are. Storing and loading an `any` (`makeAnyOf`, `load`, `loadAs`) are `[zoned_shallow]`, since Hack's compact and binary protocols are. Unwrapping field wrappers is async.
+Values are `[write_props]`: they hold types, and a type lookup can return a shared primitive type, which Hack reads with `write_props`. The codec and bridges are `[write_props]` too, as the protocols are. Storing and loading an `any` (`makeAnyOf`, `load`, `loadAs`) are `[zoned_shallow]`, since Hack's compact and binary protocols are.
 
 ## Not provided
 
