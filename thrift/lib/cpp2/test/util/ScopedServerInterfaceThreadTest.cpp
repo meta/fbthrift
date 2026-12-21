@@ -29,6 +29,7 @@
 #include <folly/io/async/AsyncSocket.h>
 #include <folly/io/async/EventBase.h>
 #include <folly/io/async/testing/TestSSLServer.h>
+#include <folly/portability/GFlags.h>
 #include <folly/stop_watch.h>
 #include <folly/testing/TestUtils.h>
 #include <thrift/lib/cpp2/async/HeaderClientChannel.h>
@@ -39,6 +40,8 @@
 #include <thrift/lib/cpp2/transport/core/ThriftClient.h>
 #include <thrift/lib/cpp2/transport/http2/client/H2ClientConnection.h>
 #include <thrift/lib/cpp2/transport/http2/common/HTTP2RoutingHandler.h>
+
+FOLLY_GFLAGS_DECLARE_string(thrift_ssl_policy);
 
 using namespace std;
 using namespace folly;
@@ -134,8 +137,9 @@ TEST(ScopedServerInterfaceThread, newClient_SemiFuture) {
 }
 
 // Test that the client returned by newClient can still send requests when the
-// ThriftServer's SSLPolicy is REQUIRED
-TEST(ScopedServerInterfaceThread, newClientWithSSLPolicyREQUIRED) {
+// ThriftServer's SSLPolicy is REQUIRED_EXCEPT_LOOPBACK
+TEST(
+    ScopedServerInterfaceThread, newClientWithSSLPolicyRequiredExceptLoopback) {
   ScopedServerInterfaceThread ssit(
       make_shared<SimpleServiceImpl>(), "::1", 0, [](ThriftServer& server) {
         // server TLS setup
@@ -150,13 +154,39 @@ TEST(ScopedServerInterfaceThread, newClientWithSSLPolicyREQUIRED) {
         sslConfig->setNextProtocols(
             **apache::thrift::ThriftServer::defaultNextProtocols());
         server.setSSLConfig(std::move(sslConfig));
-        // even with REQUIRED, plaintext clients from newClient should continue
-        // connecting successfully
-        server.setSSLPolicy(SSLPolicy::REQUIRED);
+        // With the loopback exception, plaintext clients from newClient
+        // continue connecting successfully
+        server.setSSLPolicy(SSLPolicy::REQUIRED_EXCEPT_LOOPBACK);
       });
   auto cli = ssit.newClient<SimpleServiceAsyncClient>();
 
   EXPECT_EQ(6, cli->semifuture_add(-3, 9).get());
+}
+
+TEST(
+    ScopedServerInterfaceThread,
+    tlsConfigurationWithoutLoopbackExceptionRejectsPlaintext) {
+  gflags::FlagSaver flagSaver;
+  FLAGS_thrift_ssl_policy = "required";
+  ScopedServerInterfaceThread scopedServer(
+      make_shared<SimpleServiceImpl>(),
+      "::1",
+      0,
+      [](ThriftServer& thriftServer) {
+        auto sslConfig = std::make_shared<wangle::SSLContextConfig>();
+        sslConfig->setCertificate(
+            find_resource(folly::test::kTestCert).string(),
+            find_resource(folly::test::kTestKey).string(),
+            "");
+        sslConfig->clientCAFiles = std::vector<std::string>{
+            find_resource(folly::test::kTestCA).string()};
+        thriftServer.setSSLConfig(std::move(sslConfig));
+      });
+
+  auto plaintextClient = scopedServer.newClient<Client<SimpleService>>();
+  EXPECT_THROW(
+      plaintextClient->semifuture_add(-3, 9).get(),
+      apache::thrift::transport::TTransportException);
 }
 
 TEST(ScopedServerInterfaceThread, newRemoteClient) {
