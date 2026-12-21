@@ -68,6 +68,22 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
     return $mine[0] === $theirs[0] &&
       ThriftDynamicData::equals($mine[1], $theirs[1]);
   }
+  <<__Override>>
+  protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    $mine = $this->active;
+    $theirs = $other->asUnion()->active;
+    if ($mine is null || $theirs is null) {
+      return (int)($mine is nonnull) <=> (int)($theirs is nonnull);
+    }
+    if ($mine[0] !== $theirs[0]) {
+      // Fields compare in id order and every field before the active one is
+      // unset, so the larger active field id orders first.
+      return $theirs[0] <=> $mine[0];
+    }
+    return self::compareData($mine[1], $theirs[1]);
+  }
 
   <<__Override>>
   public function toRecord(

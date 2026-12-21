@@ -16,6 +16,8 @@
  *
  */
 
+use namespace FlibSL\{C, Vec}; // @oss-enable
+
 module thrift.dynamic;
 
 /**
@@ -47,6 +49,39 @@ abstract class IThriftDynamicComposite extends IThriftDynamicValue {
   }
 
   abstract protected function computeHash()[write_props]: int;
+
+  /**
+   * Orders two sequences of stored data element by element, a prefix first.
+   */
+  final protected static function compareSequences(
+    vec<mixed> $a,
+    vec<mixed> $b,
+  )[write_props]: int {
+    foreach (Vec\zip($a, $b) as list($x, $y)) {
+      $result = self::compareData($x, $y);
+      if ($result !== 0) {
+        return $result;
+      }
+    }
+    return C\count($a) <=> C\count($b);
+  }
+
+  /**
+   * The positions of `$keys` sorted by `compareData`. Keys that compare equal
+   * without being equal, as NaNs do, keep their order, as C++
+   * `std::stable_sort` keeps them; `Vec\sort` isn't stable.
+   */
+  final protected static function sortedPositions(
+    vec<mixed> $keys,
+  )[write_props]: vec<int> {
+    return Vec\sort(
+      Vec\keys($keys),
+      ($i, $j) ==> {
+        $result = self::compareData($keys[$i], $keys[$j]);
+        return $result !== 0 ? $result : $i <=> $j;
+      },
+    );
+  }
 
   <<__Override>>
   final internal static function dataToRecord(

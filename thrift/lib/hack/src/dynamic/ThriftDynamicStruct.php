@@ -60,6 +60,24 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
     }
     return true;
   }
+  <<__Override>>
+  protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    $theirs = $other->asStruct()->fields;
+    foreach ($this->structuredType->fieldsInIdOrder() as $field) {
+      $id = $field->id();
+      $mine = $this->fields[$id] ?? null;
+      $other_data = $theirs[$id] ?? null;
+      $result = $mine is null || $other_data is null
+        ? (int)($mine is nonnull) <=> (int)($other_data is nonnull)
+        : self::compareData($mine, $other_data);
+      if ($result !== 0) {
+        return $result;
+      }
+    }
+    return 0;
+  }
 
   <<__Override>>
   public function toRecord(

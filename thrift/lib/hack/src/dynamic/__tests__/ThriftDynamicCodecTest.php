@@ -171,19 +171,70 @@ final class ThriftDynamicCodecTest extends WWWTest {
     expect($read->isEqualTo($union))->toBeTrue();
   }
 
-  public function testStableKeyOrderIsRefused(): void {
-    $map = ThriftDynamicValue::makeMap(
+  public static function providerSetAndMapMembers(
+  ): dict<string, shape('member' => string)> {
+    return dict[
+      'set' => shape('member' => 'setValue'),
+      'map' => shape('member' => 'mapValue'),
+    ];
+  }
+
+  /**
+   * A protocol that writes set elements and map keys in a stable order gets
+   * them sorted, as the generated serializer sorts them.
+   */
+  <<DataProvider('providerSetAndMapMembers')>>
+  public function testStableOrderMatchesGeneratedBytes(string $member): void {
+    $union = ThriftDynamicJson5TestTypes::unionMembers()[$member];
+    $dynamic = new TMemoryBuffer();
+    $union['value']->writeTo(new TJson5Protocol($dynamic));
+    $generated = new TMemoryBuffer();
+    $union['generated']->write(new TJson5Protocol($generated));
+
+    expect($dynamic->getBuffer())->toEqual($generated->getBuffer());
+  }
+
+  /**
+   * Sets and maps whose elements or keys are found by hash are sorted too;
+   * other protocols keep the value's order.
+   */
+  public function testStableOrderSortsHashedSetsAndMaps(): void {
+    $doubles = (vec<float> $values) ==>
+      Vec\map($values, $d ==> ThriftDynamicValue::makeDouble($d));
+    $set = (vec<float> $values) ==> ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+      $doubles($values),
+    );
+    $map = (vec<(float, int)> $entries) ==> ThriftDynamicValue::makeMap(
       ThriftTypeSystem::mapOf(
-        ThriftTypeSystem::string(),
+        ThriftTypeSystem::double(),
         ThriftTypeSystem::i32(),
       ),
-      vec[tuple('b', 1), tuple('a', 2)],
+      Vec\map(
+        $entries,
+        $entry ==> tuple(
+          ThriftDynamicValue::makeDouble($entry[0]),
+          ThriftDynamicValue::makeI32($entry[1]),
+        ),
+      ),
     );
-    expect(() ==> $map->writeTo(new TJson5Protocol(new TMemoryBuffer())))
-      ->toThrow(
-        nameof ThriftInvalidValueException,
-        'Writing set elements and map keys in stable order is not supported',
-      );
+    $json5 = (IThriftDynamicValue $value) ==> {
+      $buffer = new TMemoryBuffer();
+      $value->writeTo(new TJson5Protocol($buffer));
+      return $buffer->getBuffer();
+    };
+    $compact = (IThriftDynamicValue $value) ==> {
+      $buffer = new TMemoryBuffer();
+      $value->writeTo(new TCompactProtocolAccelerated($buffer));
+      return $buffer->getBuffer();
+    };
+
+    expect($json5($set(vec[2.5, -1.5])))->toEqual($json5($set(vec[-1.5, 2.5])));
+    expect($json5($map(vec[tuple(2.5, 1), tuple(-1.5, 2)])))->toEqual(
+      $json5($map(vec[tuple(-1.5, 2), tuple(2.5, 1)])),
+    );
+    expect($compact($set(vec[2.5, -1.5])))
+      ->toNotEqual($compact($set(vec[-1.5, 2.5])));
   }
 
   <<DataProvider('providerProtocols')>>

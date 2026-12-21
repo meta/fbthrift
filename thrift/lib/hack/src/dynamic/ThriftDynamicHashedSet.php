@@ -94,15 +94,26 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
   }
 
   <<__Override>>
+  internal function sortedData()[write_props]: vec<IThriftDynamicValue> {
+    return Vec\map(
+      self::sortedPositions($this->elements),
+      $position ==> $this->elements[$position],
+    );
+  }
+
+  <<__Override>>
   public function writeTo(
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    ThriftDynamicData::expectInsertionOrder($protocol);
     $protocol->writeSetBegin(
       $this->setType->elementType()->wireType(),
       C\count($this->elements),
     );
-    foreach ($this->elements as $element) {
+    foreach (
+      $protocol->writesKeysInStableOrder()
+        ? $this->sortedData()
+        : $this->elements as $element
+    ) {
       $element->writeTo($protocol);
     }
     $protocol->writeSetEnd();

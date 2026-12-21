@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\{C, Vec}; // @oss-enable
+use namespace FlibSL\{C, Dict, Vec}; // @oss-enable
 
 module thrift.dynamic;
 
@@ -117,10 +117,20 @@ internal abstract class ThriftDynamicNativeMap<TValue>
   }
 
   <<__Override>>
+  final internal function sortedData()[write_props]: vec<(arraykey, TValue)> {
+    return Vec\map(
+      Vec\sort(
+        Vec\keys($this->entries),
+        ($a, $b) ==> self::compareData($a, $b),
+      ),
+      $key ==> tuple($key, $this->entries[$key]),
+    );
+  }
+
+  <<__Override>>
   final public function writeTo(
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    ThriftDynamicData::expectInsertionOrder($protocol);
     $key_type = $this->mapType->keyType();
     $value_type = $this->mapType->valueType();
     $key_kind = ThriftOpaqueAliasTypeRef::resolve($key_type)->kind();
@@ -142,7 +152,11 @@ internal abstract class ThriftDynamicNativeMap<TValue>
     }
     $key_class = $this->keyClass;
     $value_class = ThriftDynamicData::classOf($value_type);
-    foreach ($this->entries as $key => $value) {
+    foreach (
+      $protocol->writesKeysInStableOrder()
+        ? Dict\from_entries($this->sortedData())
+        : $this->entries as $key => $value
+    ) {
       $key_class::writeData($key_type, $key, $protocol);
       $value_class::writeData($value_type, $value, $protocol);
     }

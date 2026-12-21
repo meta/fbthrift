@@ -57,6 +57,17 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
   }
 
   <<__Override>>
+  final protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    invariant(
+      $other is ThriftDynamicPrimitive<_>,
+      'Values of one type have one class',
+    );
+    return self::compareData($this->value, $other->value);
+  }
+
+  <<__Override>>
   final public function hash()[write_props]: int {
     return ThriftDynamicData::hash($this->value);
   }

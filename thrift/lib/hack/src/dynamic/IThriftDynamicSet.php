@@ -62,6 +62,21 @@ abstract class IThriftDynamicSet
    */
   abstract public function elements()[write_props]: vec<IThriftDynamicValue>;
 
+  /**
+   * The stored elements sorted by `compareTo`.
+   */
+  abstract internal function sortedData()[write_props]: vec<mixed>;
+
+  <<__Override>>
+  final protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    return self::compareSequences(
+      $this->sortedData(),
+      $other->asSet()->sortedData(),
+    );
+  }
+
   <<__Override>>
   final internal function isEmptyForTerseWrite()[]: bool {
     return $this->count() === 0;

@@ -12,6 +12,7 @@ Only what Thrift Path needs: immutable values, the codec for SimpleJSON, compact
 | `serializeValue`, `deserializeValue` | `IThriftDynamicValue::writeTo`, `ThriftDynamicValue::readFrom` |
 | `SimpleJSONProtocolWriter` output | `TSimpleJSONProtocol` with C++ switches |
 | `toDynamicValue`, `fromDynamicValue` | `ThriftDynamicBridge::toDynamicValue`, `toDynamicValueOf`, `fromDynamicValue`, `fromDynamicValueOf` |
+| `stableCompare` | `IThriftDynamicValue::compareTo` |
 | `Any`: `makeAny`, `Any::store`, `Any::load`, `asAny` (needed by Path's `any` steps) | `makeAny`, `makeAnyOf`, `asAny`, `ThriftDynamicAny::load`, `loadAs`, `anyStruct` |
 
 Planned: mutable values (C++ `DynamicRef`) and `protocol::Object` records. `SerializableRecord`s of `any` stay unsupported, as in C++.
@@ -36,7 +37,7 @@ Commits 1â€“5 are checked in Hack and need nothing from conformance. Commits 6â€
 
 - **Float output across C++ builds.** C++ writes floats with whichever fmt its binary links: `fbcode/thrift` selects 12.2.0, but binaries outside it still default to 9.1.0, which prints floats from 1e7 to 1e16 in fixed notation. Hack follows 12.2.0, as conformance does.
 - **Serializer coverage.** Unverified that the existing serializer runs through a custom protocol for every codegen variant, async field wrappers especially. No fallback is implemented.
-- **C++ set and map order** is hash order, so the bytes of a value with more than one set element or map entry can't be compared across languages.
+- **C++ set and map order** is hash order unless the protocol asks for a stable order, so in general the bytes of a value with more than one set element or map entry can't be compared across languages.
 - **Hashed-key cost** for `bool`, float, struct and container keys: a hash per key when built and per lookup, then an equality check against each key with the same hash. Structs and containers remember their hash.
 
 ## Alternatives considered

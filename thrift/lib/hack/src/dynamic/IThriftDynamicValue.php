@@ -16,6 +16,8 @@
  *
  */
 
+use namespace FlibSL\{Math, Str}; // @oss-enable
+
 module thrift.dynamic;
 
 /**
@@ -48,6 +50,77 @@ abstract class IThriftDynamicValue {
 
   final public function type()[]: ThriftTypeRef {
     return $this->type;
+  }
+
+  /**
+   * Orders two values of the same type, negative, zero or positive, as C++
+   * `stableCompare`; protocols that write set elements and map keys in a
+   * stable order write them in this order.
+   *
+   * - bool: false first; integers and enums: by value
+   * - float and double: -NaN first, then numbers, then NaN; `-0.0` and `0.0`
+   *   are equal
+   * - string and binary: bytewise, a prefix first
+   * - list: element by element, a prefix first; set and map: the same over
+   *   their elements and entries sorted by element and key
+   * - struct: field by field in id order, an unset field first; union: the
+   *   empty union first, then the larger field id first
+   * - any: its `AnyStruct`, in the generated structs' stable order, so by
+   *   representation: equal held values stored differently can order apart
+   */
+  final public function compareTo(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    if (!$this->type->isEqualIdentityTo($other->type)) {
+      throw new ThriftInvalidValueException(
+        "Cannot compare a value of type '".
+        $this->type->typeName().
+        "' with one of type '".
+        $other->type->typeName().
+        "'",
+      );
+    }
+    return $this->compareToSameType($other);
+  }
+
+  /**
+   * `compareTo` for `$other`, which has this value's type.
+   */
+  abstract protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int;
+
+  /**
+   * Orders stored data of one type, as `compareTo`.
+   */
+  final protected static function compareData(
+    mixed $a,
+    mixed $b,
+  )[write_props]: int {
+    if ($a is IThriftDynamicValue && $b is IThriftDynamicValue) {
+      return $a->compareToSameType($b);
+    }
+    if ($a is string && $b is string) {
+      // Bytewise, as C++. Never `<=>`: HHVM compares numeric strings as
+      // numbers.
+      return Str\compare($a, $b) <=> 0;
+    }
+    if ($a is float && $b is float) {
+      if (Math\is_nan($a) || Math\is_nan($b)) {
+        // As C++ `std::weak_order`, NaNs of one sign are equal.
+        $rank = (float $f)[] ==>
+          Math\is_nan($f) ? (ThriftFloatText::bits($f) < 0 ? -1 : 1) : 0;
+        return $rank($a) <=> $rank($b);
+      }
+      return $a <=> $b;
+    }
+    if ($a is int && $b is int) {
+      return $a <=> $b;
+    }
+    if ($a is bool && $b is bool) {
+      return (int)$a <=> (int)$b;
+    }
+    invariant_violation('Stored data of one type');
   }
 
   /**

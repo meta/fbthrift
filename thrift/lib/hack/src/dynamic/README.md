@@ -17,7 +17,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 |---|---|---|
 | `IThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus its data, checked when built. Sealed, with a class per kind of value (`ThriftDynamicPrimitive`, `ThriftDynamicList`, …). `writeTo` writes it (`serializeValue`); `toRecord` gives its `SerializableRecord` (`toSerializableRecord`). |
 | `ThriftDynamicAny` | `Any` | An `any` value, from `asAny()`. `load` and `loadAs` read the value it holds (`Any::load`); `ThriftDynamicValue::makeAnyOf` stores one (`Any::store`), through compact, binary or SimpleJSON; `anyStruct` gives the `AnyStruct`. Equal when type, protocol and bytes are, as C++ `AnyData`. |
-| `ThriftDynamicValue` | `DynamicValue` factories | Makes values: `make*`, `makeDefault`, `fromRecord`, and `readFrom` (`deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. Writing sets and maps with protocols that require stable ordering is not yet supported. |
+| `ThriftDynamicValue` | `DynamicValue` factories | Makes values: `make*`, `makeDefault`, `fromRecord`, and `readFrom` (`deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. |
 | `ThriftDynamicBridge` | `toDynamicValue`, `fromDynamicValue` | Converts generated objects and Hack values through the existing serializers. |
 
 ## How it works
@@ -41,10 +41,11 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 - **Presence follows C++:** every non-optional field always holds a value, so there is no null unqualified field.
 - **Keys:** sets and maps compare elements and keys as C++ `DatumEqual` does. Integer, enum, string and binary keys are their own `keyset` or `dict` keys; other keys (`bool`, `float`, structs, containers) are found by hash and then equality, since Hack arrays key only on `int` and `string`. `-0.0` equals `0.0`, set and map order is ignored, and a value holding NaN equals nothing. A repeated set element is dropped and a repeated map key replaces the value in place, keeping the first key, as C++ `insert` does.
 - **Immutable.** Building a value copies its input; nothing can change it afterwards.
+- **Ordering.** `compareTo` is a total order on values of one type, equivalent to C++ `stableCompare`: floats put -NaN first and NaN last with `-0.0` equal to `0.0`, structs compare by field id with unset first, unions put empty first and then the larger field id, sets and maps compare their elements and entries sorted. Values equal under `isEqualTo` compare as 0, so protocols that write keys in a stable order write equal sets and maps as the same bytes.
 
 ### Codec
 
-- Walks the `ThriftTypeRef` over `TProtocol`, with the rules of C++ `Serialization.h`: struct fields in definition order, or id order for protocols that ask (`writesFieldsInIdOrder`), optional fields only when set, terse fields omitted at their intrinsic default, sets and maps in the value's order.
+- Walks the `ThriftTypeRef` over `TProtocol`, with the rules of C++ `Serialization.h`: struct fields in definition order, or id order for protocols that ask (`writesFieldsInIdOrder`), optional fields only when set, terse fields omitted at their intrinsic default, sets and maps in the value's order, or sorted by `compareTo` for protocols that write keys in a stable order (`writesKeysInStableOrder`).
 - Reading: a missing field takes its default; unknown fields are skipped.
 - SimpleJSON output identical to C++ comes from `TSimpleJSONProtocol` with its C++ switches (raw string bytes, unpadded base64, shortest floats). Compact and binary work through their protocols.
 - Pure Hack; the HHVM extension isn't involved.
@@ -71,7 +72,7 @@ Values are `[write_props]`: they hold types, and a type lookup can return a shar
 
 ## Not provided
 
-Mutable values (`DynamicRef`), `protocol::Object` records (`SerializableRecord` conversion is provided) and operations (ordering, validation). Each is added with a consumer.
+Mutable values (`DynamicRef`), `protocol::Object` records (`SerializableRecord` conversion is provided) and validation. Each is added with a consumer.
 
 ## Changing this code
 

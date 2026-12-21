@@ -24,8 +24,8 @@ module thrift.dynamic;
  * `ThriftDynamicValue::makeAny` copies the one it's given and `anyStruct()`
  * returns a copy.
  *
- * Equality goes by that representation, not by the value held: two
- * `any`s holding equal values stored with different protocols, or with
+ * Equality and ordering go by that representation, not by the value held:
+ * two `any`s holding equal values stored with different protocols, or with
  * payloads that encode the same value differently, are not equal.
  * Equivalent to C++ `AnyData` equality, which compares the `AnyStruct`s field
  * by field and the payload bytewise. The compact form of an `AnyStruct` is
@@ -88,6 +88,19 @@ final class ThriftDynamicAny extends IThriftDynamicValue {
     return $other is ThriftDynamicAny &&
       $this->type->isEqualIdentityTo($other->type) &&
       $this->bytes() === $other->bytes();
+  }
+  <<__Override>>
+  protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    return ThriftStableOrder::compare(
+      shape(
+        'type' => TType::STRUCT,
+        'class' => apache_thrift_type_AnyStruct::class,
+      ),
+      $this->any,
+      $other->asAny()->any,
+    );
   }
 
   /**

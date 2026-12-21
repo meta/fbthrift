@@ -119,10 +119,18 @@ internal abstract class ThriftDynamicHashedMap<TValue>
   }
 
   <<__Override>>
+  final internal function sortedData(
+  )[write_props]: vec<(IThriftDynamicValue, TValue)> {
+    return Vec\map(
+      self::sortedPositions($this->keys),
+      $position ==> tuple($this->keys[$position], $this->values[$position]),
+    );
+  }
+
+  <<__Override>>
   final public function writeTo(
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    ThriftDynamicData::expectInsertionOrder($protocol);
     $value_type = $this->mapType->valueType();
     $protocol->writeMapBegin(
       $this->mapType->keyType()->wireType(),
@@ -130,8 +138,12 @@ internal abstract class ThriftDynamicHashedMap<TValue>
       C\count($this->keys),
     );
     $value_class = ThriftDynamicData::classOf($value_type);
-    foreach ($this->keys as $position => $key) {
-      $key->writeTo($protocol);
+    foreach (
+      $protocol->writesKeysInStableOrder()
+        ? self::sortedPositions($this->keys)
+        : Vec\keys($this->keys) as $position
+    ) {
+      $this->keys[$position]->writeTo($protocol);
       $value_class::writeData($value_type, $this->values[$position], $protocol);
     }
     $protocol->writeMapEnd();

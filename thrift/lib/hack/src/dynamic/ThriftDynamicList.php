@@ -87,6 +87,13 @@ abstract class ThriftDynamicList
   abstract internal function data()[]: vec<mixed>;
 
   <<__Override>>
+  final protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    return self::compareSequences($this->data(), $other->asList()->data());
+  }
+
+  <<__Override>>
   final public function isEqualTo(
     IThriftDynamicValue $other,
   )[write_props]: bool {

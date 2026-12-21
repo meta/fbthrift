@@ -16,6 +16,8 @@
  *
  */
 
+use namespace FlibSL\Vec; // @oss-enable
+
 module thrift.dynamic;
 
 /**
@@ -63,6 +65,26 @@ abstract class IThriftDynamicMap
   abstract public function findKey(
     IThriftDynamicValue $key,
   )[write_props]: ?IThriftDynamicValue;
+
+  /**
+   * The stored keys and values, sorted by `compareTo` of their keys.
+   */
+  abstract internal function sortedData()[write_props]: vec<(mixed, mixed)>;
+
+  /**
+   * Entry by entry, a key before its value.
+   */
+  <<__Override>>
+  final protected function compareToSameType(
+    IThriftDynamicValue $other,
+  )[write_props]: int {
+    $flatten = (vec<(mixed, mixed)> $entries) ==>
+      Vec\flat_map($entries, $entry ==> vec[$entry[0], $entry[1]]);
+    return self::compareSequences(
+      $flatten($this->sortedData()),
+      $flatten($other->asMap()->sortedData()),
+    );
+  }
 
   /**
    * Entries as key and value pairs, in insertion order.

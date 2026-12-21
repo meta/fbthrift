@@ -1114,6 +1114,168 @@ final class ThriftDynamicValueTest extends WWWTest {
       ->toBeFalse();
   }
 
+  public static function providerOrder(): dict<string, shape(
+    'smaller' => IThriftDynamicValue,
+    'larger' => IThriftDynamicValue,
+  )> {
+    $types = ThriftTypeSystemTestFixture::typeSystem();
+    $point_type =
+      $types->userDefined(ThriftTypeSystemTestFixture::POINT)->asStruct();
+    $shape_type =
+      $types->userDefined(ThriftTypeSystemTestFixture::SHAPE)->asUnion();
+    $point = (int $x, ?string $label = null) ==> ThriftDynamicValue::makeStruct(
+      $point_type,
+      $label is null
+        ? dict['x' => ThriftDynamicValue::makeI32($x)]
+        : dict[
+            'x' => ThriftDynamicValue::makeI32($x),
+            'label' => ThriftDynamicValue::makeString($label),
+          ],
+    );
+    $i32 = (int $i) ==> ThriftDynamicValue::makeI32($i);
+    $i32s = (vec<int> $ints) ==> Vec\map($ints, $i32);
+    $list = (vec<int> $ints) ==> ThriftDynamicValue::makeList(
+      ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+      $i32s($ints),
+    );
+    $set = (vec<int> $ints) ==> ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::i32()),
+      $i32s($ints),
+    );
+    $map = (vec<(int, int)> $entries) ==> ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32()),
+      Vec\map($entries, $e ==> tuple($i32($e[0]), $i32($e[1]))),
+    );
+    $double = (float $d) ==> ThriftDynamicValue::makeDouble($d);
+    $string = (string $s) ==> ThriftDynamicValue::makeString($s);
+    return dict[
+      'false before true' => shape(
+        'smaller' => ThriftDynamicValue::makeBool(false),
+        'larger' => ThriftDynamicValue::makeBool(true),
+      ),
+      'negative before positive' => shape(
+        'smaller' => ThriftDynamicValue::makeI64(-5),
+        'larger' => ThriftDynamicValue::makeI64(3),
+      ),
+      '-NaN before -Infinity' => shape(
+        'smaller' => $double(ThriftFloatText::negativeNaN()),
+        'larger' => $double(-INF),
+      ),
+      'Infinity before NaN' => shape(
+        'smaller' => $double(INF),
+        'larger' => $double(Math\NAN),
+      ),
+      'strings bytewise, not as numbers' => shape(
+        'smaller' => $string('10'),
+        'larger' => $string('9'),
+      ),
+      'prefix first' => shape(
+        'smaller' => $string('a'),
+        'larger' => $string('ab'),
+      ),
+      'binary bytewise' => shape(
+        'smaller' => ThriftDynamicValue::makeBinary("\x01"),
+        'larger' => ThriftDynamicValue::makeBinary("\xff"),
+      ),
+      'lists element by element' => shape(
+        'smaller' => $list(vec[1, 5]),
+        'larger' => $list(vec[2]),
+      ),
+      'list prefix first' => shape(
+        'smaller' => $list(vec[1]),
+        'larger' => $list(vec[1, 2]),
+      ),
+      'sets by sorted elements' => shape(
+        'smaller' => $set(vec[3, 1]),
+        'larger' => $set(vec[2]),
+      ),
+      'set prefix first' => shape(
+        'smaller' => $set(vec[1]),
+        'larger' => $set(vec[2, 1]),
+      ),
+      'maps by keys first' => shape(
+        'smaller' => $map(vec[tuple(1, 20)]),
+        'larger' => $map(vec[tuple(2, 0)]),
+      ),
+      'maps by keys, then values' => shape(
+        'smaller' => $map(vec[tuple(1, 10)]),
+        'larger' => $map(vec[tuple(1, 20)]),
+      ),
+      'map prefix first' => shape(
+        'smaller' => $map(vec[tuple(1, 10)]),
+        'larger' => $map(vec[tuple(2, 0), tuple(1, 10)]),
+      ),
+      'unset field first' => shape(
+        'smaller' => $point(1),
+        'larger' => $point(1, 'a'),
+      ),
+      'fields in id order' => shape(
+        'smaller' => $point(1, 'z'),
+        'larger' => $point(2, 'a'),
+      ),
+      'empty union first' => shape(
+        'smaller' => ThriftDynamicValue::makeDefault($shape_type),
+        'larger' =>
+          ThriftDynamicValue::makeUnion($shape_type, 'point', $point(9)),
+      ),
+      'larger union field id first' => shape(
+        'smaller' =>
+          ThriftDynamicValue::makeUnion($shape_type, 'radius', $double(1.0)),
+        'larger' =>
+          ThriftDynamicValue::makeUnion($shape_type, 'point', $point(1)),
+      ),
+      'union field by value' => shape(
+        'smaller' =>
+          ThriftDynamicValue::makeUnion($shape_type, 'radius', $double(1.0)),
+        'larger' =>
+          ThriftDynamicValue::makeUnion($shape_type, 'radius', $double(2.0)),
+      ),
+      'any by its type before its bytes' => shape(
+        'smaller' => ThriftDynamicValue::makeAnyOf($string('a')),
+        'larger' => ThriftDynamicValue::makeAnyOf($i32(1)),
+      ),
+      'any by its AnyStruct' => shape(
+        'smaller' => ThriftDynamicValue::makeAnyOf($i32(1)),
+        'larger' => ThriftDynamicValue::makeAnyOf($i32(2)),
+      ),
+    ];
+  }
+
+  <<DataProvider('providerOrder')>>
+  public function testCompareTo(
+    IThriftDynamicValue $smaller,
+    IThriftDynamicValue $larger,
+  ): void {
+    expect($smaller->compareTo($larger))->toBeLessThan(0);
+    expect($larger->compareTo($smaller))->toBeGreaterThan(0);
+    expect($smaller->compareTo($smaller))->toEqual(0);
+  }
+
+  /**
+   * Values `isEqualTo` finds equal compare as 0; values of different types
+   * don't compare.
+   */
+  public function testEqualValuesCompareEqual(): void {
+    expect(
+      ThriftDynamicValue::makeDouble(-0.0)
+        ->compareTo(ThriftDynamicValue::makeDouble(0.0)),
+    )->toEqual(0);
+    $set = ThriftTypeSystem::setOf(ThriftTypeSystem::i32());
+    $i32s = (vec<int> $ints) ==>
+      Vec\map($ints, $i ==> ThriftDynamicValue::makeI32($i));
+    expect(
+      ThriftDynamicValue::makeSet($set, $i32s(vec[1, 2]))
+        ->compareTo(ThriftDynamicValue::makeSet($set, $i32s(vec[2, 1]))),
+    )->toEqual(0);
+    expect(
+      () ==> ThriftDynamicValue::makeI32(1)
+        ->compareTo(ThriftDynamicValue::makeI64(1)),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Cannot compare a value of type 'i32' with one of type 'i64'",
+    );
+  }
+
   private static function point(): ThriftStructTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::POINT)

@@ -68,18 +68,6 @@ internal abstract final class ThriftDynamicData {
   }
 
   /**
-   * Set elements and map keys go in insertion order; C++ sorts them for
-   * protocols that ask for a stable order, which values don't do yet.
-   */
-  public static function expectInsertionOrder(TProtocol $protocol)[]: void {
-    if ($protocol->writesKeysInStableOrder()) {
-      throw new ThriftInvalidValueException(
-        'Writing set elements and map keys in stable order is not supported',
-      );
-    }
-  }
-
-  /**
    * The value class for each primitive kind, which handles raw data of that
    * kind and the operations that create it.
    */
