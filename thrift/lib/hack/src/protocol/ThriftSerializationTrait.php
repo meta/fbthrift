@@ -45,6 +45,28 @@ interface IThriftDidWriteHook {
   )[$protocol::CReadWriteDefault, write_props]: void;
 }
 
+/**
+ * A protocol that can take some structs whole instead of as the field writes
+ * and reads that serialize them. A struct using `ThriftSerializationTrait`
+ * offers itself to the protocol before serializing its fields, after its
+ * will-read or will-write hook.
+ */
+interface IThriftStructValueProtocol {
+  /**
+   * Takes `$struct` whole and returns the number of bytes written, or returns
+   * null to have it written field by field. Return null only if the protocol
+   * and struct are unchanged.
+   */
+  public function writeStructValue(IThriftStruct $struct)[write_props]: ?int;
+
+  /**
+   * Fills `$struct` and returns the number of bytes read, or returns null to
+   * have it read field by field. Return null only if the protocol and struct
+   * are unchanged.
+   */
+  public function readStructValue(IThriftStruct $struct)[write_props]: ?int;
+}
+
 // @oss-disable: <<Oncalls('thrift')>>
 trait ThriftSerializationTrait implements IThriftStruct {
 
@@ -87,7 +109,10 @@ trait ThriftSerializationTrait implements IThriftStruct {
     if ($this is IThriftStructWithClearTerseFields) {
       $this->clearTerseFields();
     }
-    $result = ThriftSerializationHelper::readStruct($protocol, $this);
+    $result = $protocol is IThriftStructValueProtocol
+      ? $protocol->readStructValue($this)
+      : null;
+    $result ??= ThriftSerializationHelper::readStruct($protocol, $this);
     $this->didReadThrift($protocol);
     return $result;
   }
@@ -96,7 +121,10 @@ trait ThriftSerializationTrait implements IThriftStruct {
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: int {
     $this->willWriteThrift($protocol);
-    $result = ThriftSerializationHelper::writeStruct($protocol, $this);
+    $result = $protocol is IThriftStructValueProtocol
+      ? $protocol->writeStructValue($this)
+      : null;
+    $result ??= ThriftSerializationHelper::writeStruct($protocol, $this);
     $this->didWriteThrift($protocol);
     return $result;
   }
