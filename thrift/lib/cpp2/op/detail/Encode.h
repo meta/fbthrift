@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <memory>
 #include <vector>
 
 #include <folly/CPortability.h>
@@ -1566,9 +1567,14 @@ struct ListDecodeImpl {
       if (!canReadNElements(prot, s, {t})) {
         TProtocolException::throwTruncatedData();
       }
+      using value_type = typename ListType::value_type;
+      constexpr bool isStdVector =
+          folly::is_instantiation_of_v<std::vector, ListType>;
 #ifndef _MSC_VER
+      // For std::vector, only take over construction for std::allocator.
       constexpr auto should_resize_without_initialization =
-          std::is_trivial_v<typename ListType::value_type> &&
+          (!isStdVector || std::is_same_v<ListType, std::vector<value_type>>) &&
+          std::is_trivial_v<value_type> &&
           folly::is_detected_v<
               detect_resize_without_initialization,
               ListType,
@@ -1578,7 +1584,6 @@ struct ListDecodeImpl {
       // is not supported yet
       constexpr auto should_resize_without_initialization = false;
 #endif
-      using value_type = typename ListType::value_type;
       constexpr auto should_resize =
           folly::is_detected_v<detect_resize, ListType, decltype(s)> &&
           std::is_trivial_v<value_type>;
@@ -1586,6 +1591,9 @@ struct ListDecodeImpl {
       // resize is more performant than reserve.
       if constexpr (should_resize_without_initialization) {
         folly::resizeWithoutInitialization(list, s);
+        if constexpr (isStdVector) {
+          std::uninitialized_default_construct_n(list.data(), list.size());
+        }
         auto outIt = list.begin();
         const auto outEnd = list.end();
         try {
