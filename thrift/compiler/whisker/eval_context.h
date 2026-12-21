@@ -22,9 +22,9 @@
 
 #include <cassert>
 #include <cstddef>
-#include <deque>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -190,6 +190,10 @@ class eval_context {
   static eval_context with_root_scope(
       diagnostics_engine&, object root_scope, map::raw globals = {});
 
+  eval_context(const eval_context&) = default;
+  eval_context(eval_context&&) noexcept = default;
+  eval_context& operator=(const eval_context&) = default;
+  eval_context& operator=(eval_context&&) noexcept = default;
   ~eval_context() noexcept;
 
   /**
@@ -339,34 +343,30 @@ class eval_context {
     const object& this_ref() const { return this_ref_; }
 
     /**
-     * Looks up a property in the following order:
-     *   1. Locals
-     *   2. Backing object (this_ref())
-     *
-     * Throws:
-     *   - `eval_error` if the lookup into the backing object
-     *     throws
+     * Returns the local bound to the name, or nullptr. Locals shadow the
+     * properties of the backing object (this_ref()).
      */
-    std::optional<object> lookup_property(
-        diagnostics_engine& diags, const ast::variable_component& component);
+    const object* find_local(std::string_view name) const;
 
-    // Before C++20, std::unordered_map does not support heterogenous lookups
-    using locals_map = std::map<std::string, object, std::less<>>;
-    locals_map& locals() noexcept { return locals_; }
-    const locals_map& locals() const noexcept { return locals_; }
+    /**
+     * Binds a local name. Returns false, leaving the arguments unchanged, if
+     * the name is already bound in this scope.
+     */
+    bool bind_local(std::string& name, object& value);
 
    private:
     object this_ref_;
-    locals_map locals_;
+    // Sorted by name length and then by name. Scopes have few locals, so this
+    // is cheaper to build, search, copy and destroy than a node-based map.
+    std::vector<std::pair<std::string, object>> locals_;
   };
 
   std::reference_wrapper<diagnostics_engine> diags_;
   // The bottom of the stack that holds all global bindings.
   object global_scope_;
-  // We're using a deque because we want to maintain reference stability when
-  // push_scope() / pop_scope() are called. This is because there may be
-  // references passed around to those scope objects.
-  std::deque<lexical_scope> stack_;
+  // References to scopes are not kept across push_scope() / pop_scope(), so a
+  // vector is enough. It is also cheap to move into a new source frame.
+  std::vector<lexical_scope> stack_;
 };
 static_assert(std::is_copy_constructible_v<eval_context>);
 static_assert(std::is_move_constructible_v<eval_context>);

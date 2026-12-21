@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -26,6 +27,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -818,7 +820,10 @@ class native_function::context {
         diags_(diags),
         self_(std::move(self)),
         positional_args_(std::move(positional_args)),
-        named_args_(std::move(named_args)) {}
+        named_args_(
+            named_args.empty()
+                ? nullptr
+                : std::make_unique<named_arguments_t>(std::move(named_args))) {}
 
   context(const context&) = delete;
   context& operator=(const context&) = delete;
@@ -833,7 +838,11 @@ class native_function::context {
     return positional_args_;
   }
   const named_arguments_t& named_arguments() const noexcept {
-    return named_args_;
+    if (named_args_ == nullptr) {
+      static const named_arguments_t empty;
+      return empty;
+    }
+    return *named_args_;
   }
 
  private:
@@ -841,7 +850,9 @@ class native_function::context {
   std::reference_wrapper<diagnostics_engine> diags_;
   object self_;
   positional_arguments_t positional_args_;
-  named_arguments_t named_args_;
+  // Null when there are no named arguments (most calls), which keeps moving
+  // and destroying a context cheap.
+  std::unique_ptr<named_arguments_t> named_args_;
 };
 static_assert(std::is_move_constructible_v<native_function::context>);
 
@@ -929,6 +940,65 @@ class prototype : public prototype<> {
   static ptr from(descriptors_map, prototype<>::ptr parent);
 };
 
+namespace detail {
+
+/**
+ * Implemented by the prototypes in this header whose descriptors never change
+ * after construction. This lets basic_prototype flatten the descriptors of its
+ * prototype chain into one index.
+ */
+class static_prototype {
+ public:
+  /**
+   * Returns the prototype that answers lookups for this one, or nullptr if it
+   * is not known yet.
+   */
+  virtual const prototype<>* static_target() const = 0;
+  /**
+   * The descriptors defined on static_target() itself, or nullptr if
+   * static_target() is not a basic_prototype.
+   */
+  virtual const prototype<>::descriptors_map* static_descriptors() const = 0;
+
+ protected:
+  ~static_prototype() = default;
+};
+
+/**
+ * The unqualified lookup results of a prototype chain in an open-addressing
+ * hash table.
+ */
+class flat_descriptor_index {
+ public:
+  using entry = std::pair<std::string_view, const prototype<>::descriptor*>;
+
+  flat_descriptor_index(std::vector<entry> entries, bool complete);
+
+  /**
+   * Returns the descriptor for the name, nullptr if the chain has none, or
+   * std::nullopt if the index cannot tell (the chain is not complete).
+   */
+  std::optional<const prototype<>::descriptor*> find(
+      std::string_view property) const;
+
+ private:
+  std::vector<entry> entries_;
+  // Slots hold an index into entries_ plus one, or 0 when empty. The size is a
+  // power of two, at least twice the number of entries.
+  std::vector<std::uint32_t> slots_;
+  // Whether every prototype of the chain is indexed, so a miss is final.
+  bool complete_;
+};
+
+/**
+ * Builds the index from a prototype's own descriptors and its parent chain.
+ * Returns nullptr if a lazy prototype in the chain cannot be resolved yet.
+ */
+std::unique_ptr<const flat_descriptor_index> make_flat_descriptor_index(
+    const prototype<>::descriptors_map& own, const prototype<>* parent);
+
+} // namespace detail
+
 /**
  * A "basic" untyped implementation of a prototype that is backed by a
  * static map.
@@ -937,10 +1007,17 @@ class prototype : public prototype<> {
  * use cases.
  */
 template <typename T = void>
-class basic_prototype : public prototype<T> {
+class basic_prototype : public prototype<T>, public detail::static_prototype {
  public:
   const prototype<>::descriptor* find_descriptor(
       std::string_view qualifier, std::string_view property) const override {
+    if (qualifier.empty()) {
+      if (const detail::flat_descriptor_index* index = flat_index()) {
+        if (auto found = index->find(property)) {
+          return *found;
+        }
+      }
+    }
     // If not found locally, recurse through the prototype chain until the first
     // matching descriptor is found. This is similar to JavaScript:
     //   https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain
@@ -977,6 +1054,11 @@ class basic_prototype : public prototype<T> {
 
   const std::string_view& name() const override { return name_; }
 
+  const prototype<>* static_target() const final { return this; }
+  const prototype<>::descriptors_map* static_descriptors() const final {
+    return &descriptors_;
+  }
+
   basic_prototype(
       prototype<>::descriptors_map descriptors,
       prototype<>::ptr parent,
@@ -985,10 +1067,37 @@ class basic_prototype : public prototype<T> {
         parent_(std::move(parent)),
         name_(name) {}
 
+  ~basic_prototype() noexcept override {
+    delete flat_index_.load(std::memory_order_relaxed);
+  }
+
+  basic_prototype(const basic_prototype&) = delete;
+  basic_prototype& operator=(const basic_prototype&) = delete;
+
  private:
+  // Built on first use because lazy parents may not be resolvable earlier.
+  const detail::flat_descriptor_index* flat_index() const {
+    if (const auto* index = flat_index_.load(std::memory_order_acquire)) {
+      return index;
+    }
+    auto index =
+        detail::make_flat_descriptor_index(descriptors_, parent_.get());
+    if (index == nullptr) {
+      return nullptr;
+    }
+    const detail::flat_descriptor_index* expected = nullptr;
+    if (flat_index_.compare_exchange_strong(
+            expected, index.get(), std::memory_order_acq_rel)) {
+      return index.release();
+    }
+    return expected;
+  }
+
   prototype<>::descriptors_map descriptors_;
   prototype<>::ptr parent_;
   std::string_view name_;
+  mutable std::atomic<const detail::flat_descriptor_index*> flat_index_{
+      nullptr};
 };
 
 template <typename T>
@@ -1317,7 +1426,8 @@ class prototype_database {
    */
   template <typename T>
   prototype_ptr<T> lazy() const {
-    class lazy_prototype final : public prototype<T> {
+    class lazy_prototype final : public prototype<T>,
+                                 public detail::static_prototype {
      public:
       explicit lazy_prototype(const prototype_database& db) : db_(db) {}
 
@@ -1335,11 +1445,29 @@ class prototype_database {
         return this->resolve()->name();
       }
 
+      const prototype<>* static_target() const final {
+        if (!db_.prototypes_.contains(std::type_index(typeid(T)))) {
+          return nullptr;
+        }
+        return this->resolve();
+      }
+      const prototype<>::descriptors_map* static_descriptors() const final {
+        return nullptr;
+      }
+
      private:
-      prototype_ptr<T> resolve() const {
-        return db_.of<T>(false /* allow_lazy */);
+      // The database owns the resolved prototype and never replaces it, so
+      // the first successful resolution is cached.
+      const prototype<T>* resolve() const {
+        if (const auto* resolved = resolved_.load(std::memory_order_acquire)) {
+          return resolved;
+        }
+        const prototype<T>* resolved = db_.of<T>(false /* allow_lazy */).get();
+        resolved_.store(resolved, std::memory_order_release);
+        return resolved;
       }
       const prototype_database& db_;
+      mutable std::atomic<const prototype<T>*> resolved_{nullptr};
     };
     return std::make_shared<const lazy_prototype>(*this);
   }

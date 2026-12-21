@@ -30,6 +30,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <typeinfo>
 
 namespace whisker::dsl {
 namespace detail {
@@ -114,10 +115,28 @@ struct polymorphic_native_handle {
    */
   static std::optional<native_handle<Base>> try_as(
       const native_handle<>& handle) {
+    // Distinct types never compare equal, so at most one alternative matches.
+    // Identical type names are the common case and avoid comparing the names
+    // of every non-matching alternative.
+    const char* name = handle.type().name();
+    std::optional<native_handle<Base>> result;
+    const auto try_same_name = [&]<typename T>() -> bool {
+      if (name != typeid(T).name()) {
+        return false;
+      }
+      result = native_handle<Base>(
+          std::static_pointer_cast<const Base>(
+              std::static_pointer_cast<const T>(handle.ptr())),
+          handle.proto());
+      return true;
+    };
+    if (try_same_name.template operator()<Base>() ||
+        (try_same_name.template operator()<SubClass>() || ...)) {
+      return result;
+    }
     if (std::optional<native_handle<Base>> converted = handle.try_as<Base>()) {
       return std::move(*converted);
     }
-    std::optional<native_handle<Base>> result;
     // Try each SubClass in order, stopping at the first match (the || fold
     // short-circuits).
     const auto try_one = [&]<typename Sub>() -> bool {
@@ -522,7 +541,9 @@ class function : public native_function {
   static_assert(std::is_move_constructible_v<context>);
 
  private:
-  object invoke(raw_context) final;
+  // make_function delegates override this to construct their context argument
+  // in place instead of moving it through invoke(context).
+  object invoke(raw_context) override;
 };
 
 namespace detail {
@@ -535,13 +556,17 @@ concept function_returning = std::same_as<function_return_t<F>, T>;
 
 // This class could be moved to the body of make_function(...).
 // However, MSVC fails to compile that.
-template <function_returning<object> F>
+template <typename F>
+  requires(
+      function_returning<F, object> || any_object_type<function_return_t<F>>)
 class make_function_delegate final : public function {
  public:
   make_function_delegate(std::string name, F&& impl)
       : name_(std::move(name)), impl_(std::forward<F>(impl)) {}
 
-  object invoke(context ctx) final { return impl_(std::move(ctx)); }
+  object invoke(context ctx) final {
+    return call([&] { return std::move(ctx); });
+  }
 
   std::string describe_type() const final {
     if (name_.empty()) {
@@ -560,6 +585,29 @@ class make_function_delegate final : public function {
   }
 
  private:
+  object invoke(raw_context raw) final {
+    return call([&] { return context{std::move(raw)}; });
+  }
+
+  // Calls impl_ with the context returned by make_context, which initializes
+  // the parameter directly. The returned value is converted as documented for
+  // make_function(...).
+  template <typename MakeContext>
+  object call(MakeContext&& make_context) {
+    using result = function_return_t<F>;
+    if constexpr (std::same_as<result, object>) {
+      return impl_(make_context());
+    } else if constexpr (std::same_as<result, boolean>) {
+      return impl_(make_context()) ? whisker::make::true_value
+                                   : whisker::make::false_value;
+    } else if constexpr (std::same_as<result, null>) {
+      impl_(make_context());
+      return whisker::make::null;
+    } else {
+      return object(impl_(make_context()));
+    }
+  }
+
   std::string name_;
   std::decay_t<F> impl_;
 };
@@ -620,20 +668,8 @@ function::ptr make_function(std::string name, F&& function) {
 template <typename F>
   requires any_object_type<detail::function_return_t<F>>
 function::ptr make_function(std::string name, F&& function) {
-  return make_function(
-      std::move(name),
-      [f = std::decay_t<F>(std::forward<F>(function))](
-          function::context ctx) -> object {
-        if constexpr (detail::function_returning<F, boolean>) {
-          return f(std::move(ctx)) ? whisker::make::true_value
-                                   : whisker::make::false_value;
-        } else if constexpr (detail::function_returning<F, null>) {
-          f(std::move(ctx));
-          return whisker::make::null;
-        } else {
-          return object(f(std::move(ctx)));
-        }
-      });
+  return std::make_shared<detail::make_function_delegate<F>>(
+      std::move(name), std::forward<F>(function));
 }
 
 /**

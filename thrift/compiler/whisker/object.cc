@@ -20,7 +20,9 @@
 #include <thrift/compiler/whisker/detail/overload.h>
 
 #include <cassert>
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <ostream>
 #include <type_traits>
@@ -333,6 +335,110 @@ void native_function::print_to(
 std::string native_function::describe_type() const {
   return fmt::format("<native_function type='{}'>", demangle(typeid(*this)));
 }
+
+namespace detail {
+
+namespace {
+std::uint64_t hash_name(std::string_view name) {
+  constexpr std::uint64_t kMultiplier = 0x9e3779b97f4a7c15;
+  std::uint64_t hash = name.size() * kMultiplier;
+  std::size_t i = 0;
+  for (; i + 8 <= name.size(); i += 8) {
+    std::uint64_t word;
+    std::memcpy(&word, name.data() + i, 8);
+    hash = (hash ^ word) * kMultiplier;
+    hash ^= hash >> 32;
+  }
+  std::uint64_t tail = 0;
+  for (std::size_t shift = 0; i < name.size(); ++i, shift += 8) {
+    tail |= std::uint64_t(static_cast<unsigned char>(name[i])) << shift;
+  }
+  hash = (hash ^ tail) * kMultiplier;
+  return hash ^ (hash >> 32);
+}
+} // namespace
+
+flat_descriptor_index::flat_descriptor_index(
+    std::vector<entry> entries, bool complete)
+    : entries_(std::move(entries)), complete_(complete) {
+  std::size_t size = 8;
+  while (size < entries_.size() * 2) {
+    size *= 2;
+  }
+  slots_.assign(size, 0);
+  for (std::size_t i = 0; i < entries_.size(); ++i) {
+    std::size_t slot = hash_name(entries_[i].first) & (size - 1);
+    while (slots_[slot] != 0) {
+      slot = (slot + 1) & (size - 1);
+    }
+    slots_[slot] = static_cast<std::uint32_t>(i + 1);
+  }
+}
+
+std::optional<const prototype<>::descriptor*> flat_descriptor_index::find(
+    std::string_view property) const {
+  const std::size_t mask = slots_.size() - 1;
+  for (std::size_t slot = hash_name(property) & mask; slots_[slot] != 0;
+       slot = (slot + 1) & mask) {
+    const entry& e = entries_[slots_[slot] - 1];
+    if (e.first == property) {
+      return e.second;
+    }
+  }
+  if (complete_) {
+    return nullptr;
+  }
+  return std::nullopt;
+}
+
+std::unique_ptr<const flat_descriptor_index> make_flat_descriptor_index(
+    const prototype<>::descriptors_map& own, const prototype<>* parent) {
+  std::vector<flat_descriptor_index::entry> entries;
+  // Nearest prototype first, so the first entry for a name wins, as in an
+  // unqualified chain lookup.
+  std::set<std::string_view> seen;
+  const auto add = [&](const prototype<>::descriptors_map& descriptors) {
+    for (const auto& [name, descriptor] : descriptors) {
+      if (seen.insert(name).second) {
+        entries.emplace_back(name, &descriptor);
+      }
+    }
+  };
+  add(own);
+  bool complete = true;
+  try {
+    for (const prototype<>* current = parent; current != nullptr;) {
+      const auto* source = dynamic_cast<const static_prototype*>(current);
+      if (source == nullptr) {
+        // Unknown implementation: names it may answer are not indexed.
+        complete = false;
+        break;
+      }
+      const prototype<>* target = source->static_target();
+      if (target == nullptr) {
+        // A lazy prototype that is not defined yet.
+        return nullptr;
+      }
+      const auto* target_source = dynamic_cast<const static_prototype*>(target);
+      const prototype<>::descriptors_map* descriptors = target_source == nullptr
+          ? nullptr
+          : target_source->static_descriptors();
+      if (descriptors == nullptr) {
+        complete = false;
+        break;
+      }
+      add(*descriptors);
+      current = target->parent().get();
+    }
+  } catch (const std::exception&) {
+    // The lookup without the index reports the error if it gets that far.
+    return nullptr;
+  }
+  return std::make_unique<const flat_descriptor_index>(
+      std::move(entries), complete);
+}
+
+} // namespace detail
 
 /* static */ prototype<>::ptr prototype<>::from(
     descriptors_map descriptors,

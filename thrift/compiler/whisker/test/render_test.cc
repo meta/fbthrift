@@ -23,6 +23,8 @@
 #include <thrift/compiler/whisker/standard_library.h>
 #include <thrift/compiler/whisker/test/render_test_helpers.h>
 
+#include <sstream>
+
 namespace w = whisker::make;
 
 namespace whisker {
@@ -966,6 +968,24 @@ class throws_unknown : public dsl::function {
     ctx.declare_named_arguments({});
     throw 42;
   }
+};
+
+/**
+ * Returns the number of shared owners of the observed map.
+ */
+class map_use_count : public dsl::function {
+ public:
+  explicit map_use_count(std::weak_ptr<const map> observed)
+      : observed_(std::move(observed)) {}
+
+ private:
+  object invoke(context ctx) override {
+    ctx.declare_arity(0);
+    ctx.declare_named_arguments({});
+    return w::i64(observed_.use_count());
+  }
+
+  std::weak_ptr<const map> observed_;
 };
 
 } // namespace functions
@@ -2505,6 +2525,62 @@ TEST_F(RenderTest, partials_with_extra_arguments) {
               4),
           error_backtrace("#0 path/to/test.whisker <line:4, col:1>\n")));
   EXPECT_FALSE(result.has_value());
+}
+
+TEST_F(RenderTest, partials_do_not_copy_derived_context) {
+  auto tracked = std::make_shared<custom_map>(map::raw());
+  auto result = render(
+      "{{#let partial show |m count|}}\n"
+      "{{(count)}}\n"
+      "{{/let partial}}\n"
+      "{{(count)}}\n"
+      "{{#partial show m=tracked count=count}}\n",
+      w::map({
+          {"tracked", object(tracked)},
+          {"count", w::make_native_function<functions::map_use_count>(tracked)},
+      }));
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  ASSERT_TRUE(result.has_value());
+  std::istringstream counts(*result);
+  long outside = 0;
+  long inside = 0;
+  counts >> outside >> inside;
+  // The binding of `m` in the partial's frame is the only additional owner.
+  EXPECT_EQ(inside, outside + 1);
+}
+
+TEST_F(RenderTest, partials_with_renamed_argument) {
+  show_source_backtrace_on_failure(true);
+
+  auto result = render(
+      "{{#let partial foo |arg1 arg2|}}\n"
+      "{{arg1}} {{arg2}}\n"
+      "{{/let partial}}\n"
+      "{{#partial foo arg1=\"hello\" arg3=null}}\n",
+      w::map());
+  EXPECT_THAT(
+      diagnostics(),
+      testing::ElementsAre(
+          diagnostic(
+              diagnostic_level::error,
+              "Partial 'foo' is missing named arguments: arg2",
+              path_to_file,
+              4),
+          error_backtrace("#0 path/to/test.whisker <line:4, col:1>\n")));
+  EXPECT_FALSE(result.has_value());
+}
+
+TEST_F(RenderTest, interpolated_newlines_in_standalone_partial) {
+  auto result = render(
+      "{{#let partial p |value|}}\n"
+      "{{value}}\n"
+      "{{/let partial}}\n"
+      "  {{#partial p value=value}}\n"
+      "end\n",
+      w::map({{"value", w::string("a\nb\r\n\nc\fd\r")}}));
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(*result, "  a\n  b\r\n\n  c\f  d\r\nend\n");
 }
 
 TEST_F(RenderTest, partials_with_wrong_type) {

@@ -65,32 +65,42 @@ constexpr size_t kStackOverflowBacktraceFrames = 100;
 class outputter {
  public:
   explicit outputter(std::ostream& sink) : sink_(sink) {}
-  ~outputter() noexcept { assert(!current_line_.has_value()); }
+  ~outputter() noexcept { assert(!line_open_); }
 
   void write(const ast::text& text) {
     // ast::text is guaranteed to have no newlines
     for (const ast::text::content& c : text.parts) {
-      detail::variant_match(
-          c, [&](const auto& s) { current_line().buffer += s.value; });
+      detail::variant_match(c, [&](const auto& s) {
+        open_line();
+        buffer_ += s.value;
+      });
     }
   }
 
   void write(const ast::newline& newline) {
-    current_line().buffer += newline.text;
+    open_line();
+    buffer_ += newline.text;
     writeln_to_sink();
   }
 
   void write(std::string_view value) {
-    for (char c : value) {
-      current_line().buffer += c;
-      if (detail::is_newline(c)) {
-        writeln_to_sink();
+    while (!value.empty()) {
+      open_line();
+      auto newline =
+          std::find_if(value.begin(), value.end(), detail::is_newline);
+      if (newline == value.end()) {
+        buffer_ += value;
+        return;
       }
+      std::size_t length = newline - value.begin() + 1;
+      buffer_ += value.substr(0, length);
+      writeln_to_sink();
+      value.remove_prefix(length);
     }
   }
 
   void flush() {
-    if (current_line_.has_value()) {
+    if (line_open_) {
       writeln_to_sink();
     }
   }
@@ -152,39 +162,34 @@ class outputter {
 
  private:
   void writeln_to_sink() {
-    assert(current_line_.has_value());
-    assert(!current_line_->buffer.empty());
+    assert(line_open_);
+    assert(!buffer_.empty());
     // Don't indent blank lines to avoid trailing whitespace.
-    if (!std::all_of(
-            current_line_->buffer.begin(),
-            current_line_->buffer.end(),
-            &detail::is_newline)) {
-      sink_ << current_line_->indent;
+    if (!std::all_of(buffer_.begin(), buffer_.end(), &detail::is_newline)) {
+      sink_ << indent_;
     }
-    sink_ << current_line_->buffer;
-    current_line_ = std::nullopt;
+    sink_ << buffer_;
+    buffer_.clear();
+    line_open_ = false;
   }
 
-  struct current_line_info {
-    std::string buffer;
-    std::string indent;
-  };
-  // Initialization is deferred so that we create the object with the correct
-  // indentation at the time of the first print. This allows the renderer to
-  // call make_indent_guard() before we "commit" to the indentation of a line of
-  // output.
-  std::optional<current_line_info> current_line_;
-
-  current_line_info& current_line() {
-    if (!current_line_.has_value()) {
-      std::string indent;
+  // The indentation is captured when the first output of a line is written.
+  // This allows the renderer to call make_indent_guard() before we "commit" to
+  // the indentation of a line of output. The buffers keep their capacity
+  // across lines.
+  void open_line() {
+    if (!line_open_) {
+      indent_.clear();
       for (const auto& part : next_indent_) {
-        indent += part->value;
+        indent_ += part->value;
       }
-      current_line_ = {{}, std::move(indent)};
+      line_open_ = true;
     }
-    return *current_line_;
   }
+
+  bool line_open_ = false;
+  std::string buffer_;
+  std::string indent_;
 
   std::ostream& sink_;
   // The pointers are never null. The AST nodes outlive the renderer so a
@@ -276,8 +281,8 @@ class source_stack {
      */
     bool ignore_newlines = false;
 
-    explicit frame(frame* prev, const eval_context& ctx, reason cause)
-        : prev(prev), context(ctx), cause(std::move(cause)) {}
+    explicit frame(frame* prev, eval_context ctx, reason cause)
+        : prev(prev), context(std::move(ctx)), cause(std::move(cause)) {}
   };
 
   /**
@@ -290,12 +295,10 @@ class source_stack {
 
   /**
    * An RAII guard that pushes and pops sources from the stack of partial
-   * applications.
+   * applications. The new frame owns eval_ctx.
    */
   auto make_frame_guard(
-      const eval_context& eval_ctx,
-      frame::reason reason,
-      source_location jumped_from);
+      eval_context eval_ctx, frame::reason reason, source_location jumped_from);
 
   struct backtrace_frame {
     /**
@@ -370,14 +373,12 @@ struct render_error : std::exception {
 };
 
 auto source_stack::make_frame_guard(
-    const eval_context& eval_ctx,
-    frame::reason reason,
-    source_location jumped_from) {
+    eval_context eval_ctx, frame::reason reason, source_location jumped_from) {
   class frame_guard {
    public:
     explicit frame_guard(
         source_stack& stack,
-        const eval_context& eval_ctx,
+        eval_context&& eval_ctx,
         frame::reason&& reason,
         source_location jumped_from)
         : stack_(stack) {
@@ -398,7 +399,8 @@ auto source_stack::make_frame_guard(
             jumped_from, /*max_frames=*/kStackOverflowBacktraceFrames));
       }
 
-      stack.frames_.emplace_back(stack_.top(), eval_ctx, std::move(reason));
+      stack.frames_.emplace_back(
+          stack_.top(), std::move(eval_ctx), std::move(reason));
     }
     ~frame_guard() noexcept {
       assert(!stack_.frames_.empty());
@@ -416,7 +418,8 @@ auto source_stack::make_frame_guard(
    private:
     source_stack& stack_;
   };
-  return frame_guard{*this, eval_ctx, std::move(reason), jumped_from};
+  return frame_guard{
+      *this, std::move(eval_ctx), std::move(reason), jumped_from};
 }
 
 /**
@@ -910,7 +913,7 @@ class module_importer {
 
     eval_context eval_ctx = vm_.stack().top()->context.make_derived();
     auto frame_guard = vm_.stack().make_frame_guard(
-        eval_ctx,
+        std::move(eval_ctx),
         source_stack::frame::for_import{},
         import_statement.loc.begin);
 
@@ -1069,7 +1072,7 @@ class render_engine {
           std::move(root_context),
           std::exchange(opts_.globals, {}));
       auto source_frame_guard = vm_.stack().make_frame_guard(
-          eval_ctx, frame::for_root{}, source_location());
+          std::move(eval_ctx), frame::for_root{}, source_location());
       visit(root.header_elements);
       visit(root.body_elements);
       return true;
@@ -1199,27 +1202,23 @@ class render_engine {
     };
 
     // See render_options::strict_printable_types for printing rules
-    auto output = result.visit(
-        [](const string& value) -> std::string { return value; },
-        [](i64 value) -> std::string { return std::to_string(value); },
-        [&](f64 value) -> std::string {
+    result.visit(
+        [&](const string& value) { out_.write(value); },
+        [&](i64 value) { out_.write(std::to_string(value)); },
+        [&](f64 value) {
           report_unprintable();
-          return fmt::format("{}", value);
+          out_.write(fmt::format("{}", value));
         },
-        [&](boolean value) -> std::string {
+        [&](boolean value) {
           report_unprintable();
-          return value ? "true" : "false";
+          out_.write(value ? "true" : "false");
         },
-        [&](null) -> std::string {
-          report_unprintable();
-          return "";
-        },
-        [&](auto&&) -> std::string {
+        [&](null) { report_unprintable(); },
+        [&](auto&&) {
           // Other types are never printable
           report_unprintable_message_only(diagnostic_level::error);
           vm_.diags().abort_rendering(interpolation.loc.begin);
         });
-    out_.write(std::move(output));
   }
 
   void visit(const ast::section_block& section) {
@@ -1467,7 +1466,19 @@ class render_engine {
     });
 
     const auto& named_arguments = partial_statement.named_arguments;
+    // Both are sorted by name, so equal names mean nothing is missing or extra.
+    const bool arguments_match = std::equal(
+        named_arguments.begin(),
+        named_arguments.end(),
+        partial->arguments.begin(),
+        partial->arguments.end(),
+        [](const auto& named, const std::string& name) {
+          return named.first == name;
+        });
     auto [missing, extras] = std::invoke([&] {
+      if (arguments_match) {
+        return std::pair<std::set<std::string>, std::set<std::string>>();
+      }
       std::set<std::string> not_provided = partial->arguments;
       std::set<std::string> leftovers;
       for (const auto& [name, _] : named_arguments) {
@@ -1516,7 +1527,7 @@ class render_engine {
     }
 
     auto source_frame_guard = vm_.stack().make_frame_guard(
-        derived_ctx, partial, partial_statement.loc.begin);
+        std::move(derived_ctx), partial, partial_statement.loc.begin);
     auto indent_guard = out_.make_indent_guard(
         partial_statement.standalone_indentation_within_line);
     visit(partial->bodies);

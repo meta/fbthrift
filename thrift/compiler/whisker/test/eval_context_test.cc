@@ -186,6 +186,44 @@ TEST_F(EvalContextTest, locals) {
   EXPECT_EQ(**ctx.look_up_object(path("foo-2")), 2.0);
 }
 
+TEST_F(EvalContextTest, many_locals) {
+  auto ctx = eval_context::with_root_scope(
+      diags(), w::map({{"b", w::i64(-1)}, {"bc", w::i64(-2)}}));
+  ctx.push_scope(w::null);
+  const std::vector<std::string> names = {
+      "zz", "a", "bb", "b", "aaa", "ab", "ba", "c", "abc", "abd", "long_name"};
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    ctx.bind_local(names[i], w::i64(i64(i))).value();
+  }
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    EXPECT_EQ(**ctx.look_up_object(path(names[i])), i64(i)) << names[i];
+  }
+  // Names that are not locals resolve through the scope objects.
+  EXPECT_EQ(**ctx.look_up_object(path("bc")), i64(-2));
+  EXPECT_EQ(
+      get_error<eval_scope_lookup_error>(ctx.look_up_object(path("ac")))
+          .property_name(),
+      "ac");
+
+  // Rebinding fails, reports the name and keeps the existing binding.
+  auto rebound = ctx.bind_local("ab", w::i64(100));
+  ASSERT_FALSE(rebound.has_value());
+  EXPECT_EQ(rebound.error().name(), "ab");
+  EXPECT_EQ(**ctx.look_up_object(path("ab")), i64(5));
+
+  // Copies have independent locals.
+  eval_context copy = ctx;
+  copy.bind_local("added", w::i64(7)).value();
+  EXPECT_EQ(**copy.look_up_object(path("added")), i64(7));
+  EXPECT_EQ(**copy.look_up_object(path("abd")), i64(9));
+  EXPECT_TRUE(ctx.bind_local("added", w::i64(8)).has_value());
+  EXPECT_EQ(**ctx.look_up_object(path("added")), i64(8));
+
+  ctx.pop_scope();
+  EXPECT_EQ(**ctx.look_up_object(path("b")), i64(-1));
+  EXPECT_EQ(**copy.look_up_object(path("b")), i64(3));
+}
+
 TEST_F(EvalContextTest, self_reference) {
   const std::vector<object> objects = {
       w::i64(1),

@@ -110,19 +110,59 @@ std::optional<object> find_property(
 
 } // namespace detail
 
-std::optional<object> eval_context::lexical_scope::lookup_property(
-    diagnostics_engine& diags, const ast::variable_component& component) {
-  if (auto local = locals_.find(component.as_string());
-      local != locals_.end()) {
-    return local->second;
+namespace {
+bool shorter_or_less(std::string_view lhs, std::string_view rhs) {
+  if (lhs.size() != rhs.size()) {
+    return lhs.size() < rhs.size();
   }
-  return detail::find_property(diags, this_ref_, component);
+  return lhs < rhs;
+}
+} // namespace
+
+const object* eval_context::lexical_scope::find_local(
+    std::string_view name) const {
+  // Most scopes have a handful of locals, where a scan that mostly compares
+  // lengths beats a binary search.
+  constexpr std::size_t kMaxScanned = 8;
+  if (locals_.size() <= kMaxScanned) {
+    for (const auto& [key, value] : locals_) {
+      if (key.size() == name.size() && key == name) {
+        return &value;
+      }
+    }
+    return nullptr;
+  }
+  auto local = std::lower_bound(
+      locals_.begin(), locals_.end(), name, [](const auto& entry, auto key) {
+        return shorter_or_less(entry.first, key);
+      });
+  if (local != locals_.end() && local->first == name) {
+    return &local->second;
+  }
+  return nullptr;
+}
+
+bool eval_context::lexical_scope::bind_local(std::string& name, object& value) {
+  if (locals_.empty()) {
+    locals_.reserve(4);
+  }
+  auto local = std::lower_bound(
+      locals_.begin(), locals_.end(), name, [](const auto& entry, auto& key) {
+        return shorter_or_less(entry.first, key);
+      });
+  if (local != locals_.end() && local->first == name) {
+    return false;
+  }
+  locals_.emplace(local, std::move(name), std::move(value));
+  return true;
 }
 
 eval_context::eval_context(diagnostics_engine& diags, object globals)
-    : diags_(diags),
-      global_scope_(std::move(globals)),
-      stack_({lexical_scope(global_scope_)}) {}
+    : diags_(diags), global_scope_(std::move(globals)) {
+  // Most contexts are derived for a partial, whose body adds a few scopes.
+  stack_.reserve(8);
+  stack_.emplace_back(global_scope_);
+}
 
 eval_context::eval_context(diagnostics_engine& diags, map::raw globals)
     : eval_context(
@@ -160,9 +200,7 @@ const object& eval_context::global_scope() const {
 expected<std::monostate, eval_name_already_bound_error>
 eval_context::bind_local(std::string name, object value) {
   assert(!stack_.empty());
-  if (auto [_, inserted] =
-          stack_.back().locals().insert(std::pair{name, std::move(value)});
-      !inserted) {
+  if (!stack_.back().bind_local(name, value)) {
     return unexpected(eval_name_already_bound_error(std::move(name)));
   }
   return {};
@@ -221,47 +259,50 @@ expected<T, eval_context::lookup_error> eval_context::look_up_impl(
           return result;
         };
 
-        std::optional<object> current;
+        // The value reached so far. A local is used in place, and only copied
+        // when it is returned. `owned` holds the value whenever it is not a
+        // local.
+        const object* current = nullptr;
+        std::optional<object> owned;
         // Crawl up through the scope stack since names can be shadowed.
         for (auto scope = stack_.rbegin(); scope != stack_.rend(); ++scope) {
+          if (const object* local =
+                  scope->find_local(path.front().as_string())) {
+            current = local;
+            break;
+          }
           try {
-            current = scope->lookup_property(diags_, path.front());
-            if (current) {
-              break;
-            }
+            owned =
+                detail::find_property(diags_, scope->this_ref(), path.front());
           } catch (const eval_error& err) {
             return unexpected(eval_scope_lookup_error(
                 path.front().as_string(),
                 make_searched_scopes(),
                 err.what() /* cause */));
           }
+          if (owned.has_value()) {
+            current = &*owned;
+            break;
+          }
         }
 
-        if (!current.has_value()) {
+        if (current == nullptr) {
           return unexpected(eval_scope_lookup_error(
               path.front().as_string(), make_searched_scopes()));
         }
-        object parent = whisker::make::null;
+        const auto take_current = [&]() -> object {
+          if (owned.has_value()) {
+            return std::move(*owned);
+          }
+          return *current;
+        };
+        object parent;
 
         for (auto component = std::next(path.begin()); component != path.end();
              ++component) {
+          std::optional<object> next;
           try {
-            std::optional<object> next =
-                detail::find_property(diags_, *current, *component);
-            if (!next.has_value()) {
-              return unexpected(eval_property_lookup_error(
-                  *current, /* missing_from */
-                  make_success_path(path.begin(), component),
-                  component->as_string() /* missing_name */));
-            }
-            if constexpr (std::same_as<T, object>) {
-              // Only the final hop can discard its receiver before returning.
-              if (std::next(component) == path.end()) {
-                return std::move(*next);
-              }
-            }
-            parent = std::move(*current);
-            current = std::move(next);
+            next = detail::find_property(diags_, *current, *component);
           } catch (const eval_error& err) {
             return unexpected(eval_property_lookup_error(
                 *current, /* missing_from */
@@ -269,13 +310,31 @@ expected<T, eval_context::lookup_error> eval_context::look_up_impl(
                 component->as_string() /* missing_name */,
                 err.what() /* cause */));
           }
+          if (!next.has_value()) {
+            return unexpected(eval_property_lookup_error(
+                *current, /* missing_from */
+                make_success_path(path.begin(), component),
+                component->as_string() /* missing_name */));
+          }
+          if constexpr (std::same_as<T, object>) {
+            // Only the final hop can discard its receiver before returning.
+            if (std::next(component) == path.end()) {
+              return std::move(*next);
+            }
+          }
+          // The receiver may own what the next getter's receiver refers to.
+          parent = take_current();
+          owned = std::move(next);
+          current = &*owned;
         }
 
-        assert(current.has_value());
         if constexpr (std::same_as<T, object>) {
-          return std::move(*current);
+          if (owned.has_value()) {
+            return std::move(*owned);
+          }
+          return *current;
         } else {
-          return lookup_result{std::move(*current), std::move(parent)};
+          return lookup_result{take_current(), std::move(parent)};
         }
       });
 }

@@ -312,6 +312,133 @@ TEST(ObjectTest, prototype_find_descriptor) {
       << "overridden with parent's name qualifier should return the parent's value";
 }
 
+TEST(ObjectTest, prototype_find_descriptor_flattened_chain) {
+  auto grandparent = prototype<>::from(
+      {{"a", w::i64(1)},
+       {"ab", w::i64(2)},
+       {"abc", w::i64(3)},
+       {"xyz", w::i64(4)},
+       {"", w::i64(5)}},
+      nullptr,
+      "grandparent");
+  auto parent = prototype<>::from(
+      {{"ab", w::i64(20)}, {"abd", w::i64(21)}}, grandparent, "parent");
+  auto child = prototype<>::from(
+      {{"abc", w::i64(300)}, {"b", w::i64(301)}}, parent, "child");
+
+  // Repeated lookups use the same descriptors as the prototype that defines
+  // each name.
+  for (int i = 0; i < 2; ++i) {
+    EXPECT_EQ(
+        child->find_descriptor("", "a"), grandparent->find_descriptor("", "a"));
+    EXPECT_EQ(
+        child->find_descriptor("", "ab"), parent->find_descriptor("", "ab"));
+    EXPECT_NE(
+        child->find_descriptor("", "ab"),
+        grandparent->find_descriptor("", "ab"));
+    EXPECT_EQ(
+        child->find_descriptor("", "abd"), parent->find_descriptor("", "abd"));
+    EXPECT_EQ(
+        child->find_descriptor("", "abc"),
+        child->find_descriptor("child", "abc"));
+    EXPECT_NE(
+        child->find_descriptor("", "abc"),
+        grandparent->find_descriptor("", "abc"));
+    EXPECT_EQ(
+        child->find_descriptor("", "xyz"),
+        grandparent->find_descriptor("", "xyz"));
+    EXPECT_EQ(
+        child->find_descriptor("", ""), grandparent->find_descriptor("", ""));
+    EXPECT_NE(child->find_descriptor("", ""), nullptr);
+    EXPECT_EQ(child->find_descriptor("", "abe"), nullptr);
+    EXPECT_EQ(child->find_descriptor("", "xy"), nullptr);
+    EXPECT_EQ(child->find_descriptor("", "abcd"), nullptr);
+    // Qualified lookups are unchanged.
+    EXPECT_EQ(
+        child->find_descriptor("parent", "abc"),
+        grandparent->find_descriptor("", "abc"));
+    EXPECT_EQ(
+        child->find_descriptor("grandparent", "ab"),
+        grandparent->find_descriptor("", "ab"));
+    EXPECT_EQ(child->find_descriptor("parent", "b"), nullptr);
+    EXPECT_EQ(child->find_descriptor("other", "a"), nullptr);
+  }
+}
+
+namespace {
+// A prototype whose names are not known in advance.
+class dynamic_prototype final : public prototype<> {
+ public:
+  const descriptor* find_descriptor(
+      std::string_view, std::string_view property) const override {
+    ++lookups;
+    return property.starts_with("dyn_") ? &value_ : nullptr;
+  }
+  std::set<std::string> keys() const override { return {}; }
+  const ptr& parent() const override { return parent_; }
+  const std::string_view& name() const override { return name_; }
+
+  mutable int lookups = 0;
+
+ private:
+  descriptor value_ = fixed_object(w::i64(7));
+  ptr parent_;
+  std::string_view name_ = "dynamic";
+};
+} // namespace
+
+TEST(ObjectTest, prototype_find_descriptor_unknown_parent) {
+  auto dynamic = std::make_shared<dynamic_prototype>();
+  auto parent = prototype<>::from({{"p", w::i64(1)}}, dynamic, "parent");
+  auto child = prototype<>::from({{"c", w::i64(2)}}, parent, "child");
+
+  EXPECT_EQ(
+      child->find_descriptor("", "c"), child->find_descriptor("child", "c"));
+  EXPECT_EQ(child->find_descriptor("", "p"), parent->find_descriptor("", "p"));
+  EXPECT_EQ(dynamic->lookups, 0);
+  EXPECT_EQ(
+      child->find_descriptor("", "dyn_a"),
+      dynamic->find_descriptor("", "dyn_x"));
+  EXPECT_EQ(dynamic->lookups, 2);
+  EXPECT_NE(child->find_descriptor("", "dyn_b"), nullptr);
+  EXPECT_EQ(child->find_descriptor("", "missing"), nullptr);
+  EXPECT_EQ(dynamic->lookups, 4);
+}
+
+namespace {
+struct lazy_self {};
+} // namespace
+
+TEST(ObjectTest, prototype_find_descriptor_lazy_parent) {
+  prototype_database db;
+  auto child =
+      prototype<>::from({{"own", w::i64(1)}}, db.of<lazy_self>(), "child");
+
+  // The parent is not defined yet: own names resolve, inherited lookups throw.
+  EXPECT_NE(child->find_descriptor("", "own"), nullptr);
+  EXPECT_THROW(child->find_descriptor("", "inherited"), std::runtime_error);
+  EXPECT_NE(child->find_descriptor("", "own"), nullptr);
+
+  db.define<lazy_self>(std::make_shared<basic_prototype<lazy_self>>(
+      prototype<>::descriptors_map{
+          {"inherited", w::i64(2)}, {"own", w::i64(3)}},
+      nullptr,
+      "lazy_self"));
+  const auto& defined = db.of<lazy_self>();
+  for (int i = 0; i < 2; ++i) {
+    EXPECT_EQ(
+        child->find_descriptor("", "inherited"),
+        defined->find_descriptor("", "inherited"));
+    EXPECT_NE(
+        child->find_descriptor("", "own"), defined->find_descriptor("", "own"));
+    EXPECT_EQ(child->find_descriptor("", "missing"), nullptr);
+    EXPECT_EQ(
+        child->find_descriptor("lazy_self", "own"),
+        defined->find_descriptor("", "own"));
+  }
+  EXPECT_EQ(db.of<lazy_self>()->name(), "lazy_self");
+}
+
 TEST(ObjectTest, copy) {
   object o1 = w::array(
       {w::i64(1),

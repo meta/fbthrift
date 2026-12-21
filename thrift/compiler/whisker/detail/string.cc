@@ -18,10 +18,6 @@
 
 namespace whisker::detail {
 
-bool is_newline(char c) {
-  return c == '\r' || c == '\n' || c == '\f';
-}
-
 bool is_whitespace(char c) {
   return c == ' ' || c == '\t' || c == '\v' || is_newline(c);
 }

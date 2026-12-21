@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include <thrift/compiler/whisker/dsl.h>
+#include <thrift/compiler/whisker/source_location.h>
 
 #include <string>
 #include <type_traits>
@@ -109,6 +110,72 @@ TEST(DslTest, test_alias_inheritance) {
 
   EXPECT_EQ("child", proto_child_extension->name())
       << "Extending the same type should inherit its name";
+}
+
+TEST(DslTest, make_function_invoke_paths) {
+  source_manager src_manager;
+  auto diags = diagnostics_engine::ignore_all(src_manager);
+  const auto raw = [&](native_function::named_arguments_t named = {}) {
+    native_function::positional_arguments_t positional;
+    positional.push_back(whisker::make::i64(2));
+    return native_function::context{
+        source_range{},
+        diags,
+        whisker::make::string("self"),
+        std::move(positional),
+        std::move(named)};
+  };
+  // Calls through the type-erased native_function interface and through
+  // dsl::function::invoke(context), which subclasses may call directly.
+  const auto both = [&](const function::ptr& f,
+                        native_function::named_arguments_t named = {}) {
+    object via_native = f->invoke(raw(named));
+    object via_dsl = dynamic_cast<function&>(*f).invoke(
+        function::context{raw(std::move(named))});
+    EXPECT_EQ(via_native, via_dsl);
+    return via_native;
+  };
+
+  auto returns_object = make_function("o", [](function::context ctx) -> object {
+    return whisker::make::string(
+        ctx.raw().self().as_string() + std::to_string(ctx.argument<i64>(0)) +
+        std::to_string(ctx.raw().named_arguments().size()));
+  });
+  EXPECT_EQ(both(returns_object), whisker::make::string("self20"));
+  auto named =
+      native_function::named_arguments_t{{"k", whisker::make::true_value}};
+  EXPECT_EQ(both(returns_object, named), whisker::make::string("self21"));
+
+  auto returns_named = make_function("n", [](function::context ctx) -> boolean {
+    return ctx.named_argument<boolean>("k", function::context::optional)
+        .value_or(false);
+  });
+  EXPECT_EQ(both(returns_named), whisker::make::false_value);
+  EXPECT_EQ(both(returns_named, named), whisker::make::true_value);
+
+  auto returns_null = make_function("z", [](function::context ctx) -> null {
+    ctx.declare_arity(1);
+    return {};
+  });
+  EXPECT_EQ(both(returns_null), whisker::make::null);
+
+  auto returns_i64 = make_function("i", [](function::context ctx) -> i64 {
+    return ctx.argument<i64>(0) + 1;
+  });
+  EXPECT_EQ(both(returns_i64), whisker::make::i64(3));
+
+  auto returns_string = make_function("s", [](function::context ctx) -> string {
+    return ctx.raw().self().as_string();
+  });
+  EXPECT_EQ(both(returns_string), whisker::make::string("self"));
+  EXPECT_EQ(returns_string->describe_type(), "<function s>");
+
+  auto throws = make_function([](function::context ctx) -> boolean {
+    ctx.declare_arity(0);
+    return true;
+  });
+  EXPECT_THROW(both(throws), eval_error);
+  EXPECT_EQ(throws->describe_type(), "<function>");
 }
 
 } // namespace whisker::dsl

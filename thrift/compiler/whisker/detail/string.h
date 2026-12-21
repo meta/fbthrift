@@ -22,7 +22,9 @@
 // Whisker's different layers: lexing, parsing, and evaluator.
 namespace whisker::detail {
 
-bool is_newline(char c);
+inline bool is_newline(char c) {
+  return c == '\r' || c == '\n' || c == '\f';
+}
 bool is_whitespace(char c);
 bool is_letter(char c);
 bool is_digit(char c);
