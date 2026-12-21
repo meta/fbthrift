@@ -68,8 +68,11 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
     // by id.
     $records = Dict\map_with_key(
       $this->fields,
-      ($id, $data) ==>
-        ThriftDynamicData::toRecord($this->fieldWithId($id)->type(), $data),
+      ($id, $data) ==> {
+        $type = $this->fieldWithId($id)->type();
+        $class = ThriftDynamicData::classOf($type);
+        return $class::dataToRecord($type, $data);
+      },
     );
     return facebook\thrift\type_system\SerializableRecord::fromShape(
       shape('fieldSetDatum' => Dict\sort_by_key($records)),
@@ -213,8 +216,10 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
     foreach ($type->fields() as $field) {
       $field_record = $records[$field->id()] ?? null;
       if ($field_record is nonnull) {
+        $field_type = $field->type();
+        $class = ThriftDynamicData::classOf($field_type);
         $supplied[$field->id()] =
-          ThriftDynamicData::fromRecord($field->type(), $field_record);
+          $class::dataFromRecord($field_type, $field_record);
       }
     }
     return

@@ -164,11 +164,12 @@ abstract class ThriftDynamicList
       facebook\thrift\type_system\SerializableRecordEnum::listDatum,
     );
     $element_type = $type->elementType();
+    $class = ThriftDynamicData::classOf($element_type);
     return self::fromData(
       $type,
       Vec\map(
         $record->getx_listDatum(),
-        $element ==> ThriftDynamicData::fromRecord($element_type, $element),
+        $element ==> $class::dataFromRecord($element_type, $element),
       ),
     );
   }

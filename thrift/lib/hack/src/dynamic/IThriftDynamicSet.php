@@ -112,9 +112,10 @@ abstract class IThriftDynamicSet
       facebook\thrift\type_system\SerializableRecordEnum::setDatum,
     );
     $element_type = $type->elementType();
+    $class = ThriftDynamicData::classOf($element_type);
     $builder = new ThriftDynamicSetBuilder($type);
     foreach ($record->getx_setDatum() as $element) {
-      $builder->addData(ThriftDynamicData::fromRecord($element_type, $element));
+      $builder->addData($class::dataFromRecord($element_type, $element));
     }
     return $builder->build();
   }

@@ -73,15 +73,16 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   public function toRecord(
   )[write_props]: facebook\thrift\type_system\SerializableRecord {
     $active = $this->active;
+    if ($active is null) {
+      return facebook\thrift\type_system\SerializableRecord::fromShape(
+        shape('fieldSetDatum' => dict[]),
+      );
+    }
+    $type = $this->unionType->atId($active[0])->type();
+    $class = ThriftDynamicData::classOf($type);
     return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
-      'fieldSetDatum' => $active is null
-        ? dict[]
-        : dict[
-            $active[0] => ThriftDynamicData::toRecord(
-              $this->unionType->atId($active[0])->type(),
-              $active[1],
-            ),
-          ],
+      'fieldSetDatum' =>
+        dict[$active[0] => $class::dataToRecord($type, $active[1])],
     ));
   }
 
@@ -210,9 +211,11 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
         'Unknown field id '.$id.' in union record',
       );
     }
+    $field_type = $field->type();
+    $class = ThriftDynamicData::classOf($field_type);
     return new self(
       $type,
-      tuple($id, ThriftDynamicData::fromRecord($field->type(), $records[$id])),
+      tuple($id, $class::dataFromRecord($field_type, $records[$id])),
     );
   }
 

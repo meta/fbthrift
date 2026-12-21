@@ -130,6 +130,8 @@ abstract class IThriftDynamicMap
     );
     $key_type = $type->keyType();
     $value_type = $type->valueType();
+    $key_class = ThriftDynamicData::classOf($key_type);
+    $value_class = ThriftDynamicData::classOf($value_type);
     $builder = new ThriftDynamicMapBuilder($type);
     foreach ($record->getx_mapDatum() as $entry) {
       $key = $entry->key;
@@ -140,8 +142,8 @@ abstract class IThriftDynamicMap
         );
       }
       $builder->setData(
-        ThriftDynamicData::fromRecord($key_type, $key),
-        ThriftDynamicData::fromRecord($value_type, $value),
+        $key_class::dataFromRecord($key_type, $key),
+        $value_class::dataFromRecord($value_type, $value),
       );
     }
     return $builder->build();

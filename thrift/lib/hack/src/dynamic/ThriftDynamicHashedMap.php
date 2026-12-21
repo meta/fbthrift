@@ -137,10 +137,12 @@ internal abstract class ThriftDynamicHashedMap<TValue>
     $protocol->writeMapEnd();
   }
 
-  final protected function positionOf(mixed $key)[write_props]: ?int {
+  final protected function positionOf(
+    IThriftDynamicValue $key,
+  )[write_props]: ?int {
     return ThriftDynamicData::positionOf(
       $this->keys,
-      $this->buckets[ThriftDynamicData::hash($key)] ?? vec[],
+      $this->buckets[$key->hash()] ?? vec[],
       $key,
     );
   }

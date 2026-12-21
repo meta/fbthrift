@@ -40,8 +40,10 @@ final class ThriftDynamicMapBuilder {
 
   public function __construct(private ThriftMapTypeRef $type)[write_props] {
     $key_type = $type->keyType();
-    $this->nativeClass = ThriftDynamicData::nativeKeyClass($key_type);
-    $this->keyClass = ThriftDynamicData::primitiveClassOf($key_type);
+    $key_class = ThriftDynamicData::primitiveClassOf($key_type);
+    $this->nativeClass =
+      $key_class is nonnull && $key_class::NATIVE_KEY ? $key_class : null;
+    $this->keyClass = $key_class;
     $this->valueClass = ThriftDynamicData::primitiveClassOf($type->valueType());
   }
 
@@ -79,7 +81,7 @@ final class ThriftDynamicMapBuilder {
       invariant($class is nonnull, 'Raw data is stored only for primitives');
       $key = new $class($this->type->keyType(), $key);
     }
-    $hash = ThriftDynamicData::hash($key);
+    $hash = $key->hash();
     $at = ThriftDynamicData::positionOf(
       $this->keys,
       $this->buckets[$hash] ?? vec[],

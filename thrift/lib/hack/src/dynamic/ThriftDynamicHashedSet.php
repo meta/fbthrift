@@ -108,10 +108,10 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
     $protocol->writeSetEnd();
   }
 
-  private function positionOf(mixed $element)[write_props]: ?int {
+  private function positionOf(IThriftDynamicValue $element)[write_props]: ?int {
     return ThriftDynamicData::positionOf(
       $this->elements,
-      $this->buckets[ThriftDynamicData::hash($element)] ?? vec[],
+      $this->buckets[$element->hash()] ?? vec[],
       $element,
     );
   }

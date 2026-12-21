@@ -271,10 +271,12 @@ abstract final class ThriftDynamicValue {
       ) {
         continue;
       }
+      $field_type = $field->type();
+      $class = ThriftDynamicData::classOf($field_type);
       $default = $field->customDefault();
       $data[$id] = $default is null
-        ? ThriftDynamicData::defaultOf($field->type())
-        : ThriftDynamicData::fromRecord($field->type(), $default);
+        ? $class::defaultData($field_type)
+        : $class::dataFromRecord($field_type, $default);
     }
     return $data;
   }

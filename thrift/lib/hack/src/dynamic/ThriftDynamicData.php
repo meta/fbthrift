@@ -48,17 +48,12 @@ internal abstract final class ThriftDynamicData {
       }
       return $value is ThriftDynamicPrimitive<_> ? $value->value() : $value;
     }
-    return self::primitive($type, $value);
-  }
-
-  /**
-   * `$value` checked as raw data of the primitive type `$type`.
-   */
-  public static function primitive(
-    ThriftTypeRef $type,
-    mixed $value,
-  )[write_props]: mixed {
-    $class = self::primitiveClass($type);
+    $class = self::PRIMITIVES[$type->kind()] ?? null;
+    if ($class is null) {
+      throw new ThriftInvalidValueException(
+        "A value of type '".$type->typeName()."' can't be given as raw data",
+      );
+    }
     return $class::acceptData($type, $value);
   }
 
@@ -140,52 +135,6 @@ internal abstract final class ThriftDynamicData {
     return self::PRIMITIVES[$type->kind()] ?? null;
   }
 
-  /**
-   * The value class of `$type`'s raw data: `$type` is a primitive or enum
-   * type.
-   */
-  public static function primitiveClass(
-    ThriftTypeRef $type,
-  )[]: class<ThriftDynamicPrimitive<mixed>> {
-    $class = self::PRIMITIVES[$type->kind()] ?? null;
-    if ($class is null) {
-      throw new ThriftInvalidValueException(
-        "A value of type '".$type->typeName()."' can't be given as raw data",
-      );
-    }
-    return $class;
-  }
-
-  /**
-   * The stored data of `$type`'s default.
-   */
-  public static function defaultOf(ThriftTypeRef $type)[write_props]: mixed {
-    $class = self::classOf($type);
-    return $class::defaultData($type);
-  }
-
-  /**
-   * The stored data `$record` holds for `$type`.
-   */
-  public static function fromRecord(
-    ThriftTypeRef $type,
-    facebook\thrift\type_system\SerializableRecord $record,
-  )[write_props]: mixed {
-    $class = self::classOf($type);
-    return $class::dataFromRecord($type, $record);
-  }
-
-  /**
-   * The `SerializableRecord` of stored data of `$type`.
-   */
-  public static function toRecord(
-    ThriftTypeRef $type,
-    mixed $data,
-  )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $class = self::classOf($type);
-    return $class::dataToRecord($type, $data);
-  }
-
   public static function expectRecord(
     facebook\thrift\type_system\SerializableRecord $record,
     facebook\thrift\type_system\SerializableRecordEnum $kind,
@@ -197,18 +146,6 @@ internal abstract final class ThriftDynamicData {
         facebook\thrift\type_system\SerializableRecordEnum::getNames()[$actual],
       );
     }
-  }
-
-  /**
-   * The value class of set elements or map keys of `$type` when they are
-   * their own dict keys: integers, enums, strings and binaries. Null for
-   * others, which are found by hash.
-   */
-  public static function nativeKeyClass(
-    ThriftTypeRef $type,
-  )[]: ?class<ThriftDynamicPrimitive<mixed>> {
-    $class = self::PRIMITIVES[$type->kind()] ?? null;
-    return $class is nonnull && $class::NATIVE_KEY ? $class : null;
   }
 
   /**
@@ -232,24 +169,25 @@ internal abstract final class ThriftDynamicData {
       return PHP\xxhash3($data);
     }
     if ($data is int) {
-      return self::hashCombine(vec[$data]);
+      return PHP\xxhash3(PHP\pack('q', $data));
     }
     if ($data is float) {
       return PHP\xxhash3(PHP\pack('e', $data == 0.0 ? 0.0 : $data));
     }
-    return self::hashCombine(vec[($data as bool) ? 1 : 0]);
+    return PHP\xxhash3(PHP\pack('q', ($data as bool) ? 1 : 0));
   }
 
   /**
-   * The first of `$positions` whose data in `$data` equals `$value`, or null.
+   * The first of `$positions` whose value in `$values` equals `$value`, or
+   * null.
    */
   public static function positionOf(
-    vec<mixed> $data,
+    vec<IThriftDynamicValue> $values,
     vec<int> $positions,
-    mixed $value,
+    IThriftDynamicValue $value,
   )[write_props]: ?int {
     foreach ($positions as $at) {
-      if (self::equals($data[$at], $value)) {
+      if ($values[$at]->isEqualTo($value)) {
         return $at;
       }
     }

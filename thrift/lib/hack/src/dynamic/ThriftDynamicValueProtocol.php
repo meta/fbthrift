@@ -219,7 +219,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicBool::acceptData(
         $this->expect('bool', ThriftTypeRefKind::BOOL),
         $value,
       ),
@@ -233,7 +233,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicByte::acceptData(
         $this->expect('byte', ThriftTypeRefKind::BYTE),
         $value,
       ),
@@ -247,7 +247,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicI16::acceptData(
         $this->expect('i16', ThriftTypeRefKind::I16),
         $value,
       ),
@@ -261,7 +261,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicI32::acceptData(
         $this->expect('i32', ThriftTypeRefKind::I32),
         $value,
       ),
@@ -275,7 +275,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicEnum::acceptData(
         $this->expect('enum', ThriftTypeRefKind::ENUM),
         $value,
       ),
@@ -289,7 +289,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicI64::acceptData(
         $this->expect('i64', ThriftTypeRefKind::I64),
         $value,
       ),
@@ -303,7 +303,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicFloat::acceptData(
         $this->expect('float', ThriftTypeRefKind::FLOAT),
         $value,
       ),
@@ -317,7 +317,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicDouble::acceptData(
         $this->expect('double', ThriftTypeRefKind::DOUBLE),
         $value,
       ),
@@ -338,7 +338,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       ThriftTypeRefKind::STRING,
       ThriftTypeRefKind::BINARY,
     );
-    $this->deliver(ThriftDynamicData::primitive($type, $value));
+    $this->deliver(ThriftDynamicData::accept($type, $value));
     return 0;
   }
 
@@ -348,7 +348,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $this->deliver(
-      ThriftDynamicData::primitive(
+      ThriftDynamicBinary::acceptData(
         $this->expect('binary', ThriftTypeRefKind::BINARY),
         $value,
       ),

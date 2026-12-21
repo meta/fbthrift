@@ -36,8 +36,10 @@ final class ThriftDynamicSetBuilder {
 
   public function __construct(private ThriftSetTypeRef $type)[write_props] {
     $element_type = $type->elementType();
-    $this->nativeClass = ThriftDynamicData::nativeKeyClass($element_type);
-    $this->elementClass = ThriftDynamicData::primitiveClassOf($element_type);
+    $class = ThriftDynamicData::primitiveClassOf($element_type);
+    $this->nativeClass =
+      $class is nonnull && $class::NATIVE_KEY ? $class : null;
+    $this->elementClass = $class;
   }
 
   /**
@@ -63,7 +65,7 @@ final class ThriftDynamicSetBuilder {
       invariant($class is nonnull, 'Raw data is stored only for primitives');
       $element = new $class($this->type->elementType(), $element);
     }
-    $hash = ThriftDynamicData::hash($element);
+    $hash = $element->hash();
     if (
       ThriftDynamicData::positionOf(
         $this->elements,
