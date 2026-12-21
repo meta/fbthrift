@@ -676,7 +676,7 @@ FOLLY_ALWAYS_INLINE void readVarintAfterPairs(Cursor& c, T& value) {
     c.skipNoAdvance(
         readVarint(value, VarintBytes<T>(c.data(), kMaxVarintBytes)));
   } else {
-    util::detail::readVarintSlow(c, value);
+    value = util::detail::readVarintSlow<T>(c);
   }
 }
 

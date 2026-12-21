@@ -104,7 +104,7 @@ FOLLY_ALWAYS_INLINE void throwIfNarrowVarintOverflows(uint64_t decoded) {
 }
 
 template <class T, class CursorT>
-FOLLY_NOINLINE void readVarintSlow(CursorT& c, T& value) {
+FOLLY_NOINLINE T readVarintSlow(CursorT& c) {
   uint64_t result = 0;
   FOLLY_PRAGMA_UNROLL_N(1)
   for (size_t i = 0; i < kVarintMaxBytes<T>; ++i) {
@@ -112,8 +112,7 @@ FOLLY_NOINLINE void readVarintSlow(CursorT& c, T& value) {
     result |= uint64_t(byte & 0x7f) << (i * 7);
     if (!(byte & 0x80)) {
       throwIfNarrowVarintOverflows<T>(result);
-      value = static_cast<T>(result);
-      return;
+      return static_cast<T>(result);
     }
   }
   throwInvalidVarint();
@@ -397,7 +396,7 @@ void readVarintMediumSlow(CursorT& c, T& value, const uint8_t* p, size_t len) {
     }
     c.skipNoAdvance(bytesRead);
   } else {
-    readVarintSlow(c, value);
+    value = readVarintSlow<T>(c);
   }
 }
 } // namespace detail
