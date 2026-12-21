@@ -59,16 +59,16 @@ class CountingResource : public std::pmr::memory_resource {
   std::ptrdiff_t bytes = 0;
 
  private:
-  void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+  void* do_allocate(std::size_t numBytes, std::size_t alignment) override {
     ++allocations;
-    outstandingBytes += static_cast<std::ptrdiff_t>(bytes);
-    return std::pmr::new_delete_resource()->allocate(bytes, alignment);
+    outstandingBytes += static_cast<std::ptrdiff_t>(numBytes);
+    return std::pmr::new_delete_resource()->allocate(numBytes, alignment);
   }
   void do_deallocate(
-      void* p, std::size_t bytes, std::size_t alignment) override {
+      void* p, std::size_t numBytes, std::size_t alignment) override {
     ++deallocations;
-    outstandingBytes -= static_cast<std::ptrdiff_t>(bytes);
-    std::pmr::new_delete_resource()->deallocate(p, bytes, alignment);
+    outstandingBytes -= static_cast<std::ptrdiff_t>(numBytes);
+    std::pmr::new_delete_resource()->deallocate(p, numBytes, alignment);
   }
   bool do_is_equal(const memory_resource& other) const noexcept override {
     return this == &other;
