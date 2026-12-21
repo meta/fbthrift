@@ -1607,6 +1607,55 @@ final class ThriftDynamicValueTest extends WWWTest {
     expect($update)->toThrow(nameof ThriftInvalidValueException, $message);
   }
 
+  /**
+   * Annotation records type through a type system and back, as C++
+   * `deserializeAnnotations` and `serializeAnnotations`: Thrift's own
+   * annotations are left out and the first value of a URI wins.
+   */
+  public function testAnnotationRecords(): void {
+    $experimental = 'facebook.com/thrift/annotation/Experimental';
+    $types = (new ThriftTypeSystemBuilder())
+      ->addTypes(ThriftTypeSystemTestFixture::serialized())
+      ->addType($experimental, ThriftTypeDefinitionHelper::struct(vec[]))
+      ->build();
+    $point = $types->userDefined(ThriftTypeSystemTestFixture::POINT)
+      ->asStruct();
+    $first = ThriftDynamicValue::makeStruct($point, dict[
+      'x' => ThriftDynamicValue::makeI32(1),
+    ]);
+    $records = ThriftDynamicValue::toAnnotationRecords(vec[
+      ThriftDynamicValue::makeDefault($types->userDefined($experimental)),
+      $first,
+      ThriftDynamicValue::makeStruct($point, dict[
+        'x' => ThriftDynamicValue::makeI32(2),
+      ]),
+    ]);
+    expect(Vec\keys($records))->toEqual(
+      vec[ThriftTypeSystemTestFixture::POINT],
+    );
+    $annotations = ThriftDynamicValue::fromAnnotationRecords($records, $types);
+    expect($annotations[ThriftTypeSystemTestFixture::POINT]->isEqualTo($first))
+      ->toBeTrue();
+
+    expect(
+      () ==> ThriftDynamicValue::fromAnnotationRecords(
+        dict[$experimental => $first->toRecord()],
+        ThriftTypeSystemTestFixture::typeSystem(),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidTypeException,
+      "Type with URI '".$experimental."' is not defined in this TypeSystem.",
+    );
+    expect(
+      () ==> ThriftDynamicValue::toAnnotationRecords(
+        vec[ThriftDynamicValue::makeI32(1)],
+      ),
+    )->toThrow(
+      nameof ThriftInvalidTypeException,
+      "Type 'i32' is not a struct.",
+    );
+  }
+
   private static function shape(): ThriftUnionTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::SHAPE)

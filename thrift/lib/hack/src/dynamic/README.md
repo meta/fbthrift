@@ -17,7 +17,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 |---|---|---|
 | `IThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus its data, checked when built. Sealed, with a class per kind of value (`ThriftDynamicPrimitive`, `ThriftDynamicList`, …). `writeTo` writes it (`serializeValue`); `toRecord` gives its `SerializableRecord` (`toSerializableRecord`). |
 | `ThriftDynamicAny` | `Any` | An `any` value, from `asAny()`. `load` and `loadAs` read the value it holds (`Any::load`); `ThriftDynamicValue::makeAnyOf` stores one (`Any::store`), through compact, binary or SimpleJSON; `anyStruct` gives the `AnyStruct`. Equal when type, protocol and bytes are, as C++ `AnyData`. |
-| `ThriftDynamicValue` | `DynamicValue` factories | Makes values: `make*`, `makeDefault`, `fromRecord`, and `readFrom` (`deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. |
+| `ThriftDynamicValue` | `DynamicValue` factories | Makes values: `make*`, `makeDefault`, `fromRecord`, and `readFrom` (`deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. `fromAnnotationRecords` and `toAnnotationRecords` type a definition's annotation records through a type system and back (`deserializeAnnotations`, `serializeAnnotations`). |
 | `ThriftDynamicBridge` | `toDynamicValue`, `fromDynamicValue` | Converts generated objects and Hack values through the existing serializers. |
 
 ## How it works

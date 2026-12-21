@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\{C, Vec}; // @oss-enable
+use namespace FlibSL\{C, Dict, Str, Vec}; // @oss-enable
 
 module thrift.dynamic;
 
@@ -314,6 +314,44 @@ abstract final class ThriftDynamicValue {
     $primitive = ThriftDynamicData::primitiveClassOf($type);
     invariant($primitive is nonnull, 'Raw data is stored only for primitives');
     return new $primitive($type, $data);
+  }
+
+  /**
+   * The annotation values of a definition (`annotations()` of a type, field
+   * or enum value), keyed by URI and each typed by the definition of its URI
+   * in `$type_system`, as C++ `deserializeAnnotations`. Records are read as
+   * `fromRecord` reads them, so a union record with an unknown field id or
+   * more than one field throws, where C++ skips unknown ids and keeps
+   * whichever of several fields it reads last.
+   */
+  public static function fromAnnotationRecords(
+    dict<string, facebook\thrift\type_system\SerializableRecord> $records,
+    ThriftTypeSystem $type_system,
+  )[write_props]: dict<string, IThriftDynamicValue> {
+    return Dict\map_with_key(
+      $records,
+      ($uri, $record) ==>
+        self::fromRecord($record, $type_system->userDefined($uri)),
+    );
+  }
+
+  /**
+   * Struct annotation values as the records definitions store, keyed by URI;
+   * the first value of a URI wins, as C++ `serializeAnnotations`. Thrift's
+   * own annotations (`facebook.com/thrift/annotation/`) are left out:
+   * serialized type systems don't carry their definitions.
+   */
+  public static function toAnnotationRecords(
+    vec<IThriftDynamicValue> $annotations,
+  )[write_props]: dict<string, facebook\thrift\type_system\SerializableRecord> {
+    $records = dict[];
+    foreach ($annotations as $annotation) {
+      $uri = $annotation->type()->asStruct()->uri();
+      if (!Str\starts_with($uri, 'facebook.com/thrift/annotation/')) {
+        $records[$uri] ??= $annotation->toRecord();
+      }
+    }
+    return $records;
   }
 
   /**
