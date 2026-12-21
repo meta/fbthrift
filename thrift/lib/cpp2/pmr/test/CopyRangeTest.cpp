@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp2/pmr/CopyRange.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <initializer_list>
 #include <map>
@@ -32,6 +33,7 @@
 #include <gtest/gtest.h>
 #include <folly/FBString.h>
 #include <folly/container/F14Map.h>
+#include <folly/container/F14Set.h>
 #include <folly/container/sorted_vector_types.h>
 #include <thrift/lib/cpp2/pmr/Rebind.h>
 
@@ -189,6 +191,96 @@ TEST(CopyRangeTest, FollyStringsAndContainers) {
       plainF14, (folly::F14FastMap<std::string, std::string>{{kLong, kOther}}));
   EXPECT_EQ(fb, kLong);
   EXPECT_EQ(fromFb, kLong);
+}
+
+TEST(CopyRangeTest, KeepsTheOrderOfF14VectorContainers) {
+  using Map = folly::F14VectorMap<std::int64_t, std::vector<std::int64_t>>;
+  using Set = folly::F14VectorSet<std::int64_t>;
+  std::pmr::monotonic_buffer_resource arena;
+  Rebind<Map>::type map(&arena);
+  Rebind<Set>::type set(&arena);
+  for (std::int64_t i = 0; i < 50; ++i) {
+    map[i * 37 % 50].push_back(i);
+    set.insert(i * 13 % 50);
+  }
+  set.erase(0);
+
+  Map plainMap = copyRange(map);
+  Set plainSet = copyRange(set);
+  Rebind<Map>::type pmrMap = copyRange(plainMap);
+  std::vector<std::int64_t> setElements = copyRange(set);
+
+  auto entriesEqual = [](const auto& lhs, const auto& rhs) {
+    return lhs.first == rhs.first && std::ranges::equal(lhs.second, rhs.second);
+  };
+  EXPECT_TRUE(std::ranges::equal(map, plainMap, entriesEqual));
+  EXPECT_TRUE(std::ranges::equal(set, plainSet));
+  EXPECT_TRUE(std::ranges::equal(map, pmrMap, entriesEqual));
+  EXPECT_TRUE(std::ranges::equal(set, setElements));
+}
+
+TEST(CopyRangeTest, KeepsTheOrderOfF14FastContainersWithLargeElements) {
+  // Elements of 24 bytes or more make these store and iterate like
+  // F14VectorMap and F14VectorSet.
+  using Map = folly::F14FastMap<std::int64_t, std::vector<std::int64_t>>;
+  using Set = folly::F14FastSet<std::string>;
+  std::pmr::monotonic_buffer_resource arena;
+  Rebind<Map>::type map(&arena);
+  Rebind<Set>::type set(&arena);
+  for (std::int64_t i = 0; i < 50; ++i) {
+    map[i * 37 % 50].push_back(i);
+    set.insert(std::string(kLong) + std::to_string(i * 13 % 50));
+  }
+  set.erase(std::string(kLong) + "0");
+
+  Map plainMap = copyRange(map);
+  Set plainSet = copyRange(set);
+  Rebind<Map>::type pmrMap = copyRange(plainMap);
+  Map sameTypeMap = copyRange(plainMap);
+  folly::F14VectorMap<std::int64_t, std::vector<std::int64_t>> vectorMap =
+      copyRange(map);
+  Map fromVectorMap = copyRange(vectorMap);
+  std::vector<std::string> setElements = copyRange(set);
+  // emplace builds the map through a base class's inherited constructor.
+  Rebind<folly::F14FastMap<std::int64_t, Map>>::type nested(&arena);
+  nested.emplace(0, copyRange(plainMap));
+
+  auto entriesEqual = [](const auto& lhs, const auto& rhs) {
+    return lhs.first == rhs.first && std::ranges::equal(lhs.second, rhs.second);
+  };
+  EXPECT_TRUE(std::ranges::equal(map, plainMap, entriesEqual));
+  EXPECT_TRUE(std::ranges::equal(set, plainSet, std::ranges::equal));
+  EXPECT_TRUE(std::ranges::equal(map, pmrMap, entriesEqual));
+  EXPECT_TRUE(std::ranges::equal(map, sameTypeMap, entriesEqual));
+  EXPECT_TRUE(std::ranges::equal(map, vectorMap, entriesEqual));
+  EXPECT_TRUE(std::ranges::equal(map, fromVectorMap, entriesEqual));
+  EXPECT_TRUE(std::ranges::equal(set, setElements, std::ranges::equal));
+  EXPECT_TRUE(std::ranges::equal(map, nested.at(0), entriesEqual));
+}
+
+TEST(CopyRangeTest, KeepsTheOrderOfF14FastMapsOfSmallMaps) {
+  // The outer map keeps its 40-byte elements in an array, the inner maps keep
+  // their 16-byte elements in chunks.
+  using Map = folly::
+      F14FastMap<std::int64_t, folly::F14FastMap<std::int64_t, std::int64_t>>;
+  std::pmr::monotonic_buffer_resource arena;
+  Rebind<Map>::type map(&arena);
+  for (std::int64_t i = 0; i < 50; ++i) {
+    auto& inner = map[i * 37 % 50];
+    inner[i] = i;
+    inner[i + 50] = -i;
+  }
+
+  Map plainMap = copyRange(map);
+
+  EXPECT_TRUE(
+      std::ranges::equal(map, plainMap, [](const auto& lhs, const auto& rhs) {
+        return lhs.first == rhs.first &&
+            lhs.second.size() == rhs.second.size() &&
+            std::ranges::all_of(rhs.second, [&](const auto& entry) {
+                 return lhs.second.at(entry.first) == entry.second;
+               });
+      }));
 }
 
 TEST(CopyRangeTest, AssignmentReplacesTheContents) {

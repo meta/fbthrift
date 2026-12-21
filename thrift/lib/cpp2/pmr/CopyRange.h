@@ -77,22 +77,48 @@ constexpr bool copyConvertible() {
   }
 }
 
+// Among the hash containers fbcode uses, only F14's that keep their elements in
+// an array have bidirectional iterators: F14VectorMap and F14VectorSet,
+// F14FastMap and F14FastSet with elements of 24 bytes or more, and their base
+// classes, which a conversion can target through their inherited constructors.
+// They iterate the array from the back.
+template <class C>
+concept F14VectorStorage = requires { typename C::hasher; } &&
+    std::ranges::bidirectional_range<const C>;
+
+// Fills such a container from another in the order of the source's array, so
+// the copy iterates like the source.
+template <class To, class From>
+decltype(auto) elementsInCopyOrder(const From& from) {
+  if constexpr (F14VectorStorage<To> && F14VectorStorage<From>) {
+    return std::views::reverse(from);
+  } else {
+    return (from);
+  }
+}
+
 template <class To, class From>
 To copyConvert(const From& from) {
   if constexpr (CopyRangeTarget<To> && std::ranges::input_range<const From>) {
     using FromElement = std::ranges::range_value_t<const From>;
-    using FromIterator = std::ranges::iterator_t<const From>;
+    const auto& elements = elementsInCopyOrder<To>(from);
+    using Elements = std::remove_cvref_t<decltype(elements)>;
+    using ElementIterator = std::ranges::iterator_t<const Elements>;
+    // Debug builds shuffle F14 inserts beyond those that reserve() calls on the
+    // thread allowed for. The range constructor doesn't reserve, so hash
+    // containers, including nested ones, are filled with reserve and insert.
     if constexpr (
         std::is_same_v<typename To::value_type, FromElement> &&
-        std::ranges::common_range<const From> &&
-        std::is_constructible_v<To, FromIterator, FromIterator>) {
-      return To(std::ranges::begin(from), std::ranges::end(from));
+        !requires { typename To::hasher; } &&
+        std::ranges::common_range<const Elements> &&
+        std::is_constructible_v<To, ElementIterator, ElementIterator>) {
+      return To(std::ranges::begin(elements), std::ranges::end(elements));
     } else {
       To to;
       if constexpr (std::ranges::sized_range<const From> && Reservable<To>) {
         to.reserve(std::ranges::size(from));
       }
-      for (auto&& element : from) {
+      for (auto&& element : elements) {
         to.insert(
             to.end(),
             copyConvert<
@@ -147,7 +173,9 @@ class CopyRange {
  * The result converts to any string or container type C that has
  * C::allocator_type, such as the std, std::pmr and folly strings and
  * containers. Nested strings and containers, and map keys and values, are
- * converted the same way. Other elements must have the same type in both, so
+ * converted the same way. An F14VectorMap or F14VectorSet, or an F14FastMap or
+ * F14FastSet with elements of 24 bytes or more, copied into another of these
+ * keeps its iteration order. Other elements must have the same type in both, so
  * copyRange never narrows a number. C is built with a default-constructed
  * allocator: a std::pmr type uses std::pmr::get_default_resource().
  *
