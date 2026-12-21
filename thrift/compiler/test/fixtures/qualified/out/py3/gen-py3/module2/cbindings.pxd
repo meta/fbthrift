@@ -57,7 +57,9 @@ cdef extern from "thrift/compiler/test/fixtures/qualified/gen-cpp2/module2_types
         bint operator<=(cStruct&)
         bint operator>=(cStruct&)
         __field_ref[_module0_cbindings.cStruct] first_ref "first_ref" ()
+        __field_ref[_module0_cbindings.cStruct] first "first" ()
         __field_ref[_module1_cbindings.cStruct] second_ref "second_ref" ()
+        __field_ref[_module1_cbindings.cStruct] second "second" ()
 
 
     cdef cppclass cBigStruct "::module2::BigStruct":
@@ -70,7 +72,9 @@ cdef extern from "thrift/compiler/test/fixtures/qualified/gen-cpp2/module2_types
         bint operator<=(cBigStruct&)
         bint operator>=(cBigStruct&)
         __field_ref[cStruct] s_ref "s_ref" ()
+        __field_ref[cStruct] s "s" ()
         __field_ref[cint32_t] id_ref "id_ref" ()
+        __field_ref[cint32_t] id "id" ()
 
 cdef extern from "thrift/compiler/test/fixtures/qualified/gen-cpp2/module2_constants.h" namespace "::module2":
     cdef cStruct cc2 "::module2::module2_constants::c2"()

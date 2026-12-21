@@ -56,6 +56,9 @@ cdef extern from "thrift/compiler/test/fixtures/includes/gen-cpp2/module_types_c
         bint operator<=(cMyStruct&)
         bint operator>=(cMyStruct&)
         __field_ref[_includes_cbindings.cIncluded] MyIncludedField_ref "MyIncludedField_ref" ()
+        __field_ref[_includes_cbindings.cIncluded] MyIncludedField "MyIncludedField" ()
         __field_ref[_includes_cbindings.cIncluded] MyOtherIncludedField_ref "MyOtherIncludedField_ref" ()
+        __field_ref[_includes_cbindings.cIncluded] MyOtherIncludedField "MyOtherIncludedField" ()
         __field_ref[cint64_t] MyIncludedInt_ref "MyIncludedInt_ref" ()
+        __field_ref[cint64_t] MyIncludedInt "MyIncludedInt" ()
 

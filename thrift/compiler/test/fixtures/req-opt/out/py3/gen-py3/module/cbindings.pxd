@@ -55,7 +55,11 @@ cdef extern from "thrift/compiler/test/fixtures/req-opt/gen-cpp2/module_types_cu
         bint operator<=(cFoo&)
         bint operator>=(cFoo&)
         __required_field_ref[cint32_t] myInteger_ref "myInteger_ref" ()
+        __required_field_ref[cint32_t] myInteger "myInteger" ()
         __optional_field_ref[string] myString_ref "myString_ref" ()
+        __optional_field_ref[string] myString "myString" ()
         __field_ref[vector[cbool]] myBools_ref "myBools_ref" ()
+        __field_ref[vector[cbool]] myBools "myBools" ()
         __required_field_ref[vector[cint32_t]] myNumbers_ref "myNumbers_ref" ()
+        __required_field_ref[vector[cint32_t]] myNumbers "myNumbers" ()
 

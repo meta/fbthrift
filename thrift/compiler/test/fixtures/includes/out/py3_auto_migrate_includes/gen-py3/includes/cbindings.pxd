@@ -56,7 +56,9 @@ cdef extern from "thrift/compiler/test/fixtures/includes/gen-cpp2/includes_types
         bint operator<=(cIncluded&)
         bint operator>=(cIncluded&)
         __field_ref[cint64_t] MyIntField_ref "MyIntField_ref" ()
+        __field_ref[cint64_t] MyIntField "MyIntField" ()
         __field_ref[_transitive_cbindings.cFoo] MyTransitiveField_ref "MyTransitiveField_ref" ()
+        __field_ref[_transitive_cbindings.cFoo] MyTransitiveField "MyTransitiveField" ()
 
 cdef extern from "thrift/compiler/test/fixtures/includes/gen-cpp2/includes_constants.h" namespace "::cpp2":
     cdef cIncluded cExampleIncluded "::cpp2::includes_constants::ExampleIncluded"()

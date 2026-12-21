@@ -63,9 +63,13 @@ cdef extern from "thrift/compiler/test/fixtures/optionals/gen-cpp2/module_types_
         bint operator<=(cColor&)
         bint operator>=(cColor&)
         __field_ref[double] red_ref "red_ref" ()
+        __field_ref[double] red "red" ()
         __field_ref[double] green_ref "green_ref" ()
+        __field_ref[double] green "green" ()
         __field_ref[double] blue_ref "blue_ref" ()
+        __field_ref[double] blue "blue" ()
         __field_ref[double] alpha_ref "alpha_ref" ()
+        __field_ref[double] alpha "alpha" ()
 
 
     cdef cppclass cVehicle "::cpp2::Vehicle":
@@ -78,10 +82,15 @@ cdef extern from "thrift/compiler/test/fixtures/optionals/gen-cpp2/module_types_
         bint operator<=(cVehicle&)
         bint operator>=(cVehicle&)
         __field_ref[cColor] color_ref "color_ref" ()
+        __field_ref[cColor] color "color" ()
         __optional_field_ref[string] licensePlate_ref "licensePlate_ref" ()
+        __optional_field_ref[string] licensePlate "licensePlate" ()
         __optional_field_ref[string] description_ref "description_ref" ()
+        __optional_field_ref[string] description "description" ()
         __optional_field_ref[string] name_ref "name_ref" ()
+        __optional_field_ref[string] name "name" ()
         __optional_field_ref[cbool] hasAC_ref "hasAC_ref" ()
+        __optional_field_ref[cbool] hasAC "hasAC" ()
 
 
     cdef cppclass cPerson "::cpp2::Person":
@@ -94,13 +103,23 @@ cdef extern from "thrift/compiler/test/fixtures/optionals/gen-cpp2/module_types_
         bint operator<=(cPerson&)
         bint operator>=(cPerson&)
         __field_ref[cint64_t] id_ref "id_ref" ()
+        __field_ref[cint64_t] id "id" ()
         __field_ref[string] name_ref "name_ref" ()
+        __field_ref[string] name "name" ()
         __optional_field_ref[cint16_t] age_ref "age_ref" ()
+        __optional_field_ref[cint16_t] age "age" ()
         __optional_field_ref[string] address_ref "address_ref" ()
+        __optional_field_ref[string] address "address" ()
         __optional_field_ref[cColor] favoriteColor_ref "favoriteColor_ref" ()
+        __optional_field_ref[cColor] favoriteColor "favoriteColor" ()
         __optional_field_ref[cset[cint64_t]] friends_ref "friends_ref" ()
+        __optional_field_ref[cset[cint64_t]] friends "friends" ()
         __optional_field_ref[cint64_t] bestFriend_ref "bestFriend_ref" ()
+        __optional_field_ref[cint64_t] bestFriend "bestFriend" ()
         __optional_field_ref[cmap[cAnimal,string]] petNames_ref "petNames_ref" ()
+        __optional_field_ref[cmap[cAnimal,string]] petNames "petNames" ()
         __optional_field_ref[cAnimal] afraidOfAnimal_ref "afraidOfAnimal_ref" ()
+        __optional_field_ref[cAnimal] afraidOfAnimal "afraidOfAnimal" ()
         __optional_field_ref[vector[cVehicle]] vehicles_ref "vehicles_ref" ()
+        __optional_field_ref[vector[cVehicle]] vehicles "vehicles" ()
 

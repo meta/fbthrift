@@ -55,13 +55,21 @@ cdef extern from "thrift/compiler/test/fixtures/int_limits/gen-cpp2/module_types
         bint operator<=(cLimits&)
         bint operator>=(cLimits&)
         __field_ref[cint64_t] max_i64_field_ref "max_i64_field_ref" ()
+        __field_ref[cint64_t] max_i64_field "max_i64_field" ()
         __field_ref[cint64_t] min_i64_field_ref "min_i64_field_ref" ()
+        __field_ref[cint64_t] min_i64_field "min_i64_field" ()
         __field_ref[cint32_t] max_i32_field_ref "max_i32_field_ref" ()
+        __field_ref[cint32_t] max_i32_field "max_i32_field" ()
         __field_ref[cint32_t] min_i32_field_ref "min_i32_field_ref" ()
+        __field_ref[cint32_t] min_i32_field "min_i32_field" ()
         __field_ref[cint16_t] max_i16_field_ref "max_i16_field_ref" ()
+        __field_ref[cint16_t] max_i16_field "max_i16_field" ()
         __field_ref[cint16_t] min_i16_field_ref "min_i16_field_ref" ()
+        __field_ref[cint16_t] min_i16_field "min_i16_field" ()
         __field_ref[cint8_t] max_byte_field_ref "max_byte_field_ref" ()
+        __field_ref[cint8_t] max_byte_field "max_byte_field" ()
         __field_ref[cint8_t] min_byte_field_ref "min_byte_field_ref" ()
+        __field_ref[cint8_t] min_byte_field "min_byte_field" ()
 
 cdef extern from "thrift/compiler/test/fixtures/int_limits/gen-cpp2/module_constants.h" namespace "::cpp2":
     cdef cint64_t cmax_i64_const "::cpp2::module_constants::max_i64_const"

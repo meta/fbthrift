@@ -56,6 +56,7 @@ cdef extern from "thrift/compiler/test/fixtures/includes/gen-cpp2/matching_struc
         bint operator<=(cMyStruct&)
         bint operator>=(cMyStruct&)
         __field_ref[string] field_ref "field_ref" ()
+        __field_ref[string] field "field" ()
 
 
     cdef cppclass cCombo "::cpp2::Combo":
@@ -68,7 +69,11 @@ cdef extern from "thrift/compiler/test/fixtures/includes/gen-cpp2/matching_struc
         bint operator<=(cCombo&)
         bint operator>=(cCombo&)
         __field_ref[vector[vector[cMyStruct]]] listOfOurMyStructLists_ref "listOfOurMyStructLists_ref" ()
+        __field_ref[vector[vector[cMyStruct]]] listOfOurMyStructLists "listOfOurMyStructLists" ()
         __field_ref[vector[_module_cbindings.cMyStruct]] theirMyStructList_ref "theirMyStructList_ref" ()
+        __field_ref[vector[_module_cbindings.cMyStruct]] theirMyStructList "theirMyStructList" ()
         __field_ref[vector[cMyStruct]] ourMyStructList_ref "ourMyStructList_ref" ()
+        __field_ref[vector[cMyStruct]] ourMyStructList "ourMyStructList" ()
         __field_ref[vector[vector[_module_cbindings.cMyStruct]]] listOfTheirMyStructList_ref "listOfTheirMyStructList_ref" ()
+        __field_ref[vector[vector[_module_cbindings.cMyStruct]]] listOfTheirMyStructList "listOfTheirMyStructList" ()
 

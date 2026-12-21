@@ -69,10 +69,15 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         bint operator<=(cInternship&)
         bint operator>=(cInternship&)
         __required_field_ref[cint32_t] weeks_ref "weeks_ref" ()
+        __required_field_ref[cint32_t] weeks "weeks" ()
         __field_ref[string] title_ref "title_ref" ()
+        __field_ref[string] title "title" ()
         __optional_field_ref[cCompany] employer_ref "employer_ref" ()
+        __optional_field_ref[cCompany] employer "employer" ()
         __optional_field_ref[double] compensation_ref "compensation_ref" ()
+        __optional_field_ref[double] compensation "compensation" ()
         __optional_field_ref[string] school_ref "school_ref" ()
+        __optional_field_ref[string] school "school" ()
 
 
     cdef cppclass cRange "::cpp2::Range":
@@ -85,7 +90,9 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         bint operator<=(cRange&)
         bint operator>=(cRange&)
         __required_field_ref[cint32_t] min_ref "min_ref" ()
+        __required_field_ref[cint32_t] min "min" ()
         __required_field_ref[cint32_t] max_ref "max_ref" ()
+        __required_field_ref[cint32_t] max "max" ()
 
 
     cdef cppclass cstruct1 "::cpp2::struct1":
@@ -98,7 +105,9 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         bint operator<=(cstruct1&)
         bint operator>=(cstruct1&)
         __field_ref[cint32_t] a_ref "a_ref" ()
+        __field_ref[cint32_t] a "a" ()
         __field_ref[string] b_ref "b_ref" ()
+        __field_ref[string] b "b" ()
 
 
     cdef cppclass cstruct2 "::cpp2::struct2":
@@ -111,9 +120,13 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         bint operator<=(cstruct2&)
         bint operator>=(cstruct2&)
         __field_ref[cint32_t] a_ref "a_ref" ()
+        __field_ref[cint32_t] a "a" ()
         __field_ref[string] b_ref "b_ref" ()
+        __field_ref[string] b "b" ()
         __field_ref[cstruct1] c_ref "c_ref" ()
+        __field_ref[cstruct1] c "c" ()
         __field_ref[vector[cint32_t]] d_ref "d_ref" ()
+        __field_ref[vector[cint32_t]] d "d" ()
 
 
     cdef cppclass cstruct3 "::cpp2::struct3":
@@ -126,8 +139,11 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         bint operator<=(cstruct3&)
         bint operator>=(cstruct3&)
         __field_ref[string] a_ref "a_ref" ()
+        __field_ref[string] a "a" ()
         __field_ref[cint32_t] b_ref "b_ref" ()
+        __field_ref[cint32_t] b "b" ()
         __field_ref[cstruct2] c_ref "c_ref" ()
+        __field_ref[cstruct2] c "c" ()
 
 
     cdef cppclass cstruct4 "::cpp2::struct4":
@@ -140,8 +156,11 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         bint operator<=(cstruct4&)
         bint operator>=(cstruct4&)
         __field_ref[cint32_t] a_ref "a_ref" ()
+        __field_ref[cint32_t] a "a" ()
         __optional_field_ref[double] b_ref "b_ref" ()
+        __optional_field_ref[double] b "b" ()
         __optional_field_ref[cint8_t] c_ref "c_ref" ()
+        __optional_field_ref[cint8_t] c "c" ()
 
     cdef enum class cunion1__type "::cpp2::union1::Type":
         __EMPTY__,
@@ -160,9 +179,11 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         cunion1__type getType() const
         const cint32_t& get_i "get_i" () const
         __union_field_ref[cint32_t] i_ref "i_ref" ()
+        __union_field_ref[cint32_t] i "i" ()
         cint32_t& set_i "set_i" (const cint32_t&)
         const double& get_d "get_d" () const
         __union_field_ref[double] d_ref "d_ref" ()
+        __union_field_ref[double] d "d" ()
         double& set_d "set_d" (const double&)
 
     cdef enum class cunion2__type "::cpp2::union2::Type":
@@ -184,15 +205,19 @@ cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_types_
         cunion2__type getType() const
         const cint32_t& get_i "get_i" () const
         __union_field_ref[cint32_t] i_ref "i_ref" ()
+        __union_field_ref[cint32_t] i "i" ()
         cint32_t& set_i "set_i" (const cint32_t&)
         const double& get_d "get_d" () const
         __union_field_ref[double] d_ref "d_ref" ()
+        __union_field_ref[double] d "d" ()
         double& set_d "set_d" (const double&)
         const cstruct1& get_s "get_s" () const
         __union_field_ref[cstruct1] s_ref "s_ref" ()
+        __union_field_ref[cstruct1] s "s" ()
         cstruct1& set_s "set_s" (const cstruct1&)
         const cunion1& get_u "get_u" () const
         __union_field_ref[cunion1] u_ref "u_ref" ()
+        __union_field_ref[cunion1] u "u" ()
         cunion1& set_u "set_u" (const cunion1&)
 
 cdef extern from "thrift/compiler/test/fixtures/constants/gen-cpp2/module_constants.h" namespace "::cpp2":

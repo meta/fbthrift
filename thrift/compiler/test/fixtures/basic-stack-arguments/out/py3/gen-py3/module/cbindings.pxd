@@ -63,5 +63,7 @@ cdef extern from "thrift/compiler/test/fixtures/basic-stack-arguments/gen-cpp2/m
         bint operator<=(cMyStruct&)
         bint operator>=(cMyStruct&)
         __field_ref[cint64_t] MyIntField_ref "MyIntField_ref" ()
+        __field_ref[cint64_t] MyIntField "MyIntField" ()
         __field_ref[string] MyStringField_ref "MyStringField_ref" ()
+        __field_ref[string] MyStringField "MyStringField" ()
 

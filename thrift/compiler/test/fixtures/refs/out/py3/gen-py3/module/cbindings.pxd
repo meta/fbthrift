@@ -72,9 +72,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         cMyUnion__type getType() const
         const unique_ptr[cint32_t]& get_anInteger "get_anInteger" () const
         __union_field_ref[unique_ptr[cint32_t]] anInteger_ref "anInteger_ref" ()
+        __union_field_ref[unique_ptr[cint32_t]] anInteger "anInteger" ()
         unique_ptr[cint32_t]& set_anInteger "set_anInteger" (const cint32_t&)
         const unique_ptr[string]& get_aString "get_aString" () const
         __union_field_ref[unique_ptr[string]] aString_ref "aString_ref" ()
+        __union_field_ref[unique_ptr[string]] aString "aString" ()
         unique_ptr[string]& set_aString "set_aString" (const string&)
 
     cdef enum class cNonTriviallyDestructibleUnion__type "::cpp2::NonTriviallyDestructibleUnion::Type":
@@ -93,6 +95,7 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         cNonTriviallyDestructibleUnion__type getType() const
         const shared_ptr[cint32_t]& get_int_field "get_int_field" () const
         __union_field_ref[shared_ptr[cint32_t]] int_field_ref "int_field_ref" ()
+        __union_field_ref[shared_ptr[cint32_t]] int_field "int_field" ()
         shared_ptr[cint32_t]& set_int_field "set_int_field" (const cint32_t&)
 
 
@@ -106,14 +109,23 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cMyField&)
         bint operator>=(cMyField&)
         unique_ptr[cint64_t] opt_value_ref "opt_value_ref" ()
+        unique_ptr[cint64_t] opt_value "opt_value" ()
         unique_ptr[cint64_t] value_ref "value_ref" ()
+        unique_ptr[cint64_t] value "value" ()
         unique_ptr[cint64_t] req_value_ref "req_value_ref" ()
+        unique_ptr[cint64_t] req_value "req_value" ()
         unique_ptr[cMyEnum] opt_enum_value_ref "opt_enum_value_ref" ()
+        unique_ptr[cMyEnum] opt_enum_value "opt_enum_value" ()
         unique_ptr[cMyEnum] enum_value_ref "enum_value_ref" ()
+        unique_ptr[cMyEnum] enum_value "enum_value" ()
         unique_ptr[cMyEnum] req_enum_value_ref "req_enum_value_ref" ()
+        unique_ptr[cMyEnum] req_enum_value "req_enum_value" ()
         unique_ptr[string] opt_str_value_ref "opt_str_value_ref" ()
+        unique_ptr[string] opt_str_value "opt_str_value" ()
         unique_ptr[string] str_value_ref "str_value_ref" ()
+        unique_ptr[string] str_value "str_value" ()
         unique_ptr[string] req_str_value_ref "req_str_value_ref" ()
+        unique_ptr[string] req_str_value "req_str_value" ()
 
 
     cdef cppclass cMyStruct "::cpp2::MyStruct":
@@ -126,8 +138,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cMyStruct&)
         bint operator>=(cMyStruct&)
         unique_ptr[cMyField] opt_ref_ref "opt_ref_ref" ()
+        unique_ptr[cMyField] opt_ref "opt_ref" ()
         unique_ptr[cMyField] ref_ref "ref_ref" ()
+        unique_ptr[cMyField] ref "ref" ()
         unique_ptr[cMyField] req_ref_ref "req_ref_ref" ()
+        unique_ptr[cMyField] req_ref "req_ref" ()
 
 
     cdef cppclass cStructWithUnion "::cpp2::StructWithUnion":
@@ -140,8 +155,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithUnion&)
         bint operator>=(cStructWithUnion&)
         unique_ptr[cMyUnion] u_ref "u_ref" ()
+        unique_ptr[cMyUnion] u "u" ()
         unique_ptr[double] aDouble_ref "aDouble_ref" ()
+        unique_ptr[double] aDouble "aDouble" ()
         __field_ref[cMyField] f_ref "f_ref" ()
+        __field_ref[cMyField] f "f" ()
 
 
     cdef cppclass cRecursiveStruct "::cpp2::RecursiveStruct":
@@ -154,6 +172,7 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cRecursiveStruct&)
         bint operator>=(cRecursiveStruct&)
         __optional_field_ref[vector[cRecursiveStruct]] mes_ref "mes_ref" ()
+        __optional_field_ref[vector[cRecursiveStruct]] mes "mes" ()
 
 
     cdef cppclass cStructWithContainers "::cpp2::StructWithContainers":
@@ -166,11 +185,17 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithContainers&)
         bint operator>=(cStructWithContainers&)
         unique_ptr[vector[cint32_t]] list_ref_ref "list_ref_ref" ()
+        unique_ptr[vector[cint32_t]] list_ref "list_ref" ()
         unique_ptr[cset[cint32_t]] set_ref_ref "set_ref_ref" ()
+        unique_ptr[cset[cint32_t]] set_ref "set_ref" ()
         unique_ptr[cmap[cint32_t,cint32_t]] map_ref_ref "map_ref_ref" ()
+        unique_ptr[cmap[cint32_t,cint32_t]] map_ref "map_ref" ()
         unique_ptr[vector[cint32_t]] list_ref_unique_ref "list_ref_unique_ref" ()
+        unique_ptr[vector[cint32_t]] list_ref_unique "list_ref_unique" ()
         shared_ptr[cset[cint32_t]] set_ref_shared_ref "set_ref_shared_ref" ()
+        shared_ptr[cset[cint32_t]] set_ref_shared "set_ref_shared" ()
         shared_ptr[const vector[cint32_t]] list_ref_shared_const_ref "list_ref_shared_const_ref" ()
+        shared_ptr[const vector[cint32_t]] list_ref_shared_const "list_ref_shared_const" ()
 
 
     cdef cppclass cStructWithSharedConst "::cpp2::StructWithSharedConst":
@@ -183,8 +208,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithSharedConst&)
         bint operator>=(cStructWithSharedConst&)
         shared_ptr[const cMyField] opt_shared_const_ref "opt_shared_const_ref" ()
+        shared_ptr[const cMyField] opt_shared_const "opt_shared_const" ()
         shared_ptr[const cMyField] shared_const_ref "shared_const_ref" ()
+        shared_ptr[const cMyField] shared_const "shared_const" ()
         shared_ptr[const cMyField] req_shared_const_ref "req_shared_const_ref" ()
+        shared_ptr[const cMyField] req_shared_const "req_shared_const" ()
 
 
     cdef cppclass cEmpty "::cpp2::Empty":
@@ -208,8 +236,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithRef&)
         bint operator>=(cStructWithRef&)
         unique_ptr[cEmpty] def_field_ref "def_field_ref" ()
+        unique_ptr[cEmpty] def_field "def_field" ()
         unique_ptr[cEmpty] opt_field_ref "opt_field_ref" ()
+        unique_ptr[cEmpty] opt_field "opt_field" ()
         unique_ptr[cEmpty] req_field_ref "req_field_ref" ()
+        unique_ptr[cEmpty] req_field "req_field" ()
 
 
     cdef cppclass cStructWithBox "::cpp2::StructWithBox":
@@ -222,8 +253,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithBox&)
         bint operator>=(cStructWithBox&)
         __optional_field_ref[string] a_ref "a_ref" ()
+        __optional_field_ref[string] a "a" ()
         __optional_field_ref[vector[cint64_t]] b_ref "b_ref" ()
+        __optional_field_ref[vector[cint64_t]] b "b" ()
         __optional_field_ref[cStructWithRef] c_ref "c_ref" ()
+        __optional_field_ref[cStructWithRef] c "c" ()
 
 
     cdef cppclass cStructWithInternBox "::cpp2::StructWithInternBox":
@@ -236,7 +270,9 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithInternBox&)
         bint operator>=(cStructWithInternBox&)
         __field_ref[cEmpty] field1_ref "field1_ref" ()
+        __field_ref[cEmpty] field1 "field1" ()
         __field_ref[cMyField] field2_ref "field2_ref" ()
+        __field_ref[cMyField] field2 "field2" ()
 
 
     cdef cppclass cStructWithTerseInternBox "::cpp2::StructWithTerseInternBox":
@@ -249,7 +285,9 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithTerseInternBox&)
         bint operator>=(cStructWithTerseInternBox&)
         __terse_field_ref[cEmpty] field1_ref "field1_ref" ()
+        __terse_field_ref[cEmpty] field1 "field1" ()
         __terse_field_ref[cMyField] field2_ref "field2_ref" ()
+        __terse_field_ref[cMyField] field2 "field2" ()
 
 
     cdef cppclass cAdaptedStructWithInternBox "::cpp2::AdaptedStructWithInternBox":
@@ -262,7 +300,9 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cAdaptedStructWithInternBox&)
         bint operator>=(cAdaptedStructWithInternBox&)
         __field_ref[cEmpty] field1_ref "field1_ref" ()
+        __field_ref[cEmpty] field1 "field1" ()
         __field_ref[cMyField] field2_ref "field2_ref" ()
+        __field_ref[cMyField] field2 "field2" ()
 
 
     cdef cppclass cAdaptedStructWithTerseInternBox "::cpp2::AdaptedStructWithTerseInternBox":
@@ -275,7 +315,9 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cAdaptedStructWithTerseInternBox&)
         bint operator>=(cAdaptedStructWithTerseInternBox&)
         __terse_field_ref[cEmpty] field1_ref "field1_ref" ()
+        __terse_field_ref[cEmpty] field1 "field1" ()
         __terse_field_ref[cMyField] field2_ref "field2_ref" ()
+        __terse_field_ref[cMyField] field2 "field2" ()
 
 
     cdef cppclass cStructWithRefTypeUnique "::cpp2::StructWithRefTypeUnique":
@@ -288,8 +330,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithRefTypeUnique&)
         bint operator>=(cStructWithRefTypeUnique&)
         unique_ptr[cEmpty] def_field_ref "def_field_ref" ()
+        unique_ptr[cEmpty] def_field "def_field" ()
         unique_ptr[cEmpty] opt_field_ref "opt_field_ref" ()
+        unique_ptr[cEmpty] opt_field "opt_field" ()
         unique_ptr[cEmpty] req_field_ref "req_field_ref" ()
+        unique_ptr[cEmpty] req_field "req_field" ()
 
 
     cdef cppclass cStructWithRefTypeShared "::cpp2::StructWithRefTypeShared":
@@ -302,8 +347,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithRefTypeShared&)
         bint operator>=(cStructWithRefTypeShared&)
         shared_ptr[cEmpty] def_field_ref "def_field_ref" ()
+        shared_ptr[cEmpty] def_field "def_field" ()
         shared_ptr[cEmpty] opt_field_ref "opt_field_ref" ()
+        shared_ptr[cEmpty] opt_field "opt_field" ()
         shared_ptr[cEmpty] req_field_ref "req_field_ref" ()
+        shared_ptr[cEmpty] req_field "req_field" ()
 
 
     cdef cppclass cStructWithRefTypeSharedConst "::cpp2::StructWithRefTypeSharedConst":
@@ -316,8 +364,11 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithRefTypeSharedConst&)
         bint operator>=(cStructWithRefTypeSharedConst&)
         shared_ptr[const cEmpty] def_field_ref "def_field_ref" ()
+        shared_ptr[const cEmpty] def_field "def_field" ()
         shared_ptr[const cEmpty] opt_field_ref "opt_field_ref" ()
+        shared_ptr[const cEmpty] opt_field "opt_field" ()
         shared_ptr[const cEmpty] req_field_ref "req_field_ref" ()
+        shared_ptr[const cEmpty] req_field "req_field" ()
 
 
     cdef cppclass cStructWithRefAndAnnotCppNoexceptMoveCtor "::cpp2::StructWithRefAndAnnotCppNoexceptMoveCtor":
@@ -330,6 +381,7 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithRefAndAnnotCppNoexceptMoveCtor&)
         bint operator>=(cStructWithRefAndAnnotCppNoexceptMoveCtor&)
         unique_ptr[cEmpty] def_field_ref "def_field_ref" ()
+        unique_ptr[cEmpty] def_field "def_field" ()
 
 
     cdef cppclass cStructWithString "::cpp2::StructWithString":
@@ -342,10 +394,15 @@ cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_types_custo
         bint operator<=(cStructWithString&)
         bint operator>=(cStructWithString&)
         unique_ptr[string] def_unique_string_ref_ref "def_unique_string_ref_ref" ()
+        unique_ptr[string] def_unique_string_ref "def_unique_string_ref" ()
         shared_ptr[string] def_shared_string_ref_ref "def_shared_string_ref_ref" ()
+        shared_ptr[string] def_shared_string_ref "def_shared_string_ref" ()
         shared_ptr[const string] def_shared_string_const_ref_ref "def_shared_string_const_ref_ref" ()
+        shared_ptr[const string] def_shared_string_const_ref "def_shared_string_const_ref" ()
         unique_ptr[string] unique_string_ref_ref "unique_string_ref_ref" ()
+        unique_ptr[string] unique_string_ref "unique_string_ref" ()
         shared_ptr[string] shared_string_ref_ref "shared_string_ref_ref" ()
+        shared_ptr[string] shared_string_ref "shared_string_ref" ()
 
 cdef extern from "thrift/compiler/test/fixtures/refs/gen-cpp2/module_constants.h" namespace "::cpp2":
     cdef cStructWithRef ckStructWithRef "::cpp2::module_constants::kStructWithRef"()

@@ -55,6 +55,7 @@ cdef extern from "thrift/compiler/test/fixtures/includes/gen-cpp2/transitive_typ
         bint operator<=(cFoo&)
         bint operator>=(cFoo&)
         __field_ref[cint64_t] a_ref "a_ref" ()
+        __field_ref[cint64_t] a "a" ()
 
 cdef extern from "thrift/compiler/test/fixtures/includes/gen-cpp2/transitive_constants.h" namespace "::cpp2":
     cdef cFoo cExampleFoo "::cpp2::transitive_constants::ExampleFoo"()

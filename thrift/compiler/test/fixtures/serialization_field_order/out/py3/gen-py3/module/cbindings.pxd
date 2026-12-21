@@ -55,8 +55,11 @@ cdef extern from "thrift/compiler/test/fixtures/serialization_field_order/gen-cp
         bint operator<=(cFoo&)
         bint operator>=(cFoo&)
         __field_ref[cint32_t] field1_ref "field1_ref" ()
+        __field_ref[cint32_t] field1 "field1" ()
         __field_ref[cint32_t] field2_ref "field2_ref" ()
+        __field_ref[cint32_t] field2 "field2" ()
         __field_ref[cint32_t] field3_ref "field3_ref" ()
+        __field_ref[cint32_t] field3 "field3" ()
 
 
     cdef cppclass cFoo2 "::cpp2::Foo2":
@@ -69,6 +72,9 @@ cdef extern from "thrift/compiler/test/fixtures/serialization_field_order/gen-cp
         bint operator<=(cFoo2&)
         bint operator>=(cFoo2&)
         __field_ref[cint32_t] field1_ref "field1_ref" ()
+        __field_ref[cint32_t] field1 "field1" ()
         __field_ref[cint32_t] field2_ref "field2_ref" ()
+        __field_ref[cint32_t] field2 "field2" ()
         __field_ref[cint32_t] field3_ref "field3_ref" ()
+        __field_ref[cint32_t] field3 "field3" ()
 

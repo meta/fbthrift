@@ -57,5 +57,7 @@ cdef extern from "thrift/compiler/test/fixtures/transitive-deps/gen-cpp2/a_types
         bint operator<=(cA&)
         bint operator>=(cA&)
         __field_ref[vector[vector[_c_cbindings.cC]]] b_ref "b_ref" ()
+        __field_ref[vector[vector[_c_cbindings.cC]]] b "b" ()
         __field_ref[vector[_c_cbindings.cC]] other_ref "other_ref" ()
+        __field_ref[vector[_c_cbindings.cC]] other "other" ()
 

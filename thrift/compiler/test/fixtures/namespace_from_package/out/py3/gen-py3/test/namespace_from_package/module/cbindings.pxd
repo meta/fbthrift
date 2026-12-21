@@ -55,4 +55,5 @@ cdef extern from "thrift/compiler/test/fixtures/namespace_from_package/gen-cpp2/
         bint operator<=(cFoo&)
         bint operator>=(cFoo&)
         __field_ref[cint64_t] MyInt_ref "MyInt_ref" ()
+        __field_ref[cint64_t] MyInt "MyInt" ()
 

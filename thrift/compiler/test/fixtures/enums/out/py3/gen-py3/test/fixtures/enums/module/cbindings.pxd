@@ -82,9 +82,13 @@ cdef extern from "thrift/compiler/test/fixtures/enums/gen-cpp2/module_types_cust
         bint operator<=(cSomeStruct&)
         bint operator>=(cSomeStruct&)
         __field_ref[cMetasyntactic] reasonable_ref "reasonable_ref" ()
+        __field_ref[cMetasyntactic] reasonable "reasonable" ()
         __field_ref[cMetasyntactic] fine_ref "fine_ref" ()
+        __field_ref[cMetasyntactic] fine "fine" ()
         __field_ref[cMetasyntactic] questionable_ref "questionable_ref" ()
+        __field_ref[cMetasyntactic] questionable "questionable" ()
         __field_ref[cset[cint32_t]] tags_ref "tags_ref" ()
+        __field_ref[cset[cint32_t]] tags "tags" ()
 
 
     cdef cppclass cMyStruct "::test::fixtures::enums::MyStruct":
@@ -97,7 +101,11 @@ cdef extern from "thrift/compiler/test/fixtures/enums/gen-cpp2/module_types_cust
         bint operator<=(cMyStruct&)
         bint operator>=(cMyStruct&)
         __field_ref[cMyEnum2] me2_3_ref "me2_3_ref" ()
+        __field_ref[cMyEnum2] me2_3 "me2_3" ()
         __field_ref[cMyEnum3] me3_n3_ref "me3_n3_ref" ()
+        __field_ref[cMyEnum3] me3_n3 "me3_n3" ()
         __field_ref[cMyEnum1] me1_t1_ref "me1_t1_ref" ()
+        __field_ref[cMyEnum1] me1_t1 "me1_t1" ()
         __field_ref[cMyEnum1] me1_t2_ref "me1_t2_ref" ()
+        __field_ref[cMyEnum1] me1_t2 "me1_t2" ()
 

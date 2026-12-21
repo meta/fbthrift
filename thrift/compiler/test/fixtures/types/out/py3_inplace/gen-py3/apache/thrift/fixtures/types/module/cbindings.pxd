@@ -462,6 +462,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cdecorated_struct&)
         bint operator>=(cdecorated_struct&)
         __field_ref[string] field_ref "field_ref" ()
+        __field_ref[string] field "field" ()
 
 
     cdef cppclass cContainerStruct "::apache::thrift::fixtures::types::ContainerStruct":
@@ -474,13 +475,21 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cContainerStruct&)
         bint operator>=(cContainerStruct&)
         __field_ref[vector[cint32_t]] fieldA_ref "fieldA_ref" ()
+        __field_ref[vector[cint32_t]] fieldA "fieldA" ()
         __field_ref[std_list[cint32_t]] fieldB_ref "fieldB_ref" ()
+        __field_ref[std_list[cint32_t]] fieldB "fieldB" ()
         __field_ref[std_deque[cint32_t]] fieldC_ref "fieldC_ref" ()
+        __field_ref[std_deque[cint32_t]] fieldC "fieldC" ()
         __field_ref[folly_fbvector[cint32_t]] fieldD_ref "fieldD_ref" ()
+        __field_ref[folly_fbvector[cint32_t]] fieldD "fieldD" ()
         __field_ref[folly_small_vector[cint32_t]] fieldE_ref "fieldE_ref" ()
+        __field_ref[folly_small_vector[cint32_t]] fieldE "fieldE" ()
         __field_ref[folly_sorted_vector_set[cint32_t]] fieldF_ref "fieldF_ref" ()
+        __field_ref[folly_sorted_vector_set[cint32_t]] fieldF "fieldF" ()
         __field_ref[folly_sorted_vector_map[cint32_t,string]] fieldG_ref "fieldG_ref" ()
+        __field_ref[folly_sorted_vector_map[cint32_t,string]] fieldG "fieldG" ()
         __field_ref[std_unordered_map[cint32_t,string]] fieldH_ref "fieldH_ref" ()
+        __field_ref[std_unordered_map[cint32_t,string]] fieldH "fieldH" ()
 
 
     cdef cppclass cCppTypeStruct "::apache::thrift::fixtures::types::CppTypeStruct":
@@ -493,6 +502,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cCppTypeStruct&)
         bint operator>=(cCppTypeStruct&)
         __field_ref[std_list[cint32_t]] fieldA_ref "fieldA_ref" ()
+        __field_ref[std_list[cint32_t]] fieldA "fieldA" ()
 
 
     cdef cppclass cVirtualStruct "::apache::thrift::fixtures::types::VirtualStruct":
@@ -505,6 +515,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cVirtualStruct&)
         bint operator>=(cVirtualStruct&)
         __field_ref[cint64_t] MyIntField_ref "MyIntField_ref" ()
+        __field_ref[cint64_t] MyIntField "MyIntField" ()
 
 
     cdef cppclass cMyStructWithForwardRefEnum "::apache::thrift::fixtures::types::MyStructWithForwardRefEnum":
@@ -517,7 +528,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cMyStructWithForwardRefEnum&)
         bint operator>=(cMyStructWithForwardRefEnum&)
         __field_ref[cMyForwardRefEnum] a_ref "a_ref" ()
+        __field_ref[cMyForwardRefEnum] a "a" ()
         __field_ref[cMyForwardRefEnum] b_ref "b_ref" ()
+        __field_ref[cMyForwardRefEnum] b "b" ()
 
 
     cdef cppclass cTrivialNumeric "::apache::thrift::fixtures::types::TrivialNumeric":
@@ -530,7 +543,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cTrivialNumeric&)
         bint operator>=(cTrivialNumeric&)
         __field_ref[cint32_t] a_ref "a_ref" ()
+        __field_ref[cint32_t] a "a" ()
         __field_ref[cbool] b_ref "b_ref" ()
+        __field_ref[cbool] b "b" ()
 
 
     cdef cppclass cTrivialNestedWithDefault "::apache::thrift::fixtures::types::TrivialNestedWithDefault":
@@ -543,7 +558,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cTrivialNestedWithDefault&)
         bint operator>=(cTrivialNestedWithDefault&)
         __field_ref[cint32_t] z_ref "z_ref" ()
+        __field_ref[cint32_t] z "z" ()
         __field_ref[cTrivialNumeric] n_ref "n_ref" ()
+        __field_ref[cTrivialNumeric] n "n" ()
 
 
     cdef cppclass cComplexString "::apache::thrift::fixtures::types::ComplexString":
@@ -556,7 +573,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cComplexString&)
         bint operator>=(cComplexString&)
         __field_ref[string] a_ref "a_ref" ()
+        __field_ref[string] a "a" ()
         __field_ref[cmap[string,cint32_t]] b_ref "b_ref" ()
+        __field_ref[cmap[string,cint32_t]] b "b" ()
 
 
     cdef cppclass cComplexNestedWithDefault "::apache::thrift::fixtures::types::ComplexNestedWithDefault":
@@ -569,7 +588,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cComplexNestedWithDefault&)
         bint operator>=(cComplexNestedWithDefault&)
         __field_ref[string] z_ref "z_ref" ()
+        __field_ref[string] z "z" ()
         __field_ref[cComplexString] n_ref "n_ref" ()
+        __field_ref[cComplexString] n "n" ()
 
 
     cdef cppclass cMinPadding "::apache::thrift::fixtures::types::MinPadding":
@@ -582,10 +603,15 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cMinPadding&)
         bint operator>=(cMinPadding&)
         __required_field_ref[cint8_t] small_ref "small_ref" ()
+        __required_field_ref[cint8_t] small "small" ()
         __required_field_ref[cint64_t] big_ref "big_ref" ()
+        __required_field_ref[cint64_t] big "big" ()
         __required_field_ref[cint16_t] medium_ref "medium_ref" ()
+        __required_field_ref[cint16_t] medium "medium" ()
         __required_field_ref[cint32_t] biggish_ref "biggish_ref" ()
+        __required_field_ref[cint32_t] biggish "biggish" ()
         __required_field_ref[cint8_t] tiny_ref "tiny_ref" ()
+        __required_field_ref[cint8_t] tiny "tiny" ()
 
 
     cdef cppclass cMinPaddingWithCustomType "::apache::thrift::fixtures::types::MinPaddingWithCustomType":
@@ -598,19 +624,28 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cMinPaddingWithCustomType&)
         bint operator>=(cMinPaddingWithCustomType&)
         __terse_field_ref[cint8_t] small_ref "small_ref" ()
+        __terse_field_ref[cint8_t] small "small" ()
         __terse_field_ref[cint32_t] biggish_ref "biggish_ref" ()
+        __terse_field_ref[cint32_t] biggish "biggish" ()
         __terse_field_ref[cint16_t] medium_ref "medium_ref" ()
+        __terse_field_ref[cint16_t] medium "medium" ()
         __terse_field_ref[cint64_t] big_ref "big_ref" ()
+        __terse_field_ref[cint64_t] big "big" ()
         __terse_field_ref[cint8_t] tiny_ref "tiny_ref" ()
+        __terse_field_ref[cint8_t] tiny "tiny" ()
 
 
     cdef cppclass cMyStruct "::apache::thrift::fixtures::types::MyStruct":
         cMyStruct() except +
         cMyStruct(const cMyStruct&) except +
         __field_ref[cint64_t] MyIntField_ref "MyIntField_ref" ()
+        __field_ref[cint64_t] MyIntField "MyIntField" ()
         __field_ref[string] MyStringField_ref "MyStringField_ref" ()
+        __field_ref[string] MyStringField "MyStringField" ()
         __field_ref[cint64_t] majorVer_ref "majorVer_ref" ()
+        __field_ref[cint64_t] majorVer "majorVer" ()
         __field_ref[cMyDataItem] data_ref "data_ref" ()
+        __field_ref[cMyDataItem] data "data" ()
 
 
     cdef cppclass cMyDataItem "::apache::thrift::fixtures::types::MyDataItem":
@@ -628,6 +663,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cRenaming&)
         bint operator>=(cRenaming&)
         __field_ref[cint64_t] foo_ref "bar_ref" ()
+        __field_ref[cint64_t] foo "bar" ()
 
 
     cdef cppclass cAnnotatedTypes "::apache::thrift::fixtures::types::AnnotatedTypes":
@@ -640,7 +676,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cAnnotatedTypes&)
         bint operator>=(cAnnotatedTypes&)
         __field_ref[string] binary_field_ref "binary_field_ref" ()
+        __field_ref[string] binary_field "binary_field" ()
         __field_ref[vector[std_unordered_map[cint32_t,string]]] list_field_ref "list_field_ref" ()
+        __field_ref[vector[std_unordered_map[cint32_t,string]]] list_field "list_field" ()
 
 
     cdef cppclass cForwardUsageRoot "::apache::thrift::fixtures::types::ForwardUsageRoot":
@@ -653,7 +691,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cForwardUsageRoot&)
         bint operator>=(cForwardUsageRoot&)
         __optional_field_ref[cForwardUsageStruct] ForwardUsageStruct_ref "ForwardUsageStruct_ref" ()
+        __optional_field_ref[cForwardUsageStruct] ForwardUsageStruct "ForwardUsageStruct" ()
         unique_ptr[cForwardUsageByRef] ForwardUsageByRef_ref "ForwardUsageByRef_ref" ()
+        unique_ptr[cForwardUsageByRef] ForwardUsageByRef "ForwardUsageByRef" ()
 
 
     cdef cppclass cForwardUsageStruct "::apache::thrift::fixtures::types::ForwardUsageStruct":
@@ -666,6 +706,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cForwardUsageStruct&)
         bint operator>=(cForwardUsageStruct&)
         unique_ptr[cForwardUsageRoot] foo_ref "foo_ref" ()
+        unique_ptr[cForwardUsageRoot] foo "foo" ()
 
 
     cdef cppclass cForwardUsageByRef "::apache::thrift::fixtures::types::ForwardUsageByRef":
@@ -678,6 +719,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cForwardUsageByRef&)
         bint operator>=(cForwardUsageByRef&)
         unique_ptr[cForwardUsageRoot] foo_ref "foo_ref" ()
+        unique_ptr[cForwardUsageRoot] foo "foo" ()
 
 
     cdef cppclass cIncompleteMap "::apache::thrift::fixtures::types::IncompleteMap":
@@ -690,6 +732,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cIncompleteMap&)
         bint operator>=(cIncompleteMap&)
         __optional_field_ref[cmap[cint32_t,cIncompleteMapDep]] field_ref "field_ref" ()
+        __optional_field_ref[cmap[cint32_t,cIncompleteMapDep]] field "field" ()
 
 
     cdef cppclass cIncompleteMapDep "::apache::thrift::fixtures::types::IncompleteMapDep":
@@ -713,6 +756,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cCompleteMap&)
         bint operator>=(cCompleteMap&)
         __optional_field_ref[std_unordered_map[cint32_t,cCompleteMapDep]] field_ref "field_ref" ()
+        __optional_field_ref[std_unordered_map[cint32_t,cCompleteMapDep]] field "field" ()
 
 
     cdef cppclass cCompleteMapDep "::apache::thrift::fixtures::types::CompleteMapDep":
@@ -736,6 +780,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cIncompleteList&)
         bint operator>=(cIncompleteList&)
         __optional_field_ref[_std_list[cIncompleteListDep]] field_ref "field_ref" ()
+        __optional_field_ref[_std_list[cIncompleteListDep]] field "field" ()
 
 
     cdef cppclass cIncompleteListDep "::apache::thrift::fixtures::types::IncompleteListDep":
@@ -759,6 +804,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cCompleteList&)
         bint operator>=(cCompleteList&)
         __optional_field_ref[folly_small_vector[cCompleteListDep]] field_ref "field_ref" ()
+        __optional_field_ref[folly_small_vector[cCompleteListDep]] field "field" ()
 
 
     cdef cppclass cCompleteListDep "::apache::thrift::fixtures::types::CompleteListDep":
@@ -782,6 +828,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cAdaptedList&)
         bint operator>=(cAdaptedList&)
         __optional_field_ref[vector[cAdaptedListDep]] field_ref "field_ref" ()
+        __optional_field_ref[vector[cAdaptedListDep]] field "field" ()
 
 
     cdef cppclass cDependentAdaptedList "::apache::thrift::fixtures::types::DependentAdaptedList":
@@ -794,6 +841,7 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cDependentAdaptedList&)
         bint operator>=(cDependentAdaptedList&)
         __optional_field_ref[vector[cDependentAdaptedListDep]] field_ref "field_ref" ()
+        __optional_field_ref[vector[cDependentAdaptedListDep]] field "field" ()
 
 
     cdef cppclass cAllocatorAware "::apache::thrift::fixtures::types::AllocatorAware":
@@ -806,12 +854,19 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cAllocatorAware&)
         bint operator>=(cAllocatorAware&)
         __field_ref[vector[cint32_t]] aa_list_ref "aa_list_ref" ()
+        __field_ref[vector[cint32_t]] aa_list "aa_list" ()
         __field_ref[cset[cint32_t]] aa_set_ref "aa_set_ref" ()
+        __field_ref[cset[cint32_t]] aa_set "aa_set" ()
         __field_ref[cmap[cint32_t,cint32_t]] aa_map_ref "aa_map_ref" ()
+        __field_ref[cmap[cint32_t,cint32_t]] aa_map "aa_map" ()
         __field_ref[string] aa_string_ref "aa_string_ref" ()
+        __field_ref[string] aa_string "aa_string" ()
         __field_ref[cint32_t] not_a_container_ref "not_a_container_ref" ()
+        __field_ref[cint32_t] not_a_container "not_a_container" ()
         unique_ptr[cint32_t] aa_unique_ref "aa_unique_ref" ()
+        unique_ptr[cint32_t] aa_unique "aa_unique" ()
         shared_ptr[string] aa_shared_ref "aa_shared_ref" ()
+        shared_ptr[string] aa_shared "aa_shared" ()
 
 
     cdef cppclass cAllocatorAware2 "::apache::thrift::fixtures::types::AllocatorAware2":
@@ -824,7 +879,9 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cAllocatorAware2&)
         bint operator>=(cAllocatorAware2&)
         __field_ref[cint32_t] not_a_container_ref "not_a_container_ref" ()
+        __field_ref[cint32_t] not_a_container "not_a_container" ()
         __optional_field_ref[cint32_t] box_field_ref "box_field_ref" ()
+        __optional_field_ref[cint32_t] box_field "box_field" ()
 
 
     cdef cppclass cTypedefStruct "::apache::thrift::fixtures::types::TypedefStruct":
@@ -837,8 +894,11 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cTypedefStruct&)
         bint operator>=(cTypedefStruct&)
         __field_ref[cint32_t] i32_field_ref "i32_field_ref" ()
+        __field_ref[cint32_t] i32_field "i32_field" ()
         __field_ref[cint32_t] IntTypedef_field_ref "IntTypedef_field_ref" ()
+        __field_ref[cint32_t] IntTypedef_field "IntTypedef_field" ()
         __field_ref[std_uint32_t] UintTypedef_field_ref "UintTypedef_field_ref" ()
+        __field_ref[std_uint32_t] UintTypedef_field "UintTypedef_field" ()
 
 
     cdef cppclass cStructWithDoubleUnderscores "::apache::thrift::fixtures::types::StructWithDoubleUnderscores":
@@ -851,4 +911,5 @@ cdef extern from "thrift/compiler/test/fixtures/types/gen-cpp2/module_types_cust
         bint operator<=(cStructWithDoubleUnderscores&)
         bint operator>=(cStructWithDoubleUnderscores&)
         __field_ref[cint32_t] __field_ref "__field_ref" ()
+        __field_ref[cint32_t] __field "__field" ()
 

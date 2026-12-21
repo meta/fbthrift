@@ -357,6 +357,7 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator<=(cSimpleException&)
         bint operator>=(cSimpleException&)
         __field_ref[cint16_t] err_code_ref "err_code_ref" ()
+        __field_ref[cint16_t] err_code "err_code" ()
 
 
     cdef cppclass cOptionalRefStruct "::py3::simple::OptionalRefStruct":
@@ -369,6 +370,7 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator<=(cOptionalRefStruct&)
         bint operator>=(cOptionalRefStruct&)
         __optional_field_ref[unique_ptr[_fbthrift_iobuf.cIOBuf]] optional_blob_ref "optional_blob_ref" ()
+        __optional_field_ref[unique_ptr[_fbthrift_iobuf.cIOBuf]] optional_blob "optional_blob" ()
 
 
     cdef cppclass cSimpleStruct "::py3::simple::SimpleStruct":
@@ -377,16 +379,27 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator==(cSimpleStruct&)
         bint operator!=(cSimpleStruct&)
         __field_ref[cbool] is_on_ref "is_on_ref" ()
+        __field_ref[cbool] is_on "is_on" ()
         __field_ref[cint8_t] tiny_int_ref "tiny_int_ref" ()
+        __field_ref[cint8_t] tiny_int "tiny_int" ()
         __field_ref[cint16_t] small_int_ref "small_int_ref" ()
+        __field_ref[cint16_t] small_int "small_int" ()
         __field_ref[cint32_t] nice_sized_int_ref "nice_sized_int_ref" ()
+        __field_ref[cint32_t] nice_sized_int "nice_sized_int" ()
         __field_ref[cint64_t] big_int_ref "big_int_ref" ()
+        __field_ref[cint64_t] big_int "big_int" ()
         __field_ref[double] real_ref "real_ref" ()
+        __field_ref[double] real "real" ()
         __field_ref[float] smaller_real_ref "smaller_real_ref" ()
+        __field_ref[float] smaller_real "smaller_real" ()
         __field_ref[_std_unordered_map[cint32_t,cint32_t]] something_ref "something_ref" ()
+        __field_ref[_std_unordered_map[cint32_t,cint32_t]] something "something" ()
         __optional_field_ref[cint32_t] opt_default_int_ref "opt_default_int_ref" ()
+        __optional_field_ref[cint32_t] opt_default_int "opt_default_int" ()
         __optional_field_ref[string] opt_default_str_ref "opt_default_str_ref" ()
+        __optional_field_ref[string] opt_default_str "opt_default_str" ()
         __optional_field_ref[cAnEnum] opt_default_enum_ref "opt_default_enum_ref" ()
+        __optional_field_ref[cAnEnum] opt_default_enum "opt_default_enum" ()
 
 
     cdef cppclass cFloat32Struct "::py3::simple::Float32Struct":
@@ -399,9 +412,13 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator<=(cFloat32Struct&)
         bint operator>=(cFloat32Struct&)
         __field_ref[float] float32_ref "float32_ref" ()
+        __field_ref[float] float32 "float32" ()
         __field_ref[float] float64_ref "float64_ref" ()
+        __field_ref[float] float64 "float64" ()
         __field_ref[vector[float]] float_list_ref "float_list_ref" ()
+        __field_ref[vector[float]] float_list "float_list" ()
         __field_ref[cmap[string,vector[float]]] float_map_ref "float_map_ref" ()
+        __field_ref[cmap[string,vector[float]]] float_map "float_map" ()
 
 
     cdef cppclass cIssetInspectionStruct "::py3::simple::IssetInspectionStruct":
@@ -414,8 +431,11 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator<=(cIssetInspectionStruct&)
         bint operator>=(cIssetInspectionStruct&)
         __field_ref[cint32_t] int_field_ref "int_field_ref" ()
+        __field_ref[cint32_t] int_field "int_field" ()
         __optional_field_ref[string] opt_str_field_ref "opt_str_field_ref" ()
+        __optional_field_ref[string] opt_str_field "opt_str_field" ()
         __field_ref[cbool] bool_field_ref "bool_field_ref" ()
+        __field_ref[cbool] bool_field "bool_field" ()
 
 
     cdef cppclass cHiddenTypeFieldsStruct "::py3::simple::HiddenTypeFieldsStruct":
@@ -431,14 +451,23 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator==(cComplexStruct&)
         bint operator!=(cComplexStruct&)
         __field_ref[cSimpleStruct] structOne_ref "structOne_ref" ()
+        __field_ref[cSimpleStruct] structOne "structOne" ()
         __field_ref[cSimpleStruct] structTwo_ref "structTwo_ref" ()
+        __field_ref[cSimpleStruct] structTwo "structTwo" ()
         __field_ref[cint32_t] an_integer_ref "an_integer_ref" ()
+        __field_ref[cint32_t] an_integer "an_integer" ()
         __field_ref[string] name_ref "name_ref" ()
+        __field_ref[string] name "name" ()
         __field_ref[cAnEnum] an_enum_ref "an_enum_ref" ()
+        __field_ref[cAnEnum] an_enum "an_enum" ()
         __field_ref[string] some_bytes_ref "some_bytes_ref" ()
+        __field_ref[string] some_bytes "some_bytes" ()
         __field_ref[string] sender_ref "from_ref" ()
+        __field_ref[string] sender "from" ()
         __field_ref[string] cdef__ref "cdef_ref" ()
+        __field_ref[string] cdef_ "cdef" ()
         __field_ref[_fbthrift_iobuf.cIOBuf] bytes_with_cpp_type_ref "bytes_with_cpp_type_ref" ()
+        __field_ref[_fbthrift_iobuf.cIOBuf] bytes_with_cpp_type "bytes_with_cpp_type" ()
 
     cdef enum class cBinaryUnion__type "::py3::simple::BinaryUnion::Type":
         __EMPTY__,
@@ -450,6 +479,7 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         cBinaryUnion__type getType() const
         const _fbthrift_iobuf.cIOBuf& get_iobuf_val "get_iobuf_val" () const
         __union_field_ref[_fbthrift_iobuf.cIOBuf] iobuf_val_ref "iobuf_val_ref" ()
+        __union_field_ref[_fbthrift_iobuf.cIOBuf] iobuf_val "iobuf_val" ()
         _fbthrift_iobuf.cIOBuf& set_iobuf_val "set_iobuf_val" (const _fbthrift_iobuf.cIOBuf&)
 
 
@@ -457,6 +487,7 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         cBinaryUnionStruct() except +
         cBinaryUnionStruct(const cBinaryUnionStruct&) except +
         __field_ref[cBinaryUnion] u_ref "u_ref" ()
+        __field_ref[cBinaryUnion] u "u" ()
 
 
     cdef cppclass cCustomFields "::py3::simple::CustomFields":
@@ -465,14 +496,23 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator==(cCustomFields&)
         bint operator!=(cCustomFields&)
         __field_ref[_MyType] bool_field_ref "bool_field_ref" ()
+        __field_ref[_MyType] bool_field "bool_field" ()
         __field_ref[_MyType] integer_field_ref "integer_field_ref" ()
+        __field_ref[_MyType] integer_field "integer_field" ()
         __field_ref[_MyType] double_field_ref "double_field_ref" ()
+        __field_ref[_MyType] double_field "double_field" ()
         __field_ref[std_pmr_string] string_field_ref "string_field_ref" ()
+        __field_ref[std_pmr_string] string_field "string_field" ()
         __field_ref[_fbthrift_iobuf.cIOBuf] binary_field_ref "binary_field_ref" ()
+        __field_ref[_fbthrift_iobuf.cIOBuf] binary_field "binary_field" ()
         __field_ref[_MyType[cint32_t]] list_field_ref "list_field_ref" ()
+        __field_ref[_MyType[cint32_t]] list_field "list_field" ()
         __field_ref[_MyType[cint32_t]] set_field_ref "set_field_ref" ()
+        __field_ref[_MyType[cint32_t]] set_field "set_field" ()
         __field_ref[_MyType[cint32_t,cint32_t]] map_field_ref "map_field_ref" ()
+        __field_ref[_MyType[cint32_t,cint32_t]] map_field "map_field" ()
         __field_ref[cSimpleStruct] struct_field_ref "struct_field_ref" ()
+        __field_ref[cSimpleStruct] struct_field "struct_field" ()
 
 
     cdef cppclass cCustomTypedefFields "::py3::simple::CustomTypedefFields":
@@ -481,14 +521,23 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator==(cCustomTypedefFields&)
         bint operator!=(cCustomTypedefFields&)
         __field_ref[_MyType] bool_field_ref "bool_field_ref" ()
+        __field_ref[_MyType] bool_field "bool_field" ()
         __field_ref[_MyType] integer_field_ref "integer_field_ref" ()
+        __field_ref[_MyType] integer_field "integer_field" ()
         __field_ref[_MyType] double_field_ref "double_field_ref" ()
+        __field_ref[_MyType] double_field "double_field" ()
         __field_ref[_std_pmr_string] string_field_ref "string_field_ref" ()
+        __field_ref[_std_pmr_string] string_field "string_field" ()
         __field_ref[unique_ptr[_fbthrift_iobuf.cIOBuf]] binary_field_ref "binary_field_ref" ()
+        __field_ref[unique_ptr[_fbthrift_iobuf.cIOBuf]] binary_field "binary_field" ()
         __field_ref[_MyType[cint32_t]] list_field_ref "list_field_ref" ()
+        __field_ref[_MyType[cint32_t]] list_field "list_field" ()
         __field_ref[_MyType[cint32_t]] set_field_ref "set_field_ref" ()
+        __field_ref[_MyType[cint32_t]] set_field "set_field" ()
         __field_ref[_MyType[cint32_t,cint32_t]] map_field_ref "map_field_ref" ()
+        __field_ref[_MyType[cint32_t,cint32_t]] map_field "map_field" ()
         __field_ref[cSimpleStruct] struct_field_ref "struct_field_ref" ()
+        __field_ref[cSimpleStruct] struct_field "struct_field" ()
 
 
     cdef cppclass cAdaptedTypedefFields "::py3::simple::AdaptedTypedefFields":
@@ -497,14 +546,23 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         bint operator==(cAdaptedTypedefFields&)
         bint operator!=(cAdaptedTypedefFields&)
         __field_ref[cbool] bool_field_ref "bool_field_ref" ()
+        __field_ref[cbool] bool_field "bool_field" ()
         __field_ref[cint64_t] integer_field_ref "integer_field_ref" ()
+        __field_ref[cint64_t] integer_field "integer_field" ()
         __field_ref[double] double_field_ref "double_field_ref" ()
+        __field_ref[double] double_field "double_field" ()
         __field_ref[_py3_simple_AdaptedString] string_field_ref "string_field_ref" ()
+        __field_ref[_py3_simple_AdaptedString] string_field "string_field" ()
         __field_ref[_py3_simple_AdaptedBinary] binary_field_ref "binary_field_ref" ()
+        __field_ref[_py3_simple_AdaptedBinary] binary_field "binary_field" ()
         __field_ref[_py3_simple_AdaptedList] list_field_ref "list_field_ref" ()
+        __field_ref[_py3_simple_AdaptedList] list_field "list_field" ()
         __field_ref[_py3_simple_AdaptedSet] set_field_ref "set_field_ref" ()
+        __field_ref[_py3_simple_AdaptedSet] set_field "set_field" ()
         __field_ref[_py3_simple_AdaptedMap] map_field_ref "map_field_ref" ()
+        __field_ref[_py3_simple_AdaptedMap] map_field "map_field" ()
         __field_ref[cSimpleStruct] struct_field_ref "struct_field_ref" ()
+        __field_ref[cSimpleStruct] struct_field "struct_field" ()
 
     cdef enum class cStringAdaptedUnion__type "::py3::simple::StringAdaptedUnion::Type":
         __EMPTY__,
@@ -523,9 +581,11 @@ cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_types_custom
         cStringAdaptedUnion__type getType() const
         const _py3_simple_StringAdaptedString& get_string_field "get_string_field" () const
         __union_field_ref[_py3_simple_StringAdaptedString] string_field_ref "string_field_ref" ()
+        __union_field_ref[_py3_simple_StringAdaptedString] string_field "string_field" ()
         _py3_simple_StringAdaptedString& set_string_field "set_string_field" (const _py3_simple_StringAdaptedString&)
         const _py3_simple_StringAdaptedBinary& get_binary_field "get_binary_field" () const
         __union_field_ref[_py3_simple_StringAdaptedBinary] binary_field_ref "binary_field_ref" ()
+        __union_field_ref[_py3_simple_StringAdaptedBinary] binary_field "binary_field" ()
         _py3_simple_StringAdaptedBinary& set_binary_field "set_binary_field" (const _py3_simple_StringAdaptedBinary&)
 
 cdef extern from "thrift/compiler/test/fixtures/py3/gen-cpp2/module_constants.h" namespace "::py3::simple":

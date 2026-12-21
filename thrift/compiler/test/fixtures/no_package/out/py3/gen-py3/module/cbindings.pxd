@@ -66,14 +66,23 @@ cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_types
         bint operator<=(cMyStruct&)
         bint operator>=(cMyStruct&)
         __field_ref[cint64_t] MyIntField_ref "MyIntField_ref" ()
+        __field_ref[cint64_t] MyIntField "MyIntField" ()
         __field_ref[string] MyStringField_ref "MyStringField_ref" ()
+        __field_ref[string] MyStringField "MyStringField" ()
         __field_ref[cMyDataItem] MyDataField_ref "MyDataField_ref" ()
+        __field_ref[cMyDataItem] MyDataField "MyDataField" ()
         __field_ref[cMyEnum] myEnum_ref "myEnum_ref" ()
+        __field_ref[cMyEnum] myEnum "myEnum" ()
         __field_ref[cbool] oneway_ref "oneway_ref" ()
+        __field_ref[cbool] oneway "oneway" ()
         __field_ref[cbool] readonly_ref "readonly_ref" ()
+        __field_ref[cbool] readonly "readonly" ()
         __field_ref[cbool] idempotent_ref "idempotent_ref" ()
+        __field_ref[cbool] idempotent "idempotent" ()
         __field_ref[cset[float]] floatSet_ref "floatSet_ref" ()
+        __field_ref[cset[float]] floatSet "floatSet" ()
         __field_ref[string] no_hack_codegen_field_ref "no_hack_codegen_field_ref" ()
+        __field_ref[string] no_hack_codegen_field "no_hack_codegen_field" ()
 
 
     cdef cppclass cContainers "::cpp2::Containers":
@@ -86,8 +95,11 @@ cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_types
         bint operator<=(cContainers&)
         bint operator>=(cContainers&)
         __field_ref[vector[cint32_t]] I32List_ref "I32List_ref" ()
+        __field_ref[vector[cint32_t]] I32List "I32List" ()
         __field_ref[cset[string]] StringSet_ref "StringSet_ref" ()
+        __field_ref[cset[string]] StringSet "StringSet" ()
         __field_ref[cmap[string,cint64_t]] StringToI64Map_ref "StringToI64Map_ref" ()
+        __field_ref[cmap[string,cint64_t]] StringToI64Map "StringToI64Map" ()
 
 
     cdef cppclass cMyDataItem "::cpp2::MyDataItem":
@@ -119,15 +131,19 @@ cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_types
         cMyUnion__type getType() const
         const cMyEnum& get_myEnum "get_myEnum" () const
         __union_field_ref[cMyEnum] myEnum_ref "myEnum_ref" ()
+        __union_field_ref[cMyEnum] myEnum "myEnum" ()
         cMyEnum& set_myEnum "set_myEnum" (const cMyEnum&)
         const cMyStruct& get_myStruct "get_myStruct" () const
         __union_field_ref[cMyStruct] myStruct_ref "myStruct_ref" ()
+        __union_field_ref[cMyStruct] myStruct "myStruct" ()
         cMyStruct& set_myStruct "set_myStruct" (const cMyStruct&)
         const cMyDataItem& get_myDataItem "get_myDataItem" () const
         __union_field_ref[cMyDataItem] myDataItem_ref "myDataItem_ref" ()
+        __union_field_ref[cMyDataItem] myDataItem "myDataItem" ()
         cMyDataItem& set_myDataItem "set_myDataItem" (const cMyDataItem&)
         const cset[float]& get_floatSet "get_floatSet" () const
         __union_field_ref[cset[float]] floatSet_ref "floatSet_ref" ()
+        __union_field_ref[cset[float]] floatSet "floatSet" ()
         cset[float]& set_floatSet "set_floatSet" (const cset[float]&)
 
 
@@ -141,9 +157,13 @@ cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_types
         bint operator<=(cMyException&)
         bint operator>=(cMyException&)
         __field_ref[cint64_t] MyIntField_ref "MyIntField_ref" ()
+        __field_ref[cint64_t] MyIntField "MyIntField" ()
         __field_ref[string] MyStringField_ref "MyStringField_ref" ()
+        __field_ref[string] MyStringField "MyStringField" ()
         __field_ref[cMyStruct] myStruct_ref "myStruct_ref" ()
+        __field_ref[cMyStruct] myStruct "myStruct" ()
         __field_ref[cMyUnion] myUnion_ref "myUnion_ref" ()
+        __field_ref[cMyUnion] myUnion "myUnion" ()
 
 
     cdef cppclass cMyExceptionWithMessage "::cpp2::MyExceptionWithMessage"(cTException):
@@ -156,9 +176,13 @@ cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_types
         bint operator<=(cMyExceptionWithMessage&)
         bint operator>=(cMyExceptionWithMessage&)
         __field_ref[cint64_t] MyIntField_ref "MyIntField_ref" ()
+        __field_ref[cint64_t] MyIntField "MyIntField" ()
         __field_ref[string] MyStringField_ref "MyStringField_ref" ()
+        __field_ref[string] MyStringField "MyStringField" ()
         __field_ref[cMyStruct] myStruct_ref "myStruct_ref" ()
+        __field_ref[cMyStruct] myStruct "myStruct" ()
         __field_ref[cMyUnion] myUnion_ref "myUnion_ref" ()
+        __field_ref[cMyUnion] myUnion "myUnion" ()
 
 
     cdef cppclass cReservedKeyword "::cpp2::ReservedKeyword":
@@ -171,6 +195,7 @@ cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_types
         bint operator<=(cReservedKeyword&)
         bint operator>=(cReservedKeyword&)
         __field_ref[cint32_t] reserved_field_ref "reserved_field_ref" ()
+        __field_ref[cint32_t] reserved_field "reserved_field" ()
 
     cdef enum class cUnionToBeRenamed__type "::cpp2::UnionToBeRenamed::Type":
         __EMPTY__,
@@ -188,6 +213,7 @@ cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_types
         cUnionToBeRenamed__type getType() const
         const cint32_t& get_reserved_field "get_reserved_field" () const
         __union_field_ref[cint32_t] reserved_field_ref "reserved_field_ref" ()
+        __union_field_ref[cint32_t] reserved_field "reserved_field" ()
         cint32_t& set_reserved_field "set_reserved_field" (const cint32_t&)
 
 cdef extern from "thrift/compiler/test/fixtures/no_package/gen-cpp2/module_constants.h" namespace "::cpp2":

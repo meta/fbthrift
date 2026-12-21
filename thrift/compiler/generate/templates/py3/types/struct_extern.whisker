@@ -75,18 +75,37 @@ cdef extern from "{{program.include_prefix}}{{program.cpp_gen_path}}/{{program.n
             {{#if field.optional?}}
         __optional_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
             }}{{field.py_name}}_ref "{{field.cpp_name}}_ref" ()
+              {{#if (not field.accessor_name_conflict?)}}
+        __optional_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
+            }}{{field.py_name}} "{{field.cpp_name}}" ()
+              {{/if (not field.accessor_name_conflict?)}}
             {{#else if field.required?}}
         __required_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
             }}{{field.py_name}}_ref "{{field.cpp_name}}_ref" ()
+              {{#if (not field.accessor_name_conflict?)}}
+        __required_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
+            }}{{field.py_name}} "{{field.cpp_name}}" ()
+              {{/if (not field.accessor_name_conflict?)}}
             {{#else if field.unqualified?}}
         __field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
             }}{{field.py_name}}_ref "{{field.cpp_name}}_ref" ()
+              {{#if (not field.accessor_name_conflict?)}}
+        __field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
+            }}{{field.py_name}} "{{field.cpp_name}}" ()
+              {{/if (not field.accessor_name_conflict?)}}
             {{#else if field.terse?}}
         __terse_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
             }}{{field.py_name}}_ref "{{field.cpp_name}}_ref" ()
+              {{#if (not field.accessor_name_conflict?)}}
+        __terse_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{!
+            }}{{field.py_name}} "{{field.cpp_name}}" ()
+              {{/if (not field.accessor_name_conflict?)}}
             {{/if field.optional?}}
           {{#else if field.reference?}}
         {{#partial cython_cpp_struct_field_type field=field}} {{field.py_name}}_ref "{{field.cpp_name}}_ref" ()
+            {{#if (not field.accessor_name_conflict?)}}
+        {{#partial cython_cpp_struct_field_type field=field}} {{field.py_name}} "{{field.cpp_name}}" ()
+            {{/if (not field.accessor_name_conflict?)}}
           {{/if field.has_ref_accessor?}}
       {{/each}}
     {{#else}}
@@ -94,6 +113,9 @@ cdef extern from "{{program.include_prefix}}{{program.cpp_gen_path}}/{{program.n
       {{#each struct.py3_fields as |field|}}
         const {{#partial cython_cpp_struct_field_type field=field}}& get_{{field.py_name}} "get_{{field.cpp_name}}" () const
         __union_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{field.py_name}}_ref "{{field.cpp_name}}_ref" ()
+        {{#if (not field.accessor_name_conflict?)}}
+        __union_field_ref[{{#partial cython_cpp_struct_field_type field=field}}] {{field.py_name}} "{{field.cpp_name}}" ()
+        {{/if (not field.accessor_name_conflict?)}}
         {{! Note that the set methods don't take in a shared/unique_ptr, they just take in an object ref,
             but they return the appropriate ptr }}
         {{#partial cython_cpp_struct_field_type field=field}}& set_{{field.py_name}} "set_{{field.cpp_name}}" (const {{#partial types.field_cython_cpp_type field=field}}&)

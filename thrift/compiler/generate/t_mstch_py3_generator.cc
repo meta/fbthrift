@@ -925,6 +925,31 @@ class t_mstch_py3_generator : public t_whisker_generator {
       return cpp_kind == field_cpp_kind::value ||
           cpp_kind == field_cpp_kind::iobuf;
     });
+    // Whether binding the field's `F()` accessor under its py3 name would
+    // collide with another member of the generated Cython `cppclass`: the
+    // constructor, another field's `F_ref()`, or a union's `getType()`,
+    // `get_F()` or `set_F()`.
+    def.property("accessor_name_conflict?", [this](const t_field& self) {
+      const t_structured* parent = context().get_field_parent(&self);
+      assert(parent != nullptr);
+      const std::string name = python::get_py3_name(self);
+      if (name == "c" + parent->name()) {
+        return true;
+      }
+      const bool is_union = parent->is<t_union>();
+      if (is_union && name == "getType") {
+        return true;
+      }
+      for (const t_field* field :
+           context_->get_structured_context(*parent).nonHiddenFields) {
+        const std::string other = python::get_py3_name(*field);
+        if (name == other + "_ref" ||
+            (is_union && (name == "get_" + other || name == "set_" + other))) {
+          return true;
+        }
+      }
+      return false;
+    });
     def.property("hasDefaultValue?", [this](const t_field& self) {
       return field_has_default_value(self, context_->get_field_cpp_kind(self));
     });

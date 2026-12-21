@@ -72,7 +72,9 @@ cdef extern from "thrift/compiler/test/fixtures/basic-enum/gen-cpp2/module_types
         bint operator<=(cMyStruct&)
         bint operator>=(cMyStruct&)
         __field_ref[cMyEnum] myEnum_ref "myEnum_ref" ()
+        __field_ref[cMyEnum] myEnum "myEnum" ()
         __field_ref[cMyBigEnum] myBigEnum_ref "myBigEnum_ref" ()
+        __field_ref[cMyBigEnum] myBigEnum "myBigEnum" ()
 
 cdef extern from "thrift/compiler/test/fixtures/basic-enum/gen-cpp2/module_constants.h" namespace "::test::fixtures::enumstrict":
     cdef cMyEnum ckOne "::test::fixtures::enumstrict::module_constants::kOne"()

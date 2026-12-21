@@ -56,6 +56,7 @@ cdef extern from "thrift/compiler/test/fixtures/interactions/gen-cpp2/module_typ
         bint operator<=(cCustomException&)
         bint operator>=(cCustomException&)
         __field_ref[string] message_ref "message_ref" ()
+        __field_ref[string] message "message" ()
 
 
     cdef cppclass cShouldBeBoxed "::cpp2::ShouldBeBoxed":
@@ -68,4 +69,5 @@ cdef extern from "thrift/compiler/test/fixtures/interactions/gen-cpp2/module_typ
         bint operator<=(cShouldBeBoxed&)
         bint operator>=(cShouldBeBoxed&)
         __field_ref[string] sessionId_ref "sessionId_ref" ()
+        __field_ref[string] sessionId "sessionId" ()
 
