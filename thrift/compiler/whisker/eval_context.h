@@ -285,6 +285,13 @@ class eval_context {
       const ast::variable_lookup& path);
 
   /**
+   * Returns the value with the same errors as look_up_object, but no receiver.
+   * Use look_up_object for function calls that need the receiver as `self`.
+   */
+  expected<object, lookup_error> look_up_value(
+      const ast::variable_lookup& path);
+
+  /**
    * Creates a new "derived" eval_context from the current one.
    *
    * A derived eval_context has a fresh stack (empty) but retains the same
@@ -296,6 +303,9 @@ class eval_context {
 
  private:
   explicit eval_context(diagnostics_engine&, object globals);
+
+  template <typename T>
+  expected<T, lookup_error> look_up_impl(const ast::variable_lookup&);
 
   /**
    * A lexical scope which determines how name lookups are performed within the

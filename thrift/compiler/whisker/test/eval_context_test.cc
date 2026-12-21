@@ -228,6 +228,72 @@ TEST_F(EvalContextTest, custom_map_delegator) {
   EXPECT_EQ(**ctx.look_up_object(path("foo")), "foofoo");
 }
 
+TEST_F(EvalContextTest, value_lookup_matches_full_lookup) {
+  auto child = w::map({{"leaf", w::string("a sufficiently long string")}});
+  auto root = w::map({{"x", w::i64(42)}});
+  auto ctx = eval_context::with_root_scope(diags(), root);
+  ctx.push_scope(w::map());
+  ctx.bind_local("x", w::map({{"child", child}})).value();
+  auto check = [&](const ast::variable_lookup& name) {
+    auto value = ctx.look_up_value(name);
+    auto full = ctx.look_up_object(name);
+    ASSERT_TRUE(value.has_value());
+    ASSERT_TRUE(full.has_value());
+    EXPECT_EQ(*value, full->found);
+  };
+  check(path());
+  check(path("x"));
+  check(path("x", "child", "leaf"));
+  check(path("x", "child", "leaf"));
+  ctx.pop_scope();
+  EXPECT_EQ(ctx.look_up_value(path("x")).value(), w::i64(42));
+}
+
+TEST_F(EvalContextTest, value_lookup_matches_full_lookup_errors) {
+  auto root = w::map({{"x", w::map({{"child", w::map()}})}});
+  auto ctx = eval_context::with_root_scope(diags(), root);
+  ctx.push_scope(w::map());
+  auto missing = path("unknown", "leaf");
+  auto scope = get_error<eval_scope_lookup_error>(ctx.look_up_value(missing));
+  auto full = get_error<eval_scope_lookup_error>(ctx.look_up_object(missing));
+  EXPECT_EQ(scope.property_name(), full.property_name());
+  EXPECT_EQ(scope.searched_scopes(), full.searched_scopes());
+  EXPECT_EQ(scope.cause(), full.cause());
+
+  auto name = path("x", "child", "unknown");
+  auto err = get_error<eval_property_lookup_error>(ctx.look_up_value(name));
+  auto ref = get_error<eval_property_lookup_error>(ctx.look_up_object(name));
+  EXPECT_EQ(err.property_name(), ref.property_name());
+  EXPECT_EQ(err.success_path(), ref.success_path());
+  EXPECT_EQ(err.missing_from(), ref.missing_from());
+  EXPECT_EQ(err.cause(), ref.cause());
+}
+
+TEST_F(EvalContextTest, value_lookup_preserves_throwing_getter_receiver) {
+  struct Getter : native_function {
+    object invoke(context ctx) override {
+      EXPECT_TRUE(ctx.self().is_native_handle());
+      throw eval_error("getter failed");
+    }
+  };
+  struct Box {
+  } box;
+  auto proto = prototype<>::from(
+      {{"fail", prototype<>::property(std::make_shared<Getter>())}});
+  auto receiver = w::native_handle(manage_as_static(box), proto);
+  auto root = w::map({{"x", w::map({{"box", receiver}})}});
+  auto ctx = eval_context::with_root_scope(diags(), root);
+  auto name = path("x", "box", "fail");
+  auto err = get_error<eval_property_lookup_error>(ctx.look_up_value(name));
+  auto ref = get_error<eval_property_lookup_error>(ctx.look_up_object(name));
+  EXPECT_EQ(err.missing_from(), receiver);
+  EXPECT_EQ(err.missing_from(), ref.missing_from());
+  EXPECT_EQ(err.success_path(), ref.success_path());
+  EXPECT_EQ(err.property_name(), ref.property_name());
+  EXPECT_EQ(err.cause(), "getter failed");
+  EXPECT_EQ(err.cause(), ref.cause());
+}
+
 TEST_F(EvalContextTest, custom_map_lookup_throws) {
   class throws_on_lookup : public map {
    public:
@@ -239,21 +305,30 @@ TEST_F(EvalContextTest, custom_map_lookup_throws) {
 
   {
     auto ctx = eval_context::with_root_scope(diags(), thrower);
-    auto err = get_error<eval_scope_lookup_error>(
-        ctx.look_up_object(path("will-throw")));
+    auto name = path("will-throw");
+    auto err = get_error<eval_scope_lookup_error>(ctx.look_up_object(name));
     EXPECT_EQ(err.property_name(), "will-throw");
     EXPECT_EQ(err.cause(), "I always throw!");
+    auto value = get_error<eval_scope_lookup_error>(ctx.look_up_value(name));
+    EXPECT_EQ(value.property_name(), err.property_name());
+    EXPECT_EQ(value.searched_scopes(), err.searched_scopes());
+    EXPECT_EQ(value.cause(), err.cause());
   }
 
   {
     auto ctx =
         eval_context::with_root_scope(diags(), w::map({{"foo", thrower}}));
-    auto err = get_error<eval_property_lookup_error>(
-        ctx.look_up_object(path("foo", "will-throw")));
+    auto name = path("foo", "will-throw");
+    auto err = get_error<eval_property_lookup_error>(ctx.look_up_object(name));
     EXPECT_EQ(err.missing_from(), thrower);
     EXPECT_EQ(err.property_name(), "will-throw");
     EXPECT_EQ(err.success_path(), std::vector<std::string>{"foo"});
     EXPECT_EQ(err.cause(), "I always throw!");
+    auto value = get_error<eval_property_lookup_error>(ctx.look_up_value(name));
+    EXPECT_EQ(value.property_name(), err.property_name());
+    EXPECT_EQ(value.success_path(), err.success_path());
+    EXPECT_EQ(value.missing_from(), err.missing_from());
+    EXPECT_EQ(value.cause(), err.cause());
   }
 }
 

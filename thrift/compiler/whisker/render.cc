@@ -533,14 +533,33 @@ class virtual_machine {
 
   using lookup_result = eval_context::lookup_result;
 
-  // Performs a lookup of a variable in the current scope or reports diagnostics
-  // on failure. Failing to lookup a variable is a fatal error.
-  lookup_result lookup_variable(const ast::variable_lookup& variable_lookup) {
+  object lookup_value(const ast::variable_lookup& name) {
+    return unwrap_lookup(name, current_frame().context.look_up_value(name));
+  }
+
+  lookup_result lookup_with_receiver(const ast::variable_lookup& name) {
+    return unwrap_lookup(name, current_frame().context.look_up_object(name));
+  }
+
+ private:
+  template <typename T>
+  T unwrap_lookup(
+      const ast::variable_lookup& name,
+      expected<T, eval_context::lookup_error>&& result) {
+    if (result.has_value()) {
+      return std::move(*result);
+    }
+    report_lookup_error(name, result.error());
+    return T{};
+  }
+
+  void report_lookup_error(
+      const ast::variable_lookup& variable_lookup,
+      const eval_context::lookup_error& error) {
     auto undefined_diag_level = opts_.strict_undefined_variables;
-    return whisker::visit(
-        current_frame().context.look_up_object(variable_lookup),
-        [](const lookup_result& value) -> lookup_result { return value; },
-        [&](const eval_scope_lookup_error& err) -> lookup_result {
+    detail::variant_match(
+        error,
+        [&](const eval_scope_lookup_error& err) {
           // A non-empty cause means a native getter threw eval_error, which is
           // always fatal (unlike a genuinely absent name, which is governed by
           // strict_undefined_variables).
@@ -573,9 +592,8 @@ class virtual_machine {
             }
             return message;
           });
-          return lookup_result::without_parent(whisker::make::null);
         },
-        [&](const eval_property_lookup_error& err) -> lookup_result {
+        [&](const eval_property_lookup_error& err) {
           auto src_range = detail::variant_match(
               variable_lookup.chain,
               [&](ast::variable_lookup::this_ref) -> source_range {
@@ -609,10 +627,10 @@ class virtual_machine {
             // Fail rendering in strict mode
             diags_.abort_rendering(variable_lookup.loc.begin);
           }
-          return lookup_result::without_parent(whisker::make::null);
         });
   }
 
+ public:
   /**
    * Reports a diagnostic and fails rendering depending on the type of the
    * provided value and render_options::strict_boolean_conditional.
@@ -664,7 +682,7 @@ class virtual_machine {
           return whisker::make::false_value;
         },
         [&](const ast::variable_lookup& variable_lookup) -> object {
-          return lookup_variable(variable_lookup).found;
+          return lookup_value(variable_lookup);
         },
         [&](const function_call& func) -> object {
           return detail::variant_match(
@@ -709,7 +727,7 @@ class virtual_machine {
               },
               [&](const function_call::user_defined& user_defined) -> object {
                 const ast::variable_lookup& name = user_defined.name;
-                lookup_result lookup = lookup_variable(name);
+                auto lookup = lookup_with_receiver(name);
                 if (!lookup->is_native_function()) {
                   diags_.report_fatal_error(
                       name.loc.begin,
@@ -814,7 +832,7 @@ class virtual_machine {
           capture.loc,
           std::vector{ast::variable_component{
               capture.loc, std::nullopt /* prototype */, capture}}};
-      object captured_object = lookup_variable(capture_lookup).found;
+      object captured_object = lookup_value(capture_lookup);
       captures.emplace(std::pair{capture, std::move(captured_object)});
     }
 
@@ -1205,7 +1223,7 @@ class render_engine {
   }
 
   void visit(const ast::section_block& section) {
-    object section_variable = vm_.lookup_variable(section.variable).found;
+    object section_variable = vm_.lookup_value(section.variable);
 
     const auto maybe_report_coercion = [&] {
       vm_.maybe_report_boolean_coercion(

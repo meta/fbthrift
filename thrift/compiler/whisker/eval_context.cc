@@ -17,6 +17,7 @@
 #include <thrift/compiler/whisker/eval_context.h>
 
 #include <algorithm>
+#include <concepts>
 #include <iterator>
 #include <utility>
 
@@ -169,13 +170,28 @@ eval_context::bind_local(std::string name, object value) {
 
 expected<eval_context::lookup_result, eval_context::lookup_error>
 eval_context::look_up_object(const ast::variable_lookup& lookup) {
+  return look_up_impl<lookup_result>(lookup);
+}
+
+expected<object, eval_context::lookup_error> eval_context::look_up_value(
+    const ast::variable_lookup& lookup) {
+  return look_up_impl<object>(lookup);
+}
+
+template <typename T>
+expected<T, eval_context::lookup_error> eval_context::look_up_impl(
+    const ast::variable_lookup& lookup) {
   assert(!stack_.empty());
-  using result = expected<lookup_result, lookup_error>;
+  using result = expected<T, lookup_error>;
 
   return detail::variant_match(
       lookup.chain,
       [&](ast::variable_lookup::this_ref) -> result {
-        return lookup_result::without_parent(stack_.back().this_ref());
+        if constexpr (std::same_as<T, object>) {
+          return stack_.back().this_ref();
+        } else {
+          return lookup_result::without_parent(stack_.back().this_ref());
+        }
       },
       [&](const std::vector<ast::variable_component>& path) -> result {
         const auto make_searched_scopes = [&]() -> std::vector<object> {
@@ -209,8 +225,8 @@ eval_context::look_up_object(const ast::variable_lookup& lookup) {
         // Crawl up through the scope stack since names can be shadowed.
         for (auto scope = stack_.rbegin(); scope != stack_.rend(); ++scope) {
           try {
-            if (auto result = scope->lookup_property(diags_, path.front())) {
-              current = result;
+            current = scope->lookup_property(diags_, path.front());
+            if (current) {
               break;
             }
           } catch (const eval_error& err) {
@@ -238,8 +254,14 @@ eval_context::look_up_object(const ast::variable_lookup& lookup) {
                   make_success_path(path.begin(), component),
                   component->as_string() /* missing_name */));
             }
-            parent = *current;
-            current = next;
+            if constexpr (std::same_as<T, object>) {
+              // Only the final hop can discard its receiver before returning.
+              if (std::next(component) == path.end()) {
+                return std::move(*next);
+              }
+            }
+            parent = std::move(*current);
+            current = std::move(next);
           } catch (const eval_error& err) {
             return unexpected(eval_property_lookup_error(
                 *current, /* missing_from */
@@ -250,7 +272,11 @@ eval_context::look_up_object(const ast::variable_lookup& lookup) {
         }
 
         assert(current.has_value());
-        return lookup_result{*current, parent};
+        if constexpr (std::same_as<T, object>) {
+          return std::move(*current);
+        } else {
+          return lookup_result{std::move(*current), std::move(parent)};
+        }
       });
 }
 

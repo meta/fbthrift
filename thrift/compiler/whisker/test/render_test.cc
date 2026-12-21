@@ -50,6 +50,91 @@ class throws_on_lookup : public map {
 
 } // namespace
 
+TEST_F(RenderTest, intermediate_owner_lives_through_next_getter) {
+  struct Factory : map {
+    mutable std::weak_ptr<const map> owner;
+
+    std::optional<object> lookup_property(std::string_view) const override {
+      auto probe = dsl::make_function([this](dsl::function::context ctx) {
+        ctx.declare_arity(0);
+        ctx.declare_named_arguments({});
+        EXPECT_TRUE(ctx.raw().self().is_native_handle());
+        return w::string(owner.expired() ? "expired" : "live");
+      });
+      auto proto = prototype<>::from(
+          {{"state", prototype<>::property(probe)}}, nullptr, "box");
+      auto box = w::native_handle(manage_as_static(*this), proto);
+      auto result = w::map({{"box", std::move(box)}});
+      owner = result.as_map();
+      return result;
+    }
+  };
+  auto factory = std::make_shared<Factory>();
+  auto result = render("{{owner.box.box:state}}", object(factory));
+  EXPECT_EQ(result, "live");
+  EXPECT_TRUE(factory->owner.expired());
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+}
+
+TEST_F(RenderTest, qualified_getter_and_function_receiver) {
+  struct Box {
+  } outer, inner;
+  const std::string call_template = "{{(a.b.base:f 42)}}";
+  int calls = 0;
+  auto fn = dsl::make_function([&](dsl::function::context ctx) {
+    ctx.declare_arity(1);
+    ctx.declare_named_arguments({});
+    EXPECT_EQ(ctx.self<native_handle<Box>>().ptr().get(), &inner);
+    return ctx.argument<i64>(0);
+  });
+  auto getter = dsl::make_function([&](dsl::function::context ctx) {
+    ctx.declare_arity(0);
+    ctx.declare_named_arguments({});
+    EXPECT_EQ(ctx.self<native_handle<Box>>().ptr().get(), &inner);
+    EXPECT_EQ(
+        ctx.raw().location().begin.offset(), call_template.find("base:f"));
+    ++calls;
+    return w::native_function(fn);
+  });
+  auto proto = prototype<>::from(
+      {{"f", prototype<>::property(getter)}}, nullptr, "base");
+  auto b = w::native_handle(manage_as_static(inner), proto);
+  auto parent = prototype<>::from({{"b", prototype<>::fixed_object(b)}});
+  auto a = w::native_handle(manage_as_static(outer), parent);
+  auto root = w::map({{"a", a}});
+  EXPECT_EQ(render(call_template, root), "42");
+  EXPECT_EQ(calls, 1);
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  EXPECT_FALSE(render("{{(a.b.base:f)}}", root));
+  EXPECT_EQ(calls, 2);
+  ASSERT_FALSE(diagnostics().empty());
+  EXPECT_THAT(diagnostics()[0].message(), testing::HasSubstr("a.b.base:f"));
+}
+
+TEST_F(RenderTest, repeated_local_lookup_with_self_alias) {
+  struct Box {
+  } box;
+  int calls = 0;
+  auto again = dsl::make_function([&](dsl::function::context ctx) -> object {
+    EXPECT_EQ(ctx.self<native_handle<Box>>().ptr().get(), &box);
+    ++calls;
+    return ctx.raw().self();
+  });
+  auto proto = prototype<>::from({
+      {"again", prototype<>::property(again)},
+      {"name", prototype<>::fixed_object(w::string("box"))},
+  });
+  auto root = w::map({{"obj", w::native_handle(manage_as_static(box), proto)}});
+  EXPECT_EQ(
+      render(
+          "{{#let x = obj}}"
+          "{{x.again.again.name}}/{{x.again.name}}/{{x.name}}",
+          root),
+      "box/box/box");
+  EXPECT_EQ(calls, 3);
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+}
+
 TEST_F(RenderTest, basic) {
   auto result = render(
       "Some text {{foo}} More text", w::map({{"foo", w::string("bar")}}));
