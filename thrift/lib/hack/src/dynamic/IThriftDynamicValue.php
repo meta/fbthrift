@@ -137,7 +137,7 @@ abstract class IThriftDynamicValue {
   /**
    * A hash of this value, equal for values `isEqualTo` finds equal. Throws for
    * an `any` or a value holding one, so those can't be set elements or map
-   * keys yet; C++ doesn't hash them yet either.
+   * keys; C++ doesn't hash them either.
    */
   abstract public function hash()[write_props]: int;
 

@@ -92,8 +92,8 @@ final class ThriftDynamicCodecTest extends WWWTest {
   }
 
   /**
-   * A map keyed by an alias of `string` reads the key form a `string`-keyed
-   * map does: a JSON5 object.
+   * A map keyed by an alias of `string` reads and writes the key form a
+   * `string`-keyed map does: a JSON5 object.
    */
   public function testMapKeyedByAnAliasOfString(): void {
     $name = (new ThriftTypeSystemBuilder())
@@ -105,15 +105,27 @@ final class ThriftDynamicCodecTest extends WWWTest {
       ->userDefined('meta.com/thrift/test/Name')
       ->asOpaqueAlias();
     $type = ThriftTypeSystem::mapOf($name, ThriftTypeSystem::i32());
+    $map = ThriftDynamicValue::makeMap(
+      $type,
+      vec[tuple(ThriftDynamicValue::makeOpaqueAlias($name, 'a'), 1)],
+    );
     expect(
       ThriftDynamicValue::readFrom(
         $type,
         new TJson5Protocol(new TMemoryBuffer('{"a": 1}')),
-      )->isEqualTo(ThriftDynamicValue::makeMap(
-        $type,
-        vec[tuple(ThriftDynamicValue::makeOpaqueAlias($name, 'a'), 1)],
-      )),
+      )->isEqualTo($map),
     )->toBeTrue();
+    $buffer = new TMemoryBuffer();
+    $map->writeTo(new TJson5Protocol($buffer));
+    $string_keyed = new TMemoryBuffer();
+    ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf(
+        ThriftTypeSystem::string(),
+        ThriftTypeSystem::i32(),
+      ),
+      vec[tuple('a', 1)],
+    )->writeTo(new TJson5Protocol($string_keyed));
+    expect($buffer->getBuffer())->toEqual($string_keyed->getBuffer());
   }
 
   <<DataProvider('providerProtocols')>>

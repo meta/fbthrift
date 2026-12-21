@@ -29,8 +29,8 @@ module thrift.dynamic;
     ThriftDynamicI64::class,
     ThriftDynamicEnum::class,
   ),
-  Oncalls('thrift'),
-// @oss-disable: >>
+  // @oss-disable: Oncalls('thrift'),
+>>
 abstract class ThriftDynamicInteger extends ThriftDynamicPrimitive<int> {
   const bool NATIVE_KEY = true;
 

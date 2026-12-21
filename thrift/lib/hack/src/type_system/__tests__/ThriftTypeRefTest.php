@@ -101,12 +101,82 @@ final class ThriftTypeRefTest extends WWWTest {
     expect($map->keyType()->kind())->toEqual(ThriftTypeRefKind::I64);
     $set = $map->valueType()->asSet();
     expect($set->isSet())->toBeTrue();
-    expect(() ==> $set->asMap())->toThrow(
-      nameof ThriftInvalidTypeException,
-      "Type 'set<binary>' is not a map.",
-    );
     expect($set->elementType()->kind())
       ->toEqual(ThriftTypeRefKind::BINARY);
+  }
+
+  /**
+   * Each narrowing answers only for its own kind: an opaque alias answers
+   * only `asOpaqueAlias()`.
+   */
+  public function testNarrowingIsStrict(): void {
+    $ts = ThriftTypeSystemTestFixture::typeSystem();
+    $alias = $ts->userDefined(ThriftTypeSystemTestFixture::USER_ID);
+    $shape = $ts->userDefined(ThriftTypeSystemTestFixture::SHAPE);
+    expect($alias->asOpaqueAlias())->toEqual($alias);
+    expect($shape->asStructured())->toEqual($shape);
+
+    $alias_name = "Type '".ThriftTypeSystemTestFixture::USER_ID."'";
+    $mismatches = dict[
+      $alias_name.' is not a list.' => () ==> $alias->asList(),
+      $alias_name.' is not a set.' => () ==> $alias->asSet(),
+      $alias_name.' is not an enum.' => () ==> $alias->asEnum(),
+      "Type 'set<binary>' is not a map." => () ==>
+        ThriftTypeSystem::setOf(ThriftTypeSystem::binary())->asMap(),
+      "Type 'i32' is not a struct or union." => () ==>
+        ThriftTypeSystem::i32()->asStructured(),
+      "Type '".ThriftTypeSystemTestFixture::SHAPE."' is not a struct." => () ==>
+        $shape->asStruct(),
+      "Type '".ThriftTypeSystemTestFixture::POINT."' is not a union." => () ==>
+        self::point()->asUnion(),
+      "Type 'i32' is not an opaque alias." => () ==>
+        ThriftTypeSystem::i32()->asOpaqueAlias(),
+    ];
+    foreach ($mismatches as $message => $narrow) {
+      expect($narrow)->toThrow(nameof ThriftInvalidTypeException, $message);
+    }
+  }
+
+  /**
+   * An opaque alias takes its target's wire type, read from the target's id,
+   * so an alias that contains itself is built without recursing.
+   */
+  public function testWireType(): void {
+    $ts = ThriftTypeSystemTestFixture::typeSystem();
+    expect(ThriftTypeSystem::binary()->wireType())->toEqual(TType::STRING);
+    expect(ThriftTypeSystem::any()->wireType())->toEqual(TType::STRUCT);
+    expect($ts->userDefined(ThriftTypeSystemTestFixture::COLOR)->wireType())
+      ->toEqual(TType::I32);
+    expect($ts->userDefined(ThriftTypeSystemTestFixture::SHAPE)->wireType())
+      ->toEqual(TType::STRUCT);
+    expect($ts->userDefined(ThriftTypeSystemTestFixture::USER_ID)->wireType())
+      ->toEqual(TType::I32);
+
+    $binary_alias = 'meta.com/thrift/test/BinaryAlias';
+    $any_alias = 'meta.com/thrift/test/AnyAlias';
+    $self_list = 'meta.com/thrift/test/SelfList';
+    $aliases = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $binary_alias,
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::binary()),
+      )
+      ->addType(
+        $any_alias,
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::any()),
+      )
+      ->addType(
+        $self_list,
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::list(ThriftTypeIds::uri($self_list)),
+        ),
+      )
+      ->build();
+    expect($aliases->userDefined($binary_alias)->wireType())
+      ->toEqual(TType::STRING);
+    expect($aliases->userDefined($any_alias)->wireType())
+      ->toEqual(TType::STRUCT);
+    expect($aliases->userDefined($self_list)->wireType())
+      ->toEqual(TType::LST);
   }
 
   private static function point(): ThriftStructTypeRef {

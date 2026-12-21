@@ -29,18 +29,36 @@ module thrift.dynamic;
  * payloads that encode the same value differently, are not equal.
  * Equivalent to C++ `AnyData` equality, which compares the `AnyStruct`s field
  * by field and the payload bytewise. The compact form of an `AnyStruct` is
- * deterministic, so comparing those bytes, computed on first use, gives the
- * same answer.
+ * deterministic, so comparing those bytes, computed once, gives the same
+ * answer.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftDynamicAny extends IThriftDynamicValue {
 
-  private ?string $bytes = null;
-
+  /**
+   * Holds `$any`, whose compact form is `$bytes` when known. Throws for an
+   * `AnyStruct` with a payload but no valid type or no protocol, as C++ `Any`.
+   */
   internal function __construct(
     ThriftTypeRef $type,
     private apache_thrift_type_AnyStruct $any,
+    private ?string $bytes = null,
   )[] {
+    if ($any->data !== '') {
+      $any_type = $any->type;
+      $protocol = $any->protocol;
+      if (
+        $any_type is null ||
+        !ThriftTypeSystem::isValidAnyType($any_type->toThriftStruct()) ||
+        $protocol is null ||
+        $protocol->getType() ===
+          apache_thrift_type_rep_ProtocolUnionEnum::_EMPTY_
+      ) {
+        throw new ThriftInvalidValueException(
+          'Cannot create Any with invalid data',
+        );
+      }
+    }
     parent::__construct($type);
   }
 
@@ -68,8 +86,12 @@ final class ThriftDynamicAny extends IThriftDynamicValue {
     ThriftTypeSystem $type_system,
   )[zoned_shallow]: IThriftDynamicValue {
     $any = $this->any;
-    return
-      self::loadStruct($any, $type_system->resolveAnyType(self::typeOf($any)));
+    $any_type = self::typeOf($any);
+    return self::loadStruct(
+      $any,
+      $any_type,
+      $type_system->resolveAnyType($any_type),
+    );
   }
 
   /**
@@ -80,7 +102,8 @@ final class ThriftDynamicAny extends IThriftDynamicValue {
   public function loadAs(
     ThriftTypeRef $type,
   )[zoned_shallow]: IThriftDynamicValue {
-    return self::loadStruct($this->any, $type);
+    $any = $this->any;
+    return self::loadStruct($any, self::typeOf($any), $type);
   }
 
   <<__Override>>
@@ -105,7 +128,7 @@ final class ThriftDynamicAny extends IThriftDynamicValue {
 
   /**
    * Throws: an `any`, or a value holding one, can't be a set element or map
-   * key yet. C++ `DatumHash` doesn't hash `any`s yet either.
+   * key. C++ `DatumHash` doesn't hash `any`s either.
    */
   <<__Override>>
   public function hash()[write_props]: int {
@@ -156,7 +179,7 @@ final class ThriftDynamicAny extends IThriftDynamicValue {
     mixed $_data,
   )[write_props]: facebook\thrift\type_system\SerializableRecord {
     throw new ThriftInvalidValueException(
-      'No record for values of type '.$type->typeName(),
+      "Values of type '".$type->typeName()."' have no record",
     );
   }
 
@@ -191,10 +214,11 @@ final class ThriftDynamicAny extends IThriftDynamicValue {
 
   private static function loadStruct(
     apache_thrift_type_AnyStruct $any,
+    apache_thrift_type_rep_TypeStruct $any_type,
     ThriftTypeRef $type,
   )[zoned_shallow]: IThriftDynamicValue {
     if (
-      TCompactSerializer::serialize(self::typeOf($any)) !==
+      TCompactSerializer::serialize($any_type) !==
         TCompactSerializer::serialize(ThriftTypeSystem::toAnyType($type))
     ) {
       throw new ThriftInvalidValueException(

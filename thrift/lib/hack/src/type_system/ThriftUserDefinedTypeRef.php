@@ -29,8 +29,8 @@ module thrift.type_system;
     ThriftEnumTypeRef::class,
     ThriftOpaqueAliasTypeRef::class,
   ),
-  Oncalls('thrift'),
-// @oss-disable: >>
+  // @oss-disable: Oncalls('thrift'),
+>>
 abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
 
   internal function __construct(

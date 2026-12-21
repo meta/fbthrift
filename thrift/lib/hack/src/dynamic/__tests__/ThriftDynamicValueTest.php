@@ -548,6 +548,11 @@ final class ThriftDynamicValueTest extends WWWTest {
         ThriftDynamicValue::makeI64(7),
         false,
       ),
+      'a string and a binary' => $case(
+        ThriftDynamicValue::makeString('a'),
+        ThriftDynamicValue::makeBinary('a'),
+        false,
+      ),
       '-0.0 and 0.0' => $case(
         ThriftDynamicValue::makeDouble((float)'-0'),
         ThriftDynamicValue::makeDouble(0.0),
@@ -561,6 +566,19 @@ final class ThriftDynamicValueTest extends WWWTest {
       'NaN inside a list' => $case(
         ThriftDynamicValue::makeList($double_list, vec[Math\NAN]),
         ThriftDynamicValue::makeList($double_list, vec[Math\NAN]),
+        false,
+      ),
+      'lists in another order' => $case(
+        ThriftDynamicValue::makeList($double_list, vec[1.0, 2.0]),
+        ThriftDynamicValue::makeList($double_list, vec[2.0, 1.0]),
+        false,
+      ),
+      'empty lists of different element types' => $case(
+        ThriftDynamicValue::makeList($double_list, vec[]),
+        ThriftDynamicValue::makeList(
+          ThriftTypeSystem::listOf(ThriftTypeSystem::float()),
+          vec[],
+        ),
         false,
       ),
       'sets in another order' => $case(
@@ -588,6 +606,11 @@ final class ThriftDynamicValueTest extends WWWTest {
         ThriftDynamicValue::makeMap($i32_map, vec[tuple(1, 99)]),
         false,
       ),
+      'maps with another key' => $case(
+        ThriftDynamicValue::makeMap($i32_map, vec[tuple(1, 10)]),
+        ThriftDynamicValue::makeMap($i32_map, vec[tuple(2, 10)]),
+        false,
+      ),
       'hashed maps in another order' => $case(
         ThriftDynamicValue::makeMap(
           $double_map,
@@ -602,6 +625,11 @@ final class ThriftDynamicValueTest extends WWWTest {
       'hashed maps with another value' => $case(
         ThriftDynamicValue::makeMap($double_map, vec[tuple(1.5, 10)]),
         ThriftDynamicValue::makeMap($double_map, vec[tuple(1.5, 99)]),
+        false,
+      ),
+      'hashed maps with another key' => $case(
+        ThriftDynamicValue::makeMap($double_map, vec[tuple(1.5, 10)]),
+        ThriftDynamicValue::makeMap($double_map, vec[tuple(2.5, 10)]),
         false,
       ),
       'equal structs' => $case(
@@ -622,11 +650,6 @@ final class ThriftDynamicValueTest extends WWWTest {
       'unions with another active field' => $case(
         ThriftDynamicValue::makeUnion($union_type, 'i16Value', 1),
         ThriftDynamicValue::makeUnion($union_type, 'i32Value', 1),
-        false,
-      ),
-      'unions holding a string and a binary' => $case(
-        ThriftDynamicValue::makeUnion($union_type, 'stringValue', 'a'),
-        ThriftDynamicValue::makeUnion($union_type, 'binaryValue', 'a'),
         false,
       ),
       'empty and non-empty unions' => $case(

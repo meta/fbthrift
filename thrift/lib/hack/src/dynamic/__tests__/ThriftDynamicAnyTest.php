@@ -163,21 +163,7 @@ final class ThriftDynamicAnyTest extends WWWTest {
       TCompactSerializer::serialize($any->asAny()->anyStruct()),
     );
 
-    $holder_type = (new ThriftTypeSystemBuilder())
-      ->addType(
-        'meta.com/thrift/test/Holder',
-        ThriftTypeDefinitionHelper::struct(vec[
-          ThriftTypeDefinitionHelper::field(
-            id=1,
-            name='payload',
-            presence=facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
-            type_id=ThriftTypeIds::any(),
-          ),
-        ]),
-      )
-      ->build()
-      ->userDefined('meta.com/thrift/test/Holder')
-      ->asStruct();
+    $holder_type = self::holder();
     $holder =
       ThriftDynamicValue::makeStruct($holder_type, dict['payload' => $any]);
     $bytes = new TMemoryBuffer();
@@ -200,11 +186,25 @@ final class ThriftDynamicAnyTest extends WWWTest {
       ->toThrow(nameof ThriftInvalidValueException, 'Cannot load empty Any');
   }
 
+  /**
+   * A terse `any` field at its default is written: an `AnyStruct` is never
+   * empty.
+   */
+  public function testTerseAnyIsWritten(): void {
+    $buffer = new TMemoryBuffer();
+    ThriftDynamicValue::makeDefault(self::holder())
+      ->writeTo(TSimpleJSONProtocol::cppCompatible($buffer));
+    expect($buffer->getBuffer())->toContainSubstring('"terse"');
+  }
+
   public function testLoadAsAnotherType(): void {
     expect(
       () ==> ThriftDynamicValue::makeAnyOf(ThriftDynamicValue::makeI32(7))
         ->asAny()
-        ->loadAs(ThriftTypeSystem::i64()),
+        ->loadAs(
+          ThriftTypeSystemTestFixture::typeSystem()
+            ->userDefined(ThriftTypeSystemTestFixture::COLOR),
+        ),
     )->toThrow(
       nameof ThriftInvalidValueException,
       'Type mismatch: Any contains different type than requested',
@@ -265,7 +265,27 @@ final class ThriftDynamicAnyTest extends WWWTest {
     );
     expect(() ==> $any->toRecord())->toThrow(
       nameof ThriftInvalidValueException,
-      'No record for values of type any',
+      "Values of type 'any' have no record",
+    );
+    expect(
+      () ==> ThriftDynamicValue::makeStruct(
+        self::holder(),
+        dict['payload' => $any],
+      )->toRecord(),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Values of type 'any' have no record",
+    );
+    expect(
+      () ==> ThriftDynamicValue::fromRecord(
+        facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape('fieldSetDatum' => dict[]),
+        ),
+        ThriftTypeSystem::any(),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      'Unimplemented: fromRecord(TypeRef::Any)',
     );
     expect(
       () ==> ThriftDynamicValue::makeSet(
@@ -284,6 +304,57 @@ final class ThriftDynamicAnyTest extends WWWTest {
     )->toThrow(
       nameof ThriftInvalidValueException,
       "Values of type 'any' can't be hashed",
+    );
+  }
+
+  public static function providerInvalidData(
+  ): dict<string, shape('any' => apache_thrift_type_AnyStruct)> {
+    $stored = () ==> ThriftDynamicValue::makeAnyOf(
+      ThriftDynamicValue::makeI32(7),
+    )->anyStruct();
+    $no_type = $stored();
+    $no_type->type = null;
+    $incomplete_type = $stored();
+    $incomplete_type->type = ThriftTypeStructAdapter::fromThrift(
+      apache_thrift_type_rep_TypeStruct::fromShape(shape(
+        'name' => apache_thrift_type_standard_TypeName::fromShape(
+          shape('listType' => apache_thrift_type_standard_Void::Unused),
+        ),
+      )),
+    );
+    $no_protocol = $stored();
+    $no_protocol->protocol = null;
+    $empty_protocol = $stored();
+    $empty_protocol->protocol =
+      apache_thrift_type_rep_ProtocolUnion::withDefaultValues();
+    return dict[
+      'no type' => shape('any' => $no_type),
+      'incomplete type' => shape('any' => $incomplete_type),
+      'no protocol' => shape('any' => $no_protocol),
+      'empty protocol' => shape('any' => $empty_protocol),
+    ];
+  }
+
+  /**
+   * An `AnyStruct` with a payload but no valid type or no protocol is
+   * rejected when made or read, as C++ `Any` rejects it.
+   */
+  <<DataProvider('providerInvalidData')>>
+  public function testInvalidData(apache_thrift_type_AnyStruct $any): void {
+    expect(() ==> ThriftDynamicValue::makeAny($any))->toThrow(
+      nameof ThriftInvalidValueException,
+      'Cannot create Any with invalid data',
+    );
+    expect(
+      () ==> ThriftDynamicValue::readFrom(
+        ThriftTypeSystem::any(),
+        new TCompactProtocolAccelerated(
+          new TMemoryBuffer(TCompactSerializer::serialize($any)),
+        ),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      'Cannot create Any with invalid data',
     );
   }
 
@@ -312,5 +383,30 @@ final class ThriftDynamicAnyTest extends WWWTest {
     );
     expect($read->type()->typeName())->toEqual($uri);
     expect($read->isEqualTo($value))->toBeTrue();
+  }
+
+  private static function holder(): ThriftStructTypeRef {
+    $uri = 'meta.com/thrift/test/Holder';
+    return (new ThriftTypeSystemBuilder())
+      ->addType(
+        $uri,
+        ThriftTypeDefinitionHelper::struct(vec[
+          ThriftTypeDefinitionHelper::field(
+            id=1,
+            name='payload',
+            presence=facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
+            type_id=ThriftTypeIds::any(),
+          ),
+          ThriftTypeDefinitionHelper::field(
+            id=2,
+            name='terse',
+            presence=facebook\thrift\type_system\PresenceQualifier::TERSE,
+            type_id=ThriftTypeIds::any(),
+          ),
+        ]),
+      )
+      ->build()
+      ->userDefined($uri)
+      ->asStruct();
   }
 }

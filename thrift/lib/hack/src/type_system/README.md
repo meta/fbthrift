@@ -29,7 +29,7 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 | `ThriftTypeDefinitionHelper` | `TypeSystemBuilder::DefinitionHelper` | Builds definitions for `addType`: fields, structs, unions, enums, opaque aliases, source info. |
 | `ThriftTypeIds` | `TypeIds` | Builds the generated `TypeId`s that name field and alias types in definitions. |
 | `ThriftLinkedTypeSystem` | `SchemaRegistry` | Types of the generated classes in this build. Adds entry points from a class. |
-| `ThriftTypeRef` | `TypeRef` | Sealed base of one class per kind: kind, name, identity. |
+| `ThriftTypeRef` | `TypeRef` | Sealed base of one class per kind: kind, wire type, name, identity. |
 | `ThriftPrimitiveTypeRef` | `TypeRef` of a primitive kind | `bool` to `binary`, and `any`. |
 | `ThriftListTypeRef`, `ThriftSetTypeRef`, `ThriftMapTypeRef` | `TypeRef::List`, `Set`, `Map` | Element, key and value types. |
 | `ThriftUserDefinedTypeRef` | `DefinitionRef` | Sealed base of the user-defined kinds: URI, annotations. |
@@ -54,6 +54,7 @@ ThriftTypeSystem
   userDefined(string $uri): ThriftUserDefinedTypeRef   throws if unknown
   resolveTypeId(TypeId): ThriftTypeRef                 the type a generated `TypeId` names
   resolveAnyType(TypeStruct), static toAnyType(type)   the type an `any` names, and back (C++ TypeSystemTraits)
+  static isValidAnyType(TypeStruct): bool             C++ `Type::isValid`
   getKnownUris(): ?keyset<string>                      null if not enumerable
   getUserDefinedTypeBySourceIdentifier(ThriftSourceIdentifier), getSourceIdentifierForUserDefinedType(type)
   getUserDefinedTypesAtLocation(string $location): dict<name, ThriftUserDefinedTypeRef>
@@ -84,6 +85,9 @@ ThriftLinkedTypeSystem extends ThriftTypeSystem
 
 ThriftTypeRef (sealed)
   kind(), isStructured(), isStruct(), isUnion(), isEnum(), isAny(), isOpaqueAlias(), isList(), isSet(), isMap()
+  wireType(): TType                                  the type protocols write; an opaque alias's is its target's
+  asList(), asSet(), asMap(), asStructured(), asStruct(), asUnion(), asEnum(), asOpaqueAlias()
+                                                     narrow or throw ThriftInvalidTypeException; an alias answers only asOpaqueAlias()
   typeName(): string                                 `TypeId` name: URI, `list<x>`, `map<k, v>`
   isEqualIdentityTo(ThriftTypeRef): bool
 
@@ -112,7 +116,7 @@ ThriftEnumValueDefinition
  SerializableTypeSystem (data) ──► ThriftSerializedTypeSystem ─┘      one per URI
 ```
 
-- **One class per kind,** sealed, as in Python's port; C++ pairs `TypeRef::Kind` with node classes the same way. Each fact lives only on the kinds that have it, so asking a list for its fields is a type error. Code that handles several kinds switches on `kind()`, which Hack checks for every case, and narrows with `as`. Hot loops (the codec, protocols) dispatch that way too, never through a method on each class.
+- **One class per kind,** sealed, as in Python's port; C++ pairs `TypeRef::Kind` with node classes the same way. Each fact lives only on the kinds that have it, so asking a list for its fields is a type error. Code that handles several kinds switches on `kind()`, which Hack checks for every case, and narrows with `asList()` and the like. Hot loops (the codec, protocols) dispatch that way too, never through a method on each class.
 - **A module,** `thrift.type_system`. Constructors are `internal`: only type systems create types.
 - **One form.** Every backing produces a `SerializableTypeDefinitionEntry` per URI, and `ThriftTypeRef` reads only entries. A field's type is a `TypeId`: a primitive, a container of `TypeId`s, or the URI of a user type, resolved through the same type system on first use.
 - **Linked-in types.** Codegen converts each generated type to its entry and emits it as a constant on the class (on `<Enum>_TEnumStaticMetadata` for enums). `ThriftLinkedTypeSystem` finds the class through `ThriftTypeRegistry` and decodes the constant once per class. `ThriftTypeInfo` and its caches are unchanged. Their terse and required fields are `UNQUALIFIED`, as C++ `SyntaxGraph` reports them (a C++ TODO), so codecs write them even at their default; the converter keeps that, though the Hack SyntaxGraph has the raw qualifier.

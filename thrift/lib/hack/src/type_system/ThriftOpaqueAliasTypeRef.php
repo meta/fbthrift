@@ -48,15 +48,23 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
       facebook\thrift\type_system\TypeIdEnum::mapType => TType::MAP,
     ];
 
+  private facebook\thrift\type_system\TypeId $targetId;
+
   internal function __construct(
     ThriftTypeSystem $type_system,
     string $uri,
-    private facebook\thrift\type_system\SerializableOpaqueAliasDefinition
-      $definition,
+    facebook\thrift\type_system\SerializableOpaqueAliasDefinition $definition,
   )[] {
+    $target_id = $definition->targetType;
+    if ($target_id is null) {
+      throw new ThriftInvalidTypeException(
+        "Opaque alias '".$uri."' has no target type.",
+      );
+    }
+    $this->targetId = $target_id;
     parent::__construct(
       ThriftTypeRefKind::OPAQUE_ALIAS,
-      self::targetWireType($uri, $definition->targetType),
+      self::targetWireType($uri, $target_id),
       $uri,
       $type_system,
       $definition->annotations,
@@ -81,13 +89,7 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
     if ($target is nonnull) {
       return $target;
     }
-    $id = $this->definition->targetType;
-    if ($id is null) {
-      throw new ThriftInvalidTypeException(
-        "Opaque alias '".$this->uri."' has no target type.",
-      );
-    }
-    $target = $this->typeSystem->resolveTypeId($id);
+    $target = $this->typeSystem->resolveTypeId($this->targetId);
     $this->target = $target;
     return $target;
   }
@@ -98,13 +100,8 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
    */
   private static function targetWireType(
     string $uri,
-    ?facebook\thrift\type_system\TypeId $target,
+    facebook\thrift\type_system\TypeId $target,
   )[]: TType {
-    if ($target is null) {
-      throw new ThriftInvalidTypeException(
-        "Opaque alias '".$uri."' has no target type.",
-      );
-    }
     $id_type = $target->getType();
     $wire_type = self::TARGET_WIRE_TYPES[$id_type] ?? null;
     if ($wire_type is nonnull) {

@@ -47,8 +47,8 @@ abstract class ThriftTypeRef {
   }
 
   /**
-   * The type protocols write this type's values as, as C++ `ToTTypeFn` gives
-   * it. An opaque alias is written as its target.
+   * The wire type protocols use for this type's values, as C++ `ToTTypeFn`
+   * gives it. An opaque alias uses its target's.
    */
   final public function wireType()[]: TType {
     return $this->wireType;

@@ -1068,12 +1068,15 @@ final class ThriftDynamicBridgeTest extends WWWTest {
   }
 
   /**
-   * Alias fields take the alias type, with a primitive or a list target, and
-   * write the generated object's bytes.
+   * Alias fields take the alias type, with a primitive or a container target,
+   * and union fields of a container alias write the generated object's bytes.
+   * A mismatch names the alias.
    */
   public function testOpaqueAliasFields(): void {
     $user_id = 'meta.com/thrift/test/OneAlias';
     $int_list = 'meta.com/thrift/test/IntList';
+    $int_set = 'meta.com/thrift/test/IntSet';
+    $string_map = 'meta.com/thrift/test/StringMap';
     $types = (new ThriftTypeSystemBuilder())
       ->addType(
         $user_id,
@@ -1083,6 +1086,18 @@ final class ThriftDynamicBridgeTest extends WWWTest {
         $int_list,
         ThriftTypeDefinitionHelper::opaqueAlias(
           ThriftTypeIds::list(ThriftTypeIds::i32()),
+        ),
+      )
+      ->addType(
+        $int_set,
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::set(ThriftTypeIds::i32()),
+        ),
+      )
+      ->addType(
+        $string_map,
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::map(ThriftTypeIds::string(), ThriftTypeIds::i32()),
         ),
       )
       ->addType(
@@ -1096,7 +1111,10 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ->addType(
         ThriftDynamicJson5TestTypes::UNION,
         ThriftTypeDefinitionHelper::union(vec[
+          self::field(2, 'stringValue', ThriftTypeIds::uri($user_id)),
           self::field(12, 'listValue', ThriftTypeIds::uri($int_list)),
+          self::field(13, 'setValue', ThriftTypeIds::uri($int_set)),
+          self::field(14, 'mapValue', ThriftTypeIds::uri($string_map)),
         ]),
       )
       ->build();
@@ -1110,19 +1128,37 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     expect($one?->type()?->typeName())->toEqual($user_id);
     expect($one?->asI32())->toEqual(1);
 
-    $object = facebook\thrift\json5\ExampleUnion::withDefaultValues();
-    $object->set_listValue(vec[1, 2]);
-    $union = ThriftDynamicBridge::toDynamicValue(
-      $types->userDefined(ThriftDynamicJson5TestTypes::UNION)->asUnion(),
-      $object,
+    $union_type =
+      $types->userDefined(ThriftDynamicJson5TestTypes::UNION)->asUnion();
+    foreach (
+      dict[
+        'listValue' => tuple($int_list, shape('listValue' => vec[1, 2])),
+        'setValue' => tuple($int_set, shape('setValue' => keyset[3, 1])),
+        'mapValue' =>
+          tuple($string_map, shape('mapValue' => dict['b' => 2, 'a' => 1])),
+      ] as $name => list($alias, $fields)
+    ) {
+      $object = facebook\thrift\json5\ExampleUnion::fromShape($fields);
+      $union = ThriftDynamicBridge::toDynamicValue($union_type, $object);
+      expect($union->asStructured()->getField($name)?->type()?->typeName())
+        ->toEqual($alias);
+      $buffer = new TMemoryBuffer();
+      $union->writeTo(new TCompactProtocolAccelerated($buffer));
+      expect(PHP\bin2hex($buffer->getBuffer()))
+        ->toEqual(PHP\bin2hex(TCompactSerializer::serialize($object)));
+    }
+
+    expect(
+      () ==> ThriftDynamicBridge::toDynamicValue(
+        $union_type,
+        facebook\thrift\json5\ExampleUnion::fromShape(
+          shape('stringValue' => 'a'),
+        ),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Wrote string where type '".$user_id."' is expected",
     );
-    $list = $union->asStructured()->getField('listValue');
-    expect($list?->type()?->typeName())->toEqual($int_list);
-    expect($list?->asList()?->count())->toEqual(2);
-    $buffer = new TMemoryBuffer();
-    $union->writeTo(new TCompactProtocolAccelerated($buffer));
-    expect(PHP\bin2hex($buffer->getBuffer()))
-      ->toEqual(PHP\bin2hex(TCompactSerializer::serialize($object)));
   }
 
   /**

@@ -105,21 +105,14 @@ internal abstract final class ThriftDynamicData {
     ThriftTypeRef $type,
   )[write_props]: class<IThriftDynamicValue> {
     $kind = $type->kind();
-    $class = self::PRIMITIVES[$kind] ?? self::OTHERS[$kind] ?? null;
-    if ($class is nonnull) {
-      return $class;
-    }
-    if ($type is ThriftOpaqueAliasTypeRef) {
-      return self::classOf($type->targetType());
-    }
-    throw new ThriftInvalidValueException(
-      "Values of type '".$type->typeName()."' aren't supported yet",
-    );
+    return self::PRIMITIVES[$kind] ??
+      self::OTHERS[$kind] ??
+      self::classOf($type->asOpaqueAlias()->targetType());
   }
 
   /**
    * The value class of `$type`'s raw data, or null when `$type` isn't a
-   * primitive or enum type.
+   * primitive or enum type, or an opaque alias of one.
    */
   public static function primitiveClassOf(
     ThriftTypeRef $type,

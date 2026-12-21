@@ -23,8 +23,8 @@ module thrift.dynamic;
  */
 <<
   __Sealed(ThriftDynamicString::class, ThriftDynamicBinary::class),
-  Oncalls('thrift'),
-// @oss-disable: >>
+  // @oss-disable: Oncalls('thrift'),
+>>
 abstract class ThriftDynamicByteString extends ThriftDynamicPrimitive<string> {
   const bool NATIVE_KEY = true;
 

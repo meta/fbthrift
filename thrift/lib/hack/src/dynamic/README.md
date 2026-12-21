@@ -36,6 +36,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 | struct | `dict` from field id to data; every non-optional field present, optional fields only when set |
 | union | empty, or a field id and its data |
 | any | its own copy of the standard `AnyStruct`: type, protocol and the value's bytes |
+| opaque alias | its target's data; the value keeps the alias type |
 
 - **A class per kind.** Values are sealed under `IThriftDynamicValue`: a class per primitive kind (`ThriftDynamicBool`, `ThriftDynamicI32`, …, grouped under `ThriftDynamicPrimitive`) and one per other kind. An operation that starts from a value is a method on its class. One that starts from a type, such as `makeDefault`, looks up the kind's class in `ThriftDynamicData` and calls its static method. Only the map key form looks at the kind: string and enum keys use the alternative form, as C++ `hasAlternativeMapKeyForm` does.
 - **Presence follows C++:** every non-optional field always holds a value, so there is no null unqualified field.

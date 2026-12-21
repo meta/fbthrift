@@ -142,7 +142,11 @@ abstract class ThriftTypeSystem {
     return $this->resolveValidAnyType($type);
   }
 
-  private static function isValidAnyType(
+  /**
+   * Whether `$type` names a type fully, as C++ `Type::isValid`: containers
+   * have their parameters and named types a valid URI.
+   */
+  public static function isValidAnyType(
     apache_thrift_type_rep_TypeStruct $type,
   )[]: bool {
     $name = $type->name;

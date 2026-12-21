@@ -210,17 +210,20 @@ abstract final class ThriftDynamicValue {
   }
 
   /**
-   * An `any` holding a copy of `$any`.
+   * An `any` holding a copy of `$any`. Throws when `$any` has a payload but no
+   * valid type or no protocol, as C++ `Any`.
    */
   public static function makeAny(
     apache_thrift_type_AnyStruct $any,
   )[write_props]: ThriftDynamicAny {
+    $bytes = TCompactSerializer::serialize($any);
     return new ThriftDynamicAny(
       ThriftTypeSystem::any(),
       TCompactSerializer::deserialize(
-        TCompactSerializer::serialize($any),
+        $bytes,
         apache_thrift_type_AnyStruct::withDefaultValues(),
       ),
+      $bytes,
     );
   }
 

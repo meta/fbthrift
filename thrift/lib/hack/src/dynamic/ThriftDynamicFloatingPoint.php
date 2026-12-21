@@ -26,8 +26,8 @@ module thrift.dynamic;
  */
 <<
   __Sealed(ThriftDynamicFloat::class, ThriftDynamicDouble::class),
-  Oncalls('thrift'),
-// @oss-disable: >>
+  // @oss-disable: Oncalls('thrift'),
+>>
 abstract class ThriftDynamicFloatingPoint
   extends ThriftDynamicPrimitive<float> {
   const bool NATIVE_KEY = false;

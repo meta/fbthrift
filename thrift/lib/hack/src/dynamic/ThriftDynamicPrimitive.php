@@ -31,8 +31,8 @@ module thrift.dynamic;
     ThriftDynamicFloatingPoint::class,
     ThriftDynamicByteString::class,
   ),
-  Oncalls('thrift'),
-// @oss-disable: >>
+  // @oss-disable: Oncalls('thrift'),
+>>
 abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
 
   /**
