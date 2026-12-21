@@ -77,7 +77,7 @@ abstract class IThriftDynamicMap
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicMap {
-    $type = $type as ThriftMapTypeRef;
+    $type = $type->asMap();
     $key_type = $type->keyType();
     $value_type = $type->valueType();
     $key_wire_type = null;
@@ -115,7 +115,7 @@ abstract class IThriftDynamicMap
   internal static function defaultData(
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicMap {
-    return (new ThriftDynamicMapBuilder($type as ThriftMapTypeRef))->build();
+    return (new ThriftDynamicMapBuilder($type->asMap()))->build();
   }
 
   <<__Override>>
@@ -123,7 +123,7 @@ abstract class IThriftDynamicMap
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: IThriftDynamicMap {
-    $type = $type as ThriftMapTypeRef;
+    $type = $type->asMap();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::mapDatum,

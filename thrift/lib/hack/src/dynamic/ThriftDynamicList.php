@@ -121,7 +121,7 @@ abstract class ThriftDynamicList
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicList {
-    $type = $type as ThriftListTypeRef;
+    $type = $type->asList();
     $element_type = $type->elementType();
     $wire_type = null;
     $size = null;
@@ -150,7 +150,7 @@ abstract class ThriftDynamicList
   internal static function defaultData(
     ThriftTypeRef $type,
   )[]: ThriftDynamicList {
-    return self::fromData($type as ThriftListTypeRef, vec[]);
+    return self::fromData($type->asList(), vec[]);
   }
 
   <<__Override>>
@@ -158,7 +158,7 @@ abstract class ThriftDynamicList
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: ThriftDynamicList {
-    $type = $type as ThriftListTypeRef;
+    $type = $type->asList();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::listDatum,

@@ -40,7 +40,8 @@ final class ThriftDynamicBridgeTest extends WWWTest {
 
   public function testEmptyUnion(): void {
     $union = ThriftDynamicJson5TestTypes::typeSystem()
-      ->userDefined(ThriftDynamicJson5TestTypes::UNION) as ThriftUnionTypeRef;
+      ->userDefined(ThriftDynamicJson5TestTypes::UNION)
+      ->asUnion();
     self::expectSameValue(
       ThriftDynamicValue::makeDefault($union),
       facebook\thrift\json5\ExampleUnion::withDefaultValues(),
@@ -143,7 +144,8 @@ final class ThriftDynamicBridgeTest extends WWWTest {
         ),
       )))
       ->build()
-      ->userDefined($foo) as ThriftStructTypeRef;
+      ->userDefined($foo)
+      ->asStruct();
 
     $unadapted = AdapterTest\FooWithoutAdapters::fromShape(shape(
       'intField' => 1,
@@ -243,15 +245,14 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ->build();
     $struct = ThriftDynamicBridge::toDynamicValue(
       $types->userDefined(ThriftDynamicJson5TestTypes::OUT_OF_ORDER)
-        as ThriftStructTypeRef,
+        ->asStruct(),
       facebook\thrift\json5\OutOfOrderFields::fromShape(
         shape('One' => 1, 'Two' => 2, 'Three' => 3),
       ),
     );
     expect($struct->asStructured()->getField('Two')?->asI32())->toEqual(2);
     $recursive = ThriftDynamicBridge::toDynamicValue(
-      $types->userDefined('facebook.com/thrift/json5/Recursive')
-        as ThriftStructTypeRef,
+      $types->userDefined('facebook.com/thrift/json5/Recursive')->asStruct(),
       facebook\thrift\json5\Recursive::fromShape(shape(
         'children' => vec[
           facebook\thrift\json5\Recursive::fromShape(shape('ids' => keyset[1])),
@@ -262,8 +263,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     $ids = $recursive->asStructured()->getField('ids')?->asSet();
     expect($ids?->count())->toEqual(1);
     expect($ids?->contains(ThriftDynamicValue::makeI32(5)))->toBeTrue();
-    $union = $types->userDefined(ThriftDynamicJson5TestTypes::UNION)
-      as ThriftUnionTypeRef;
+    $union = $types->userDefined(ThriftDynamicJson5TestTypes::UNION)->asUnion();
     $other = facebook\thrift\json5\ExampleUnion::withDefaultValues();
     $other->set_stringValue('s');
     expect(
@@ -277,7 +277,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       () ==> ThriftDynamicBridge::toDynamicValue(
         ThriftDynamicJson5TestTypes::typeSystem()
           ->userDefined(ThriftDynamicJson5TestTypes::UNION)
-          as ThriftUnionTypeRef,
+          ->asUnion(),
         facebook\thrift\json5\Nested::fromShape(shape('nested' => 'n')),
       ),
     )->toThrow(
@@ -327,7 +327,8 @@ final class ThriftDynamicBridgeTest extends WWWTest {
         ]),
       )
       ->build()
-      ->userDefined($prefix.'UnionField') as ThriftStructTypeRef;
+      ->userDefined($prefix.'UnionField')
+      ->asStruct();
     $union = ThriftDynamicBridge::toDynamicValue(
       $type,
       facebook\thrift\json5\Unqualified::fromShape(shape(
@@ -386,7 +387,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       ->build();
     $convert = (string $name, IThriftStruct $object) ==>
       ThriftDynamicBridge::toDynamicValue(
-        $types->userDefined($prefix.$name) as ThriftStructTypeRef,
+        $types->userDefined($prefix.$name)->asStruct(),
         $object,
       );
     $rejects = (string $name, IThriftStruct $object, string $message) ==> {
@@ -431,7 +432,7 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     IThriftStruct $object,
   ): string {
     $value = ThriftDynamicBridge::toDynamicValue(
-      $expected->type() as ThriftStructuredTypeRef,
+      $expected->type()->asStructured(),
       $object,
     );
     expect($value->type()->isEqualIdentityTo($expected->type()))->toBeTrue();

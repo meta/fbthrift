@@ -45,7 +45,7 @@ final class ThriftSerializedTypeSystemTest extends WWWTest {
   public function testOpaqueAliasTarget(): void {
     $alias = ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::USER_ID)
-      as ThriftOpaqueAliasTypeRef;
+      ->asOpaqueAlias();
     expect($alias->targetType()->kind())->toEqual(ThriftTypeRefKind::I32);
   }
 
@@ -121,10 +121,11 @@ final class ThriftSerializedTypeSystemTest extends WWWTest {
           ThriftTypeIds::uri(ThriftTypeSystemTestFixture::POINT),
         ),
       ),
-    ) as ThriftMapTypeRef;
+    )
+      ->asMap();
 
     expect($map->keyType()->isEnum())->toBeTrue();
-    expect(($map->valueType() as ThriftListTypeRef)->elementType())
+    expect($map->valueType()->asList()->elementType())
       ->toBeInstanceOf(ThriftStructTypeRef::class);
   }
 

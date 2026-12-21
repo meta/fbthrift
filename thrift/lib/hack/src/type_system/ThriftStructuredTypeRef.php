@@ -29,6 +29,11 @@ module thrift.type_system;
 >>
 abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
 
+  <<__Override>>
+  final public function asStructured()[]: ThriftStructuredTypeRef {
+    return $this;
+  }
+
   internal function __construct(
     ThriftTypeRefKind $kind,
     ThriftTypeSystem $type_system,

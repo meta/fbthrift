@@ -26,6 +26,11 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
 
+  <<__Override>>
+  final public function asOpaqueAlias()[]: ThriftOpaqueAliasTypeRef {
+    return $this;
+  }
+
   const dict<facebook\thrift\type_system\TypeIdEnum, TType> TARGET_WIRE_TYPES =
     dict[
       facebook\thrift\type_system\TypeIdEnum::boolType => TType::BOOL,

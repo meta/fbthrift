@@ -23,7 +23,7 @@ module thrift.type_system;
 /**
  * One Thrift type: the Hack counterpart of the C++ `type_system::TypeRef`.
  * Each kind has its own class. Code that handles several kinds switches on
- * `kind()` and narrows with `as`.
+ * `kind()` and narrows with `asList()` and the like.
  */
 <<
   __Sealed(
@@ -96,6 +96,54 @@ abstract class ThriftTypeRef {
    * Thrift name of a primitive, or `list<x>`, `set<x>` and `map<k, v>`.
    */
   abstract public function typeName()[]: string;
+
+  public function asList()[]: ThriftListTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not a list.",
+    );
+  }
+
+  public function asSet()[]: ThriftSetTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not a set.",
+    );
+  }
+
+  public function asMap()[]: ThriftMapTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not a map.",
+    );
+  }
+
+  public function asStructured()[]: ThriftStructuredTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not a struct or union.",
+    );
+  }
+
+  public function asStruct()[]: ThriftStructTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not a struct.",
+    );
+  }
+
+  public function asUnion()[]: ThriftUnionTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not a union.",
+    );
+  }
+
+  public function asEnum()[]: ThriftEnumTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not an enum.",
+    );
+  }
+
+  public function asOpaqueAlias()[]: ThriftOpaqueAliasTypeRef {
+    throw new ThriftInvalidTypeException(
+      "Type '".$this->typeName()."' is not an opaque alias.",
+    );
+  }
 
   /**
    * Whether both refer to the same Thrift type, as C++ compares `TypeId`s:

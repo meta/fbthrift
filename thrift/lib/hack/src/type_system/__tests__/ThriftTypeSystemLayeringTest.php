@@ -29,7 +29,7 @@ final class ThriftTypeSystemLayeringTest extends WWWTest {
     $base = ThriftTypeSystemTestFixture::typeSystem();
     $layered = self::line()->buildLayeredOn($base);
 
-    $start = ($layered->userDefined(self::LINE) as ThriftStructTypeRef)
+    $start = ($layered->userDefined(self::LINE)->asStruct())
       ->atName('start')
       ->type();
     expect($start)->toEqual(

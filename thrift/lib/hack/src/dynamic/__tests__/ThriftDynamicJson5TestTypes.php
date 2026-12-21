@@ -248,7 +248,7 @@ final class ThriftDynamicJson5TestTypes {
       ),
       'enumValue' => tuple(
         ThriftDynamicValue::makeEnum(
-          $types->userDefined(self::ENUM) as ThriftEnumTypeRef,
+          $types->userDefined(self::ENUM)->asEnum(),
           -1,
         ),
         shape('enumValue' => facebook\thrift\json5\Enum::NEGATIVE_ONE),
@@ -287,7 +287,7 @@ final class ThriftDynamicJson5TestTypes {
         shape('mapValue' => dict['b' => 2, 'a' => 1]),
       ),
     ];
-    $union = $types->userDefined(self::UNION) as ThriftUnionTypeRef;
+    $union = $types->userDefined(self::UNION)->asUnion();
     return Dict\map_with_key(
       $members,
       ($name, $member) ==> shape(
@@ -299,6 +299,6 @@ final class ThriftDynamicJson5TestTypes {
   }
 
   public static function struct(string $uri): ThriftStructTypeRef {
-    return self::typeSystem()->userDefined($uri) as ThriftStructTypeRef;
+    return self::typeSystem()->userDefined($uri)->asStruct();
   }
 }

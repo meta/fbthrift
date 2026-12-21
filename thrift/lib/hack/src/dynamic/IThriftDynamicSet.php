@@ -69,7 +69,7 @@ abstract class IThriftDynamicSet
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicSet {
-    $type = $type as ThriftSetTypeRef;
+    $type = $type->asSet();
     $element_type = $type->elementType();
     $wire_type = null;
     $size = null;
@@ -98,7 +98,7 @@ abstract class IThriftDynamicSet
   internal static function defaultData(
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicSet {
-    return (new ThriftDynamicSetBuilder($type as ThriftSetTypeRef))->build();
+    return (new ThriftDynamicSetBuilder($type->asSet()))->build();
   }
 
   <<__Override>>
@@ -106,7 +106,7 @@ abstract class IThriftDynamicSet
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: IThriftDynamicSet {
-    $type = $type as ThriftSetTypeRef;
+    $type = $type->asSet();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::setDatum,

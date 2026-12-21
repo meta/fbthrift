@@ -163,7 +163,7 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicStruct {
-    $type = $type as ThriftStructTypeRef;
+    $type = $type->asStruct();
     $fields = dict[];
     $name = null;
     $protocol->readStructBegin(inout $name);
@@ -188,7 +188,7 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
   internal static function defaultData(
     ThriftTypeRef $type,
   )[write_props]: ThriftDynamicStruct {
-    $type = $type as ThriftStructTypeRef;
+    $type = $type->asStruct();
     return new self($type, ThriftDynamicValue::structDefaults($type));
   }
 
@@ -203,7 +203,7 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: ThriftDynamicStruct {
-    $type = $type as ThriftStructTypeRef;
+    $type = $type->asStruct();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::fieldSetDatum,

@@ -89,7 +89,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
       return 0;
     }
     $top = $this->depth - 1;
-    $type = $this->frames[$top]['type'] as ThriftStructuredTypeRef;
+    $type = $this->frames[$top]['type']->asStructured();
     $field = $type->tryAtId($id);
     if ($field is null) {
       $this->skipDepth = 0;
@@ -139,7 +139,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
         ),
       );
     } else {
-      $type = $type as ThriftStructTypeRef;
+      $type = $type->asStruct();
       $this->deliver(
         new ThriftDynamicStruct(
           $type,
@@ -166,10 +166,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
     }
     $frame = $this->pop();
     $this->deliver(
-      ThriftDynamicList::fromData(
-        $frame['type'] as ThriftListTypeRef,
-        $frame['elements'],
-      ),
+      ThriftDynamicList::fromData($frame['type']->asList(), $frame['elements']),
     );
     return 0;
   }
@@ -525,7 +522,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
     if ($type is ThriftSetTypeRef) {
       return $type->elementType();
     }
-    $map_type = $type as ThriftMapTypeRef;
+    $map_type = $type->asMap();
     return
       $frame['key'] is null ? $map_type->keyType() : $map_type->valueType();
   }

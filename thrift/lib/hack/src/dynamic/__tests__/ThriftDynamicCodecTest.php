@@ -294,7 +294,8 @@ final class ThriftDynamicCodecTest extends WWWTest {
         ]),
       )
       ->build()
-      ->userDefined('meta.com/thrift/test/XY') as ThriftStructTypeRef;
+      ->userDefined('meta.com/thrift/test/XY')
+      ->asStruct();
     $i32s = ThriftTypeSystem::listOf(ThriftTypeSystem::i32());
     return dict[
       'string with path delimiters' => shape(

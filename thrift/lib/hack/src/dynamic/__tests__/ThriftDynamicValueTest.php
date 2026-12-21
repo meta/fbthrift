@@ -53,7 +53,7 @@ final class ThriftDynamicValueTest extends WWWTest {
         'make' => () ==> ThriftDynamicValue::makeEnum(
           ThriftTypeSystemTestFixture::typeSystem()
             ->userDefined(ThriftTypeSystemTestFixture::COLOR)
-            as ThriftEnumTypeRef,
+            ->asEnum(),
           1 << 31,
         ),
       ),
@@ -74,7 +74,8 @@ final class ThriftDynamicValueTest extends WWWTest {
     'sibling' => (function(IThriftDynamicValue): mixed),
   )> {
     $color = ThriftTypeSystemTestFixture::typeSystem()
-      ->userDefined(ThriftTypeSystemTestFixture::COLOR) as ThriftEnumTypeRef;
+      ->userDefined(ThriftTypeSystemTestFixture::COLOR)
+      ->asEnum();
     return dict[
       'bool' => shape(
         'value' => ThriftDynamicValue::makeBool(true),
@@ -439,7 +440,8 @@ final class ThriftDynamicValueTest extends WWWTest {
 
   public function testUnion(): void {
     $shape = ThriftTypeSystemTestFixture::typeSystem()
-      ->userDefined(ThriftTypeSystemTestFixture::SHAPE) as ThriftUnionTypeRef;
+      ->userDefined(ThriftTypeSystemTestFixture::SHAPE)
+      ->asUnion();
     $empty = ThriftDynamicValue::makeDefault($shape);
     expect($empty->asUnion()->isEmpty())->toBeTrue();
     expect($empty->asUnion()->activeField())->toBeNull();
@@ -563,7 +565,8 @@ final class ThriftDynamicValueTest extends WWWTest {
     expect($maps->count())->toEqual(2);
 
     $shape = ThriftTypeSystemTestFixture::typeSystem()
-      ->userDefined(ThriftTypeSystemTestFixture::SHAPE) as ThriftUnionTypeRef;
+      ->userDefined(ThriftTypeSystemTestFixture::SHAPE)
+      ->asUnion();
     $radius = (float $r) ==> ThriftDynamicValue::makeUnion(
       $shape,
       'radius',
@@ -826,8 +829,7 @@ final class ThriftDynamicValueTest extends WWWTest {
     );
     expect($empty->toRecord()->getx_fieldSetDatum())->toEqual(dict[]);
     $zero = ThriftDynamicValue::makeUnion(
-      $types->userDefined(ThriftDynamicJson5TestTypes::UNION)
-        as ThriftUnionTypeRef,
+      $types->userDefined(ThriftDynamicJson5TestTypes::UNION)->asUnion(),
       'i32Value',
       ThriftDynamicValue::makeI32(0),
     );
@@ -905,7 +907,8 @@ final class ThriftDynamicValueTest extends WWWTest {
 
   private static function point(): ThriftStructTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
-      ->userDefined(ThriftTypeSystemTestFixture::POINT) as ThriftStructTypeRef;
+      ->userDefined(ThriftTypeSystemTestFixture::POINT)
+      ->asStruct();
   }
 
   private static function config(
@@ -972,11 +975,13 @@ final class ThriftDynamicValueTest extends WWWTest {
         )),
       )
       ->buildLayeredOn(ThriftTypeSystemTestFixture::typeSystem())
-      ->userDefined($uri) as ThriftStructTypeRef;
+      ->userDefined($uri)
+      ->asStruct();
   }
 
   private static function color(): ThriftEnumTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
-      ->userDefined(ThriftTypeSystemTestFixture::COLOR) as ThriftEnumTypeRef;
+      ->userDefined(ThriftTypeSystemTestFixture::COLOR)
+      ->asEnum();
   }
 }

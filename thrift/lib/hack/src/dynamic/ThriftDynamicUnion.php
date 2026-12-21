@@ -143,7 +143,7 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicUnion {
-    $type = $type as ThriftUnionTypeRef;
+    $type = $type->asUnion();
     $name = null;
     $protocol->readStructBegin(inout $name);
     $wire_type = null;
@@ -177,7 +177,7 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   internal static function defaultData(
     ThriftTypeRef $type,
   )[]: ThriftDynamicUnion {
-    return new self($type as ThriftUnionTypeRef, null);
+    return new self($type->asUnion(), null);
   }
 
   /**
@@ -189,7 +189,7 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: ThriftDynamicUnion {
-    $type = $type as ThriftUnionTypeRef;
+    $type = $type->asUnion();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::fieldSetDatum,

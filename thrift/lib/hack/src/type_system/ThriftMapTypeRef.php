@@ -26,6 +26,11 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftMapTypeRef extends ThriftTypeRef {
 
+  <<__Override>>
+  final public function asMap()[]: ThriftMapTypeRef {
+    return $this;
+  }
+
   internal function __construct(
     private ThriftTypeRef $keyType,
     private ThriftTypeRef $valueType,

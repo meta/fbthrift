@@ -97,17 +97,22 @@ final class ThriftTypeRefTest extends WWWTest {
     ));
 
     expect($type->isList())->toBeTrue();
-    $map = $type->elementType() as ThriftMapTypeRef;
+    $map = $type->elementType()->asMap();
     expect($map->keyType()->kind())->toEqual(ThriftTypeRefKind::I64);
-    $set = $map->valueType() as ThriftSetTypeRef;
+    $set = $map->valueType()->asSet();
     expect($set->isSet())->toBeTrue();
+    expect(() ==> $set->asMap())->toThrow(
+      nameof ThriftInvalidTypeException,
+      "Type 'set<binary>' is not a map.",
+    );
     expect($set->elementType()->kind())
       ->toEqual(ThriftTypeRefKind::BINARY);
   }
 
   private static function point(): ThriftStructTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
-      ->userDefined(ThriftTypeSystemTestFixture::POINT) as ThriftStructTypeRef;
+      ->userDefined(ThriftTypeSystemTestFixture::POINT)
+      ->asStruct();
   }
 
   public function testFieldsInDefinitionOrder(): void {
@@ -179,7 +184,8 @@ final class ThriftTypeRefTest extends WWWTest {
 
   public function testUnionFields(): void {
     $shape = ThriftTypeSystemTestFixture::typeSystem()
-      ->userDefined(ThriftTypeSystemTestFixture::SHAPE) as ThriftUnionTypeRef;
+      ->userDefined(ThriftTypeSystemTestFixture::SHAPE)
+      ->asUnion();
     expect($shape->atId(2)->type()->kind())
       ->toEqual(ThriftTypeRefKind::DOUBLE);
   }
@@ -243,16 +249,15 @@ final class ThriftTypeRefTest extends WWWTest {
       )
       ->build();
 
-    $point = $types->userDefined(ThriftTypeSystemTestFixture::POINT)
-      as ThriftStructTypeRef;
+    $point =
+      $types->userDefined(ThriftTypeSystemTestFixture::POINT)->asStruct();
     expect($point->isSealed())->toBeTrue();
     expect($point->annotations())->toEqual($annotations);
     $x = $point->atId(1);
     expect($x->customDefault())->toEqual($default);
     expect($x->annotations())->toEqual($annotations);
 
-    $color = $types->userDefined(ThriftTypeSystemTestFixture::COLOR)
-      as ThriftEnumTypeRef;
+    $color = $types->userDefined(ThriftTypeSystemTestFixture::COLOR)->asEnum();
     expect($color->annotations())->toEqual($annotations);
     $values = $color->values();
     expect(Vec\map($values, $v ==> tuple($v->name(), $v->datum())))

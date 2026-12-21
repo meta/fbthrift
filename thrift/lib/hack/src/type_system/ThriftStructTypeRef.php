@@ -23,6 +23,11 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftStructTypeRef extends ThriftStructuredTypeRef {
 
+  <<__Override>>
+  final public function asStruct()[]: ThriftStructTypeRef {
+    return $this;
+  }
+
   internal function __construct(
     ThriftTypeSystem $type_system,
     string $uri,

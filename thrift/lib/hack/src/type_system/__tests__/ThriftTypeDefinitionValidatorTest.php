@@ -105,7 +105,8 @@ final class ThriftTypeDefinitionValidatorTest extends WWWTest {
       (
         self::add(ThriftTypeDefinitionHelper::struct(vec[self::bareField()]))
           ->build()
-          ->userDefined(self::URI) as ThriftStructTypeRef
+          ->userDefined(self::URI)
+          ->asStruct()
       )->fields(),
     );
     expect(tuple($field->id(), $field->name(), $field->presence()))->toEqual(

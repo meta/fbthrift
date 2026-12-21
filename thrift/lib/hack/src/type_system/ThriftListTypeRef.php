@@ -26,6 +26,11 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftListTypeRef extends ThriftTypeRef {
 
+  <<__Override>>
+  final public function asList()[]: ThriftListTypeRef {
+    return $this;
+  }
+
   internal function __construct(private ThriftTypeRef $elementType)[] {
     parent::__construct(ThriftTypeRefKind::LIST, TType::LST);
   }

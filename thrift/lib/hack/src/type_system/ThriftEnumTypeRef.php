@@ -23,6 +23,11 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftEnumTypeRef extends ThriftUserDefinedTypeRef {
 
+  <<__Override>>
+  final public function asEnum()[]: ThriftEnumTypeRef {
+    return $this;
+  }
+
   internal function __construct(
     ThriftTypeSystem $type_system,
     string $uri,
