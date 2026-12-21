@@ -514,6 +514,147 @@ final class ThriftDynamicValueTest extends WWWTest {
     expect($set->find(ThriftDynamicValue::makeFloat(0.0)))->toBeNull();
   }
 
+  public static function providerEquality(): dict<string, shape(
+    'left' => IThriftDynamicValue,
+    'right' => IThriftDynamicValue,
+    'equal' => bool,
+  )> {
+    $i32_set = ThriftTypeSystem::setOf(ThriftTypeSystem::i32());
+    $double_set = ThriftTypeSystem::setOf(ThriftTypeSystem::double());
+    $i32_map =
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
+    $double_map = ThriftTypeSystem::mapOf(
+      ThriftTypeSystem::double(),
+      ThriftTypeSystem::i32(),
+    );
+    $double_list = ThriftTypeSystem::listOf(ThriftTypeSystem::double());
+    $union_type = ThriftDynamicJson5TestTypes::typeSystem()
+      ->userDefined(ThriftDynamicJson5TestTypes::UNION)
+      ->asUnion();
+    $point = self::point();
+    $case = (
+      IThriftDynamicValue $left,
+      IThriftDynamicValue $right,
+      bool $equal,
+    ) ==> shape('left' => $left, 'right' => $right, 'equal' => $equal);
+    return dict[
+      'same i32' => $case(
+        ThriftDynamicValue::makeI32(7),
+        ThriftDynamicValue::makeI32(7),
+        true,
+      ),
+      'different i32' => $case(
+        ThriftDynamicValue::makeI32(7),
+        ThriftDynamicValue::makeI32(8),
+        false,
+      ),
+      'same number, different type' => $case(
+        ThriftDynamicValue::makeI32(7),
+        ThriftDynamicValue::makeI64(7),
+        false,
+      ),
+      '-0.0 and 0.0' => $case(
+        ThriftDynamicValue::makeDouble((float)'-0'),
+        ThriftDynamicValue::makeDouble(0.0),
+        true,
+      ),
+      'NaN' => $case(
+        ThriftDynamicValue::makeDouble(Math\NAN),
+        ThriftDynamicValue::makeDouble(Math\NAN),
+        false,
+      ),
+      'NaN inside a list' => $case(
+        ThriftDynamicValue::makeList($double_list, vec[Math\NAN]),
+        ThriftDynamicValue::makeList($double_list, vec[Math\NAN]),
+        false,
+      ),
+      'sets in another order' => $case(
+        ThriftDynamicValue::makeSet($i32_set, vec[1, 2]),
+        ThriftDynamicValue::makeSet($i32_set, vec[2, 1]),
+        true,
+      ),
+      'a set and its subset' => $case(
+        ThriftDynamicValue::makeSet($i32_set, vec[1]),
+        ThriftDynamicValue::makeSet($i32_set, vec[1, 2]),
+        false,
+      ),
+      'hashed sets in another order' => $case(
+        ThriftDynamicValue::makeSet($double_set, vec[1.5, (float)'-0']),
+        ThriftDynamicValue::makeSet($double_set, vec[0.0, 1.5]),
+        true,
+      ),
+      'maps in another order' => $case(
+        ThriftDynamicValue::makeMap($i32_map, vec[tuple(1, 10), tuple(2, 20)]),
+        ThriftDynamicValue::makeMap($i32_map, vec[tuple(2, 20), tuple(1, 10)]),
+        true,
+      ),
+      'maps with another value' => $case(
+        ThriftDynamicValue::makeMap($i32_map, vec[tuple(1, 10)]),
+        ThriftDynamicValue::makeMap($i32_map, vec[tuple(1, 99)]),
+        false,
+      ),
+      'hashed maps in another order' => $case(
+        ThriftDynamicValue::makeMap(
+          $double_map,
+          vec[tuple(1.5, 10), tuple((float)'-0', 20)],
+        ),
+        ThriftDynamicValue::makeMap(
+          $double_map,
+          vec[tuple(0.0, 20), tuple(1.5, 10)],
+        ),
+        true,
+      ),
+      'hashed maps with another value' => $case(
+        ThriftDynamicValue::makeMap($double_map, vec[tuple(1.5, 10)]),
+        ThriftDynamicValue::makeMap($double_map, vec[tuple(1.5, 99)]),
+        false,
+      ),
+      'equal structs' => $case(
+        ThriftDynamicValue::makeDefault($point),
+        ThriftDynamicValue::makeDefault($point),
+        true,
+      ),
+      'structs with another field value' => $case(
+        ThriftDynamicValue::makeStruct($point, dict['x' => 1]),
+        ThriftDynamicValue::makeStruct($point, dict['x' => 2]),
+        false,
+      ),
+      'a struct with and without an optional field' => $case(
+        ThriftDynamicValue::makeStruct($point, dict['label' => 'a']),
+        ThriftDynamicValue::makeDefault($point),
+        false,
+      ),
+      'unions with another active field' => $case(
+        ThriftDynamicValue::makeUnion($union_type, 'i16Value', 1),
+        ThriftDynamicValue::makeUnion($union_type, 'i32Value', 1),
+        false,
+      ),
+      'unions holding a string and a binary' => $case(
+        ThriftDynamicValue::makeUnion($union_type, 'stringValue', 'a'),
+        ThriftDynamicValue::makeUnion($union_type, 'binaryValue', 'a'),
+        false,
+      ),
+      'empty and non-empty unions' => $case(
+        ThriftDynamicValue::makeDefault($union_type),
+        ThriftDynamicValue::makeUnion($union_type, 'i32Value', 0),
+        false,
+      ),
+    ];
+  }
+
+  <<DataProvider('providerEquality')>>
+  public function testIsEqualTo(
+    IThriftDynamicValue $left,
+    IThriftDynamicValue $right,
+    bool $equal,
+  ): void {
+    expect($left->isEqualTo($right))->toEqual($equal);
+    expect($right->isEqualTo($left))->toEqual($equal);
+    if ($equal) {
+      expect($left->hash())->toEqual($right->hash());
+    }
+  }
+
   public function testStructAndContainerElements(): void {
     $point = self::point();
     $points = ThriftDynamicValue::makeSet(
@@ -629,44 +770,6 @@ final class ThriftDynamicValueTest extends WWWTest {
     expect(Vec\map($set->elements(), $e ==> $e->asBool()))->toEqual(
       vec[true, false],
     );
-  }
-
-  public static function providerEqualValues(): dict<string, shape(
-    'left' => IThriftDynamicValue,
-    'right' => IThriftDynamicValue,
-  )> {
-    $map_type =
-      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
-    $set_type = ThriftTypeSystem::setOf(ThriftTypeSystem::double());
-    return dict[
-      '-0.0 and 0.0' => shape(
-        'left' => ThriftDynamicValue::makeDouble(-0.0),
-        'right' => ThriftDynamicValue::makeDouble(0.0),
-      ),
-      'sets in another order' => shape(
-        'left' => ThriftDynamicValue::makeSet($set_type, vec[1.0, 2.0]),
-        'right' => ThriftDynamicValue::makeSet($set_type, vec[2.0, 1.0]),
-      ),
-      'maps in another order' => shape(
-        'left' => ThriftDynamicValue::makeMap(
-          $map_type,
-          vec[tuple(1, 10), tuple(2, 20)],
-        ),
-        'right' => ThriftDynamicValue::makeMap(
-          $map_type,
-          vec[tuple(2, 20), tuple(1, 10)],
-        ),
-      ),
-    ];
-  }
-
-  <<DataProvider('providerEqualValues')>>
-  public function testEqualValuesHashAlike(
-    IThriftDynamicValue $left,
-    IThriftDynamicValue $right,
-  ): void {
-    expect($left->isEqualTo($right))->toBeTrue();
-    expect($left->hash())->toEqual($right->hash());
   }
 
   public function testMapReplacesRepeatedKeysInPlace(): void {
