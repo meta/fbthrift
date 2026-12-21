@@ -24,6 +24,37 @@ final class ThriftUnionSerializationTraitTestExtendedUnion
 }
 
 <<Oncalls('thrift')>>
+final class ThriftUnionSerializationTraitTestProtocol
+  extends TCompactProtocolAccelerated {
+
+  public vec<string> $begins = vec[];
+
+  <<__Override>>
+  public function writeStructBegin(string $name)[write_props]: int {
+    $this->begins[] = 'struct';
+    return parent::writeStructBegin($name);
+  }
+
+  <<__Override>>
+  public function writeUnionBegin(string $name)[write_props]: int {
+    $this->begins[] = 'union';
+    return parent::writeStructBegin($name);
+  }
+
+  <<__Override>>
+  public function readStructBegin(inout ?string $name)[write_props]: int {
+    $this->begins[] = 'struct';
+    return parent::readStructBegin(inout $name);
+  }
+
+  <<__Override>>
+  public function readUnionBegin(inout ?string $name)[write_props]: int {
+    $this->begins[] = 'union';
+    return parent::readStructBegin(inout $name);
+  }
+}
+
+<<Oncalls('thrift')>>
 final class ThriftUnionSerializationTraitTest extends WWWTest {
 
   use ClassLevelTest;
@@ -216,5 +247,30 @@ final class ThriftUnionSerializationTraitTest extends WWWTest {
     $deserialized as ThriftUnionSerializationTraitTestExtendedUnion;
     expect($deserialized->get_int_value())->toEqual(42);
     expect($deserialized->extraField)->toEqual('extra_data');
+  }
+
+  /**
+   * A union opens with `writeUnionBegin` and `readUnionBegin`, a struct
+   * inside it with the struct calls; the bytes are unchanged.
+   */
+  public function testUnionsOpenAsUnions(): void {
+    $union = SerializerTestUnion::fromShape(shape(
+      'test_struct' =>
+        CompactTestStructSmall::fromShape(shape('ints' => vec[1, 2])),
+    ));
+    $transport = new TMemoryBuffer();
+    $protocol = new ThriftUnionSerializationTraitTestProtocol($transport);
+
+    $union->write($protocol);
+
+    expect($protocol->begins)->toEqual(vec['union', 'struct']);
+    expect($transport->getBuffer())->toEqual(
+      TCompactSerializer::serialize($union),
+    );
+    $protocol->begins = vec[];
+    $read = SerializerTestUnion::withDefaultValues();
+    $read->read($protocol);
+    expect($protocol->begins)->toEqual(vec['union', 'struct']);
+    expect($read->get_test_struct()?->ints)->toEqual(vec[1, 2]);
   }
 }

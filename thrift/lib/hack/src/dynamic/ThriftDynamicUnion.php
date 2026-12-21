@@ -121,7 +121,7 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   public function writeTo(
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    $protocol->writeStructBegin($this->unionType->uri());
+    $protocol->writeUnionBegin($this->unionType->uri());
     $active = $this->active;
     if ($active is nonnull) {
       self::writeField(
@@ -146,7 +146,7 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicUnion {
     $type = $type->asUnion();
     $name = null;
-    $protocol->readStructBegin(inout $name);
+    $protocol->readUnionBegin(inout $name);
     $wire_type = null;
     $field = self::readFieldBegin($type, $protocol, inout $wire_type);
     if ($wire_type === TType::STOP) {

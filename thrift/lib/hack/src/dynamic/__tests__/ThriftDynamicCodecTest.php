@@ -153,6 +153,24 @@ final class ThriftDynamicCodecTest extends WWWTest {
     expect($buffer->getBuffer())->toEqual($generated->getBuffer());
   }
 
+  /**
+   * A union value opens with `writeUnionBegin` and `readUnionBegin`, so
+   * protocols can tell it from a struct.
+   */
+  public function testUnionsOpenAsUnions(): void {
+    $union = ThriftDynamicJson5TestTypes::unionMembers()['mapValue']['value'];
+    $transport = new TMemoryBuffer();
+    $protocol = new ThriftUnionSerializationTraitTestProtocol($transport);
+
+    $union->writeTo($protocol);
+    expect($protocol->begins)->toEqual(vec['union']);
+    $protocol->begins = vec[];
+    $read = ThriftDynamicValue::readFrom($union->type(), $protocol);
+
+    expect($protocol->begins)->toEqual(vec['union']);
+    expect($read->isEqualTo($union))->toBeTrue();
+  }
+
   public function testStableKeyOrderIsRefused(): void {
     $map = ThriftDynamicValue::makeMap(
       ThriftTypeSystem::mapOf(

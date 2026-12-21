@@ -72,6 +72,14 @@ abstract class TProtocol {
   public abstract function writeStructBegin(string $name)[write_props]: int;
 
   /**
+   * Writes a union header; `writeStructEnd` closes it. Protocols that write
+   * unions as structs needn't override it.
+   */
+  public function writeUnionBegin(string $name)[write_props]: int {
+    return $this->writeStructBegin($name);
+  }
+
+  /**
    * Close a struct.
    *
    * @throws TException on write error
@@ -195,6 +203,14 @@ abstract class TProtocol {
   public abstract function readStructBegin(
     inout ?string $name,
   )[write_props]: int;
+
+  /**
+   * Reads a union header; `readStructEnd` closes it. Protocols that read
+   * unions as structs needn't override it.
+   */
+  public function readUnionBegin(inout ?string $name)[write_props]: int {
+    return $this->readStructBegin(inout $name);
+  }
 
   public abstract function readStructEnd()[write_props]: int;
 

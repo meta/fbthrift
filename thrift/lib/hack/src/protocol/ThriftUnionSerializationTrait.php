@@ -43,7 +43,7 @@ trait ThriftUnionSerializationTrait implements IThriftStruct {
     $tspec = $this::SPEC;
     $object_class_name = static::class;
     $union_enum_name = ArgAssert::isEnumname($object_class_name."Enum");
-    $xfer = $protocol->readStructBegin(inout $field_name);
+    $xfer = $protocol->readUnionBegin(inout $field_name);
     while (true) {
       $xfer += $protocol->readFieldBegin(
         inout $field_name,
@@ -198,7 +198,7 @@ trait ThriftUnionSerializationTrait implements IThriftStruct {
         'Operational logging: enum arg assertion exceptions',
       );
     }
-    $xfer = $protocol->writeStructBegin($this->getName());
+    $xfer = $protocol->writeUnionBegin($this->getName());
     foreach ($this::SPEC as $field_id => $field) {
       $field_name = $field['var'];
 
