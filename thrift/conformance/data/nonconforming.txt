@@ -347,10 +347,6 @@ rust[client=cpp,*]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseF
 rust[client=cpp,*]/ThriftRPCClientTest/StreamRequestFds/Success.StreamingRequestFdsTest
 rust[client=cpp,*]/ThriftRPCClientTest/SinkRequestFds/Success.StreamingRequestFdsTest
 
-# nativeclient claims descriptors only for request-response replies, so a
-# stream's first response and chunks arrive with `receive_fds` empty.
-rust[client=native,uds]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseFdsTest
-
 # A C++ server writes a frame carrying descriptors straight onto the unix socket
 # under its TLS session: `writeChainWithFds` takes the underlying
 # `AsyncFdSocket` (`FdSocket.cpp:98-115`). A client still on TLS then reads a
