@@ -37,7 +37,6 @@ abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
     ThriftTypeRefKind $kind,
     TType $wire_type,
     protected string $uri,
-    protected ThriftTypeSystem $typeSystem,
     private dict<string, facebook\thrift\type_system\SerializableRecord>
       $annotations,
   )[] {

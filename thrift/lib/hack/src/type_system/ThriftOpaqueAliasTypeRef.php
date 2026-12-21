@@ -51,7 +51,9 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
   private facebook\thrift\type_system\TypeId $targetId;
 
   internal function __construct(
-    ThriftTypeSystem $type_system,
+    // Resolves the target type when `targetType()` is called, so an alias can
+    // refer to a type defined later.
+    private ThriftTypeSystem $typeSystem,
     string $uri,
     facebook\thrift\type_system\SerializableOpaqueAliasDefinition $definition,
   )[] {
@@ -66,7 +68,6 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
       ThriftTypeRefKind::OPAQUE_ALIAS,
       self::targetWireType($uri, $target_id),
       $uri,
-      $type_system,
       $definition->annotations,
     );
   }

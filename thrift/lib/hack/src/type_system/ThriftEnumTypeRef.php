@@ -29,7 +29,6 @@ final class ThriftEnumTypeRef extends ThriftUserDefinedTypeRef {
   }
 
   internal function __construct(
-    ThriftTypeSystem $type_system,
     string $uri,
     private facebook\thrift\type_system\SerializableEnumDefinition $definition,
   )[] {
@@ -37,7 +36,6 @@ final class ThriftEnumTypeRef extends ThriftUserDefinedTypeRef {
       ThriftTypeRefKind::ENUM,
       TType::I32,
       $uri,
-      $type_system,
       $definition->annotations,
     );
   }

@@ -36,14 +36,17 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
 
   internal function __construct(
     ThriftTypeRefKind $kind,
-    ThriftTypeSystem $type_system,
+    // Resolves field types on first use rather than when this type is
+    // created, so types can refer to each other in any order, recursive types
+    // work, and a type system creates only the types its callers reach.
+    private ThriftTypeSystem $typeSystem,
     string $uri,
     private vec<facebook\thrift\type_system\SerializableFieldDefinition>
       $fieldDefinitions,
     private bool $isSealed,
     dict<string, facebook\thrift\type_system\SerializableRecord> $annotations,
   )[] {
-    parent::__construct($kind, TType::STRUCT, $uri, $type_system, $annotations);
+    parent::__construct($kind, TType::STRUCT, $uri, $annotations);
   }
 
   final public function isSealed()[]: bool {

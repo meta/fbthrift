@@ -91,7 +91,7 @@ abstract class ThriftTypeSystem {
         return
           new ThriftUnionTypeRef($this, $uri, $definition->getx_unionDef());
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::enumDef:
-        return new ThriftEnumTypeRef($this, $uri, $definition->getx_enumDef());
+        return new ThriftEnumTypeRef($uri, $definition->getx_enumDef());
       case facebook\thrift\type_system\SerializableTypeDefinitionEnum::opaqueAliasDef:
         return new ThriftOpaqueAliasTypeRef(
           $this,
