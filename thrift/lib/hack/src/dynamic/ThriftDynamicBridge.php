@@ -37,7 +37,9 @@ abstract final class ThriftDynamicBridge {
    * target's kind is known, since the serializer writes both alike. Source
    * and target URIs need not match; fields are matched by id and checked
    * against the target type. Field wrappers and collection options aren't
-   * supported yet.
+   * supported yet. An `AnyStruct` becomes an `any` value wherever an `any`,
+   * or an opaque alias of one, is expected, at any depth; C++ converts an
+   * `AnyStruct` only at the root.
    */
   public static function toDynamicValue(
     ThriftStructuredTypeRef $type,

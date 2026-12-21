@@ -63,6 +63,7 @@ generated object ──► existing serializer (reads SPEC) ──► value prot
 - A non-struct Hack value (a raw container of adapted values, say) goes through the same serializer with the spec node for its position, which comes from the generated class through `ThriftLinkedTypeSystem`.
 - `fromDynamicValue` is the reverse: a protocol answers the existing deserializer's reads from a value.
 - Fallback for a codegen variant the protocol can't serve: a round trip through compact bytes.
+- An `any` is its `AnyStruct` to generated code. The protocol takes the `AnyStruct` whole (`IThriftStructValueProtocol`), at the root and in fields. C++ converts an `AnyStruct` only at the root.
 - No new code reads `SPEC`; the existing serializer is the only reader.
 
 ### Coeffects

@@ -22,11 +22,13 @@ module thrift.dynamic;
 
 /**
  * A protocol that builds an `IThriftDynamicValue` from the writes of a
- * generated object's serializer, checking each against the type. Reading is
- * not supported.
+ * generated object's serializer, checking each against the type. An `any`'s
+ * `AnyStruct` is taken whole. Reading is not supported.
  */
 // @oss-disable: <<Oncalls('thrift')>>
-internal final class ThriftDynamicValueProtocol extends TProtocol {
+internal final class ThriftDynamicValueProtocol
+  extends TProtocol
+  implements IThriftStructValueProtocol {
   const ctx CReadWriteDefault = [write_props];
 
   // Stored data as it's written: raw primitives, value objects otherwise.
@@ -57,6 +59,33 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
 
   public function __construct(private ThriftTypeRef $type)[] {
     parent::__construct(new TNullTransport());
+  }
+
+  /**
+   * Takes the `AnyStruct` written where an `any` is expected: an `any` holds
+   * the struct itself, not fields checked against a type.
+   */
+  public function writeStructValue(IThriftStruct $struct)[write_props]: ?int {
+    if (
+      !$struct is apache_thrift_type_AnyStruct || $this->skipDepth is nonnull
+    ) {
+      return null;
+    }
+    $type = $this->expectedType();
+    if (!ThriftOpaqueAliasTypeRef::resolve($type)->isAny()) {
+      return null;
+    }
+    $any = ThriftDynamicValue::makeAny($struct);
+    $this->deliver(
+      $type is ThriftOpaqueAliasTypeRef
+        ? ThriftDynamicValue::makeOpaqueAlias($type, $any)
+        : $any,
+    );
+    return 0;
+  }
+
+  public function readStructValue(IThriftStruct $_struct)[]: ?int {
+    return null;
   }
 
   public function result()[]: IThriftDynamicValue {

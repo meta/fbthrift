@@ -22,6 +22,8 @@ module thrift.dynamic;
 final class ThriftDynamicBridgeTest extends WWWTest {
   use ClassLevelTest;
 
+  const string FIXTURE = 'facebook.com/thrift/conformance/fixture/';
+
   public static function providerUnionMembers(): dict<string, shape(
     'value' => IThriftDynamicValue,
     'generated' => facebook\thrift\json5\ExampleUnion,
@@ -190,6 +192,144 @@ final class ThriftDynamicBridgeTest extends WWWTest {
         'mapField' =>
           dict['' => shape('str' => '45'), 'k' => shape('str' => '44')],
       )),
+    );
+  }
+
+  public static function providerAnyFields(): dict<
+    string,
+    shape('any' => apache_thrift_type_AnyStruct, 'held' => IThriftDynamicValue),
+  > {
+    $list = ThriftDynamicValue::makeList(
+      ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+      vec[ThriftDynamicValue::makeI32(1), ThriftDynamicValue::makeI32(2)],
+    );
+    return dict[
+      'stored from a dynamic value' => shape(
+        'any' => ThriftDynamicValue::makeAnyOf(ThriftDynamicValue::makeI32(7))
+          ->anyStruct(),
+        'held' => ThriftDynamicValue::makeI32(7),
+      ),
+      'holding a list' => shape(
+        'any' => ThriftDynamicValue::makeAnyOf($list)->anyStruct(),
+        'held' => $list,
+      ),
+      'stored by ThriftLazyAny' => shape(
+        'any' => ThriftLazyAny::fromObject<string>('x')->toAny(),
+        'held' => ThriftDynamicValue::makeString('x'),
+      ),
+    ];
+  }
+
+  /**
+   * An `any` field becomes an `any` value holding the same `AnyStruct`, and
+   * the value encodes as the generated object does.
+   */
+  <<DataProvider('providerAnyFields')>>
+  public function testAnyField(
+    apache_thrift_type_AnyStruct $any,
+    IThriftDynamicValue $held,
+  ): void {
+    $object = apache_thrift_fixture_Everything::withDefaultValues();
+    $object->anyField = $any;
+
+    $value = ThriftDynamicBridge::toDynamicValue(self::everything(), $object);
+
+    $field =
+      expect($value->asStructured()->getField('anyField'))->toNotBeNull();
+    expect(TCompactSerializer::serialize($field->asAny()->anyStruct()))
+      ->toEqual(TCompactSerializer::serialize($any));
+    expect($field->asAny()->load(self::fixtureTypes())->isEqualTo($held))
+      ->toBeTrue();
+    $buffer = new TMemoryBuffer();
+    $value->writeTo(new TCompactProtocol($buffer));
+    expect(PHP\bin2hex($buffer->getBuffer()))->toEqual(
+      PHP\bin2hex(TCompactSerializer::serialize($object)),
+    );
+  }
+
+  /**
+   * An `any` field of an opaque alias type holds its `AnyStruct` with the
+   * alias type.
+   */
+  public function testAnyFieldOfAnAliasType(): void {
+    $alias = 'meta.com/thrift/test/AnyAlias';
+    $type = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $alias,
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::any()),
+      )
+      ->addType(
+        self::FIXTURE.'Everything',
+        ThriftTypeDefinitionHelper::struct(vec[
+          ThriftTypeDefinitionHelper::field(
+            id=21,
+            name='anyField',
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::uri($alias),
+          ),
+        ]),
+      )
+      ->build()
+      ->userDefined(self::FIXTURE.'Everything')
+      ->asStruct();
+    $any = ThriftLazyAny::fromObject<string>('x')->toAny();
+    $object = apache_thrift_fixture_Everything::withDefaultValues();
+    $object->anyField = $any;
+
+    $value = ThriftDynamicBridge::toDynamicValue($type, $object);
+    $field =
+      expect($value->asStructured()->getField('anyField'))->toNotBeNull();
+
+    expect($field->type()->typeName())->toEqual($alias);
+    expect(TCompactSerializer::serialize($field->asAny()->anyStruct()))
+      ->toEqual(TCompactSerializer::serialize($any));
+  }
+
+  /**
+   * An `AnyStruct` in a field the type doesn't define is skipped, and one
+   * where the type expects something other than an `any` is written field
+   * by field, so it's rejected.
+   */
+  public function testAnyFieldWhereTheTypeHasNoAny(): void {
+    $object = apache_thrift_fixture_Everything::withDefaultValues();
+    $object->i32Field = 9;
+    $object->anyField = ThriftLazyAny::fromObject<string>('x')->toAny();
+    $everything = (vec<(int, string)> $fields) ==> (
+      new ThriftTypeSystemBuilder()
+    )
+      ->addType(
+        self::FIXTURE.'Everything',
+        ThriftTypeDefinitionHelper::struct(Vec\map(
+          $fields,
+          $field ==> ThriftTypeDefinitionHelper::field(
+            id=$field[0],
+            name=$field[1],
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::i32(),
+          ),
+        )),
+      )
+      ->build()
+      ->userDefined(self::FIXTURE.'Everything')
+      ->asStruct();
+
+    expect(
+      ThriftDynamicBridge::toDynamicValue(
+        $everything(vec[tuple(4, 'i32Field')]),
+        $object,
+      )
+        ->asStructured()
+        ->getField('i32Field')
+        ?->asI32(),
+    )->toEqual(9);
+    expect(
+      () ==> ThriftDynamicBridge::toDynamicValue(
+        $everything(vec[tuple(21, 'anyField')]),
+        $object,
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Wrote struct where type 'i32' is expected",
     );
   }
 
@@ -489,6 +629,99 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     $union->writeTo(new TCompactProtocolAccelerated($buffer));
     expect(PHP\bin2hex($buffer->getBuffer()))
       ->toEqual(PHP\bin2hex(TCompactSerializer::serialize($object)));
+  }
+
+  /**
+   * The fields and presence of the conformance fixture's `Everything` and the
+   * types it uses (`type_system_fixture.thrift`), without custom defaults or
+   * annotations.
+   */
+  private static function fixtureTypes(): ThriftSerializedTypeSystem {
+    $optional = facebook\thrift\type_system\PresenceQualifier::OPTIONAL;
+    $presences = dict[
+      'circle' => $optional,
+      'square' => $optional,
+      'optionalField' => $optional,
+      'terseField' => facebook\thrift\type_system\PresenceQualifier::TERSE,
+    ];
+    $fields = (vec<(string, facebook\thrift\type_system\TypeId)> $fields) ==>
+      Vec\map_with_key(
+        $fields,
+        ($i, $f) ==> ThriftTypeDefinitionHelper::field(
+          id=$i + 1,
+          name=$f[0],
+          presence=$presences[$f[0]] ??
+          facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
+          type_id=$f[1],
+        ),
+      );
+    $color = ThriftTypeIds::uri(self::FIXTURE.'Color');
+    $point = ThriftTypeIds::uri(self::FIXTURE.'Point');
+    return (new ThriftTypeSystemBuilder())
+      ->addType(
+        self::FIXTURE.'Color',
+        ThriftTypeDefinitionHelper::enum(vec[
+          ThriftTypeDefinitionHelper::enumValue('RED', 0),
+          ThriftTypeDefinitionHelper::enumValue('GREEN', 1),
+          ThriftTypeDefinitionHelper::enumValue('BLUE', 2),
+        ]),
+      )
+      ->addType(
+        self::FIXTURE.'Point',
+        ThriftTypeDefinitionHelper::struct($fields(vec[
+          tuple('x', ThriftTypeIds::i32()),
+          tuple('y', ThriftTypeIds::i32()),
+        ])),
+      )
+      ->addType(
+        self::FIXTURE.'Shape',
+        ThriftTypeDefinitionHelper::union($fields(vec[
+          tuple('circle', ThriftTypeIds::i32()),
+          tuple('square', $point),
+        ])),
+      )
+      ->addType(
+        self::FIXTURE.'Everything',
+        ThriftTypeDefinitionHelper::struct($fields(vec[
+          tuple('boolField', ThriftTypeIds::bool()),
+          tuple('byteField', ThriftTypeIds::byte()),
+          tuple('i16Field', ThriftTypeIds::i16()),
+          tuple('i32Field', ThriftTypeIds::i32()),
+          tuple('i64Field', ThriftTypeIds::i64()),
+          tuple('floatField', ThriftTypeIds::float()),
+          tuple('doubleField', ThriftTypeIds::double()),
+          tuple('stringField', ThriftTypeIds::string()),
+          tuple('binaryField', ThriftTypeIds::binary()),
+          tuple('enumField', $color),
+          tuple('listField', ThriftTypeIds::list(ThriftTypeIds::i32())),
+          tuple('setField', ThriftTypeIds::set(ThriftTypeIds::string())),
+          tuple(
+            'mapField',
+            ThriftTypeIds::map(ThriftTypeIds::string(), ThriftTypeIds::i64()),
+          ),
+          tuple('structField', $point),
+          tuple('unionField', ThriftTypeIds::uri(self::FIXTURE.'Shape')),
+          tuple('optionalField', ThriftTypeIds::string()),
+          tuple('terseField', ThriftTypeIds::string()),
+          tuple('requiredField', ThriftTypeIds::i32()),
+          tuple('aliasField', ThriftTypeIds::i64()),
+          tuple(
+            'children',
+            ThriftTypeIds::list(ThriftTypeIds::uri(self::FIXTURE.'Everything')),
+          ),
+          tuple('anyField', ThriftTypeIds::any()),
+          tuple(
+            'nested',
+            ThriftTypeIds::map($color, ThriftTypeIds::list($point)),
+          ),
+        ])),
+      )
+      ->build();
+  }
+
+  private static function everything(): ThriftStructTypeRef {
+    return
+      self::fixtureTypes()->userDefined(self::FIXTURE.'Everything')->asStruct();
   }
 
   /**
