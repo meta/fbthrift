@@ -19,7 +19,8 @@
 module thrift.dynamic;
 
 /**
- * A bool, integer, enum, float, double, string or binary value. `T` is its Hack type. Containers store `value()` itself, so
+ * A bool, integer, enum, float, double, string or binary value, or an opaque
+ * alias of one. `T` is its Hack type. Containers store `value()` itself, so
  * each subclass also handles that raw data for its kind.
  */
 <<

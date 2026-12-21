@@ -29,12 +29,12 @@ internal final class ThriftDynamicNativeMapOfPrimitives
   extends ThriftDynamicNativeMap<mixed> {
 
   public function __construct(
-    ThriftMapTypeRef $map_type,
+    ThriftTypeRef $type,
     class<ThriftDynamicPrimitive<mixed>> $key_class,
     private class<ThriftDynamicPrimitive<mixed>> $valueClass,
     dict<arraykey, mixed> $entries,
-  )[] {
-    parent::__construct($map_type, $key_class, $entries);
+  )[write_props] {
+    parent::__construct($type, $key_class, $entries);
   }
 
   <<__Override>>

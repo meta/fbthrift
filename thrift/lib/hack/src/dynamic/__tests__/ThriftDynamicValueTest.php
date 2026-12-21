@@ -905,6 +905,117 @@ final class ThriftDynamicValueTest extends WWWTest {
       );
   }
 
+  public static function providerOpaqueAliasTargets(
+  ): dict<string, (facebook\thrift\type_system\TypeId, IThriftDynamicValue)> {
+    $i32 = ThriftTypeSystem::i32();
+    return dict[
+      'i32' => tuple(ThriftTypeIds::i32(), ThriftDynamicValue::makeI32(7)),
+      'double' =>
+        tuple(ThriftTypeIds::double(), ThriftDynamicValue::makeDouble(0.5)),
+      'list' => tuple(
+        ThriftTypeIds::list(ThriftTypeIds::i32()),
+        ThriftDynamicValue::makeList(ThriftTypeSystem::listOf($i32), vec[1, 2]),
+      ),
+      'set' => tuple(
+        ThriftTypeIds::set(ThriftTypeIds::string()),
+        ThriftDynamicValue::makeSet(
+          ThriftTypeSystem::setOf(ThriftTypeSystem::string()),
+          vec['a'],
+        ),
+      ),
+      'natively keyed map' => tuple(
+        ThriftTypeIds::map(ThriftTypeIds::string(), ThriftTypeIds::i32()),
+        ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf(ThriftTypeSystem::string(), $i32),
+          vec[tuple('a', 1)],
+        ),
+      ),
+      'hash-keyed map' => tuple(
+        ThriftTypeIds::map(ThriftTypeIds::double(), ThriftTypeIds::i32()),
+        ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf(ThriftTypeSystem::double(), $i32),
+          vec[tuple(1.5, 1)],
+        ),
+      ),
+    ];
+  }
+
+  /**
+   * An alias value keeps its alias type through `makeDefault`, `fromRecord`
+   * and `readFrom`, and its record and bytes are its target's.
+   */
+  <<DataProvider('providerOpaqueAliasTargets')>>
+  public function testOpaqueAliasHoldsItsTargetsData(
+    facebook\thrift\type_system\TypeId $target_type,
+    IThriftDynamicValue $target,
+  ): void {
+    $uri = 'meta.com/thrift/test/Alias';
+    $alias = (new ThriftTypeSystemBuilder())
+      ->addType($uri, ThriftTypeDefinitionHelper::opaqueAlias($target_type))
+      ->build()
+      ->userDefined($uri)
+      ->asOpaqueAlias();
+    expect(ThriftDynamicValue::makeDefault($alias)->type()->typeName())
+      ->toEqual($uri);
+    $value = ThriftDynamicValue::makeOpaqueAlias($alias, $target);
+    expect($value->type()->typeName())->toEqual($uri);
+    expect($value->isEqualTo($target))->toBeFalse();
+    expect($value->toRecord())->toBePHPEqual($target->toRecord());
+    $from_record = ThriftDynamicValue::fromRecord($value->toRecord(), $alias);
+    expect($from_record->type()->typeName())->toEqual($uri);
+    expect($from_record->isEqualTo($value))->toBeTrue();
+    $bytes = (IThriftDynamicValue $v) ==> {
+      $buffer = new TMemoryBuffer();
+      $v->writeTo(new TCompactProtocolAccelerated($buffer));
+      return $buffer->getBuffer();
+    };
+    expect($bytes($value))->toEqual($bytes($target));
+    $read = ThriftDynamicValue::readFrom(
+      $alias,
+      new TCompactProtocolAccelerated(new TMemoryBuffer($bytes($value))),
+    );
+    expect($read->type()->typeName())->toEqual($uri);
+    expect($read->isEqualTo($value))->toBeTrue();
+  }
+
+  public function testOpaqueAliasValues(): void {
+    $user_id = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::USER_ID)
+      ->asOpaqueAlias();
+    expect(ThriftDynamicValue::makeDefault($user_id)->asI32())->toEqual(0);
+    $seven = ThriftDynamicValue::makeOpaqueAlias($user_id, 7);
+    expect($seven->asI32())->toEqual(7);
+    expect(
+      ThriftDynamicValue::makeSet(ThriftTypeSystem::setOf($user_id), vec[7])
+        ->contains($seven),
+    )->toBeTrue();
+    expect(
+      () ==> ThriftDynamicValue::makeOpaqueAlias(
+        $user_id,
+        ThriftDynamicValue::makeI64(7),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Value of type 'i64' doesn't match type 'i32'",
+    );
+
+    $uri = 'meta.com/thrift/test/Ratio';
+    $ratio = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $uri,
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::double()),
+      )
+      ->build()
+      ->userDefined($uri)
+      ->asOpaqueAlias();
+    $ratios =
+      ThriftDynamicValue::makeSet(ThriftTypeSystem::setOf($ratio), vec[0.5]);
+    expect($ratios->contains(ThriftDynamicValue::makeOpaqueAlias($ratio, 0.5)))
+      ->toBeTrue();
+    expect($ratios->contains(ThriftDynamicValue::makeOpaqueAlias($ratio, 0.25)))
+      ->toBeFalse();
+  }
+
   private static function point(): ThriftStructTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::POINT)

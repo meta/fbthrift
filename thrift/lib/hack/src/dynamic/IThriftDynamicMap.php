@@ -36,8 +36,11 @@ abstract class IThriftDynamicMap
     return $this;
   }
 
-  internal function __construct(protected ThriftMapTypeRef $mapType)[] {
-    parent::__construct($mapType);
+  protected ThriftMapTypeRef $mapType;
+
+  internal function __construct(ThriftTypeRef $type)[write_props] {
+    parent::__construct($type);
+    $this->mapType = ThriftOpaqueAliasTypeRef::resolve($type)->asMap();
   }
 
   abstract public function count()[]: int;
@@ -77,9 +80,9 @@ abstract class IThriftDynamicMap
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicMap {
-    $type = $type->asMap();
-    $key_type = $type->keyType();
-    $value_type = $type->valueType();
+    $builder = new ThriftDynamicMapBuilder($type);
+    $key_type = $builder->keyType;
+    $value_type = $builder->valueType;
     $key_wire_type = null;
     $value_wire_type = null;
     $size = null;
@@ -98,7 +101,6 @@ abstract class IThriftDynamicMap
     }
     $key_class = ThriftDynamicData::classOf($key_type);
     $value_class = ThriftDynamicData::classOf($value_type);
-    $builder = new ThriftDynamicMapBuilder($type);
     for (
       $i = 0;
       $size is null ? $protocol->readMapHasNext() : $i < $size;
@@ -115,7 +117,7 @@ abstract class IThriftDynamicMap
   internal static function defaultData(
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicMap {
-    return (new ThriftDynamicMapBuilder($type->asMap()))->build();
+    return (new ThriftDynamicMapBuilder($type))->build();
   }
 
   <<__Override>>
@@ -123,16 +125,15 @@ abstract class IThriftDynamicMap
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: IThriftDynamicMap {
-    $type = $type->asMap();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::mapDatum,
     );
-    $key_type = $type->keyType();
-    $value_type = $type->valueType();
+    $builder = new ThriftDynamicMapBuilder($type);
+    $key_type = $builder->keyType;
+    $value_type = $builder->valueType;
     $key_class = ThriftDynamicData::classOf($key_type);
     $value_class = ThriftDynamicData::classOf($value_type);
-    $builder = new ThriftDynamicMapBuilder($type);
     foreach ($record->getx_mapDatum() as $entry) {
       $key = $entry->key;
       $value = $entry->value;

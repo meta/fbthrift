@@ -27,13 +27,13 @@ internal final class ThriftDynamicHashedMapOfPrimitives
   extends ThriftDynamicHashedMap<mixed> {
 
   public function __construct(
-    ThriftMapTypeRef $map_type,
+    ThriftTypeRef $type,
     private class<ThriftDynamicPrimitive<mixed>> $valueClass,
     vec<IThriftDynamicValue> $keys,
     vec<mixed> $values,
     dict<int, vec<int>> $buckets,
-  )[] {
-    parent::__construct($map_type, $keys, $values, $buckets);
+  )[write_props] {
+    parent::__construct($type, $keys, $values, $buckets);
   }
 
   <<__Override>>

@@ -38,13 +38,21 @@ final class ThriftDynamicMapBuilder {
   private vec<IThriftDynamicValue> $compositeValues = vec[];
   private dict<int, vec<int>> $buckets = dict[];
 
-  public function __construct(private ThriftMapTypeRef $type)[write_props] {
-    $key_type = $type->keyType();
-    $key_class = ThriftDynamicData::primitiveClassOf($key_type);
+  internal ThriftTypeRef $keyType;
+  internal ThriftTypeRef $valueType;
+
+  /**
+   * `$type`: a map type, or an opaque alias of one.
+   */
+  public function __construct(private ThriftTypeRef $type)[write_props] {
+    $map_type = ThriftOpaqueAliasTypeRef::resolve($type)->asMap();
+    $this->keyType = $map_type->keyType();
+    $this->valueType = $map_type->valueType();
+    $key_class = ThriftDynamicData::primitiveClassOf($this->keyType);
     $this->nativeClass =
       $key_class is nonnull && $key_class::NATIVE_KEY ? $key_class : null;
     $this->keyClass = $key_class;
-    $this->valueClass = ThriftDynamicData::primitiveClassOf($type->valueType());
+    $this->valueClass = ThriftDynamicData::primitiveClassOf($this->valueType);
   }
 
   /**
@@ -53,8 +61,8 @@ final class ThriftDynamicMapBuilder {
    */
   public function set(mixed $key, mixed $value)[write_props]: this {
     return $this->setData(
-      ThriftDynamicData::accept($this->type->keyType(), $key),
-      ThriftDynamicData::accept($this->type->valueType(), $value),
+      ThriftDynamicData::accept($this->keyType, $key),
+      ThriftDynamicData::accept($this->valueType, $value),
     );
   }
 
@@ -79,7 +87,7 @@ final class ThriftDynamicMapBuilder {
     if (!$key is IThriftDynamicValue) {
       $class = $this->keyClass;
       invariant($class is nonnull, 'Raw data is stored only for primitives');
-      $key = new $class($this->type->keyType(), $key);
+      $key = new $class($this->keyType, $key);
     }
     $hash = $key->hash();
     $at = ThriftDynamicData::positionOf(
@@ -112,7 +120,7 @@ final class ThriftDynamicMapBuilder {
     return $this;
   }
 
-  public function build()[]: IThriftDynamicMap {
+  public function build()[write_props]: IThriftDynamicMap {
     $key_class = $this->nativeClass;
     $value_class = $this->valueClass;
     if ($key_class is nonnull) {

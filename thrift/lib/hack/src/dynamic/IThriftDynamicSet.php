@@ -36,8 +36,11 @@ abstract class IThriftDynamicSet
     return $this;
   }
 
-  internal function __construct(protected ThriftSetTypeRef $setType)[] {
-    parent::__construct($setType);
+  protected ThriftSetTypeRef $setType;
+
+  internal function __construct(ThriftTypeRef $type)[write_props] {
+    parent::__construct($type);
+    $this->setType = ThriftOpaqueAliasTypeRef::resolve($type)->asSet();
   }
 
   abstract public function count()[]: int;
@@ -69,8 +72,8 @@ abstract class IThriftDynamicSet
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: IThriftDynamicSet {
-    $type = $type->asSet();
-    $element_type = $type->elementType();
+    $builder = new ThriftDynamicSetBuilder($type);
+    $element_type = $builder->elementType;
     $wire_type = null;
     $size = null;
     $protocol->readSetBegin(inout $wire_type, inout $size);
@@ -82,7 +85,6 @@ abstract class IThriftDynamicSet
       );
     }
     $class = ThriftDynamicData::classOf($element_type);
-    $builder = new ThriftDynamicSetBuilder($type);
     for (
       $i = 0;
       $size is null ? $protocol->readSetHasNext() : $i < $size;
@@ -98,7 +100,7 @@ abstract class IThriftDynamicSet
   internal static function defaultData(
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicSet {
-    return (new ThriftDynamicSetBuilder($type->asSet()))->build();
+    return (new ThriftDynamicSetBuilder($type))->build();
   }
 
   <<__Override>>
@@ -106,14 +108,13 @@ abstract class IThriftDynamicSet
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: IThriftDynamicSet {
-    $type = $type->asSet();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::setDatum,
     );
-    $element_type = $type->elementType();
-    $class = ThriftDynamicData::classOf($element_type);
     $builder = new ThriftDynamicSetBuilder($type);
+    $element_type = $builder->elementType;
+    $class = ThriftDynamicData::classOf($element_type);
     foreach ($record->getx_setDatum() as $element) {
       $builder->addData($class::dataFromRecord($element_type, $element));
     }

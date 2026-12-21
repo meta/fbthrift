@@ -424,6 +424,74 @@ final class ThriftDynamicBridgeTest extends WWWTest {
   }
 
   /**
+   * Alias fields take the alias type, with a primitive or a list target, and
+   * write the generated object's bytes.
+   */
+  public function testOpaqueAliasFields(): void {
+    $user_id = 'meta.com/thrift/test/OneAlias';
+    $int_list = 'meta.com/thrift/test/IntList';
+    $field = (
+      int $id,
+      string $name,
+      facebook\thrift\type_system\TypeId $type,
+    ) ==> ThriftTypeDefinitionHelper::field(
+      id=$id,
+      name=$name,
+      presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+      type_id=$type,
+    );
+    $types = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $user_id,
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::i32()),
+      )
+      ->addType(
+        $int_list,
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::list(ThriftTypeIds::i32()),
+        ),
+      )
+      ->addType(
+        ThriftDynamicJson5TestTypes::OUT_OF_ORDER,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(3, 'Three', ThriftTypeIds::i32()),
+          $field(1, 'One', ThriftTypeIds::uri($user_id)),
+          $field(2, 'Two', ThriftTypeIds::i32()),
+        ]),
+      )
+      ->addType(
+        ThriftDynamicJson5TestTypes::UNION,
+        ThriftTypeDefinitionHelper::union(vec[
+          $field(12, 'listValue', ThriftTypeIds::uri($int_list)),
+        ]),
+      )
+      ->build();
+    $one = ThriftDynamicBridge::toDynamicValue(
+      $types->userDefined(ThriftDynamicJson5TestTypes::OUT_OF_ORDER)
+        ->asStruct(),
+      facebook\thrift\json5\OutOfOrderFields::fromShape(
+        shape('One' => 1, 'Two' => 2, 'Three' => 3),
+      ),
+    )->asStructured()->getField('One');
+    expect($one?->type()?->typeName())->toEqual($user_id);
+    expect($one?->asI32())->toEqual(1);
+
+    $object = facebook\thrift\json5\ExampleUnion::withDefaultValues();
+    $object->set_listValue(vec[1, 2]);
+    $union = ThriftDynamicBridge::toDynamicValue(
+      $types->userDefined(ThriftDynamicJson5TestTypes::UNION)->asUnion(),
+      $object,
+    );
+    $list = $union->asStructured()->getField('listValue');
+    expect($list?->type()?->typeName())->toEqual($int_list);
+    expect($list?->asList()?->count())->toEqual(2);
+    $buffer = new TMemoryBuffer();
+    $union->writeTo(new TCompactProtocolAccelerated($buffer));
+    expect(PHP\bin2hex($buffer->getBuffer()))
+      ->toEqual(PHP\bin2hex(TCompactSerializer::serialize($object)));
+  }
+
+  /**
    * The bridged value equals `$expected`: both write the same compact bytes.
    * Returns those bytes in hex.
    */

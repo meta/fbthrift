@@ -27,11 +27,11 @@ module thrift.dynamic;
 internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
 
   public function __construct(
-    ThriftSetTypeRef $set_type,
+    ThriftTypeRef $type,
     private class<ThriftDynamicPrimitive<mixed>> $elementClass,
     private keyset<arraykey> $elements,
-  )[] {
-    parent::__construct($set_type);
+  )[write_props] {
+    parent::__construct($type);
   }
 
   <<__Override>>

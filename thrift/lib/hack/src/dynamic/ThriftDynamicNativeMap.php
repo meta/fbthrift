@@ -38,11 +38,11 @@ internal abstract class ThriftDynamicNativeMap<TValue>
    * `$entries`: stored values by key.
    */
   public function __construct(
-    ThriftMapTypeRef $map_type,
+    ThriftTypeRef $type,
     protected class<ThriftDynamicPrimitive<mixed>> $keyClass,
     protected dict<arraykey, TValue> $entries,
-  )[] {
-    parent::__construct($map_type);
+  )[write_props] {
+    parent::__construct($type);
   }
 
   <<__Override>>
@@ -123,7 +123,7 @@ internal abstract class ThriftDynamicNativeMap<TValue>
     ThriftDynamicData::expectInsertionOrder($protocol);
     $key_type = $this->mapType->keyType();
     $value_type = $this->mapType->valueType();
-    $key_kind = $key_type->kind();
+    $key_kind = ThriftOpaqueAliasTypeRef::resolve($key_type)->kind();
     if (
       $key_kind === ThriftTypeRefKind::STRING ||
       $key_kind === ThriftTypeRefKind::ENUM

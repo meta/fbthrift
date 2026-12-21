@@ -28,11 +28,11 @@ module thrift.dynamic;
 internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
 
   public function __construct(
-    ThriftSetTypeRef $set_type,
+    ThriftTypeRef $type,
     private vec<IThriftDynamicValue> $elements,
     private dict<int, vec<int>> $buckets,
-  )[] {
-    parent::__construct($set_type);
+  )[write_props] {
+    parent::__construct($type);
   }
 
   <<__Override>>

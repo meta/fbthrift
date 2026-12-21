@@ -40,12 +40,12 @@ internal abstract class ThriftDynamicHashedMap<TValue>
    * `$buckets`: positions by key hash.
    */
   public function __construct(
-    ThriftMapTypeRef $map_type,
+    ThriftTypeRef $type,
     protected vec<IThriftDynamicValue> $keys,
     protected vec<TValue> $values,
     private dict<int, vec<int>> $buckets,
-  )[] {
-    parent::__construct($map_type);
+  )[write_props] {
+    parent::__construct($type);
   }
 
   <<__Override>>

@@ -28,11 +28,11 @@ module thrift.dynamic;
 internal final class ThriftDynamicListOfPrimitives extends ThriftDynamicList {
 
   public function __construct(
-    ThriftListTypeRef $list_type,
+    ThriftTypeRef $type,
     private class<ThriftDynamicPrimitive<mixed>> $elementClass,
     private vec<mixed> $elements,
-  )[] {
-    parent::__construct($list_type);
+  )[write_props] {
+    parent::__construct($type);
   }
 
   <<__Override>>

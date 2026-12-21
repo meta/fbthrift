@@ -29,6 +29,10 @@ module thrift.dynamic;
  *
  * Each `as*` accessor reads only values of its own kind: `asI32()` throws for
  * an enum or an `i16` although both hold an `int`, as in C++.
+ *
+ * A value of an opaque alias type keeps the alias type and holds its target's
+ * data. Wherever a type is taken, including by the per-kind statics, it may
+ * be an alias.
  */
 <<
   // @oss-disable: Oncalls('thrift'),
@@ -130,6 +134,15 @@ abstract class IThriftDynamicValue {
    */
   public function asStructured()[write_props]: IThriftDynamicStructured {
     throw new ThriftInvalidValueException('Value is not a struct or union');
+  }
+
+  /**
+   * The same data as a value of `$type`, an opaque alias of this value's type.
+   */
+  final internal function withType(ThriftTypeRef $type)[write_props]: this {
+    $copy = clone $this;
+    $copy->type = $type;
+    return $copy;
   }
 
   /**

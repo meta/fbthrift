@@ -192,6 +192,24 @@ abstract final class ThriftDynamicValue {
   }
 
   /**
+   * A value of an opaque alias type, holding `$target`, a value of the alias
+   * target or raw data of a primitive target. Accessors read it as the
+   * target type, its representation.
+   */
+  public static function makeOpaqueAlias(
+    ThriftOpaqueAliasTypeRef $type,
+    mixed $target,
+  )[write_props]: IThriftDynamicValue {
+    $data = ThriftDynamicData::accept($type->targetType(), $target);
+    if ($data is IThriftDynamicValue) {
+      return $data->withType($type);
+    }
+    $class = ThriftDynamicData::primitiveClassOf($type);
+    invariant($class is nonnull, 'Raw data is stored only for primitives');
+    return new $class($type, $data);
+  }
+
+  /**
    * The zero or empty value of a type, as a field holds it when nothing sets
    * it: 0 for an enum, an empty container, a struct of defaults, an empty
    * union.

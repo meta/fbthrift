@@ -91,6 +91,31 @@ final class ThriftDynamicCodecTest extends WWWTest {
     );
   }
 
+  /**
+   * A map keyed by an alias of `string` reads the key form a `string`-keyed
+   * map does: a JSON5 object.
+   */
+  public function testMapKeyedByAnAliasOfString(): void {
+    $name = (new ThriftTypeSystemBuilder())
+      ->addType(
+        'meta.com/thrift/test/Name',
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::string()),
+      )
+      ->build()
+      ->userDefined('meta.com/thrift/test/Name')
+      ->asOpaqueAlias();
+    $type = ThriftTypeSystem::mapOf($name, ThriftTypeSystem::i32());
+    expect(
+      ThriftDynamicValue::readFrom(
+        $type,
+        new TJson5Protocol(new TMemoryBuffer('{"a": 1}')),
+      )->isEqualTo(ThriftDynamicValue::makeMap(
+        $type,
+        vec[tuple(ThriftDynamicValue::makeOpaqueAlias($name, 'a'), 1)],
+      )),
+    )->toBeTrue();
+  }
+
   <<DataProvider('providerProtocols')>>
   public function testFieldsInDefinitionOrder(string $protocol): void {
     $i32 = (int $i) ==> ThriftDynamicValue::makeI32($i);

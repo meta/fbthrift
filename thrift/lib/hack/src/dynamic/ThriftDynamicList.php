@@ -38,19 +38,24 @@ abstract class ThriftDynamicList
     return $this;
   }
 
-  internal function __construct(protected ThriftListTypeRef $listType)[] {
-    parent::__construct($listType);
+  protected ThriftListTypeRef $listType;
+
+  internal function __construct(ThriftTypeRef $type)[write_props] {
+    parent::__construct($type);
+    $this->listType = ThriftOpaqueAliasTypeRef::resolve($type)->asList();
   }
 
   /**
-   * A list of `$type` with `$elements`: stored data, as
-   * `ThriftDynamicData::accept` gives it.
+   * A list of `$type`, a list type or an alias of one, with `$elements`:
+   * stored data, as `ThriftDynamicData::accept` gives it.
    */
   internal static function fromData(
-    ThriftListTypeRef $type,
+    ThriftTypeRef $type,
     vec<mixed> $elements,
-  )[]: ThriftDynamicList {
-    $class = ThriftDynamicData::primitiveClassOf($type->elementType());
+  )[write_props]: ThriftDynamicList {
+    $class = ThriftDynamicData::primitiveClassOf(
+      ThriftOpaqueAliasTypeRef::resolve($type)->asList()->elementType(),
+    );
     if ($class is nonnull) {
       return new ThriftDynamicListOfPrimitives($type, $class, $elements);
     }
@@ -121,8 +126,8 @@ abstract class ThriftDynamicList
     ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: ThriftDynamicList {
-    $type = $type->asList();
-    $element_type = $type->elementType();
+    $element_type =
+      ThriftOpaqueAliasTypeRef::resolve($type)->asList()->elementType();
     $wire_type = null;
     $size = null;
     $protocol->readListBegin(inout $wire_type, inout $size);
@@ -149,8 +154,8 @@ abstract class ThriftDynamicList
   <<__Override>>
   internal static function defaultData(
     ThriftTypeRef $type,
-  )[]: ThriftDynamicList {
-    return self::fromData($type->asList(), vec[]);
+  )[write_props]: ThriftDynamicList {
+    return self::fromData($type, vec[]);
   }
 
   <<__Override>>
@@ -158,12 +163,12 @@ abstract class ThriftDynamicList
     ThriftTypeRef $type,
     facebook\thrift\type_system\SerializableRecord $record,
   )[write_props]: ThriftDynamicList {
-    $type = $type->asList();
     ThriftDynamicData::expectRecord(
       $record,
       facebook\thrift\type_system\SerializableRecordEnum::listDatum,
     );
-    $element_type = $type->elementType();
+    $element_type =
+      ThriftOpaqueAliasTypeRef::resolve($type)->asList()->elementType();
     $class = ThriftDynamicData::classOf($element_type);
     return self::fromData(
       $type,

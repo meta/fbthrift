@@ -48,7 +48,7 @@ internal abstract final class ThriftDynamicData {
       }
       return $value is ThriftDynamicPrimitive<_> ? $value->value() : $value;
     }
-    $class = self::PRIMITIVES[$type->kind()] ?? null;
+    $class = self::primitiveClassOf($type);
     if ($class is null) {
       throw new ThriftInvalidValueException(
         "A value of type '".$type->typeName()."' can't be given as raw data",
@@ -114,10 +114,13 @@ internal abstract final class ThriftDynamicData {
    */
   public static function classOf(
     ThriftTypeRef $type,
-  )[]: class<IThriftDynamicValue> {
+  )[write_props]: class<IThriftDynamicValue> {
     $kind = $type->kind();
     $class = self::PRIMITIVES[$kind] ?? self::COMPOSITES[$kind] ?? null;
     if ($class is null) {
+      if ($type is ThriftOpaqueAliasTypeRef) {
+        return self::classOf($type->targetType());
+      }
       throw new ThriftInvalidValueException(
         "Values of type '".$type->typeName()."' aren't supported yet",
       );
@@ -131,8 +134,11 @@ internal abstract final class ThriftDynamicData {
    */
   public static function primitiveClassOf(
     ThriftTypeRef $type,
-  )[]: ?class<ThriftDynamicPrimitive<mixed>> {
-    return self::PRIMITIVES[$type->kind()] ?? null;
+  )[write_props]: ?class<ThriftDynamicPrimitive<mixed>> {
+    $class = self::PRIMITIVES[$type->kind()] ?? null;
+    return $class is null && $type is ThriftOpaqueAliasTypeRef
+      ? self::primitiveClassOf($type->targetType())
+      : $class;
   }
 
   public static function expectRecord(

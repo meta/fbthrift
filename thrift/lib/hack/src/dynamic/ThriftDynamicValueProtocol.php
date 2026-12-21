@@ -31,9 +31,12 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
 
   // Stored data as it's written: raw primitives, value objects otherwise.
   // A struct or union collects its fields by id, a list its elements, and a
-  // set or map its builder; `key` is a map's pending key.
+  // set or map its builder; `key` is a map's pending key. Writes are checked
+  // against `type`, which is `declared` or, for an opaque alias, its target;
+  // the finished value keeps `declared` as its type.
   const type TFrame = shape(
     'type' => ThriftTypeRef,
+    'declared' => ThriftTypeRef,
     'field' => ?ThriftFieldDefinition,
     'fields' => dict<int, mixed>,
     'elements' => vec<mixed>,
@@ -166,7 +169,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
     }
     $frame = $this->pop();
     $this->deliver(
-      ThriftDynamicList::fromData($frame['type']->asList(), $frame['elements']),
+      ThriftDynamicList::fromData($frame['declared'], $frame['elements']),
     );
     return 0;
   }
@@ -483,14 +486,16 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
   }
 
   /**
-   * The type the next write must have, checked against what's written.
+   * The type the next write must have, checked against what's written; an
+   * opaque alias is checked as its target.
    */
   private function expect(
     string $written,
     ThriftTypeRefKind ...$kinds
-  )[]: ThriftTypeRef {
+  )[write_props]: ThriftTypeRef {
     $type = $this->expectedType();
-    if (!C\contains($kinds, $type->kind())) {
+    $kind = ThriftOpaqueAliasTypeRef::resolve($type)->kind();
+    if (!C\contains($kinds, $kind)) {
       throw new ThriftInvalidValueException(
         'Wrote '.$written." where type '".$type->typeName()."' is expected",
       );
@@ -540,16 +545,20 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
     return true;
   }
 
-  private function push(ThriftTypeRef $type)[write_props]: void {
+  private function push(ThriftTypeRef $declared)[write_props]: void {
+    $type = ThriftOpaqueAliasTypeRef::resolve($declared);
     $frame = shape(
       'type' => $type,
+      'declared' => $declared,
       'field' => null,
       'fields' => dict[],
       'elements' => vec[],
-      'set' =>
-        $type is ThriftSetTypeRef ? new ThriftDynamicSetBuilder($type) : null,
-      'map' =>
-        $type is ThriftMapTypeRef ? new ThriftDynamicMapBuilder($type) : null,
+      'set' => $type is ThriftSetTypeRef
+        ? new ThriftDynamicSetBuilder($declared)
+        : null,
+      'map' => $type is ThriftMapTypeRef
+        ? new ThriftDynamicMapBuilder($declared)
+        : null,
       'key' => null,
     );
     if ($this->depth < C\count($this->frames)) {
@@ -565,6 +574,7 @@ internal final class ThriftDynamicValueProtocol extends TProtocol {
     $frame = $this->frames[$this->depth];
     $this->frames[$this->depth] = shape(
       'type' => $frame['type'],
+      'declared' => $frame['declared'],
       'field' => null,
       'fields' => dict[],
       'elements' => vec[],

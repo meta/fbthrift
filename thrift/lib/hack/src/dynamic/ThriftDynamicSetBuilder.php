@@ -34,8 +34,15 @@ final class ThriftDynamicSetBuilder {
   private vec<IThriftDynamicValue> $elements = vec[];
   private dict<int, vec<int>> $buckets = dict[];
 
-  public function __construct(private ThriftSetTypeRef $type)[write_props] {
-    $element_type = $type->elementType();
+  internal ThriftTypeRef $elementType;
+
+  /**
+   * `$type`: a set type, or an opaque alias of one.
+   */
+  public function __construct(private ThriftTypeRef $type)[write_props] {
+    $element_type =
+      ThriftOpaqueAliasTypeRef::resolve($type)->asSet()->elementType();
+    $this->elementType = $element_type;
     $class = ThriftDynamicData::primitiveClassOf($element_type);
     $this->nativeClass =
       $class is nonnull && $class::NATIVE_KEY ? $class : null;
@@ -47,9 +54,8 @@ final class ThriftDynamicSetBuilder {
    * Hack data.
    */
   public function add(mixed $element)[write_props]: this {
-    return $this->addData(
-      ThriftDynamicData::accept($this->type->elementType(), $element),
-    );
+    return
+      $this->addData(ThriftDynamicData::accept($this->elementType, $element));
   }
 
   /**
@@ -63,7 +69,7 @@ final class ThriftDynamicSetBuilder {
     if (!$element is IThriftDynamicValue) {
       $class = $this->elementClass;
       invariant($class is nonnull, 'Raw data is stored only for primitives');
-      $element = new $class($this->type->elementType(), $element);
+      $element = new $class($this->elementType, $element);
     }
     $hash = $element->hash();
     if (
@@ -81,7 +87,7 @@ final class ThriftDynamicSetBuilder {
     return $this;
   }
 
-  public function build()[]: IThriftDynamicSet {
+  public function build()[write_props]: IThriftDynamicSet {
     $class = $this->nativeClass;
     return $class is null
       ? new ThriftDynamicHashedSet($this->type, $this->elements, $this->buckets)

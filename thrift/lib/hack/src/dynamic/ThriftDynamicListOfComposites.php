@@ -27,10 +27,10 @@ module thrift.dynamic;
 internal final class ThriftDynamicListOfComposites extends ThriftDynamicList {
 
   public function __construct(
-    ThriftListTypeRef $list_type,
+    ThriftTypeRef $type,
     private vec<IThriftDynamicValue> $elements,
-  )[] {
-    parent::__construct($list_type);
+  )[write_props] {
+    parent::__construct($type);
   }
 
   <<__Override>>

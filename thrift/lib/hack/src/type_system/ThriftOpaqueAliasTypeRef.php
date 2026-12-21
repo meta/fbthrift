@@ -63,14 +63,33 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
     );
   }
 
+  // Type systems never change a definition once it's added, so the target
+  // never changes.
+  private ?ThriftTypeRef $target = null;
+
+  /**
+   * `$type`, or its target when it is an opaque alias.
+   */
+  public static function resolve(
+    ThriftTypeRef $type,
+  )[write_props]: ThriftTypeRef {
+    return $type is ThriftOpaqueAliasTypeRef ? $type->targetType() : $type;
+  }
+
   public function targetType()[write_props]: ThriftTypeRef {
-    $target = $this->definition->targetType;
-    if ($target is null) {
+    $target = $this->target;
+    if ($target is nonnull) {
+      return $target;
+    }
+    $id = $this->definition->targetType;
+    if ($id is null) {
       throw new ThriftInvalidTypeException(
         "Opaque alias '".$this->uri."' has no target type.",
       );
     }
-    return $this->typeSystem->resolveTypeId($target);
+    $target = $this->typeSystem->resolveTypeId($id);
+    $this->target = $target;
+    return $target;
   }
 
   /**
