@@ -149,6 +149,26 @@ final class TJson5Value {
     );
   }
 
+  // The double that a plain JSON number with a fraction or an exponent, like
+  // `-1.5e3`, reads as, where the cast gives it; null for any other text.
+  public static function plainDecimalToDouble(string $text)[]: ?float {
+    $literal = self::plainLiteral($text);
+    if (
+      $literal is null ||
+      $literal['integer'] ||
+      Str\length($text) > ThriftFloatText::MAX_DIGITS
+    ) {
+      return null;
+    }
+    // The cast reads the literal as written, sign included, and rounds it
+    // correctly to a normal double or zero.
+    $value = (float)$text;
+    return
+      Math\abs($value) >= ThriftFloatText::MIN_NORMAL_DOUBLE || $value === 0.0
+        ? $value
+        : null;
+  }
+
   // Null unless the text is an integer literal in int64.
   <<__Memoize>>
   public function toInt()[]: ?int {
@@ -406,6 +426,19 @@ final class TJson5Reader {
     if ($double is null) {
       self::throwParseError("invalid double '".$value->text()."'");
     }
+    return $double;
+  }
+
+  // `parseDouble($this->readScalar())`, without a `TJson5Value` for a plain
+  // decimal.
+  public function readDouble()[write_props]: float {
+    $word = $this->peekWord();
+    $double = TJson5Value::plainDecimalToDouble($word);
+    if ($double is null) {
+      return self::parseDouble($this->readScalar());
+    }
+    $this->pos += Str\length($word);
+    $this->expectCommaOrEnd();
     return $double;
   }
 

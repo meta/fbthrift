@@ -490,7 +490,12 @@ final class TJson5Protocol extends TProtocol {
 
   <<__Override>>
   public function readDouble(inout float $value)[write_props]: int {
-    $value = $this->readScalar(TJson5Reader::parseDouble<>);
+    $this->beginReadingValue();
+    $reader = $this->reader();
+    $value = $this->isObjectKeyNext()
+      ? TJson5Reader::parseDouble(new TJson5Value($reader->readObjectName()))
+      : $reader->readDouble();
+    $this->endReadingValue();
     return 0;
   }
 
