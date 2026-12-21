@@ -347,12 +347,6 @@ rust[client=cpp,*]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseF
 rust[client=cpp,*]/ThriftRPCClientTest/StreamRequestFds/Success.StreamingRequestFdsTest
 rust[client=cpp,*]/ThriftRPCClientTest/SinkRequestFds/Success.StreamingRequestFdsTest
 
-# nativeclient sends `fds_to_send` with request-response calls only, and drops
-# it from a stream, sink, or bidirectional stream's opening request.
-rust[client=native,*]/ThriftRPCClientTest/StreamRequestFds/Success.StreamingRequestFdsTest
-rust[client=native,*]/ThriftRPCClientTest/SinkRequestFds/Success.StreamingRequestFdsTest
-rust[client=native,*]/ThriftRPCClientTest/BidiRequestFds/Success.StreamingRequestFdsTest
-
 # nativeclient claims descriptors only for request-response replies, so a
 # stream's first response and chunks arrive with `receive_fds` empty.
 rust[client=native,uds]/ThriftRPCClientTest/StreamResponseFds/Success.StreamResponseFdsTest
