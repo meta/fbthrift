@@ -21,6 +21,7 @@
 #include <utility>
 
 #include <fmt/core.h>
+#include <folly/CPortability.h>
 #include <folly/ExceptionString.h>
 #include <folly/Memory.h>
 #include <folly/Range.h>
@@ -1226,18 +1227,19 @@ void RocketClientChannelBase::sendThriftRequest(
   auto bufLength = buf->computeChainDataLength();
   auto* ioBufFactory = request.ioBufFactory;
   getRocketClientImpl().setIOBufFactory(ioBufFactory);
-  auto metadata = apache::thrift::detail::makeRequestRpcMetadata(
-      rpcOptions,
-      kind,
-      std::move(methodMetadata),
-      timeout,
-      getInteractionHandle(rpcOptions),
-      getRocketClientImpl().getServerZstdSupported(),
-      getRocketClientImpl().getServerLz4Supported(),
-      bufLength,
-      *header,
-      std::move(frameworkMetadata),
-      hasCustomCompressor());
+  FOLLY_UNINITIALIZED auto metadata =
+      apache::thrift::detail::makeRequestRpcMetadata(
+          rpcOptions,
+          kind,
+          std::move(methodMetadata),
+          timeout,
+          getInteractionHandle(rpcOptions),
+          getRocketClientImpl().getServerZstdSupported(),
+          getRocketClientImpl().getServerLz4Supported(),
+          bufLength,
+          *header,
+          std::move(frameworkMetadata),
+          hasCustomCompressor());
 
   // If the request was pre-compressed (via compressRequest() on the caller
   // thread or by the CPU-thread fallback in SendMessageRouteHandle), override

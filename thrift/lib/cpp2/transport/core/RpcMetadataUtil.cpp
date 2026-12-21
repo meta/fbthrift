@@ -20,6 +20,7 @@
 #include <string>
 #include <utility>
 
+#include <folly/CPortability.h>
 #include <folly/Conv.h>
 
 #include <thrift/lib/cpp/protocol/TBase64Utils.h>
@@ -108,7 +109,7 @@ RequestRpcMetadata makeRequestRpcMetadata(
     bool customCompressionEnabled) {
   auto methodName = methodMetadata.name_managed();
 
-  RequestRpcMetadata metadata;
+  FOLLY_UNINITIALIZED RequestRpcMetadata metadata;
   metadata.protocol() = static_cast<ProtocolId>(header.getProtocolId());
   metadata.kind() = kind;
   metadata.name() = ManagedStringViewWithConversions(std::move(methodName));
