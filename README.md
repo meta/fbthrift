@@ -91,6 +91,10 @@ system packages first:
 
     ./tool/fbcode_builder/getdeps.py install-system-deps --recursive fbthrift
 
+In a Git checkout, CMake fetches Folly, Fizz, Wangle and mvfst as of the Thrift
+commit time, and the other dependencies at their pinned versions. Pass
+`-DFB_FETCH_AS_OF=OFF` to use the pinned versions for everything.
+
 The build puts its outputs in `build`:
 
 * `build/bin/thrift`: The Thrift compiler binary to generate client and

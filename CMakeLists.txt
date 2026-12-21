@@ -135,6 +135,7 @@ function (thrift_localize out dep)
 endfunction ()
 
 include(FBFetchFromManifest)
+fb_fetch_as_of_head()
 
 # Homebrew's OpenSSL is keg-only, so CMake's FindOpenSSL doesn't search it.
 # Set before folly, which also looks for OpenSSL.
