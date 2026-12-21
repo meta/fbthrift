@@ -322,6 +322,11 @@ class native_function {
    */
   virtual object invoke(context) = 0;
 
+  // A property can borrow its receiver for the duration of the call. By
+  // default, preserve the owning zero-argument context for native functions.
+  virtual object invoke_property(
+      source_range loc, diagnostics_engine& diags, const object& self);
+
   /**
    * An ordered list of positional argument values. The position is equal to
    * the index in this vector.
@@ -1007,7 +1012,8 @@ std::unique_ptr<const flat_descriptor_index> make_flat_descriptor_index(
  * use cases.
  */
 template <typename T = void>
-class basic_prototype : public prototype<T>, public detail::static_prototype {
+class basic_prototype final : public prototype<T>,
+                              public detail::static_prototype {
  public:
   const prototype<>::descriptor* find_descriptor(
       std::string_view qualifier, std::string_view property) const override {
@@ -1096,8 +1102,8 @@ class basic_prototype : public prototype<T>, public detail::static_prototype {
   prototype<>::descriptors_map descriptors_;
   prototype<>::ptr parent_;
   std::string_view name_;
-  mutable std::atomic<const detail::flat_descriptor_index*> flat_index_{
-      nullptr};
+  mutable std::atomic<const detail::flat_descriptor_index*> flat_index_ =
+      nullptr;
 };
 
 template <typename T>
@@ -1351,7 +1357,8 @@ object native_handle(whisker::native_handle<T> handle) {
  * The prototype database stores and caches prototypes indexed by typeid.
  *
  * This allows reusing prototypes when dealing with recursive native types such
- * as AST classes.
+ * as AST classes. Keep the database alive and at a stable address while
+ * lazy prototypes or indexes borrowing their descriptors are in use.
  */
 class prototype_database {
  public:
@@ -1467,7 +1474,7 @@ class prototype_database {
         return resolved;
       }
       const prototype_database& db_;
-      mutable std::atomic<const prototype<T>*> resolved_{nullptr};
+      mutable std::atomic<const prototype<T>*> resolved_ = nullptr;
     };
     return std::make_shared<const lazy_prototype>(*this);
   }

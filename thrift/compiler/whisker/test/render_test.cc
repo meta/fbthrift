@@ -75,6 +75,11 @@ TEST_F(RenderTest, intermediate_owner_lives_through_next_getter) {
   auto result = render("{{owner.box.box:state}}", object(factory));
   EXPECT_EQ(result, "live");
   EXPECT_TRUE(factory->owner.expired());
+  EXPECT_EQ(
+      render(
+          "{{#let local = .}}{{local.owner.box.box:state}}", object(factory)),
+      "live");
+  EXPECT_TRUE(factory->owner.expired());
   EXPECT_THAT(diagnostics(), testing::IsEmpty());
 }
 
@@ -2525,6 +2530,16 @@ TEST_F(RenderTest, partials_with_extra_arguments) {
               4),
           error_backtrace("#0 path/to/test.whisker <line:4, col:1>\n")));
   EXPECT_FALSE(result.has_value());
+}
+
+TEST_F(RenderTest, interpolated_word_boundaries) {
+  std::string value;
+  for (int i = 0; i < 24; ++i) {
+    value += std::string(i, 'x') + "\n" + std::string(i, 'y') + "\r\f";
+  }
+  value += std::string("ab\0cd\xef\xbb\xbf", 8) + "0123456789\nend";
+  EXPECT_EQ(render("{{s}}", w::map({{"s", w::string(value)}})), value);
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
 }
 
 TEST_F(RenderTest, partials_do_not_copy_derived_context) {

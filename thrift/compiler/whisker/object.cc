@@ -23,8 +23,11 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <ostream>
+#include <set>
+#include <stdexcept>
 #include <type_traits>
 
 #include <fmt/core.h>
@@ -327,6 +330,11 @@ void array::default_print_to(
   }
 }
 
+object native_function::invoke_property(
+    source_range loc, diagnostics_engine& diags, const object& self) {
+  return invoke(context{loc, diags, self, {}, {}});
+}
+
 void native_function::print_to(
     tree_printer::scope& scope, const object_print_options&) const {
   scope.print("<native_function>");
@@ -361,6 +369,10 @@ std::uint64_t hash_name(std::string_view name) {
 flat_descriptor_index::flat_descriptor_index(
     std::vector<entry> entries, bool complete)
     : entries_(std::move(entries)), complete_(complete) {
+  if (entries_.size() > std::numeric_limits<std::uint32_t>::max() ||
+      entries_.size() > std::numeric_limits<std::size_t>::max() / 4) {
+    throw std::length_error("Too many prototype descriptors");
+  }
   std::size_t size = 8;
   while (size < entries_.size() * 2) {
     size *= 2;
@@ -406,6 +418,7 @@ std::unique_ptr<const flat_descriptor_index> make_flat_descriptor_index(
   };
   add(own);
   bool complete = true;
+  std::set<const prototype<>*> visited;
   try {
     for (const prototype<>* current = parent; current != nullptr;) {
       const auto* source = dynamic_cast<const static_prototype*>(current);
@@ -417,6 +430,10 @@ std::unique_ptr<const flat_descriptor_index> make_flat_descriptor_index(
       const prototype<>* target = source->static_target();
       if (target == nullptr) {
         // A lazy prototype that is not defined yet.
+        return nullptr;
+      }
+      if (!visited.insert(target).second) {
+        // Cycles are invalid, but a lookup of an own property can still work.
         return nullptr;
       }
       const auto* target_source = dynamic_cast<const static_prototype*>(target);

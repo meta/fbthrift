@@ -20,6 +20,7 @@
 #include <thrift/compiler/whisker/dsl.h>
 #include <thrift/compiler/whisker/source_location.h>
 
+#include <memory>
 #include <string>
 #include <type_traits>
 
@@ -50,6 +51,32 @@ TEST(DslTest, make_polymorphic_native_handle) {
   EXPECT_TRUE((std::is_same_v<B2, poly<"B2", t_B2>>));
   EXPECT_TRUE((std::is_same_v<B, poly<"B", t_B, t_B2>>));
   EXPECT_TRUE((std::is_same_v<A, poly<"A", t_A, t_B, t_B2, t_C, t_C2>>));
+}
+
+TEST(DslTest, try_polymorphic_handle) {
+  struct Base {
+    virtual ~Base() = default;
+  };
+  struct First : Base {};
+  struct Middle : Base {};
+  struct Last : Base {};
+  struct Other : Base {};
+  using Handle = poly<"base", Base, First, Middle, Last>;
+  auto check = [](const auto& value, bool matches) {
+    auto handle = native_handle<>(manage_as_static(value));
+    for (int i = 0; i < 2; ++i) {
+      auto converted = Handle::try_as(handle);
+      ASSERT_EQ(converted.has_value(), matches);
+      if (matches) {
+        EXPECT_EQ(converted->ptr().get(), static_cast<const Base*>(&value));
+      }
+    }
+  };
+  check(Base{}, true);
+  check(First{}, true);
+  check(Middle{}, true);
+  check(Last{}, true);
+  check(Other{}, false);
 }
 
 TEST(DslTest, make_named_non_polymorphic_native_handle) {
@@ -110,6 +137,78 @@ TEST(DslTest, test_alias_inheritance) {
 
   EXPECT_EQ("child", proto_child_extension->name())
       << "Extending the same type should inherit its name";
+}
+
+TEST(DslTest, borrowed_property_does_not_copy_self) {
+  struct Box {};
+  struct Wrong {
+  } wrong;
+  source_manager sm;
+  auto diags = diagnostics_engine::ignore_all(sm);
+  auto check = [&]<typename Handle>() {
+    auto box = std::make_shared<const Box>();
+    prototype_builder<Handle> def;
+    def.property("owners", [&](const Box&) -> i64 { return box.use_count(); });
+    auto proto = std::move(def).make();
+    auto fn =
+        std::get<prototype<>::property>(*proto->find_descriptor("", "owners"))
+            .function;
+    auto self = whisker::make::native_handle(box, proto);
+    auto before = box.use_count();
+    EXPECT_EQ(fn->invoke_property({}, diags, self).as_i64(), before);
+    EXPECT_GT(fn->invoke({{}, diags, self, {}, {}}).as_i64(), before);
+    auto bad = whisker::make::native_handle(manage_as_static(wrong), proto);
+    EXPECT_THROW(fn->invoke_property({}, diags, bad), eval_error);
+  };
+  check.template operator()<native_handle<Box>>();
+  check.template operator()<named_native_handle<"box", Box>>();
+}
+
+TEST(DslTest, borrowed_property_and_context_fallback) {
+  struct left {
+    virtual ~left() = default;
+  };
+  struct base {
+    virtual ~base() = default;
+    i64 i = 37;
+  };
+  struct derived : left, base {};
+  source_manager sm;
+  auto diags = diagnostics_engine::ignore_all(sm);
+  prototype_builder<poly<"base", base, derived>> def;
+  def.property("i", [](const base& b) { return b.i; });
+  auto proto = std::move(def).make();
+  auto fn = std::get<prototype<>::property>(*proto->find_descriptor("", "i"))
+                .function;
+  auto self =
+      whisker::make::native_handle(std::make_shared<const derived>(), proto);
+  EXPECT_EQ(fn->invoke_property({}, diags, self), whisker::make::i64(37));
+  EXPECT_EQ(fn->invoke({{}, diags, self, {}, {}}), whisker::make::i64(37));
+  const auto failure = [&](bool direct) -> std::string {
+    try {
+      if (direct) {
+        fn->invoke_property({}, diags, whisker::make::null);
+      } else {
+        fn->invoke({{}, diags, whisker::make::null, {}, {}});
+      }
+    } catch (const eval_error& e) {
+      return e.what();
+    }
+    return {};
+  };
+  EXPECT_FALSE(failure(true).empty());
+  EXPECT_EQ(failure(true), failure(false));
+  struct unlisted : base {
+  } other;
+  auto bad = whisker::make::native_handle(manage_as_static(other), proto);
+  EXPECT_THROW(fn->invoke_property({}, diags, bad), eval_error);
+  auto fallback = make_function([&](function::context ctx) -> object {
+    EXPECT_EQ(&ctx.raw().diagnostics(), &diags);
+    EXPECT_EQ(ctx.arity(), 0);
+    EXPECT_TRUE(ctx.raw().named_arguments().empty());
+    return ctx.raw().self();
+  });
+  EXPECT_EQ(fallback->invoke_property({}, diags, self), self);
 }
 
 TEST(DslTest, make_function_invoke_paths) {
@@ -174,7 +273,10 @@ TEST(DslTest, make_function_invoke_paths) {
     ctx.declare_arity(0);
     return true;
   });
-  EXPECT_THROW(both(throws), eval_error);
+  EXPECT_THROW(throws->invoke(raw()), eval_error);
+  EXPECT_THROW(
+      dynamic_cast<function&>(*throws).invoke(function::context{raw()}),
+      eval_error);
   EXPECT_EQ(throws->describe_type(), "<function>");
 }
 

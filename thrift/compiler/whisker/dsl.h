@@ -115,13 +115,12 @@ struct polymorphic_native_handle {
    */
   static std::optional<native_handle<Base>> try_as(
       const native_handle<>& handle) {
-    // Distinct types never compare equal, so at most one alternative matches.
-    // Identical type names are the common case and avoid comparing the names
-    // of every non-matching alternative.
-    const char* name = handle.type().name();
+    // RTTI identity proves a match. Equal types can have distinct RTTI
+    // objects across shared libraries, so fall back to type_info equality.
+    const auto* type = &handle.type();
     std::optional<native_handle<Base>> result;
-    const auto try_same_name = [&]<typename T>() -> bool {
-      if (name != typeid(T).name()) {
+    const auto try_same_type = [&]<typename T>() -> bool {
+      if (type != &typeid(T)) {
         return false;
       }
       result = native_handle<Base>(
@@ -130,8 +129,8 @@ struct polymorphic_native_handle {
           handle.proto());
       return true;
     };
-    if (try_same_name.template operator()<Base>() ||
-        (try_same_name.template operator()<SubClass>() || ...)) {
+    if (try_same_type.template operator()<Base>() ||
+        (try_same_type.template operator()<SubClass>() || ...)) {
       return result;
     }
     if (std::optional<native_handle<Base>> converted = handle.try_as<Base>()) {
@@ -554,6 +553,21 @@ using function_return_t = std::invoke_result_t<F, function::context>;
 template <typename F, typename T>
 concept function_returning = std::same_as<function_return_t<F>, T>;
 
+template <typename F>
+object invoke_to_object(F&& f) {
+  using result = std::invoke_result_t<F>;
+  if constexpr (std::same_as<result, object>) {
+    return f();
+  } else if constexpr (std::same_as<result, boolean>) {
+    return f() ? whisker::make::true_value : whisker::make::false_value;
+  } else if constexpr (std::same_as<result, null>) {
+    f();
+    return whisker::make::null;
+  } else {
+    return object(f());
+  }
+}
+
 // This class could be moved to the body of make_function(...).
 // However, MSVC fails to compile that.
 template <typename F>
@@ -594,22 +608,75 @@ class make_function_delegate final : public function {
   // make_function(...).
   template <typename MakeContext>
   object call(MakeContext&& make_context) {
-    using result = function_return_t<F>;
-    if constexpr (std::same_as<result, object>) {
-      return impl_(make_context());
-    } else if constexpr (std::same_as<result, boolean>) {
-      return impl_(make_context()) ? whisker::make::true_value
-                                   : whisker::make::false_value;
-    } else if constexpr (std::same_as<result, null>) {
-      impl_(make_context());
-      return whisker::make::null;
-    } else {
-      return object(impl_(make_context()));
-    }
+    return invoke_to_object(
+        [&]() -> decltype(auto) { return impl_(make_context()); });
   }
 
   std::string name_;
   std::decay_t<F> impl_;
+};
+
+template <typename T>
+const T* borrow_self(const native_handle<>& h, native_handle<T>*) {
+  return h.type() == typeid(T) ? static_cast<const T*>(h.ptr().get()) : nullptr;
+}
+
+template <fixed_string Q, typename Base, typename... Derived>
+const Base* borrow_self(
+    const native_handle<>& h, polymorphic_native_handle<Q, Base, Derived...>*) {
+  // Apply the derived-to-base adjustment while the dynamic type is known.
+  // The regular context path handles non-unique RTTI across shared libraries.
+  const Base* result = nullptr;
+  auto match = [&]<typename T>() {
+    if (&h.type() != &typeid(T)) {
+      return false;
+    }
+    result = static_cast<const T*>(h.ptr().get());
+    return true;
+  };
+  (void)(match.template operator()<Base>() ||
+         (match.template operator()<Derived>() || ...));
+  return result;
+}
+
+template <typename Handle, typename F>
+class property_delegate final : public function {
+ public:
+  using result = std::decay_t<std::invoke_result_t<
+      const std::decay_t<F>&,
+      const typename Handle::element_type&>>;
+  static_assert(std::same_as<result, object> || any_object_type<result>);
+
+  explicit property_delegate(F&& f) : f_(std::forward<F>(f)) {}
+
+  object invoke(context ctx) final {
+    auto self = ctx.self<Handle>();
+    return call(*self);
+  }
+
+  object invoke_property(
+      source_range loc, diagnostics_engine& diags, const object& self) final {
+    if (self.is_native_handle()) {
+      if (auto* value = borrow_self(
+              self.as_native_handle(), static_cast<Handle*>(nullptr))) {
+        return call(*value);
+      }
+    }
+    return native_function::invoke_property(loc, diags, self);
+  }
+
+  std::string describe_type() const final { return "<function>"; }
+  void print_to(
+      tree_printer::scope& scope, const object_print_options&) const final {
+    scope.print("<function>");
+  }
+
+ private:
+  object call(const typename Handle::element_type& self) const {
+    return invoke_to_object([&] { return f_(self); });
+  }
+
+  std::decay_t<F> f_;
 };
 
 } // namespace detail
@@ -751,11 +818,9 @@ class prototype_builder {
   void property(std::string name, F&& function) {
     try_emplace(
         std::move(name),
-        dsl::make_function([f = std::decay_t<F>(std::forward<F>(function))](
-                               function::context ctx) {
-          native_handle<self_type> self = ctx.self<self_handle_type>();
-          return f(*self);
-        }));
+        prototype<>::property(
+            std::make_shared<detail::property_delegate<self_handle_type, F>>(
+                std::forward<F>(function))));
   }
 
   /**

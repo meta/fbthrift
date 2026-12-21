@@ -23,6 +23,8 @@
 #include <cassert>
 #include <cstddef>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -142,6 +144,8 @@ class eval_name_already_bound_error {
 };
 
 namespace detail {
+
+struct render_locals;
 
 /**
  * Try resolve a property on a Whisker object.
@@ -295,6 +299,11 @@ class eval_context {
   expected<object, lookup_error> look_up_value(
       const ast::variable_lookup& path);
 
+  // Return the value in the caller's result slot. On failure, populate error
+  // and return null; the caller decides whether to report the error.
+  object look_up_for_render(
+      const ast::variable_lookup& path, std::optional<lookup_error>& error);
+
   /**
    * Creates a new "derived" eval_context from the current one.
    *
@@ -306,10 +315,12 @@ class eval_context {
   }
 
  private:
+  friend struct detail::render_locals;
   explicit eval_context(diagnostics_engine&, object globals);
 
   template <typename T>
-  expected<T, lookup_error> look_up_impl(const ast::variable_lookup&);
+  T look_up_impl(
+      const ast::variable_lookup&, std::optional<lookup_error>& error);
 
   /**
    * A lexical scope which determines how name lookups are performed within the
@@ -352,13 +363,22 @@ class eval_context {
      * Binds a local name. Returns false, leaving the arguments unchanged, if
      * the name is already bound in this scope.
      */
-    bool bind_local(std::string& name, object& value);
+    bool bind_local(
+        std::string_view name,
+        object& value,
+        std::shared_ptr<const std::string> owner = nullptr);
 
    private:
     object this_ref_;
-    // Sorted by name length and then by name. Scopes have few locals, so this
-    // is cheaper to build, search, copy and destroy than a node-based map.
-    std::vector<std::pair<std::string, object>> locals_;
+    // Small scopes append in binding order. Larger scopes are sorted by
+    // name length and then by name for binary search.
+    struct binding {
+      std::string_view name;
+      object value;
+      // Only public bind_local calls need to own the spelling.
+      std::shared_ptr<const std::string> owner;
+    };
+    std::vector<binding> locals_;
   };
 
   std::reference_wrapper<diagnostics_engine> diags_;

@@ -194,6 +194,13 @@ TEST_F(EvalContextTest, many_locals) {
       "zz", "a", "bb", "b", "aaa", "ab", "ba", "c", "abc", "abd", "long_name"};
   for (std::size_t i = 0; i < names.size(); ++i) {
     ctx.bind_local(names[i], w::i64(i64(i))).value();
+    if (i == 3 || i == 4 || i == 7 || i == 8) {
+      EXPECT_FALSE(ctx.bind_local(names[i], w::null).has_value());
+      EXPECT_FALSE(ctx.look_up_value(path("absent")).has_value());
+      for (std::size_t j = 0; j <= i; ++j) {
+        EXPECT_EQ(ctx.look_up_value(path(names[j])).value(), w::i64(i64(j)));
+      }
+    }
   }
   for (std::size_t i = 0; i < names.size(); ++i) {
     EXPECT_EQ(**ctx.look_up_object(path(names[i])), i64(i)) << names[i];
@@ -222,6 +229,17 @@ TEST_F(EvalContextTest, many_locals) {
   ctx.pop_scope();
   EXPECT_EQ(**ctx.look_up_object(path("b")), i64(-1));
   EXPECT_EQ(**copy.look_up_object(path("b")), i64(3));
+}
+
+TEST_F(EvalContextTest, binding_names_survive_context_copy) {
+  auto copy = [&] {
+    auto ctx = eval_context::with_root_scope(diags(), w::null);
+    ctx.bind_local(std::string("short"), w::i64(5)).value();
+    ctx.bind_local(std::string(80, 'x'), w::i64(80)).value();
+    return eval_context(ctx);
+  }();
+  EXPECT_EQ(copy.look_up_value(path("short")).value(), w::i64(5));
+  EXPECT_EQ(copy.look_up_value(path(std::string(80, 'x'))).value(), w::i64(80));
 }
 
 TEST_F(EvalContextTest, self_reference) {
@@ -282,6 +300,14 @@ TEST_F(EvalContextTest, value_lookup_matches_full_lookup) {
   check(path());
   check(path("x"));
   check(path("x", "child", "leaf"));
+  auto full = ctx.look_up_object(path("x", "child", "leaf"));
+  ASSERT_TRUE(full.has_value());
+  EXPECT_EQ(full->parent, child);
+  auto local = ctx.look_up_value(path("x")).value();
+  auto err = get_error<eval_property_lookup_error>(
+      ctx.look_up_value(path("x", "missing")));
+  EXPECT_EQ(err.missing_from(), local);
+  EXPECT_EQ(ctx.look_up_value(path("x")).value(), local);
   check(path("x", "child", "leaf"));
   ctx.pop_scope();
   EXPECT_EQ(ctx.look_up_value(path("x")).value(), w::i64(42));

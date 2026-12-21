@@ -20,6 +20,8 @@
 #include <thrift/compiler/whisker/dsl.h>
 #include <thrift/compiler/whisker/object.h>
 
+#include <vector>
+
 namespace w = whisker::make;
 
 namespace whisker {
@@ -312,6 +314,31 @@ TEST(ObjectTest, prototype_find_descriptor) {
       << "overridden with parent's name qualifier should return the parent's value";
 }
 
+TEST(ObjectTest, prototype_hash_boundaries_and_collisions) {
+  prototype<>::descriptors_map descriptors;
+  std::vector<std::string> keys;
+  for (int n = 1; n <= 25; ++n) {
+    keys.emplace_back(n, 'a');
+  }
+  // For 30 entries these short keys hash to slot 63 and wrap around.
+  for (auto name : {"p80", "p96", "p136", "p165", "p205", "p305"}) {
+    keys.emplace_back(name);
+  }
+  ASSERT_EQ(keys.size(), 31);
+  for (std::size_t i = 0; i < 30; ++i) {
+    descriptors.emplace(keys[i], w::i64(i64(i)));
+  }
+  auto proto = prototype<>::from(std::move(descriptors));
+  for (std::size_t i = 0; i < 30; ++i) {
+    auto* d = proto->find_descriptor("", keys[i]);
+    ASSERT_NE(d, nullptr);
+    EXPECT_EQ(std::get<prototype<>::fixed_object>(*d).value, w::i64(i64(i)));
+    EXPECT_EQ(
+        proto->find_descriptor("", std::string(keys[i].size(), 'b')), nullptr);
+  }
+  EXPECT_EQ(proto->find_descriptor("", keys.back()), nullptr);
+}
+
 TEST(ObjectTest, prototype_find_descriptor_flattened_chain) {
   auto grandparent = prototype<>::from(
       {{"a", w::i64(1)},
@@ -408,6 +435,14 @@ TEST(ObjectTest, prototype_find_descriptor_unknown_parent) {
 namespace {
 struct lazy_self {};
 } // namespace
+
+TEST(ObjectTest, cyclic_lazy_parent_does_not_block_own_property) {
+  prototype_database db;
+  auto lazy = db.of<lazy_self>();
+  db.define<lazy_self>(std::make_shared<basic_prototype<lazy_self>>(
+      prototype<>::descriptors_map{{"own", w::i64(1)}}, lazy, "lazy_self"));
+  EXPECT_NE(lazy->find_descriptor("", "own"), nullptr);
+}
 
 TEST(ObjectTest, prototype_find_descriptor_lazy_parent) {
   prototype_database db;

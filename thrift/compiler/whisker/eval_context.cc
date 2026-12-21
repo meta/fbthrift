@@ -65,25 +65,33 @@ class global_scope_object : public map {
 
 namespace detail {
 
-std::optional<object> find_property(
+template <typename Result, typename Missing>
+Result find_property_or(
     diagnostics_engine& diags,
     const object& self,
-    const ast::variable_component& component) {
-  using result = std::optional<object>;
+    const ast::variable_component& component,
+    Missing missing) {
   return self.visit(
-      [](null) -> result { return std::nullopt; },
-      [](i64) -> result { return std::nullopt; },
-      [](f64) -> result { return std::nullopt; },
-      [](const string&) -> result { return std::nullopt; },
-      [](boolean) -> result { return std::nullopt; },
-      [](const array::ptr&) -> result { return std::nullopt; },
-      [&](const map::ptr& m) -> result {
+      [&](null) -> Result { return missing(); },
+      [&](i64) -> Result { return missing(); },
+      [&](f64) -> Result { return missing(); },
+      [&](const string&) -> Result { return missing(); },
+      [&](boolean) -> Result { return missing(); },
+      [&](const array::ptr&) -> Result { return missing(); },
+      [&](const map::ptr& m) -> Result {
         // A map doesn't have a prototype, so we treat the lookup as just a
         // simple string key regardless of qualifier.
-        return m->lookup_property(component.as_string());
+        if constexpr (std::same_as<Result, object>) {
+          if (auto value = m->lookup_property(component.as_string())) {
+            return std::move(*value);
+          }
+          return missing();
+        } else {
+          return m->lookup_property(component.as_string());
+        }
       },
-      [](const native_function::ptr&) -> result { return std::nullopt; },
-      [&](const native_handle<>& h) -> result {
+      [&](const native_function::ptr&) -> Result { return missing(); },
+      [&](const native_handle<>& h) -> Result {
         if (const auto* descriptor = h.proto()->find_descriptor(
                 component.qualifier.has_value() ? component.qualifier->name
                                                 : "",
@@ -91,26 +99,30 @@ std::optional<object> find_property(
           return detail::variant_match(
               *descriptor,
               [&](const prototype<>::property& prop) -> object {
-                return prop.function->invoke(
-                    native_function::context{
-                        component.loc,
-                        diags,
-                        self,
-                        {} /* positional arguments */,
-                        {} /* named arguments */,
-                    });
+                return prop.function->invoke_property(
+                    component.loc, diags, self);
               },
               [&](const prototype<>::fixed_object& fixed) -> object {
                 return fixed.value;
               });
         }
-        return std::nullopt;
+        return missing();
       });
+}
+
+std::optional<object> find_property(
+    diagnostics_engine& diags,
+    const object& self,
+    const ast::variable_component& component) {
+  return find_property_or<std::optional<object>>(
+      diags, self, component, [] { return std::nullopt; });
 }
 
 } // namespace detail
 
 namespace {
+constexpr std::size_t kMaxScanned = 8;
+
 bool shorter_or_less(std::string_view lhs, std::string_view rhs) {
   if (lhs.size() != rhs.size()) {
     return lhs.size() < rhs.size();
@@ -123,9 +135,8 @@ const object* eval_context::lexical_scope::find_local(
     std::string_view name) const {
   // Most scopes have a handful of locals, where a scan that mostly compares
   // lengths beats a binary search.
-  constexpr std::size_t kMaxScanned = 8;
   if (locals_.size() <= kMaxScanned) {
-    for (const auto& [key, value] : locals_) {
+    for (const auto& [key, value, owner] : locals_) {
       if (key.size() == name.size() && key == name) {
         return &value;
       }
@@ -134,26 +145,44 @@ const object* eval_context::lexical_scope::find_local(
   }
   auto local = std::lower_bound(
       locals_.begin(), locals_.end(), name, [](const auto& entry, auto key) {
-        return shorter_or_less(entry.first, key);
+        return shorter_or_less(entry.name, key);
       });
-  if (local != locals_.end() && local->first == name) {
-    return &local->second;
+  if (local != locals_.end() && local->name == name) {
+    return &local->value;
   }
   return nullptr;
 }
 
-bool eval_context::lexical_scope::bind_local(std::string& name, object& value) {
-  if (locals_.empty()) {
-    locals_.reserve(4);
+bool eval_context::lexical_scope::bind_local(
+    std::string_view name,
+    object& value,
+    std::shared_ptr<const std::string> owner) {
+  if (locals_.size() < kMaxScanned) {
+    if (find_local(name)) {
+      return false;
+    }
+    if (locals_.empty()) {
+      locals_.reserve(4);
+    }
+    locals_.emplace_back(name, std::move(value), std::move(owner));
+    return true;
+  }
+  if (locals_.size() == kMaxScanned) {
+    if (find_local(name)) {
+      return false;
+    }
+    std::sort(locals_.begin(), locals_.end(), [](const auto& a, const auto& b) {
+      return shorter_or_less(a.name, b.name);
+    });
   }
   auto local = std::lower_bound(
       locals_.begin(), locals_.end(), name, [](const auto& entry, auto& key) {
-        return shorter_or_less(entry.first, key);
+        return shorter_or_less(entry.name, key);
       });
-  if (local != locals_.end() && local->first == name) {
+  if (local != locals_.end() && local->name == name) {
     return false;
   }
-  locals_.emplace(local, std::move(name), std::move(value));
+  locals_.emplace(local, name, std::move(value), std::move(owner));
   return true;
 }
 
@@ -200,27 +229,48 @@ const object& eval_context::global_scope() const {
 expected<std::monostate, eval_name_already_bound_error>
 eval_context::bind_local(std::string name, object value) {
   assert(!stack_.empty());
-  if (!stack_.back().bind_local(name, value)) {
-    return unexpected(eval_name_already_bound_error(std::move(name)));
+  auto owner = std::make_shared<const std::string>(std::move(name));
+  if (!stack_.back().bind_local(*owner, value, owner)) {
+    return unexpected(eval_name_already_bound_error(*owner));
   }
   return {};
 }
 
 expected<eval_context::lookup_result, eval_context::lookup_error>
 eval_context::look_up_object(const ast::variable_lookup& lookup) {
-  return look_up_impl<lookup_result>(lookup);
+  std::optional<lookup_error> error;
+  auto value = look_up_impl<lookup_result>(lookup, error);
+  if (error) {
+    return unexpected(std::move(*error));
+  }
+  return value;
 }
 
 expected<object, eval_context::lookup_error> eval_context::look_up_value(
     const ast::variable_lookup& lookup) {
-  return look_up_impl<object>(lookup);
+  std::optional<lookup_error> error;
+  auto value = look_up_for_render(lookup, error);
+  if (error) {
+    return unexpected(std::move(*error));
+  }
+  return value;
+}
+
+object eval_context::look_up_for_render(
+    const ast::variable_lookup& lookup, std::optional<lookup_error>& error) {
+  error.reset();
+  return look_up_impl<object>(lookup, error);
 }
 
 template <typename T>
-expected<T, eval_context::lookup_error> eval_context::look_up_impl(
-    const ast::variable_lookup& lookup) {
+T eval_context::look_up_impl(
+    const ast::variable_lookup& lookup, std::optional<lookup_error>& error) {
   assert(!stack_.empty());
-  using result = expected<T, lookup_error>;
+  using result = T;
+  auto fail = [&](auto why) -> T {
+    error.emplace(std::move(why));
+    return {};
+  };
 
   return detail::variant_match(
       lookup.chain,
@@ -268,14 +318,23 @@ expected<T, eval_context::lookup_error> eval_context::look_up_impl(
         for (auto scope = stack_.rbegin(); scope != stack_.rend(); ++scope) {
           if (const object* local =
                   scope->find_local(path.front().as_string())) {
+            if constexpr (std::same_as<T, object>) {
+              if (path.size() == 1) {
+                return *local;
+              }
+            }
             current = local;
             break;
+          }
+          // Empty lexical scopes have no receiver properties, only locals.
+          if (scope->this_ref().is_null()) {
+            continue;
           }
           try {
             owned =
                 detail::find_property(diags_, scope->this_ref(), path.front());
           } catch (const eval_error& err) {
-            return unexpected(eval_scope_lookup_error(
+            return fail(eval_scope_lookup_error(
                 path.front().as_string(),
                 make_searched_scopes(),
                 err.what() /* cause */));
@@ -287,7 +346,7 @@ expected<T, eval_context::lookup_error> eval_context::look_up_impl(
         }
 
         if (current == nullptr) {
-          return unexpected(eval_scope_lookup_error(
+          return fail(eval_scope_lookup_error(
               path.front().as_string(), make_searched_scopes()));
         }
         const auto take_current = [&]() -> object {
@@ -302,25 +361,31 @@ expected<T, eval_context::lookup_error> eval_context::look_up_impl(
              ++component) {
           std::optional<object> next;
           try {
+            if constexpr (std::same_as<T, object>) {
+              // Keep both preceding owners until the last getter returns.
+              if (std::next(component) == path.end()) {
+                return detail::find_property_or<object>(
+                    diags_, *current, *component, [&] {
+                      return fail(eval_property_lookup_error(
+                          *current,
+                          make_success_path(path.begin(), component),
+                          component->as_string()));
+                    });
+              }
+            }
             next = detail::find_property(diags_, *current, *component);
           } catch (const eval_error& err) {
-            return unexpected(eval_property_lookup_error(
+            return fail(eval_property_lookup_error(
                 *current, /* missing_from */
                 make_success_path(path.begin(), component),
                 component->as_string() /* missing_name */,
                 err.what() /* cause */));
           }
           if (!next.has_value()) {
-            return unexpected(eval_property_lookup_error(
+            return fail(eval_property_lookup_error(
                 *current, /* missing_from */
                 make_success_path(path.begin(), component),
                 component->as_string() /* missing_name */));
-          }
-          if constexpr (std::same_as<T, object>) {
-            // Only the final hop can discard its receiver before returning.
-            if (std::next(component) == path.end()) {
-              return std::move(*next);
-            }
           }
           // The receiver may own what the next getter's receiver refers to.
           parent = take_current();

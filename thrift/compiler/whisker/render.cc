@@ -22,10 +22,13 @@
 #include <algorithm>
 #include <cmath>
 #include <concepts>
+#include <cstdint>
+#include <cstring>
 #include <exception>
 #include <functional>
 #include <iterator>
 #include <list>
+#include <memory>
 #include <ostream>
 #include <set>
 #include <string>
@@ -36,6 +39,14 @@
 #include <fmt/ranges.h>
 
 namespace whisker {
+
+// The AST and partial definitions outlive their frames, including nested
+// macros. Only the renderer can bind a name without taking ownership.
+struct detail::render_locals {
+  static bool bind(eval_context& ctx, std::string_view name, object& value) {
+    return ctx.stack_.back().bind_local(name, value);
+  }
+};
 
 namespace {
 
@@ -86,8 +97,7 @@ class outputter {
   void write(std::string_view value) {
     while (!value.empty()) {
       open_line();
-      auto newline =
-          std::find_if(value.begin(), value.end(), detail::is_newline);
+      auto newline = next_newline(value);
       if (newline == value.end()) {
         buffer_ += value;
         return;
@@ -161,6 +171,23 @@ class outputter {
   }
 
  private:
+  static std::string_view::const_iterator next_newline(std::string_view text) {
+    auto it = text.begin();
+    // A newline byte is below 14. Subtract in parallel; any possible borrow
+    // or control byte falls back to the exact test, including embedded NULs.
+    constexpr std::uint64_t low = 0x0e0e0e0e0e0e0e0e;
+    constexpr std::uint64_t high = 0x8080808080808080;
+    while (text.end() - it >= 8) {
+      std::uint64_t word;
+      std::memcpy(&word, std::to_address(it), sizeof(word));
+      if (((word - low) & ~word & high) != 0) {
+        break;
+      }
+      it += 8;
+    }
+    return std::find_if(it, text.end(), detail::is_newline);
+  }
+
   void writeln_to_sink() {
     assert(line_open_);
     assert(!buffer_.empty());
@@ -537,7 +564,12 @@ class virtual_machine {
   using lookup_result = eval_context::lookup_result;
 
   object lookup_value(const ast::variable_lookup& name) {
-    return unwrap_lookup(name, current_frame().context.look_up_value(name));
+    std::optional<eval_context::lookup_error> error;
+    auto value = current_frame().context.look_up_for_render(name, error);
+    if (error) {
+      report_lookup_error(name, *error);
+    }
+    return value;
   }
 
   lookup_result lookup_with_receiver(const ast::variable_lookup& name) {
@@ -792,22 +824,17 @@ class virtual_machine {
    * provided value.
    */
   void bind_local_in(
-      eval_context& ctx, source_location loc, std::string name, object value) {
-    whisker::visit(
-        ctx.bind_local(std::move(name), std::move(value)),
-        [](std::monostate) {
-          // The binding was successful
-        },
-        [&](const eval_name_already_bound_error& err) {
-          diags_.report_fatal_error(
-              loc,
-              "Name '{}' is already bound in the current scope.",
-              err.name());
-        });
+      eval_context& ctx,
+      source_location loc,
+      std::string_view name,
+      object value) {
+    if (!detail::render_locals::bind(ctx, name, value)) {
+      diags_.report_fatal_error(
+          loc, "Name '{}' is already bound in the current scope.", name);
+    }
   }
-  void bind_local(source_location loc, std::string name, object value) {
-    bind_local_in(
-        current_frame().context, loc, std::move(name), std::move(value));
+  void bind_local(source_location loc, std::string_view name, object value) {
+    bind_local_in(current_frame().context, loc, name, std::move(value));
   }
 
   /**
