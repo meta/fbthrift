@@ -252,7 +252,18 @@ final class TJson5Protocol extends TProtocol {
 
   <<__Override>>
   public function writeEnum(string $enum_class, int $value)[write_props]: int {
-    $name = idx(self::idlNames($enum_class), $value);
+    return $this->writeEnumWithNames(self::idlNames($enum_class), $value);
+  }
+
+  /**
+   * `writeEnum` for writers that hold an enum's names instead of its generated
+   * class, such as dynamic values; `$names` maps each value to its IDL name.
+   */
+  public function writeEnumWithNames(
+    dict<int, string> $names,
+    int $value,
+  )[write_props]: int {
+    $name = idx($names, $value);
     return $this->writeString(
       $name is null
         ? Str\format('(%d)', $value)
@@ -538,18 +549,29 @@ final class TJson5Protocol extends TProtocol {
     return 0;
   }
 
-  // Unlike other scalars, a bare enum must be its value: `{"n": NaN}` is
-  // rejected even for an enum with an element named `NaN`, while `{"n": 1}`
-  // and `{"n": "NaN"}` are accepted.
   <<__Override>>
   public function readEnum(
     string $enum_class,
     inout int $value,
   )[write_props]: int {
+    return $this->readEnumWithNames(self::idlNames($enum_class), inout $value);
+  }
+
+  // Unlike other scalars, a bare enum must be its value: `{"n": NaN}` is
+  // rejected even for an enum with an element named `NaN`, while `{"n": 1}`
+  // and `{"n": "NaN"}` are accepted.
+  /**
+   * `readEnum` for readers that hold an enum's names instead of its generated
+   * class, such as dynamic values; `$names` maps each value to its IDL name.
+   */
+  public function readEnumWithNames(
+    dict<int, string> $names,
+    inout int $value,
+  )[write_props]: int {
     $this->beginReadingValue();
     $reader = $this->reader();
     if ($this->isObjectKeyNext() || $reader->peek() === TJson5Token::STRING) {
-      $value = self::parseEnum($this->readText(), $enum_class);
+      $value = self::parseEnum($this->readText(), $names);
     } else {
       $value = TJson5Reader::parseInt($reader->readValue());
       self::checkRange($value, Math\INT32_MIN, Math\INT32_MAX);
@@ -591,6 +613,14 @@ final class TJson5Protocol extends TProtocol {
         self::throwError('expected value');
     }
     return 0;
+  }
+
+  /**
+   * Bytes of input read so far. The reader takes the whole buffer when it
+   * starts, so the buffer's position doesn't tell.
+   */
+  public function bytesRead()[]: int {
+    return $this->reader?->position() ?? 0;
   }
 
   // Throws unless the value read so far is the whole input.
@@ -709,12 +739,12 @@ final class TJson5Protocol extends TProtocol {
    * - a name with a value is accepted only if they match, or neither is in the
    *   IDL
    */
-  private static function parseEnum(string $s, string $enum_class)[]: int {
+  private static function parseEnum(
+    string $s,
+    dict<int, string> $names,
+  )[]: int {
     list($name, $value) = self::parseIdentifier($s);
-    $named_value = C\find_key(
-      self::idlNames($enum_class),
-      $idl_name ==> $idl_name === $name,
-    );
+    $named_value = C\find_key($names, $idl_name ==> $idl_name === $name);
     if ($value is null) {
       if ($named_value is null) {
         self::throwError("enum name '".$s."' does not exist");
@@ -725,7 +755,7 @@ final class TJson5Protocol extends TProtocol {
     if ($name is null) {
       return $value;
     }
-    $idl_name = idx(self::idlNames($enum_class), $value);
+    $idl_name = idx($names, $value);
     if (
       ($idl_name is nonnull && $idl_name !== $name) ||
       ($named_value is nonnull && $named_value !== $value)

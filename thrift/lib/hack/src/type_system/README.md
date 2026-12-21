@@ -98,7 +98,7 @@ ThriftUserDefinedTypeRef (sealed)      uri(), annotations()
 ThriftStructuredTypeRef (sealed)       fields() in definition order; atId(int), atName(string)
                                        throw if absent; tryAtId(int), tryAtName(string) null if absent;
                                        isSealed()
-ThriftEnumTypeRef                      values() in definition order
+ThriftEnumTypeRef                      values() in definition order, namesByValue(): dict<int, string>
 ThriftOpaqueAliasTypeRef               targetType()
 
 ThriftFieldDefinition

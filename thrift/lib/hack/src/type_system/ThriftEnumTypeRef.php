@@ -56,4 +56,16 @@ final class ThriftEnumTypeRef extends ThriftUserDefinedTypeRef {
       ),
     );
   }
+
+  /**
+   * Value names by value, the form protocols that write enums by name take.
+   */
+  <<__Memoize>>
+  public function namesByValue()[]: dict<int, string> {
+    return Dict\pull(
+      $this->definition->values,
+      $value ==> $value->name,
+      $value ==> $value->datum,
+    );
+  }
 }

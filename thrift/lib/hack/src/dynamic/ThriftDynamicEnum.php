@@ -19,7 +19,8 @@
 module thrift.dynamic;
 
 /**
- * A value of an enum type: its `i32`, which needn't name a value.
+ * A value of an enum type: its `i32`, which needn't name a value. JSON5
+ * writes and reads it by name, with the names from the type.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftDynamicEnum extends ThriftDynamicInteger {
@@ -66,20 +67,34 @@ final class ThriftDynamicEnum extends ThriftDynamicInteger {
 
   <<__Override>>
   internal static function readData(
-    ThriftTypeRef $_type,
+    ThriftTypeRef $type,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: int {
     $value = 0;
-    $protocol->readI32(inout $value);
+    if ($protocol is TJson5Protocol) {
+      $protocol->readEnumWithNames(
+        $type->asEnum()->namesByValue(),
+        inout $value,
+      );
+    } else {
+      $protocol->readI32(inout $value);
+    }
     return self::inRange($value, self::BITS, self::NAME);
   }
 
   <<__Override>>
   internal static function writeData(
-    ThriftTypeRef $_type,
+    ThriftTypeRef $type,
     mixed $data,
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    $protocol->writeI32($data as int);
+    if ($protocol is TJson5Protocol) {
+      $protocol->writeEnumWithNames(
+        $type->asEnum()->namesByValue(),
+        $data as int,
+      );
+    } else {
+      $protocol->writeI32($data as int);
+    }
   }
 }

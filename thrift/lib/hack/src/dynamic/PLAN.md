@@ -13,6 +13,7 @@ Only what Thrift Path needs: immutable values, the codec for SimpleJSON, compact
 | `SimpleJSONProtocolWriter` output | `TSimpleJSONProtocol` with C++ switches |
 | `toDynamicValue`, `fromDynamicValue` | `ThriftDynamicBridge::toDynamicValue`, `toDynamicValueOf`, `fromDynamicValue`, `fromDynamicValueOf` |
 | `stableCompare` | `IThriftDynamicValue::compareTo` |
+| `ValueSerializer`, `toBasicJson`, `toJson5`, `fromJson5` | `ThriftDynamicSerializer` |
 | `serializeAnnotations`, `deserializeAnnotations` | `ThriftDynamicValue::toAnnotationRecords`, `fromAnnotationRecords` (strict for union records, where C++ skips unknown field ids and accepts several fields) |
 | `Struct`, `Union`, `List`, `Set`, `Map` mutators | `withField`, `withElement`, `withInserted`, `withEntry` and the rest, each returning a new value |
 | `Any`: `makeAny`, `Any::store`, `Any::load`, `asAny` (needed by Path's `any` steps) | `makeAny`, `makeAnyOf`, `asAny`, `ThriftDynamicAny::load`, `loadAs`, `anyStruct` |

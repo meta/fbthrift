@@ -296,6 +296,14 @@ final class TJson5Reader {
     $this->skipWhitespaceAndComments();
   }
 
+  /**
+   * Bytes consumed so far, including whitespace and comments after the last
+   * token.
+   */
+  public function position()[]: int {
+    return $this->pos;
+  }
+
   public function isAtEnd()[]: bool {
     return $this->pos >= Str\length($this->input);
   }

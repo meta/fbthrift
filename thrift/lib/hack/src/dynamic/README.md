@@ -18,6 +18,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 | `IThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus its data, checked when built. Sealed, with a class per kind of value (`ThriftDynamicPrimitive`, `ThriftDynamicList`, …). `writeTo` writes it (`serializeValue`); `toRecord` gives its `SerializableRecord` (`toSerializableRecord`). |
 | `ThriftDynamicAny` | `Any` | An `any` value, from `asAny()`. `load` and `loadAs` read the value it holds (`Any::load`); `ThriftDynamicValue::makeAnyOf` stores one (`Any::store`), through compact, binary or SimpleJSON; `anyStruct` gives the `AnyStruct`. Equal when type, protocol and bytes are, as C++ `AnyData`. |
 | `ThriftDynamicValue` | `DynamicValue` factories | Makes values: `make*`, `makeDefault`, `fromRecord`, and `readFrom` (`deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. `fromAnnotationRecords` and `toAnnotationRecords` type a definition's annotation records through a type system and back (`deserializeAnnotations`, `serializeAnnotations`). |
+| `ThriftDynamicSerializer` | `ValueSerializer`, `toBasicJson`, `toJson5`, `fromJson5` | Values to and from bytes in compact, binary, SimpleJSON (as C++ writes it) or JSON5, the type given at runtime. |
 | `ThriftDynamicBridge` | `toDynamicValue`, `fromDynamicValue` | Converts generated objects and Hack values through the existing serializers. |
 
 ## How it works
@@ -49,6 +50,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 
 - Walks the `ThriftTypeRef` over `TProtocol`, with the rules of C++ `Serialization.h`: struct fields in definition order, or id order for protocols that ask (`writesFieldsInIdOrder`), optional fields only when set, terse fields omitted at their intrinsic default, sets and maps in the value's order, or sorted by `compareTo` for protocols that write keys in a stable order (`writesKeysInStableOrder`).
 - Reading: a missing field takes its default; unknown fields are skipped.
+- JSON5 writes and reads enums by name, with the names of the enum's definition (`TJson5Protocol::writeEnumWithNames`, `readEnumWithNames`), as generated classes do; other protocols write the `i32`.
 - SimpleJSON output identical to C++ comes from `TSimpleJSONProtocol` with its C++ switches (raw string bytes, unpadded base64, shortest floats). Compact and binary work through their protocols.
 - Pure Hack; the HHVM extension isn't involved.
 
