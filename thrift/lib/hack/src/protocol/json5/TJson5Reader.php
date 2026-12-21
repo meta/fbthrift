@@ -387,6 +387,19 @@ final class TJson5Reader {
     return $int;
   }
 
+  // `parseInt($this->readScalar())`, without a `TJson5Value` for a decimal
+  // integer.
+  public function readInteger()[write_props]: int {
+    $word = $this->peekWord();
+    $int = Str\to_int($word);
+    if ($int is null) {
+      return self::parseInt($this->readScalar());
+    }
+    $this->pos += Str\length($word);
+    $this->expectCommaOrEnd();
+    return $int;
+  }
+
   // An integer literal is taken only if the double holds it exactly.
   public static function parseDouble(TJson5Value $value)[]: float {
     $double = $value->toFloatingPoint(single=false);

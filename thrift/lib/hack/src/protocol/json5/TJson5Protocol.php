@@ -656,7 +656,13 @@ final class TJson5Protocol extends TProtocol {
   }
 
   private function readInteger()[write_props]: int {
-    return $this->readScalar(TJson5Reader::parseInt<>);
+    $this->beginReadingValue();
+    $reader = $this->reader();
+    $value = $this->isObjectKeyNext()
+      ? TJson5Reader::parseInt(new TJson5Value($reader->readObjectName()))
+      : $reader->readInteger();
+    $this->endReadingValue();
+    return $value;
   }
 
   // After the value of a key-value array entry, reads the `}` that closes it.
