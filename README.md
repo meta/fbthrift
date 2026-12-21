@@ -148,14 +148,14 @@ Thrift, which provides `thrift_generate`:
     find_package(thrift CONFIG REQUIRED)
 
     add_library(example)
-    thrift_generate(example if/example.thrift LANGUAGE cpp2)
-    target_include_directories(example PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
-    target_link_libraries(example PUBLIC thrift::protocol)
+    thrift_generate(example if/example.thrift LANGUAGE cpp2 SERVICES Example)
 
-`thrift_generate` adds the generated sources to `example`; the comment above it
-in `ThriftGenerate.cmake` describes the other options. Code generated for
-services also needs `thrift::rpc`. A project that adds Thrift with
-`add_subdirectory()` or FetchContent uses the same `thrift::` names.
+`thrift_generate` adds the generated sources to `example`, with the include
+directory of the generated headers and the `thrift::protocol` library they
+need, and `thrift::rpc` for the services that `SERVICES` lists. The comment
+above it in `ThriftGenerate.cmake` describes the other options. A project that
+adds Thrift with `add_subdirectory()` or FetchContent uses the same `thrift::`
+names.
 
 ### Python Build (thrift-python)
 

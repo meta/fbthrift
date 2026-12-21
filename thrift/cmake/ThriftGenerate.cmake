@@ -138,9 +138,8 @@ endfunction ()
 #     [FILE_DEPENDS <file>...]
 #     [LEGACY_STRICT])
 #
-#   <target> - The target to add the generated files to as sources. For cpp2,
-#       it also links thrift::protocol publicly, which provides the include
-#       directories and runtime the generated code needs.
+#   <target> - The target to add the generated files to as sources. See
+#       below for what else it gets.
 #   <file>.thrift - The file to compile, relative to CMAKE_CURRENT_SOURCE_DIR.
 #   LANGUAGE - The generator to use.
 #   SERVICES - The services declared in the file.
@@ -169,6 +168,16 @@ endfunction ()
 #
 # For a file outside PROJECT_SOURCE_DIR, OUTPUT_DIRECTORY is required, and so
 # is INCLUDE_PREFIX for cpp2 and py3.
+#
+# For cpp2 and py3, <target> gets, publicly, the include directory of the
+# generated headers, for the build tree only. The generated code includes them
+# as <include_prefix>/gen-cpp2/<header> (gen-py3cpp with the py3cpp option, or
+# gen-py3), so the directory is OUTPUT_DIRECTORY without INCLUDE_PREFIX at its
+# end. If OUTPUT_DIRECTORY doesn't end with INCLUDE_PREFIX, no directory makes
+# those includes work, and none is added.
+# For cpp2, <target> also links thrift::protocol publicly, the runtime of the
+# generated code, and thrift::rpc if SERVICES is given, for the generated
+# clients and handlers.
 #
 # Creates no targets of its own and adds no install rules. Call it in the
 # directory that creates <target>: CMake gives the rule that generates the files
@@ -424,12 +433,39 @@ function (thrift_generate)
   target_sources(${target} PRIVATE ${headers} ${sources})
   # For thrift_add_library().
   set_property(TARGET ${target} APPEND PROPERTY _THRIFT_HEADERS ${headers})
+  if (NOT language STREQUAL "python")
+    set(include_root "${output_dir}")
+    if (NOT include_prefix STREQUAL "")
+      set(include_root)
+      string(LENGTH "${output_dir}" length)
+      string(LENGTH "/${include_prefix}" suffix_length)
+      math(EXPR root_length "${length} - ${suffix_length}")
+      if (root_length GREATER 0)
+        string(SUBSTRING "${output_dir}" ${root_length} -1 suffix)
+        if (suffix STREQUAL "/${include_prefix}")
+          string(SUBSTRING "${output_dir}" 0 ${root_length} include_root)
+        endif ()
+      endif ()
+    endif ()
+    set(include_dir "$<BUILD_INTERFACE:${include_root}>")
+    get_target_property(include_dirs ${target} INTERFACE_INCLUDE_DIRECTORIES)
+    if (include_root AND NOT include_dir IN_LIST include_dirs)
+      target_include_directories(${target} PUBLIC ${include_dir})
+    endif ()
+  endif ()
   if (language STREQUAL "cpp2")
+    set(runtime thrift::protocol)
+    # thrift_rpc, Thrift's own, is thrift::rpc.
+    if (NOT "${services}" STREQUAL "" AND NOT target STREQUAL "thrift_rpc")
+      list(APPEND runtime thrift::rpc)
+    endif ()
     # Several calls can share a target.
     get_target_property(links ${target} LINK_LIBRARIES)
-    if (NOT "thrift::protocol" IN_LIST links)
-      target_link_libraries(${target} PUBLIC thrift::protocol)
-    endif ()
+    foreach (lib ${runtime})
+      if (NOT lib IN_LIST links)
+        target_link_libraries(${target} PUBLIC ${lib})
+      endif ()
+    endforeach ()
   endif ()
 endfunction ()
 
@@ -615,11 +651,7 @@ function (thrift_add_library)
     INCLUDE_PREFIX "${include_prefix}")
 
   get_target_property(headers ${name} _THRIFT_HEADERS)
-  target_include_directories(${name} PUBLIC $<BUILD_INTERFACE:${include_root}>)
   target_link_libraries(${name} PUBLIC ${ARG_DEPENDS})
-  if (NOT "${ARG_SERVICES}" STREQUAL "")
-    target_link_libraries(${name} PUBLIC thrift::rpc)
-  endif ()
   list(GET headers 0 header)
   get_filename_component(header_dir "${header}" DIRECTORY)
   file(RELATIVE_PATH header_dir "${include_root}" "${header_dir}")
