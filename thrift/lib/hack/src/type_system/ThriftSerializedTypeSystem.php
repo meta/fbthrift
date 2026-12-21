@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
+use namespace FlibSL\{Dict, Keyset}; // @oss-enable
 
 module thrift.type_system;
 
@@ -91,6 +91,19 @@ final class ThriftSerializedTypeSystem extends ThriftTypeSystem {
       $entries,
   )[]: ThriftSerializedTypeSystem {
     return new ThriftSerializedTypeSystem($entries, null);
+  }
+
+  /**
+   * The types defined here, not the base's, as data to ship, sorted by URI as
+   * C++ orders them. Annotations and field sets inside a definition keep the
+   * order they were added in. The entries are this type system's own objects;
+   * don't modify them.
+   */
+  public function toSerializable(
+  )[]: facebook\thrift\type_system\SerializableTypeSystem {
+    return facebook\thrift\type_system\SerializableTypeSystem::fromShape(
+      shape('types' => Dict\sort_by_key($this->entries)),
+    );
   }
 
   <<__Memoize, __Override>>

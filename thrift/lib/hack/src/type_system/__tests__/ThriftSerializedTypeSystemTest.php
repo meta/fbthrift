@@ -150,4 +150,39 @@ final class ThriftSerializedTypeSystemTest extends WWWTest {
     expect($ts->userDefined(ThriftTypeSystemTestFixture::SHAPE)->isUnion())
       ->toBeTrue();
   }
+
+  public function testToSerializableHasOwnTypesByUri(): void {
+    $a = 'meta.com/thrift/test/A';
+    $b = 'meta.com/thrift/test/B';
+    $a_definition = ThriftTypeDefinitionHelper::struct(vec[]);
+    $a_source = ThriftTypeDefinitionHelper::sourceInfo('loc', 'A');
+    $b_definition = ThriftTypeDefinitionHelper::struct(vec[
+      ThriftTypeDefinitionHelper::field(
+        id=1,
+        name='point',
+        presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+        type_id=ThriftTypeIds::uri(ThriftTypeSystemTestFixture::POINT),
+      ),
+    ]);
+    $types = (new ThriftTypeSystemBuilder())
+      ->addType($b, $b_definition)
+      ->addType($a, $a_definition, $a_source)
+      ->buildLayeredOn(ThriftTypeSystemTestFixture::typeSystem());
+    expect(TCompactSerializer::serialize($types->toSerializable()))->toEqual(
+      TCompactSerializer::serialize(
+        facebook\thrift\type_system\SerializableTypeSystem::fromShape(shape(
+          'types' => dict[
+            $a =>
+              facebook\thrift\type_system\SerializableTypeDefinitionEntry::fromShape(
+                shape('definition' => $a_definition, 'sourceInfo' => $a_source),
+              ),
+            $b =>
+              facebook\thrift\type_system\SerializableTypeDefinitionEntry::fromShape(
+                shape('definition' => $b_definition),
+              ),
+          ],
+        )),
+      ),
+    );
+  }
 }

@@ -61,6 +61,7 @@ ThriftTypeSystem
 
 ThriftSerializedTypeSystem extends ThriftTypeSystem
   static fromStruct(SerializableTypeSystem), fromBytes(string $compact)
+  toSerializable(): SerializableTypeSystem              own types only, sorted by URI
 
 ThriftTypeSystemBuilder
   addType(uri, SerializableTypeDefinition, ?SerializableThriftSourceInfo)   throws on a duplicate URI
