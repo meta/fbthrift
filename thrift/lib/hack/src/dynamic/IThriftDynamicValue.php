@@ -27,7 +27,7 @@ module thrift.dynamic;
  * class each. Inside a container, primitives are stored as raw Hack values
  * and everything else as its value object, so reading a nested value back
  * doesn't copy or rewrap it. Values are checked against their type when
- * built and never change after.
+ * built and never change after; updates return new values.
  *
  * Each `as*` accessor reads only values of its own kind: `asI32()` throws for
  * an enum or an `i16` although both hold an `int`, as in C++.

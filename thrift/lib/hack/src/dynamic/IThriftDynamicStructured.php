@@ -19,7 +19,8 @@
 module thrift.dynamic;
 
 /**
- * A struct or union value. Fields are found by name or id.
+ * A struct or union value. Fields are found by name or id; updates take a
+ * value of the field's type or, for a primitive field, raw Hack data.
  */
 <<
   // @oss-disable: Oncalls('thrift'),
@@ -52,6 +53,37 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
   )[write_props]: ?IThriftDynamicValue {
     return $this->fieldValue($this->fieldWithId($id));
   }
+
+  /**
+   * A struct with the field set to `$value`, or a union with it active, as
+   * C++ `setField`.
+   */
+  final public function withField(
+    string $name,
+    mixed $value,
+  )[write_props]: this {
+    $field = $this->fieldNamed($name);
+    return $this->withFieldData(
+      $field,
+      ThriftDynamicData::accept($field->type(), $value),
+    );
+  }
+
+  final public function withFieldById(
+    int $id,
+    mixed $value,
+  )[write_props]: this {
+    $field = $this->fieldWithId($id);
+    return $this->withFieldData(
+      $field,
+      ThriftDynamicData::accept($field->type(), $value),
+    );
+  }
+
+  abstract protected function withFieldData(
+    ThriftFieldDefinition $field,
+    mixed $data,
+  )[write_props]: this;
 
   /**
    * Always true for non-optional struct fields.

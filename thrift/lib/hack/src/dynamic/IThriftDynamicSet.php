@@ -63,6 +63,32 @@ abstract class IThriftDynamicSet
   abstract public function elements()[write_props]: vec<IThriftDynamicValue>;
 
   /**
+   * A set with `$element` added at the end, or this set when it already has
+   * it, as C++ `insert`.
+   */
+  final public function withInserted(
+    IThriftDynamicValue $element,
+  )[write_props]: IThriftDynamicSet {
+    if ($this->contains($element)) {
+      return $this;
+    }
+    return ThriftDynamicSetBuilder::from($this)->add($element)->build();
+  }
+
+  /**
+   * A set without `$element`, keeping the order of the rest, as C++ `erase`.
+   */
+  final public function withoutElement(
+    IThriftDynamicValue $element,
+  )[write_props]: IThriftDynamicSet {
+    $found = $this->find($element);
+    if ($found is null) {
+      return $this;
+    }
+    return ThriftDynamicSetBuilder::from($this)->remove($found)->build();
+  }
+
+  /**
    * The stored elements sorted by `compareTo`.
    */
   abstract internal function sortedData()[write_props]: vec<mixed>;

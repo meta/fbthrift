@@ -97,6 +97,66 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
     );
   }
 
+  /**
+   * A struct with optional field `$name` unset, as C++ `clearOptionalField`.
+   * Other fields always hold a value.
+   */
+  public function withoutOptionalField(
+    string $name,
+  )[write_props]: ThriftDynamicStruct {
+    return $this->withoutOptional($this->fieldNamed($name));
+  }
+
+  public function withoutOptionalFieldById(
+    int $id,
+  )[write_props]: ThriftDynamicStruct {
+    return $this->withoutOptional($this->fieldWithId($id));
+  }
+
+  <<__Override>>
+  protected function withFieldData(
+    ThriftFieldDefinition $field,
+    mixed $data,
+  )[write_props]: this {
+    $id = $field->id();
+    if (C\contains_key($this->fields, $id)) {
+      $fields = $this->fields;
+      $fields[$id] = $data;
+      return new self($this->structuredType->asStruct(), $fields);
+    }
+    // In field order, as `computeHash` requires.
+    $fields = dict[];
+    foreach ($this->structuredType->fields() as $defined) {
+      $defined_id = $defined->id();
+      if ($defined_id === $id) {
+        $fields[$id] = $data;
+      } else if (C\contains_key($this->fields, $defined_id)) {
+        $fields[$defined_id] = $this->fields[$defined_id];
+      }
+    }
+    return new self($this->structuredType->asStruct(), $fields);
+  }
+
+  private function withoutOptional(
+    ThriftFieldDefinition $field,
+  )[write_props]: ThriftDynamicStruct {
+    if (
+      $field->presence() !==
+        facebook\thrift\type_system\PresenceQualifier::OPTIONAL
+    ) {
+      throw new ThriftInvalidValueException(
+        "Field '".$field->name()."' is not optional and cannot be cleared",
+      );
+    }
+    $id = $field->id();
+    if (!C\contains_key($this->fields, $id)) {
+      return $this;
+    }
+    $fields = $this->fields;
+    unset($fields[$id]);
+    return new self($this->structuredType->asStruct(), $fields);
+  }
+
   <<__Override>>
   protected function fieldValue(
     ThriftFieldDefinition $field,

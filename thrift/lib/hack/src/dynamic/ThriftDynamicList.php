@@ -86,6 +86,120 @@ abstract class ThriftDynamicList
    */
   abstract internal function data()[]: vec<mixed>;
 
+  /**
+   * A list with the element at `$index` replaced by `$value`, as C++ `set`.
+   * Updates take a value of the element type or, for a primitive element
+   * type, raw Hack data.
+   */
+  final public function withElement(
+    int $index,
+    mixed $value,
+  )[write_props]: ThriftDynamicList {
+    $elements = $this->data();
+    self::checkIndex($index, C\count($elements), allow_end=false);
+    $elements[$index] =
+      ThriftDynamicData::accept($this->listType->elementType(), $value);
+    return self::fromData($this->type, $elements);
+  }
+
+  final public function withAppended(
+    mixed $value,
+  )[write_props]: ThriftDynamicList {
+    $elements = $this->data();
+    $elements[] =
+      ThriftDynamicData::accept($this->listType->elementType(), $value);
+    return self::fromData($this->type, $elements);
+  }
+
+  final public function withPrepended(
+    mixed $value,
+  )[write_props]: ThriftDynamicList {
+    return $this->withInsertedAt(0, $value);
+  }
+
+  /**
+   * A list with `$value` before the element at `$index`, or after the last
+   * at the size, as C++ `insertAtIndex`.
+   */
+  final public function withInsertedAt(
+    int $index,
+    mixed $value,
+  )[write_props]: ThriftDynamicList {
+    $elements = $this->data();
+    self::checkIndex($index, C\count($elements), allow_end=true);
+    $value = ThriftDynamicData::accept($this->listType->elementType(), $value);
+    $inserted = vec[];
+    foreach ($elements as $position => $element) {
+      if ($position === $index) {
+        $inserted[] = $value;
+      }
+      $inserted[] = $element;
+    }
+    // At the end, including the only position in an empty list.
+    if ($index === C\count($elements)) {
+      $inserted[] = $value;
+    }
+    return self::fromData($this->type, $inserted);
+  }
+
+  /**
+   * A list without the element at `$index`. C++ lists have no single-element
+   * removal.
+   */
+  final public function withoutElementAt(
+    int $index,
+  )[write_props]: ThriftDynamicList {
+    $elements = $this->data();
+    self::checkIndex($index, C\count($elements), allow_end=false);
+    return self::fromData(
+      $this->type,
+      ThriftDynamicData::withoutPosition($elements, $index),
+    );
+  }
+
+  /**
+   * This list followed by the elements of `$other`, as C++ `extend`; this
+   * list when `$other` is empty, whatever its element type. Otherwise the
+   * element types must be the same type, where C++ compares only how
+   * elements are stored.
+   */
+  final public function withExtended(
+    ThriftDynamicList $other,
+  )[write_props]: ThriftDynamicList {
+    $added = $other->data();
+    if (C\is_empty($added)) {
+      return $this;
+    }
+    $element_type = $this->listType->elementType();
+    $other_type = $other->listType->elementType();
+    if (!$other_type->isEqualIdentityTo($element_type)) {
+      throw new ThriftInvalidValueException(
+        "List of '".
+        $other_type->typeName().
+        "' can't extend a list of '".
+        $element_type->typeName().
+        "'",
+      );
+    }
+    return self::fromData($this->type, Vec\concat($this->data(), $added));
+  }
+
+  /**
+   * Throws unless `$index` is in a list of `$size`, or at its end when
+   * `$allow_end`.
+   */
+  private static function checkIndex(
+    int $index,
+    int $size,
+    named bool $allow_end,
+  )[]: void {
+    if ($index < 0 || $index > ($allow_end ? $size : $size - 1)) {
+      throw new ThriftInvalidValueException(
+        'Index '.$index.' is out of range for a list of size '.$size,
+      );
+    }
+  }
+
   <<__Override>>
   final protected function compareToSameType(
     IThriftDynamicValue $other,

@@ -67,6 +67,31 @@ abstract class IThriftDynamicMap
   )[write_props]: ?IThriftDynamicValue;
 
   /**
+   * A map with `$key` holding `$value`: in place when the map has the key, at
+   * the end otherwise, as C++ `insert`. `$value` is a value of the value type
+   * or, for a primitive type, raw Hack data.
+   */
+  final public function withEntry(
+    IThriftDynamicValue $key,
+    mixed $value,
+  )[write_props]: IThriftDynamicMap {
+    return ThriftDynamicMapBuilder::from($this)->set($key, $value)->build();
+  }
+
+  /**
+   * A map without `$key`, keeping the order of the rest, as C++ `erase`.
+   */
+  final public function withoutKey(
+    IThriftDynamicValue $key,
+  )[write_props]: IThriftDynamicMap {
+    $found = $this->findKey($key);
+    if ($found is null) {
+      return $this;
+    }
+    return ThriftDynamicMapBuilder::from($this)->remove($found)->build();
+  }
+
+  /**
    * The stored keys and values, sorted by `compareTo` of their keys.
    */
   abstract internal function sortedData()[write_props]: vec<(mixed, mixed)>;

@@ -102,6 +102,21 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
     ));
   }
 
+  /**
+   * An empty union of this union's type, as C++ `Union::clear` leaves it.
+   */
+  public function withoutActiveField()[]: ThriftDynamicUnion {
+    return $this->active is null ? $this : new self($this->unionType, null);
+  }
+
+  <<__Override>>
+  protected function withFieldData(
+    ThriftFieldDefinition $field,
+    mixed $data,
+  )[]: this {
+    return new self($this->unionType, tuple($field->id(), $data));
+  }
+
   <<__Override>>
   protected function fieldValue(
     ThriftFieldDefinition $field,

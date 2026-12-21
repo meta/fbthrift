@@ -56,6 +56,31 @@ final class ThriftDynamicMapBuilder {
   }
 
   /**
+   * A builder holding `$map`'s storage. Hack copies it on the first change,
+   * so an update through the builder copies it once and touches one entry.
+   */
+  internal static function from(
+    IThriftDynamicMap $map,
+  )[write_props]: ThriftDynamicMapBuilder {
+    $builder = new self($map->type());
+    if ($map is ThriftDynamicNativeMapOfPrimitives) {
+      $builder->primitiveEntries = $map->storedEntries();
+    } else if ($map is ThriftDynamicNativeMapOfComposites) {
+      $builder->compositeEntries = $map->storedEntries();
+    } else if ($map is ThriftDynamicHashedMapOfPrimitives) {
+      $builder->keys = $map->storedKeys();
+      $builder->primitiveValues = $map->storedValues();
+      $builder->buckets = $map->storedBuckets();
+    } else {
+      $map = $map as ThriftDynamicHashedMapOfComposites;
+      $builder->keys = $map->storedKeys();
+      $builder->compositeValues = $map->storedValues();
+      $builder->buckets = $map->storedBuckets();
+    }
+    return $builder;
+  }
+
+  /**
    * `$key` and `$value`: values of the key and value types or, for a
    * primitive type, raw Hack data.
    */
@@ -117,6 +142,37 @@ final class ThriftDynamicMapBuilder {
     } else {
       $this->compositeValues[$at] = $value;
     }
+    return $this;
+  }
+
+  /**
+   * Removes `$key` and its value, keeping the order of the rest.
+   */
+  internal function remove(IThriftDynamicValue $key)[write_props]: this {
+    if ($this->nativeClass is nonnull) {
+      $native = ThriftDynamicData::accept($this->keyType, $key) as arraykey;
+      unset($this->primitiveEntries[$native]);
+      unset($this->compositeEntries[$native]);
+      return $this;
+    }
+    $at = ThriftDynamicData::positionOf(
+      $this->keys,
+      $this->buckets[$key->hash()] ?? vec[],
+      $key,
+    );
+    if ($at is null) {
+      return $this;
+    }
+    // Keys and values share positions.
+    $this->keys = ThriftDynamicData::withoutPosition($this->keys, $at);
+    if ($this->valueClass is nonnull) {
+      $this->primitiveValues =
+        ThriftDynamicData::withoutPosition($this->primitiveValues, $at);
+    } else {
+      $this->compositeValues =
+        ThriftDynamicData::withoutPosition($this->compositeValues, $at);
+    }
+    $this->buckets = ThriftDynamicData::bucketsOf($this->keys);
     return $this;
   }
 

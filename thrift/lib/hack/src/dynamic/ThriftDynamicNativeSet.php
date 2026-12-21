@@ -34,6 +34,10 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
     parent::__construct($type);
   }
 
+  internal function storedElements()[]: keyset<arraykey> {
+    return $this->elements;
+  }
+
   <<__Override>>
   public function count()[]: int {
     return C\count($this->elements);
@@ -128,5 +132,4 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
     }
     $protocol->writeSetEnd();
   }
-
 }

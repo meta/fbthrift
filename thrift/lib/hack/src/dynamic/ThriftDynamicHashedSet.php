@@ -35,6 +35,14 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
     parent::__construct($type);
   }
 
+  internal function storedElements()[]: vec<IThriftDynamicValue> {
+    return $this->elements;
+  }
+
+  internal function storedBuckets()[]: dict<int, vec<int>> {
+    return $this->buckets;
+  }
+
   <<__Override>>
   public function count()[]: int {
     return C\count($this->elements);

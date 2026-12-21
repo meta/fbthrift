@@ -45,6 +45,10 @@ internal abstract class ThriftDynamicNativeMap<TValue>
     parent::__construct($type);
   }
 
+  final internal function storedEntries()[]: dict<arraykey, TValue> {
+    return $this->entries;
+  }
+
   <<__Override>>
   final public function count()[]: int {
     return C\count($this->entries);

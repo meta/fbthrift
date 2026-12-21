@@ -48,6 +48,18 @@ internal abstract class ThriftDynamicHashedMap<TValue>
     parent::__construct($type);
   }
 
+  final internal function storedKeys()[]: vec<IThriftDynamicValue> {
+    return $this->keys;
+  }
+
+  final internal function storedValues()[]: vec<TValue> {
+    return $this->values;
+  }
+
+  final internal function storedBuckets()[]: dict<int, vec<int>> {
+    return $this->buckets;
+  }
+
   <<__Override>>
   final public function count()[]: int {
     return C\count($this->keys);

@@ -1299,6 +1299,320 @@ final class ThriftDynamicValueTest extends WWWTest {
     );
   }
 
+  public function testStructAndUnionUpdates(): void {
+    $point = self::point();
+    $origin = ThriftDynamicValue::makeDefault($point);
+    $labeled = $origin
+      ->asStructured()
+      ->withField('label', ThriftDynamicValue::makeString('origin'))
+      ->withFieldById(1, 3);
+    expect($labeled->getField('label')?->asString())->toEqual('origin');
+    expect($labeled->getField('x')?->asI32())->toEqual(3);
+    expect($origin->asStructured()->hasField('label'))->toBeFalse();
+    expect($origin->asStruct()->withoutOptionalField('label'))->toEqual(
+      $origin,
+    );
+    expect(
+      $labeled->asStruct()
+        ->withoutOptionalField('label')
+        ->isEqualTo(ThriftDynamicValue::makeStruct($point, dict[
+          'x' => ThriftDynamicValue::makeI32(3),
+        ])),
+    )->toBeTrue();
+
+    $radius = ThriftDynamicValue::makeDefault(self::shape())
+      ->asStructured()
+      ->withField('point', $origin)
+      ->withFieldById(2, 2.0);
+    expect($radius->asUnion()->activeField()?->name())->toEqual('radius');
+    $empty = $radius->asUnion()->withoutActiveField();
+    expect($empty->isEmpty())->toBeTrue();
+    expect($empty->withoutActiveField())->toEqual($empty);
+  }
+
+  /**
+   * Hashes are cached on first use. An update leaves the original's hash as
+   * it was and gives a value that hashes as the equal value built at once;
+   * a field set where none was keeps the fields in field order.
+   */
+  public function testUpdatesLeaveCachedHashesAlone(): void {
+    $i32 = (int $i) ==> ThriftDynamicValue::makeI32($i);
+    $point = self::point();
+    $list = ThriftTypeSystem::listOf(ThriftTypeSystem::i32());
+    $set = ThriftTypeSystem::setOf(ThriftTypeSystem::i32());
+    $map =
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
+    $label = ThriftDynamicValue::makeString('a');
+    $cases = vec[
+      tuple(
+        ThriftDynamicValue::makeStruct($point, dict['x' => $i32(1)]),
+        (IThriftDynamicValue $v) ==> $v->asStruct()->withField('label', $label),
+        ThriftDynamicValue::makeStruct(
+          $point,
+          dict['x' => $i32(1), 'label' => $label],
+        ),
+      ),
+      tuple(
+        ThriftDynamicValue::makeUnion(
+          self::shape(),
+          'radius',
+          ThriftDynamicValue::makeDouble(1.0),
+        ),
+        (IThriftDynamicValue $v) ==> $v->asUnion()->withField('radius', 2.0),
+        ThriftDynamicValue::makeUnion(
+          self::shape(),
+          'radius',
+          ThriftDynamicValue::makeDouble(2.0),
+        ),
+      ),
+      tuple(
+        ThriftDynamicValue::makeList($list, vec[$i32(1)]),
+        (IThriftDynamicValue $v) ==> $v->asList()->withAppended($i32(2)),
+        ThriftDynamicValue::makeList($list, vec[$i32(1), $i32(2)]),
+      ),
+      tuple(
+        ThriftDynamicValue::makeSet($set, vec[$i32(1)]),
+        (IThriftDynamicValue $v) ==> $v->asSet()->withInserted($i32(2)),
+        ThriftDynamicValue::makeSet($set, vec[$i32(2), $i32(1)]),
+      ),
+      tuple(
+        ThriftDynamicValue::makeMap($map, vec[tuple($i32(1), $i32(1))]),
+        (IThriftDynamicValue $v) ==> $v->asMap()->withEntry($i32(1), 2),
+        ThriftDynamicValue::makeMap($map, vec[tuple($i32(1), $i32(2))]),
+      ),
+    ];
+    foreach ($cases as list($original, $update, $built)) {
+      $before = $original->hash();
+      $updated = $update($original);
+      expect($original->hash())->toEqual($before);
+      expect($updated->hash())->toEqual($built->hash());
+      expect($updated->hash())->toNotEqual($before);
+    }
+  }
+
+  public function testListUpdates(): void {
+    $type = ThriftTypeSystem::listOf(ThriftTypeSystem::i32());
+    $list = ThriftDynamicValue::makeList($type, vec[
+      ThriftDynamicValue::makeI32(1),
+      ThriftDynamicValue::makeI32(2),
+    ])->asList();
+    $updated = $list
+      ->withElement(0, ThriftDynamicValue::makeI32(10))
+      ->withAppended(3)
+      ->withPrepended(ThriftDynamicValue::makeI32(0))
+      ->withInsertedAt(4, ThriftDynamicValue::makeI32(4))
+      ->withoutElementAt(2)
+      ->withExtended($list);
+    expect(Vec\map($updated->elements(), $e ==> $e->asI32()))
+      ->toEqual(vec[0, 10, 3, 4, 1, 2]);
+    expect(Vec\map($list->elements(), $e ==> $e->asI32()))->toEqual(vec[1, 2]);
+    expect(
+      $list->withExtended(
+        ThriftDynamicValue::makeDefault(
+          ThriftTypeSystem::listOf(ThriftTypeSystem::i64()),
+        )->asList(),
+      ),
+    )->toEqual($list);
+
+    $points = ThriftDynamicValue::makeDefault(
+      ThriftTypeSystem::listOf(self::point()),
+    )->asList();
+    $origin = ThriftDynamicValue::makeDefault(self::point());
+    expect($points->withAppended($origin)->get(0)?->isEqualTo($origin))
+      ->toBeTrue();
+  }
+
+  /**
+   * Native and hashed sets and maps: an update keeps the order of the rest
+   * and leaves the original as it was, a value already there or a missing key
+   * changes nothing, `-0.0` is the key `0.0`, and the rest are still found
+   * after a removal.
+   */
+  public function testSetAndMapUpdates(): void {
+    $i32 = (int $i) ==> ThriftDynamicValue::makeI32($i);
+    $double = (float $d) ==> ThriftDynamicValue::makeDouble($d);
+    $set = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::i32()),
+      vec[$i32(1), $i32(2)],
+    )->asSet();
+    expect($set->withInserted($i32(1)))->toEqual($set);
+    expect($set->withoutElement($i32(9)))->toEqual($set);
+    expect(Vec\map(
+      $set->withInserted($i32(3))->withoutElement($i32(2))->elements(),
+      $e ==> $e->asI32(),
+    ))->toEqual(vec[1, 3]);
+    expect(Vec\map($set->elements(), $e ==> $e->asI32()))->toEqual(vec[1, 2]);
+
+    $doubles = ThriftDynamicValue::makeSet(
+      ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+      vec[$double(1.5), $double(0.0)],
+    )->asSet();
+    expect($doubles->withInserted($double(-0.0))->count())->toEqual(2);
+    $smaller =
+      $doubles->withInserted($double(2.5))->withoutElement($double(1.5));
+    expect(Vec\map($smaller->elements(), $e ==> $e->asDouble()))
+      ->toEqual(vec[0.0, 2.5]);
+    expect($smaller->contains($double(2.5)))->toBeTrue();
+    expect($smaller->withInserted($double(1.5))->count())->toEqual(3);
+    expect($doubles->count())->toEqual(2);
+    expect($doubles->withoutElement($double(-0.0))->count())->toEqual(1);
+
+    $map = ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32()),
+      vec[tuple($i32(1), $i32(10)), tuple($i32(2), $i32(20))],
+    )->asMap();
+    expect($map->withoutKey($i32(9)))->toEqual($map);
+    expect(Vec\map(
+      $map->withEntry($i32(1), 11)
+        ->withEntry($i32(3), $i32(30))
+        ->withoutKey($i32(2))
+        ->entries(),
+      $e ==> tuple($e[0]->asI32(), $e[1]->asI32()),
+    ))->toEqual(vec[tuple(1, 11), tuple(3, 30)]);
+
+    $hashed = ThriftDynamicValue::makeMap(
+      ThriftTypeSystem::mapOf(
+        ThriftTypeSystem::double(),
+        ThriftTypeSystem::i32(),
+      ),
+      vec[tuple($double(1.5), $i32(1)), tuple($double(0.0), $i32(2))],
+    )->asMap();
+    $updated = $hashed->withEntry($double(-0.0), 20)
+      ->withEntry($double(3.5), 3)
+      ->withoutKey($double(1.5));
+    expect(Vec\map(
+      $updated->entries(),
+      $e ==> tuple($e[0]->asDouble(), $e[1]->asI32()),
+    ))->toEqual(vec[tuple(0.0, 20), tuple(3.5, 3)]);
+    expect($updated->get($double(3.5))?->asI32())->toEqual(3);
+    expect($hashed->get($double(1.5))?->asI32())->toEqual(1);
+  }
+
+  /**
+   * Updates of a container of an opaque alias type keep the alias type.
+   */
+  public function testUpdatesKeepAliasTypes(): void {
+    $prefix = 'meta.com/thrift/test/';
+    $types = (new ThriftTypeSystemBuilder())
+      ->addType(
+        $prefix.'Ids',
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::list(ThriftTypeIds::i32()),
+        ),
+      )
+      ->addType(
+        $prefix.'IdSet',
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::set(ThriftTypeIds::i32()),
+        ),
+      )
+      ->addType(
+        $prefix.'Counts',
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::map(ThriftTypeIds::i32(), ThriftTypeIds::i32()),
+        ),
+      )
+      ->build();
+    $alias = (string $name) ==> $types->userDefined($prefix.$name);
+    $i32 = ThriftDynamicValue::makeI32(1);
+    $updated = vec[
+      ThriftDynamicValue::makeDefault($alias('Ids'))->asList()->withAppended(1),
+      ThriftDynamicValue::makeDefault($alias('IdSet'))->asSet()
+        ->withInserted($i32),
+      ThriftDynamicValue::makeDefault($alias('Counts'))->asMap()
+        ->withEntry($i32, 2),
+    ];
+    expect(Vec\map($updated, $value ==> $value->type()->typeName()))->toEqual(
+      vec[$prefix.'Ids', $prefix.'IdSet', $prefix.'Counts'],
+    );
+  }
+
+  public static function providerUpdateErrors(): dict<string, shape(
+    'update' => (function(): IThriftDynamicValue),
+    'message' => string,
+  )> {
+    $i32 = (int $i) ==> ThriftDynamicValue::makeI32($i);
+    $list = ThriftDynamicValue::makeList(
+      ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+      vec[$i32(1)],
+    )->asList();
+    $point = ThriftDynamicValue::makeDefault(self::point());
+    $map = ThriftDynamicValue::makeDefault(
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32()),
+    )->asMap();
+    return dict[
+      'list index past the end' => shape(
+        'update' => () ==> $list->withElement(1, 2),
+        'message' => 'Index 1 is out of range for a list of size 1',
+      ),
+      'negative list index' => shape(
+        'update' => () ==> $list->withElement(-1, 2),
+        'message' => 'Index -1 is out of range for a list of size 1',
+      ),
+      'removing past the end' => shape(
+        'update' => () ==> $list->withoutElementAt(1),
+        'message' => 'Index 1 is out of range for a list of size 1',
+      ),
+      'insert index past the size' => shape(
+        'update' => () ==> $list->withInsertedAt(2, 2),
+        'message' => 'Index 2 is out of range for a list of size 1',
+      ),
+      'element of the wrong type' => shape(
+        'update' => () ==> $list->withAppended(ThriftDynamicValue::makeI64(2)),
+        'message' => "Value of type 'i64' doesn't match type 'i32'",
+      ),
+      'extending with another element type' => shape(
+        'update' => () ==> $list->withExtended(
+          ThriftDynamicValue::makeList(
+            ThriftTypeSystem::listOf(ThriftTypeSystem::i64()),
+            vec[2],
+          )->asList(),
+        ),
+        'message' => "List of 'i64' can't extend a list of 'i32'",
+      ),
+      'set element of the wrong type' => shape(
+        'update' => () ==> ThriftDynamicValue::makeDefault(
+          ThriftTypeSystem::setOf(ThriftTypeSystem::double()),
+        )->asSet()->withInserted($i32(1)),
+        'message' => "Value of type 'i32' doesn't match type 'double'",
+      ),
+      'field of the wrong type' => shape(
+        'update' => () ==> $point->asStruct()->withField('x', 'a'),
+        'message' => "Raw data doesn't match type 'i32'",
+      ),
+      'unsetting a non-optional field' => shape(
+        'update' => () ==> $point->asStruct()->withoutOptionalField('x'),
+        'message' => "Field 'x' is not optional and cannot be cleared",
+      ),
+      'unsetting a non-optional field by id' => shape(
+        'update' => () ==> $point->asStruct()->withoutOptionalFieldById(1),
+        'message' => "Field 'x' is not optional and cannot be cleared",
+      ),
+      'map key of the wrong type' => shape(
+        'update' => () ==> $map->withEntry(ThriftDynamicValue::makeI64(1), 1),
+        'message' => "Value of type 'i64' doesn't match type 'i32'",
+      ),
+      'map value of the wrong type' => shape(
+        'update' => () ==> $map->withEntry($i32(1), 'a'),
+        'message' => "Raw data doesn't match type 'i32'",
+      ),
+    ];
+  }
+
+  <<DataProvider('providerUpdateErrors')>>
+  public function testUpdateErrors(
+    (function(): IThriftDynamicValue) $update,
+    string $message,
+  ): void {
+    expect($update)->toThrow(nameof ThriftInvalidValueException, $message);
+  }
+
+  private static function shape(): ThriftUnionTypeRef {
+    return ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::SHAPE)
+      ->asUnion();
+  }
+
   private static function point(): ThriftStructTypeRef {
     return ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::POINT)

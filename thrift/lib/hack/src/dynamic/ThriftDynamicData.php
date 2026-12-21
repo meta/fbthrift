@@ -183,6 +183,37 @@ internal abstract final class ThriftDynamicData {
   }
 
   /**
+   * Positions in `$values` by hash, as `positionOf` takes them.
+   */
+  internal static function bucketsOf(
+    vec<IThriftDynamicValue> $values,
+  )[write_props]: dict<int, vec<int>> {
+    $buckets = dict[];
+    foreach ($values as $position => $value) {
+      $hash = $value->hash();
+      $buckets[$hash] ??= vec[];
+      $buckets[$hash][] = $position;
+    }
+    return $buckets;
+  }
+
+  /**
+   * `$values` without the one at `$at`.
+   */
+  internal static function withoutPosition<T>(
+    vec<T> $values,
+    int $at,
+  )[]: vec<T> {
+    $kept = vec[];
+    foreach ($values as $position => $value) {
+      if ($position !== $at) {
+        $kept[] = $value;
+      }
+    }
+    return $kept;
+  }
+
+  /**
    * Combines ints, such as child hashes, into one 64-bit hash.
    */
   public static function hashCombine(vec<int> $values)[]: int {

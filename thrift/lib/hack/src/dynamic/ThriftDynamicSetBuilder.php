@@ -59,6 +59,24 @@ final class ThriftDynamicSetBuilder {
   }
 
   /**
+   * A builder holding `$set`'s storage. Hack copies it on the first change,
+   * so an update through the builder copies it once and touches one element.
+   */
+  internal static function from(
+    IThriftDynamicSet $set,
+  )[write_props]: ThriftDynamicSetBuilder {
+    $builder = new self($set->type());
+    if ($set is ThriftDynamicNativeSet) {
+      $builder->keys = $set->storedElements();
+    } else {
+      $set = $set as ThriftDynamicHashedSet;
+      $builder->elements = $set->storedElements();
+      $builder->buckets = $set->storedBuckets();
+    }
+    return $builder;
+  }
+
+  /**
    * `$element`: stored data, as `ThriftDynamicData::accept` gives it.
    */
   internal function addData(mixed $element)[write_props]: this {
@@ -84,6 +102,31 @@ final class ThriftDynamicSetBuilder {
     $this->buckets[$hash] ??= vec[];
     $this->buckets[$hash][] = C\count($this->elements);
     $this->elements[] = $element;
+    return $this;
+  }
+
+  /**
+   * Removes `$element`, keeping the order of the rest.
+   */
+  internal function remove(IThriftDynamicValue $element)[write_props]: this {
+    if ($this->nativeClass is nonnull) {
+      unset(
+        $this->keys[
+          ThriftDynamicData::accept($this->elementType, $element) as arraykey
+        ]
+      );
+      return $this;
+    }
+    $at = ThriftDynamicData::positionOf(
+      $this->elements,
+      $this->buckets[$element->hash()] ?? vec[],
+      $element,
+    );
+    if ($at is null) {
+      return $this;
+    }
+    $this->elements = ThriftDynamicData::withoutPosition($this->elements, $at);
+    $this->buckets = ThriftDynamicData::bucketsOf($this->elements);
     return $this;
   }
 
