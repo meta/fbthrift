@@ -521,7 +521,7 @@ class StructuredCursorReader : detail::BaseCursorReader<ProtocolReader> {
     while (readState_.fieldType != TType::T_STOP &&
            FieldId{readState_.fieldId} < field_id::value) {
       readState_.readFieldEnd(protocol_);
-      apache::thrift::skip(*protocol_, readState_.fieldType);
+      protocol_->skip(readState_.fieldType);
       int16_t lastRead = readState_.fieldId;
       readState_.readFieldBegin(protocol_);
       if (readState_.fieldType == TType::T_STOP) {
