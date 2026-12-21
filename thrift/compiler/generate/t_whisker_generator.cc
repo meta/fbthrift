@@ -52,6 +52,25 @@ using dsl::prototype_builder;
 
 namespace apache::thrift::compiler {
 
+struct t_whisker_generator::schematizer_cache {
+  std::unordered_map<const t_global_scope*, detail::schematizer> by_scope;
+};
+
+detail::schematizer& t_whisker_generator::schematizer_for(
+    const t_program& program) const {
+  if (!schematizer_cache_) {
+    schematizer_cache_ = std::make_shared<schematizer_cache>();
+  }
+  const t_global_scope& global_scope = *program.global_scope();
+  return schematizer_cache_->by_scope
+      .try_emplace(
+          &global_scope,
+          global_scope,
+          source_mgr_,
+          detail::schematizer::options{})
+      .first->second;
+}
+
 prototype<t_node>::ptr t_whisker_generator::make_prototype_for_node(
     const prototype_database&) const {
   prototype_builder<h_node> def;
@@ -124,20 +143,9 @@ prototype<t_named>::ptr t_whisker_generator::make_prototype_for_named(
   });
   def.property("uri", mem_fn(&t_named::uri));
 
-  // Reuses one schematizer per global scope so that each program's checksum is
-  // computed once per prototype instead of on every lookup.
-  auto schematizers = std::make_shared<
-      std::unordered_map<const t_global_scope*, detail::schematizer>>();
-  def.property("definition_key", [this, schematizers](const t_named& named) {
+  def.property("definition_key", [this](const t_named& named) {
     map::raw m;
-    const t_global_scope& global_scope = *named.program()->global_scope();
-    detail::schematizer& s = schematizers
-                                 ->try_emplace(
-                                     &global_scope,
-                                     global_scope,
-                                     source_mgr_,
-                                     detail::schematizer::options{})
-                                 .first->second;
+    detail::schematizer& s = schematizer_for(*named.program());
     auto unescaped = s.identify_definition(named);
     std::string escaped;
     for (unsigned char chr : unescaped) {
@@ -786,8 +794,7 @@ prototype<t_program>::ptr t_whisker_generator::make_prototype_for_program(
 
   def.property("definition_key", [this](const t_program& self) {
     map::raw m;
-    detail::schematizer s(*self.global_scope(), source_mgr_, {});
-    auto id = std::to_string(s.identify_program(self));
+    auto id = std::to_string(schematizer_for(self).identify_program(self));
     // NOTE: this overrides a property on t_named which is not the strlen,
     // but this is the same as the strlen. Provided for consistency to avoid
     // bugs when using the base implementation.
@@ -796,12 +803,11 @@ prototype<t_program>::ptr t_whisker_generator::make_prototype_for_program(
     return map::of(std::move(m));
   });
   def.property("has_schema_const?", [this](const t_program& self) {
-    std::string name =
-        detail::schematizer::schema_const_name(source_mgr_, self);
+    std::string name = schematizer_for(self).schema_const_name(self);
     return self.find({name, source_range{}}) != nullptr;
   });
   def.property("schema_const_name", [this](const t_program& self) {
-    return detail::schematizer::schema_const_name(source_mgr_, self);
+    return schematizer_for(self).schema_const_name(self);
   });
   def.property("uris", [](const t_program& self) {
     array::raw result;

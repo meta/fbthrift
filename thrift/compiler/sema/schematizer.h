@@ -69,6 +69,7 @@ class schematizer {
   static size_t definition_identifier_length();
 
   // Get the name of the program's schema const.
+  std::string schema_const_name(const t_program& node);
   static std::string schema_const_name(
       source_manager& sm, const t_program& node);
 

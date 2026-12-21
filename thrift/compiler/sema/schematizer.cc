@@ -66,11 +66,15 @@ int64_t schematizer::identify_program(const t_program& node) {
   return ret;
 }
 
+std::string schematizer::schema_const_name(const t_program& node) {
+  return fmt::format(
+      "_fbthrift_schema_{:x}", static_cast<uint64_t>(identify_program(node)));
+}
+
 std::string schematizer::schema_const_name(
     source_manager& sm, const t_program& node) {
   schematizer s(*node.global_scope(), sm, {});
-  return fmt::format(
-      "_fbthrift_schema_{:x}", static_cast<uint64_t>(s.identify_program(node)));
+  return s.schema_const_name(node);
 }
 
 } // namespace apache::thrift::compiler::detail

@@ -56,6 +56,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -111,6 +112,10 @@ class whisker_generator_context {
   // list contains the parameter)
   std::unordered_map<const t_field*, const t_function*> param_parents_;
 };
+
+namespace detail {
+class schematizer;
+} // namespace detail
 
 /**
  * A template-based code generator that uses Whisker as the templating engine.
@@ -636,6 +641,12 @@ class t_whisker_generator : public t_generator {
   cached_render_state& render_state();
 
  private:
+  // One schematizer per global scope, so that each program's checksum is
+  // computed once per generator rather than on every property access.
+  struct schematizer_cache;
+  detail::schematizer& schematizer_for(const t_program& program) const;
+  mutable std::shared_ptr<schematizer_cache> schematizer_cache_;
+
   std::optional<cached_render_state> cached_render_state_;
   compiler_options_map compiler_options_;
   whisker_generator_context context_;
