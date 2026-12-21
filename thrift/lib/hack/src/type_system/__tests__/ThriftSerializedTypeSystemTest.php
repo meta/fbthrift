@@ -49,6 +49,46 @@ final class ThriftSerializedTypeSystemTest extends WWWTest {
     expect($alias->targetType()->kind())->toEqual(ThriftTypeRefKind::I32);
   }
 
+  public function testOpaqueAliasWithInvalidTargetFailsWhenCreated(): void {
+    $uri = 'meta.com/thrift/test/Alias';
+    $lookup = (
+      facebook\thrift\type_system\SerializableTypeDefinition $alias,
+    ) ==> () ==> ThriftSerializedTypeSystem::fromTrustedEntries(dict[
+      $uri =>
+        facebook\thrift\type_system\SerializableTypeDefinitionEntry::fromShape(
+          shape('definition' => $alias),
+        ),
+    ])->userDefined($uri);
+    expect(
+      $lookup(facebook\thrift\type_system\SerializableTypeDefinition::fromShape(
+        shape(
+          'opaqueAliasDef' =>
+            facebook\thrift\type_system\SerializableOpaqueAliasDefinition::withDefaultValues(),
+        ),
+      )),
+    )->toThrow(
+      nameof ThriftInvalidTypeException,
+      "Opaque alias '".$uri."' has no target type.",
+    );
+    expect(
+      $lookup(ThriftTypeDefinitionHelper::opaqueAlias(
+        facebook\thrift\type_system\TypeId::withDefaultValues(),
+      )),
+    )->toThrow(nameof ThriftInvalidTypeException, 'TypeId is empty.');
+    expect(
+      $lookup(ThriftTypeDefinitionHelper::opaqueAlias(
+        ThriftTypeIds::uri(ThriftTypeSystemTestFixture::POINT),
+      )),
+    )->toThrow(
+      nameof ThriftInvalidTypeException,
+      "Opaque alias '".
+      $uri.
+      "' cannot have target type of a user-defined type '".
+      ThriftTypeSystemTestFixture::POINT.
+      "'",
+    );
+  }
+
   public function testUnknownUri(): void {
     $ts = ThriftTypeSystemTestFixture::typeSystem();
     expect($ts->getUserDefinedType('meta.com/thrift/test/Missing'))->toBeNull();

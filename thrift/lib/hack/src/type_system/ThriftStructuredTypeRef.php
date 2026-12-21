@@ -38,7 +38,7 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
     private bool $isSealed,
     dict<string, facebook\thrift\type_system\SerializableRecord> $annotations,
   )[] {
-    parent::__construct($kind, $uri, $type_system, $annotations);
+    parent::__construct($kind, TType::STRUCT, $uri, $type_system, $annotations);
   }
 
   final public function isSealed()[]: bool {
@@ -50,14 +50,14 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
    */
   <<__Memoize>>
   final public function fields()[write_props]: vec<ThriftFieldDefinition> {
-    $type_system = $this->typeSystem();
+    $type_system = $this->typeSystem;
     return Vec\map(
       $this->fieldDefinitions,
       $field ==> {
         $type = $field->type;
         if ($type is null) {
           throw new ThriftInvalidTypeException(
-            "A field of type '".$this->uri()."' has an incomplete definition.",
+            "A field of type '".$this->uri."' has an incomplete definition.",
           );
         }
         // An unset identity or presence reads as its default, as in C++.
@@ -88,7 +88,7 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
     $field = $this->tryAtId($id);
     if ($field is null) {
       throw new ThriftInvalidTypeException(
-        'Field id '.$id." does not exist on '".$this->uri()."'",
+        'Field id '.$id." does not exist on '".$this->uri."'",
       );
     }
     return $field;
@@ -100,7 +100,7 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
     $field = $this->tryAtName($name);
     if ($field is null) {
       throw new ThriftInvalidTypeException(
-        "Field name '".$name."' does not exist on '".$this->uri()."'",
+        "Field name '".$name."' does not exist on '".$this->uri."'",
       );
     }
     return $field;

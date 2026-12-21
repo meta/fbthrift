@@ -56,7 +56,7 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
   public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
     if (
       !$other is ThriftDynamicUnion ||
-      !$this->type()->isEqualIdentityTo($other->type())
+      !$this->type->isEqualIdentityTo($other->type)
     ) {
       return false;
     }

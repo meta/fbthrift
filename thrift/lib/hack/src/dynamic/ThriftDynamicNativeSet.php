@@ -43,7 +43,7 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   public function contains(IThriftDynamicValue $element)[write_props]: bool {
     return C\contains_key(
       $this->elements,
-      ThriftDynamicData::accept($this->setType()->elementType(), $element)
+      ThriftDynamicData::accept($this->setType->elementType(), $element)
         as arraykey,
     );
   }
@@ -59,7 +59,7 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
     if (
       !$other is ThriftDynamicNativeSet ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
+      !$this->type->isEqualIdentityTo($other->type) ||
       C\count($this->elements) !== C\count($other->elements)
     ) {
       return false;
@@ -84,7 +84,7 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
 
   <<__Override>>
   public function elements()[write_props]: vec<IThriftDynamicValue> {
-    $type = $this->setType()->elementType();
+    $type = $this->setType->elementType();
     $class = $this->elementClass;
     $elements = vec[];
     foreach ($this->elements as $element) {
@@ -96,7 +96,7 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
   <<__Override>>
   public function toRecord(
   )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $type = $this->setType()->elementType();
+    $type = $this->setType->elementType();
     $class = $this->elementClass;
     return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
       'setDatum' => Vec\map(
@@ -111,11 +111,8 @@ internal final class ThriftDynamicNativeSet extends IThriftDynamicSet {
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
     ThriftDynamicData::expectInsertionOrder($protocol);
-    $type = $this->setType()->elementType();
-    $protocol->writeSetBegin(
-      ThriftDynamicData::wireType($type),
-      C\count($this->elements),
-    );
+    $type = $this->setType->elementType();
+    $protocol->writeSetBegin($type->wireType(), C\count($this->elements));
     $class = $this->elementClass;
     foreach ($this->elements as $element) {
       $class::writeData($type, $element, $protocol);

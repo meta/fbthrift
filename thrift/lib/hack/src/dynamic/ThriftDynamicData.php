@@ -115,38 +115,6 @@ internal abstract final class ThriftDynamicData {
   ];
 
   /**
-   * The wire type protocols write for each kind, as C++ `ToTTypeFn` gives it.
-   */
-  const dict<ThriftTypeRefKind, TType> WIRE_TYPES = dict[
-    ThriftTypeRefKind::BOOL => TType::BOOL,
-    ThriftTypeRefKind::BYTE => TType::BYTE,
-    ThriftTypeRefKind::I16 => TType::I16,
-    ThriftTypeRefKind::I32 => TType::I32,
-    ThriftTypeRefKind::I64 => TType::I64,
-    ThriftTypeRefKind::FLOAT => TType::FLOAT,
-    ThriftTypeRefKind::DOUBLE => TType::DOUBLE,
-    ThriftTypeRefKind::STRING => TType::STRING,
-    ThriftTypeRefKind::BINARY => TType::STRING,
-    ThriftTypeRefKind::ANY => TType::STRUCT,
-    ThriftTypeRefKind::ENUM => TType::I32,
-    ThriftTypeRefKind::LIST => TType::LST,
-    ThriftTypeRefKind::SET => TType::SET,
-    ThriftTypeRefKind::MAP => TType::MAP,
-    ThriftTypeRefKind::STRUCT => TType::STRUCT,
-    ThriftTypeRefKind::UNION => TType::STRUCT,
-  ];
-
-  /**
-   * An opaque alias is written as its target.
-   */
-  public static function wireType(ThriftTypeRef $type)[write_props]: TType {
-    while ($type is ThriftOpaqueAliasTypeRef) {
-      $type = $type->targetType();
-    }
-    return self::WIRE_TYPES[$type->kind()];
-  }
-
-  /**
    * The value class of `$type`.
    */
   public static function classOf(
@@ -293,46 +261,5 @@ internal abstract final class ThriftDynamicData {
    */
   public static function hashCombine(vec<int> $values)[]: int {
     return PHP\xxhash3(PHP\pack('q*', ...$values));
-  }
-
-  /**
-   * Checks the wire type a protocol gives for a container's elements, keys
-   * or values. `$size` is null for protocols that write no sizes, and then
-   * nothing is checked.
-   */
-  public static function expectElementWireType(
-    string $context,
-    ThriftTypeRef $type,
-    ?TType $wire_type,
-    ?int $size,
-  )[write_props]: void {
-    if ($size is nonnull && $size > 0) {
-      self::expectWireType($context, self::wireType($type), $wire_type);
-    }
-  }
-
-  public static function expectWireType(
-    string $context,
-    TType $expected,
-    ?TType $actual,
-  )[]: void {
-    if ($actual is null || $actual === TType::VOID || $actual === $expected) {
-      return;
-    }
-    throw new ThriftInvalidValueException(
-      'type mismatch in '.
-      $context.
-      ': '.
-      self::wireTypeName($expected).
-      ' vs '.
-      self::wireTypeName($actual),
-    );
-  }
-
-  /**
-   * The name C++ `debugStringForTType` gives a wire type.
-   */
-  private static function wireTypeName(TType $type)[]: string {
-    return $type === TType::LST ? 'LIST' : TType::getNames()[$type];
   }
 }

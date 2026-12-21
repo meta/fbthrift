@@ -41,20 +41,20 @@ internal final class ThriftDynamicNativeMapOfPrimitives
   public function get(
     IThriftDynamicValue $key,
   )[write_props]: ?IThriftDynamicValue {
-    $key = ThriftDynamicData::accept($this->mapType()->keyType(), $key)
+    $key = ThriftDynamicData::accept($this->mapType->keyType(), $key)
       as arraykey;
     if (!C\contains_key($this->entries, $key)) {
       return null;
     }
     $class = $this->valueClass;
-    return new $class($this->mapType()->valueType(), $this->entries[$key]);
+    return new $class($this->mapType->valueType(), $this->entries[$key]);
   }
 
   <<__Override>>
   public function entries(
   )[write_props]: vec<(IThriftDynamicValue, IThriftDynamicValue)> {
-    $key_type = $this->mapType()->keyType();
-    $value_type = $this->mapType()->valueType();
+    $key_type = $this->mapType->keyType();
+    $value_type = $this->mapType->valueType();
     $key_class = $this->keyClass;
     $value_class = $this->valueClass;
     $entries = vec[];

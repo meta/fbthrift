@@ -36,7 +36,7 @@ abstract class IThriftDynamicSet
     return $this;
   }
 
-  internal function __construct(private ThriftSetTypeRef $setType)[] {
+  internal function __construct(protected ThriftSetTypeRef $setType)[] {
     parent::__construct($setType);
   }
 
@@ -59,10 +59,6 @@ abstract class IThriftDynamicSet
    */
   abstract public function elements()[write_props]: vec<IThriftDynamicValue>;
 
-  final protected function setType()[]: ThriftSetTypeRef {
-    return $this->setType;
-  }
-
   <<__Override>>
   final internal function isEmptyForTerseWrite()[]: bool {
     return $this->count() === 0;
@@ -78,12 +74,13 @@ abstract class IThriftDynamicSet
     $wire_type = null;
     $size = null;
     $protocol->readSetBegin(inout $wire_type, inout $size);
-    ThriftDynamicData::expectElementWireType(
-      'set element',
-      $element_type,
-      $wire_type,
-      $size,
-    );
+    if ($size is nonnull && $size > 0) {
+      self::expectWireType(
+        'set element',
+        $element_type->wireType(),
+        $wire_type,
+      );
+    }
     $class = ThriftDynamicData::classOf($element_type);
     $builder = new ThriftDynamicSetBuilder($type);
     for (

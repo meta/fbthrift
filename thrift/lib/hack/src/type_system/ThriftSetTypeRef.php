@@ -27,7 +27,7 @@ module thrift.type_system;
 final class ThriftSetTypeRef extends ThriftTypeRef {
 
   internal function __construct(private ThriftTypeRef $elementType)[] {
-    parent::__construct(ThriftTypeRefKind::SET);
+    parent::__construct(ThriftTypeRefKind::SET, TType::SET);
   }
 
   public function elementType()[]: ThriftTypeRef {

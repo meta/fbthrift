@@ -51,8 +51,8 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
     IThriftDynamicValue $other,
   )[write_props]: bool {
     return $other is ThriftDynamicPrimitive<_> &&
-      $this->type()->isEqualIdentityTo($other->type()) &&
-      $this->value === $other->value();
+      $this->type->isEqualIdentityTo($other->type) &&
+      $this->value === $other->value;
   }
 
   <<__Override>>
@@ -63,14 +63,14 @@ abstract class ThriftDynamicPrimitive<+T> extends IThriftDynamicValue {
   <<__Override>>
   final public function toRecord(
   )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    return static::dataToRecord($this->type(), $this->value);
+    return static::dataToRecord($this->type, $this->value);
   }
 
   <<__Override>>
   final public function writeTo(
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    static::writeData($this->type(), $this->value, $protocol);
+    static::writeData($this->type, $this->value, $protocol);
   }
 
   <<__Override>>

@@ -64,4 +64,29 @@ abstract class IThriftDynamicComposite extends IThriftDynamicValue {
   )[$protocol::CReadWriteDefault, write_props]: void {
     ($data as IThriftDynamicValue)->writeTo($protocol);
   }
+
+  /**
+   * Checks the wire type a protocol gives for a field or for a container's
+   * elements, keys or values. Null and `VOID` come from protocols that don't
+   * write it. Names follow C++ `debugStringForTType`.
+   */
+  final protected static function expectWireType(
+    string $context,
+    TType $expected,
+    ?TType $actual,
+  )[]: void {
+    if ($actual is null || $actual === TType::VOID || $actual === $expected) {
+      return;
+    }
+    $names = TType::getNames();
+    $names[TType::LST] = 'LIST';
+    throw new ThriftInvalidValueException(
+      'type mismatch in '.
+      $context.
+      ': '.
+      $names[$expected].
+      ' vs '.
+      $names[$actual],
+    );
+  }
 }

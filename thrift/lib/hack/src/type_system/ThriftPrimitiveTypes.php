@@ -26,23 +26,23 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 internal enum class ThriftPrimitiveTypes: ThriftPrimitiveTypeRef {
   ThriftPrimitiveTypeRef BOOL =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::BOOL);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::BOOL, TType::BOOL);
   ThriftPrimitiveTypeRef BYTE =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::BYTE);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::BYTE, TType::BYTE);
   ThriftPrimitiveTypeRef I16 =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::I16);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::I16, TType::I16);
   ThriftPrimitiveTypeRef I32 =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::I32);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::I32, TType::I32);
   ThriftPrimitiveTypeRef I64 =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::I64);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::I64, TType::I64);
   ThriftPrimitiveTypeRef FLOAT =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::FLOAT);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::FLOAT, TType::FLOAT);
   ThriftPrimitiveTypeRef DOUBLE =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::DOUBLE);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::DOUBLE, TType::DOUBLE);
   ThriftPrimitiveTypeRef STRING =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::STRING);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::STRING, TType::STRING);
   ThriftPrimitiveTypeRef BINARY =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::BINARY);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::BINARY, TType::STRING);
   ThriftPrimitiveTypeRef ANY =
-    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::ANY);
+    new ThriftPrimitiveTypeRef(ThriftTypeRefKind::ANY, TType::STRUCT);
 }

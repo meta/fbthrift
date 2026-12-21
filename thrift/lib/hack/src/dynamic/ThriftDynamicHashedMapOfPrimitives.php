@@ -45,13 +45,13 @@ internal final class ThriftDynamicHashedMapOfPrimitives
       return null;
     }
     $class = $this->valueClass;
-    return new $class($this->mapType()->valueType(), $this->values[$position]);
+    return new $class($this->mapType->valueType(), $this->values[$position]);
   }
 
   <<__Override>>
   public function entries(
   )[write_props]: vec<(IThriftDynamicValue, IThriftDynamicValue)> {
-    $value_type = $this->mapType()->valueType();
+    $value_type = $this->mapType->valueType();
     $value_class = $this->valueClass;
     $entries = vec[];
     foreach ($this->keys as $position => $key) {

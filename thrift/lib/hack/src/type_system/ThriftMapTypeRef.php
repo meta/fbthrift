@@ -30,7 +30,7 @@ final class ThriftMapTypeRef extends ThriftTypeRef {
     private ThriftTypeRef $keyType,
     private ThriftTypeRef $valueType,
   )[] {
-    parent::__construct(ThriftTypeRefKind::MAP);
+    parent::__construct(ThriftTypeRefKind::MAP, TType::MAP);
   }
 
   public function keyType()[]: ThriftTypeRef {

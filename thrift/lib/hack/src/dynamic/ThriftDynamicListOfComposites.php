@@ -62,7 +62,7 @@ internal final class ThriftDynamicListOfComposites extends ThriftDynamicList {
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
     $protocol->writeListBegin(
-      ThriftDynamicData::wireType($this->listType()->elementType()),
+      $this->listType->elementType()->wireType(),
       C\count($this->elements),
     );
     foreach ($this->elements as $element) {

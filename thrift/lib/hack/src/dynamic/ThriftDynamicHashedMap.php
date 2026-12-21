@@ -67,7 +67,7 @@ internal abstract class ThriftDynamicHashedMap<TValue>
   )[write_props]: bool {
     if (
       !$other is ThriftDynamicHashedMap<_> ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
+      !$this->type->isEqualIdentityTo($other->type) ||
       C\count($this->keys) !== C\count($other->keys)
     ) {
       return false;
@@ -99,7 +99,7 @@ internal abstract class ThriftDynamicHashedMap<TValue>
   <<__Override>>
   final public function toRecord(
   )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $value_type = $this->mapType()->valueType();
+    $value_type = $this->mapType->valueType();
     $value_class = ThriftDynamicData::classOf($value_type);
     return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
       'mapDatum' => Vec\map_with_key(
@@ -123,10 +123,10 @@ internal abstract class ThriftDynamicHashedMap<TValue>
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
     ThriftDynamicData::expectInsertionOrder($protocol);
-    $value_type = $this->mapType()->valueType();
+    $value_type = $this->mapType->valueType();
     $protocol->writeMapBegin(
-      ThriftDynamicData::wireType($this->mapType()->keyType()),
-      ThriftDynamicData::wireType($value_type),
+      $this->mapType->keyType()->wireType(),
+      $value_type->wireType(),
       C\count($this->keys),
     );
     $value_class = ThriftDynamicData::classOf($value_type);

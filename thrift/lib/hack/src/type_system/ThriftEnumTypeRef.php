@@ -30,6 +30,7 @@ final class ThriftEnumTypeRef extends ThriftUserDefinedTypeRef {
   )[] {
     parent::__construct(
       ThriftTypeRefKind::ENUM,
+      TType::I32,
       $uri,
       $type_system,
       $definition->annotations,

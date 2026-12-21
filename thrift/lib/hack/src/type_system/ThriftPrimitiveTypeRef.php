@@ -41,11 +41,11 @@ final class ThriftPrimitiveTypeRef extends ThriftTypeRef {
 
   <<__Override>>
   public function typeName()[]: string {
-    return self::NAMES[$this->kind()];
+    return self::NAMES[$this->kind];
   }
 
   <<__Override>>
   public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool {
-    return $other->kind() === $this->kind();
+    return $other->kind === $this->kind;
   }
 }

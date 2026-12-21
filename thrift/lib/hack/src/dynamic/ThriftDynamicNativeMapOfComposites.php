@@ -31,7 +31,7 @@ internal final class ThriftDynamicNativeMapOfComposites
     IThriftDynamicValue $key,
   )[write_props]: ?IThriftDynamicValue {
     return $this->entries[
-      ThriftDynamicData::accept($this->mapType()->keyType(), $key) as arraykey
+      ThriftDynamicData::accept($this->mapType->keyType(), $key) as arraykey
     ] ??
       null;
   }
@@ -39,7 +39,7 @@ internal final class ThriftDynamicNativeMapOfComposites
   <<__Override>>
   public function entries(
   )[write_props]: vec<(IThriftDynamicValue, IThriftDynamicValue)> {
-    $key_type = $this->mapType()->keyType();
+    $key_type = $this->mapType->keyType();
     $key_class = $this->keyClass;
     $entries = vec[];
     foreach ($this->entries as $key => $value) {

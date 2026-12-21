@@ -57,7 +57,7 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
   public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
     if (
       !$other is ThriftDynamicHashedSet ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
+      !$this->type->isEqualIdentityTo($other->type) ||
       C\count($this->elements) !== C\count($other->elements)
     ) {
       return false;
@@ -99,7 +99,7 @@ internal final class ThriftDynamicHashedSet extends IThriftDynamicSet {
   )[$protocol::CReadWriteDefault, write_props]: void {
     ThriftDynamicData::expectInsertionOrder($protocol);
     $protocol->writeSetBegin(
-      ThriftDynamicData::wireType($this->setType()->elementType()),
+      $this->setType->elementType()->wireType(),
       C\count($this->elements),
     );
     foreach ($this->elements as $element) {

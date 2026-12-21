@@ -45,7 +45,7 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
   public function isEqualTo(IThriftDynamicValue $other)[write_props]: bool {
     if (
       !$other is ThriftDynamicStruct ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
+      !$this->type->isEqualIdentityTo($other->type) ||
       C\count($this->fields) !== C\count($other->fields)
     ) {
       return false;
@@ -109,7 +109,7 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
   public function writeTo(
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    $type = $this->type() as ThriftStructTypeRef;
+    $type = $this->structuredType;
     $protocol->writeStructBegin($type->uri());
     foreach (
       $protocol->writesFieldsInIdOrder()
@@ -135,7 +135,7 @@ final class ThriftDynamicStruct extends IThriftDynamicStructured {
 
   <<__Override>>
   internal function isEmptyForTerseWrite()[write_props]: bool {
-    foreach (($this->type() as ThriftStructTypeRef)->fields() as $field) {
+    foreach ($this->structuredType->fields() as $field) {
       switch ($field->presence()) {
         case facebook\thrift\type_system\PresenceQualifier::OPTIONAL:
           if (C\contains_key($this->fields, $field->id())) {

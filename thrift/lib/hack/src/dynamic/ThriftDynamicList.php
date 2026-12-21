@@ -38,7 +38,7 @@ abstract class ThriftDynamicList
     return $this;
   }
 
-  internal function __construct(private ThriftListTypeRef $listType)[] {
+  internal function __construct(protected ThriftListTypeRef $listType)[] {
     parent::__construct($listType);
   }
 
@@ -87,7 +87,7 @@ abstract class ThriftDynamicList
   )[write_props]: bool {
     if (
       !$other is ThriftDynamicList ||
-      !$this->type()->isEqualIdentityTo($other->type())
+      !$this->type->isEqualIdentityTo($other->type)
     ) {
       return false;
     }
@@ -102,10 +102,6 @@ abstract class ThriftDynamicList
       }
     }
     return true;
-  }
-
-  final protected function listType()[]: ThriftListTypeRef {
-    return $this->listType;
   }
 
   <<__Override>>
@@ -130,12 +126,13 @@ abstract class ThriftDynamicList
     $wire_type = null;
     $size = null;
     $protocol->readListBegin(inout $wire_type, inout $size);
-    ThriftDynamicData::expectElementWireType(
-      'list element',
-      $element_type,
-      $wire_type,
-      $size,
-    );
+    if ($size is nonnull && $size > 0) {
+      self::expectWireType(
+        'list element',
+        $element_type->wireType(),
+        $wire_type,
+      );
+    }
     $class = ThriftDynamicData::classOf($element_type);
     $elements = vec[];
     for (

@@ -36,7 +36,7 @@ module thrift.dynamic;
 >>
 abstract class IThriftDynamicValue {
 
-  internal function __construct(private ThriftTypeRef $type)[] {}
+  internal function __construct(protected ThriftTypeRef $type)[] {}
 
   final public function type()[]: ThriftTypeRef {
     return $this->type;

@@ -32,7 +32,7 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
   }
 
   internal function __construct(
-    private ThriftStructuredTypeRef $structuredType,
+    protected ThriftStructuredTypeRef $structuredType,
   )[] {
     parent::__construct($structuredType);
   }
@@ -88,10 +88,6 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
     return new $class($type, $data);
   }
 
-  final protected function structuredType()[]: ThriftStructuredTypeRef {
-    return $this->structuredType;
-  }
-
   final protected function fieldNamed(
     string $name,
   )[write_props]: ThriftFieldDefinition {
@@ -144,10 +140,7 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
       if (
         $field is nonnull &&
         $wire_type is nonnull &&
-        self::isJsonTypeCompatible(
-          $wire_type,
-          ThriftDynamicData::wireType($field->type()),
-        )
+        self::isJsonTypeCompatible($wire_type, $field->type()->wireType())
       ) {
         $wire_type = TType::VOID;
       }
@@ -179,13 +172,13 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: mixed {
     $field_type = $field->type();
-    $expected = ThriftDynamicData::wireType($field_type);
+    $expected = $field_type->wireType();
     if (
       $wire_type is nonnull &&
       $wire_type !== TType::VOID &&
       $wire_type !== $expected
     ) {
-      ThriftDynamicData::expectWireType(
+      self::expectWireType(
         "field '".
         $field->name().
         "' on ".
@@ -244,7 +237,7 @@ abstract class IThriftDynamicStructured extends IThriftDynamicComposite {
     $field_type = $field->type();
     $protocol->writeFieldBegin(
       $field->name(),
-      ThriftDynamicData::wireType($field_type),
+      $field_type->wireType(),
       $field->id(),
     );
     $class = ThriftDynamicData::classOf($field_type);

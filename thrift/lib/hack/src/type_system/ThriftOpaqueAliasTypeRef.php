@@ -26,6 +26,23 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
 
+  const dict<facebook\thrift\type_system\TypeIdEnum, TType> TARGET_WIRE_TYPES =
+    dict[
+      facebook\thrift\type_system\TypeIdEnum::boolType => TType::BOOL,
+      facebook\thrift\type_system\TypeIdEnum::byteType => TType::BYTE,
+      facebook\thrift\type_system\TypeIdEnum::i16Type => TType::I16,
+      facebook\thrift\type_system\TypeIdEnum::i32Type => TType::I32,
+      facebook\thrift\type_system\TypeIdEnum::i64Type => TType::I64,
+      facebook\thrift\type_system\TypeIdEnum::floatType => TType::FLOAT,
+      facebook\thrift\type_system\TypeIdEnum::doubleType => TType::DOUBLE,
+      facebook\thrift\type_system\TypeIdEnum::stringType => TType::STRING,
+      facebook\thrift\type_system\TypeIdEnum::binaryType => TType::STRING,
+      facebook\thrift\type_system\TypeIdEnum::anyType => TType::STRUCT,
+      facebook\thrift\type_system\TypeIdEnum::listType => TType::LST,
+      facebook\thrift\type_system\TypeIdEnum::setType => TType::SET,
+      facebook\thrift\type_system\TypeIdEnum::mapType => TType::MAP,
+    ];
+
   internal function __construct(
     ThriftTypeSystem $type_system,
     string $uri,
@@ -34,6 +51,7 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
   )[] {
     parent::__construct(
       ThriftTypeRefKind::OPAQUE_ALIAS,
+      self::targetWireType($uri, $definition->targetType),
       $uri,
       $type_system,
       $definition->annotations,
@@ -44,9 +62,39 @@ final class ThriftOpaqueAliasTypeRef extends ThriftUserDefinedTypeRef {
     $target = $this->definition->targetType;
     if ($target is null) {
       throw new ThriftInvalidTypeException(
-        "Opaque alias '".$this->uri()."' has no target type.",
+        "Opaque alias '".$this->uri."' has no target type.",
       );
     }
-    return $this->typeSystem()->resolveTypeId($target);
+    return $this->typeSystem->resolveTypeId($target);
+  }
+
+  /**
+   * Read from the target's id rather than its type, which could refer back to
+   * this alias (`A = list<A>`). The validator rejects a user-defined target.
+   */
+  private static function targetWireType(
+    string $uri,
+    ?facebook\thrift\type_system\TypeId $target,
+  )[]: TType {
+    if ($target is null) {
+      throw new ThriftInvalidTypeException(
+        "Opaque alias '".$uri."' has no target type.",
+      );
+    }
+    $id_type = $target->getType();
+    $wire_type = self::TARGET_WIRE_TYPES[$id_type] ?? null;
+    if ($wire_type is nonnull) {
+      return $wire_type;
+    }
+    if ($id_type === facebook\thrift\type_system\TypeIdEnum::_EMPTY_) {
+      throw new ThriftInvalidTypeException('TypeId is empty.');
+    }
+    throw new ThriftInvalidTypeException(
+      "Opaque alias '".
+      $uri.
+      "' cannot have target type of a user-defined type '".
+      $target->getx_userDefinedType().
+      "'",
+    );
   }
 }

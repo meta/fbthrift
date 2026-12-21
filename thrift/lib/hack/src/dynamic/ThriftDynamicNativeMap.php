@@ -56,7 +56,7 @@ internal abstract class ThriftDynamicNativeMap<TValue>
   )[write_props]: ?IThriftDynamicValue {
     return C\contains_key(
       $this->entries,
-      ThriftDynamicData::accept($this->mapType()->keyType(), $key) as arraykey,
+      ThriftDynamicData::accept($this->mapType->keyType(), $key) as arraykey,
     )
       ? $key
       : null;
@@ -68,7 +68,7 @@ internal abstract class ThriftDynamicNativeMap<TValue>
   )[write_props]: bool {
     if (
       !$other is ThriftDynamicNativeMap<_> ||
-      !$this->type()->isEqualIdentityTo($other->type()) ||
+      !$this->type->isEqualIdentityTo($other->type) ||
       C\count($this->entries) !== C\count($other->entries)
     ) {
       return false;
@@ -98,8 +98,8 @@ internal abstract class ThriftDynamicNativeMap<TValue>
   <<__Override>>
   final public function toRecord(
   )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $key_type = $this->mapType()->keyType();
-    $value_type = $this->mapType()->valueType();
+    $key_type = $this->mapType->keyType();
+    $value_type = $this->mapType->valueType();
     $key_class = $this->keyClass;
     $value_class = ThriftDynamicData::classOf($value_type);
     return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
@@ -121,22 +121,22 @@ internal abstract class ThriftDynamicNativeMap<TValue>
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
     ThriftDynamicData::expectInsertionOrder($protocol);
-    $key_type = $this->mapType()->keyType();
-    $value_type = $this->mapType()->valueType();
+    $key_type = $this->mapType->keyType();
+    $value_type = $this->mapType->valueType();
     $key_kind = $key_type->kind();
     if (
       $key_kind === ThriftTypeRefKind::STRING ||
       $key_kind === ThriftTypeRefKind::ENUM
     ) {
       $protocol->writeMapBeginWithAlternativeKeyForm(
-        ThriftDynamicData::wireType($key_type),
-        ThriftDynamicData::wireType($value_type),
+        $key_type->wireType(),
+        $value_type->wireType(),
         C\count($this->entries),
       );
     } else {
       $protocol->writeMapBegin(
-        ThriftDynamicData::wireType($key_type),
-        ThriftDynamicData::wireType($value_type),
+        $key_type->wireType(),
+        $value_type->wireType(),
         C\count($this->entries),
       );
     }

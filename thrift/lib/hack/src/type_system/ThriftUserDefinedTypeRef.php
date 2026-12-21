@@ -35,12 +35,13 @@ abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
 
   internal function __construct(
     ThriftTypeRefKind $kind,
-    private string $uri,
-    private ThriftTypeSystem $typeSystem,
+    TType $wire_type,
+    protected string $uri,
+    protected ThriftTypeSystem $typeSystem,
     private dict<string, facebook\thrift\type_system\SerializableRecord>
       $annotations,
   )[] {
-    parent::__construct($kind);
+    parent::__construct($kind, $wire_type);
   }
 
   /**
@@ -55,10 +56,6 @@ abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
     return $this->uri;
   }
 
-  final protected function typeSystem()[]: ThriftTypeSystem {
-    return $this->typeSystem;
-  }
-
   <<__Override>>
   final public function typeName()[]: string {
     return $this->uri;
@@ -67,7 +64,7 @@ abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
   <<__Override>>
   final public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool {
     return $other is ThriftUserDefinedTypeRef &&
-      $other->kind() === $this->kind() &&
+      $other->kind === $this->kind &&
       $other->uri === $this->uri;
   }
 }

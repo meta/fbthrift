@@ -37,10 +37,21 @@ module thrift.type_system;
 >>
 abstract class ThriftTypeRef {
 
-  internal function __construct(private ThriftTypeRefKind $kind)[] {}
+  internal function __construct(
+    protected ThriftTypeRefKind $kind,
+    private TType $wireType,
+  )[] {}
 
   final public function kind()[]: ThriftTypeRefKind {
     return $this->kind;
+  }
+
+  /**
+   * The type protocols write this type's values as, as C++ `ToTTypeFn` gives
+   * it. An opaque alias is written as its target.
+   */
+  final public function wireType()[]: TType {
+    return $this->wireType;
   }
 
   final public function isStructured()[]: bool {

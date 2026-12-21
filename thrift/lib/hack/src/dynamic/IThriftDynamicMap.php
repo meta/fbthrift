@@ -36,7 +36,7 @@ abstract class IThriftDynamicMap
     return $this;
   }
 
-  internal function __construct(private ThriftMapTypeRef $mapType)[] {
+  internal function __construct(protected ThriftMapTypeRef $mapType)[] {
     parent::__construct($mapType);
   }
 
@@ -67,10 +67,6 @@ abstract class IThriftDynamicMap
   abstract public function entries(
   )[write_props]: vec<(IThriftDynamicValue, IThriftDynamicValue)>;
 
-  final protected function mapType()[]: ThriftMapTypeRef {
-    return $this->mapType;
-  }
-
   <<__Override>>
   final internal function isEmptyForTerseWrite()[]: bool {
     return $this->count() === 0;
@@ -92,18 +88,14 @@ abstract class IThriftDynamicMap
       inout $value_wire_type,
       inout $size,
     );
-    ThriftDynamicData::expectElementWireType(
-      'map key',
-      $key_type,
-      $key_wire_type,
-      $size,
-    );
-    ThriftDynamicData::expectElementWireType(
-      'map value',
-      $value_type,
-      $value_wire_type,
-      $size,
-    );
+    if ($size is nonnull && $size > 0) {
+      self::expectWireType('map key', $key_type->wireType(), $key_wire_type);
+      self::expectWireType(
+        'map value',
+        $value_type->wireType(),
+        $value_wire_type,
+      );
+    }
     $key_class = ThriftDynamicData::classOf($key_type);
     $value_class = ThriftDynamicData::classOf($value_type);
     $builder = new ThriftDynamicMapBuilder($type);

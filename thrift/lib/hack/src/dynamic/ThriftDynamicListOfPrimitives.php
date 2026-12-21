@@ -41,13 +41,12 @@ internal final class ThriftDynamicListOfPrimitives extends ThriftDynamicList {
       return null;
     }
     $class = $this->elementClass;
-    return
-      new $class($this->listType()->elementType(), $this->elements[$index]);
+    return new $class($this->listType->elementType(), $this->elements[$index]);
   }
 
   <<__Override>>
   public function elements()[write_props]: vec<IThriftDynamicValue> {
-    $type = $this->listType()->elementType();
+    $type = $this->listType->elementType();
     $class = $this->elementClass;
     $elements = vec[];
     foreach ($this->elements as $element) {
@@ -64,7 +63,7 @@ internal final class ThriftDynamicListOfPrimitives extends ThriftDynamicList {
   <<__Override>>
   public function toRecord(
   )[write_props]: facebook\thrift\type_system\SerializableRecord {
-    $type = $this->listType()->elementType();
+    $type = $this->listType->elementType();
     $class = $this->elementClass;
     return facebook\thrift\type_system\SerializableRecord::fromShape(shape(
       'listDatum' => Vec\map(
@@ -78,11 +77,8 @@ internal final class ThriftDynamicListOfPrimitives extends ThriftDynamicList {
   public function writeTo(
     TProtocol $protocol,
   )[$protocol::CReadWriteDefault, write_props]: void {
-    $type = $this->listType()->elementType();
-    $protocol->writeListBegin(
-      ThriftDynamicData::wireType($type),
-      C\count($this->elements),
-    );
+    $type = $this->listType->elementType();
+    $protocol->writeListBegin($type->wireType(), C\count($this->elements));
     $class = $this->elementClass;
     foreach ($this->elements as $element) {
       $class::writeData($type, $element, $protocol);
