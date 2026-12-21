@@ -19,6 +19,7 @@
 #include <span>
 #include <stdexcept>
 
+#include <fmt/core.h>
 #include <folly/io/Cursor.h>
 #include <folly/io/IOBuf.h>
 #include <folly/json/dynamic.h>
@@ -309,20 +310,32 @@ DynamicValue fromSerializableRecord(
     case TypeRef::Kind::UNION: {
       DynamicValue result = DynamicValue::makeDefault(type);
       const auto& unionNode = type.asUnion();
-      auto& unionValue = result.asUnion();
-      for (const auto& [id, fieldRecord] : record.asFieldSet()) {
-        if (!unionNode.hasField(id)) {
-          continue;
-        }
-        const auto& field = unionNode.at(id);
-        unionValue.setField(
-            field.identity().name(),
-            fromSerializableRecord(fieldRecord, field.type()));
+      const auto& fieldSet = record.asFieldSet();
+      if (fieldSet.empty()) {
+        return result;
       }
+      if (fieldSet.size() > 1) {
+        throw std::runtime_error(
+            "Union cannot have more than one active field in record");
+      }
+      const auto& [id, fieldRecord] = *fieldSet.begin();
+      if (!unionNode.hasField(id)) {
+        throw std::runtime_error(
+            fmt::format(
+                "Unknown field id {} in union record",
+                static_cast<int16_t>(id)));
+      }
+      const auto& field = unionNode.at(id);
+      result.asUnion().setField(
+          field.identity().name(),
+          fromSerializableRecord(fieldRecord, field.type()));
       return result;
     }
-    case TypeRef::Kind::OPAQUE_ALIAS:
-      return fromSerializableRecord(record, type.asOpaqueAlias().targetType());
+    case TypeRef::Kind::OPAQUE_ALIAS: {
+      auto target =
+          fromSerializableRecord(record, type.asOpaqueAlias().targetType());
+      return DynamicValue(type, std::move(target).datum());
+    }
     case TypeRef::Kind::ANY:
       throw std::runtime_error("Any-typed annotation values are not supported");
   }

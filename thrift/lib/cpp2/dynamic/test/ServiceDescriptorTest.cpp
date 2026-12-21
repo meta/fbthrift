@@ -17,6 +17,7 @@
 #include <thrift/lib/cpp2/dynamic/AnnotationValue.h>
 #include <thrift/lib/cpp2/dynamic/ServiceDescriptorBuilder.h>
 #include <thrift/lib/cpp2/dynamic/SyntaxGraphServiceDescriptor.h>
+#include <thrift/lib/cpp2/dynamic/TypeSystemBuilder.h>
 
 #include <gtest/gtest.h>
 #include <folly/io/IOBuf.h>
@@ -220,6 +221,82 @@ TEST(ToSerializableRecordTest, Scalars) {
       toSerializableRecord(
           DynamicValue::makeBinary(folly::IOBuf::copyBuffer("bytes"))) ==
       folly::IOBuf::copyBuffer("bytes"));
+}
+
+TEST(FromSerializableRecordTest, OpaqueAlias) {
+  using type_system::SerializableRecord;
+  using type_system::TypeIds;
+  using def = type_system::TypeSystemBuilder::DefinitionHelper;
+  type_system::TypeSystemBuilder builder;
+  builder.addType(
+      "meta.com/test/IntList", def::OpaqueAlias(TypeIds::list(TypeIds::I32)));
+  builder.addType(
+      "meta.com/test/Holder",
+      def::Struct({def::Field(
+          def::Identity(1, "ints"),
+          def::AlwaysPresent,
+          TypeIds::uri("meta.com/test/IntList"))}));
+  auto typeSystem = std::move(builder).build();
+  const auto alias =
+      typeSystem->resolveTypeId(TypeIds::uri("meta.com/test/IntList"));
+  const auto holder =
+      typeSystem->resolveTypeId(TypeIds::uri("meta.com/test/Holder"));
+  const SerializableRecord ints{SerializableRecord::List{
+      SerializableRecord::Int32{1}, SerializableRecord::Int32{2}}};
+
+  auto value = fromSerializableRecord(ints, alias);
+  EXPECT_TRUE(value.type().isOpaqueAlias());
+  EXPECT_EQ(value.asList().size(), 2);
+  EXPECT_EQ(toSerializableRecord(value), ints);
+
+  SerializableRecord::FieldSet fields;
+  fields.emplace(FieldId{1}, ints);
+  auto holderValue =
+      fromSerializableRecord(SerializableRecord{std::move(fields)}, holder);
+  auto field = holderValue.asStruct().getField("ints");
+  ASSERT_TRUE(field.has_value());
+  EXPECT_TRUE(field->type().isOpaqueAlias());
+  EXPECT_EQ(field->asList().size(), 2);
+}
+
+TEST(FromSerializableRecordTest, UnionRecord) {
+  using type_system::SerializableRecord;
+  using type_system::TypeIds;
+  using def = type_system::TypeSystemBuilder::DefinitionHelper;
+  type_system::TypeSystemBuilder builder;
+  builder.addType(
+      "meta.com/test/Choice",
+      def::Union({
+          def::Field(def::Identity(1, "number"), def::Optional, TypeIds::I32),
+          def::Field(def::Identity(2, "text"), def::Optional, TypeIds::String),
+      }));
+  auto typeSystem = std::move(builder).build();
+  const auto choice =
+      typeSystem->resolveTypeId(TypeIds::uri("meta.com/test/Choice"));
+  const auto record =
+      [](std::initializer_list<std::pair<int16_t, SerializableRecord>> items) {
+        SerializableRecord::FieldSet fields;
+        for (const auto& [id, value] : items) {
+          fields.emplace(FieldId{id}, value);
+        }
+        return SerializableRecord{std::move(fields)};
+      };
+
+  EXPECT_TRUE(fromSerializableRecord(record({}), choice).asUnion().isEmpty());
+  auto number = fromSerializableRecord(
+      record({{1, SerializableRecord::Int32{3}}}), choice);
+  EXPECT_EQ(number.asUnion().getField("number"), DynamicValue::makeI32(3));
+  EXPECT_THROW(
+      fromSerializableRecord(
+          record({{9, SerializableRecord::Int32{3}}}), choice),
+      std::runtime_error);
+  EXPECT_THROW(
+      fromSerializableRecord(
+          record(
+              {{1, SerializableRecord::Int32{3}},
+               {2, SerializableRecord::text("x")}}),
+          choice),
+      std::runtime_error);
 }
 
 TEST_F(SyntaxGraphServiceDescriptorTest, ToSerializableRecordStruct) {

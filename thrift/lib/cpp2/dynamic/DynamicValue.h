@@ -684,6 +684,10 @@ class DynamicValue final {
   template <typename ProtocolWriter>
   friend void serializeValue(ProtocolWriter& prot, const DynamicConstRef& v);
 
+  friend DynamicValue fromSerializableRecord(
+      const type_system::SerializableRecord& record,
+      const type_system::TypeRef& type);
+
   template <typename ProtocolReader, DeserializeValidationCallbacks Callbacks>
   friend DynamicValue deserializeValue(
       ProtocolReader& prot,

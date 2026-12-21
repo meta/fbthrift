@@ -73,7 +73,7 @@ type_system::SerializableFieldDefinition optionalField(
 // struct Root { 1: map<string, Profile> users; 2: map<i32, string> counts;
 //               3..14: map<K, i32> for every key kind; 15: set<string> names;
 //               16: Choice choice; 17: list<Profile> profiles;
-//               18: IntList ints; }
+//               18: IntList ints; 19: map<IntList, i32> aliasKeys; }
 std::string fixtureTypeSystem() {
   type_system::SerializableTypeSystem types;
   auto add = [&](const char* uri) -> type_system::SerializableTypeDefinition& {
@@ -128,6 +128,8 @@ std::string fixtureTypeSystem() {
       field(16, "choice", TypeIds::uri(kChoice)),
       field(17, "profiles", TypeIds::list(TypeIds::uri(kProfile))),
       field(18, "ints", TypeIds::uri(kIntList)),
+      field(
+          19, "aliasKeys", TypeIds::map(TypeIds::uri(kIntList), TypeIds::I32)),
   });
   return CompactSerializer::serialize<std::string>(types);
 }
@@ -317,6 +319,11 @@ std::vector<BuildCase> buildCases() {
                            map.emplace(i32(1), i32(2));
                            return SerializableRecord(std::move(map));
                          }())}},
+      {"key/alias",
+       root,
+       {name("aliasKeys"),
+        mapValue(
+            SerializableRecord(SerializableRecord::List{i32(1), i32(2)}))}},
       {"set/string", root, {name("names"), setElement(text("x"))}},
       {"union/field", root, {name("choice"), name("point"), name("y")}},
       {"list/struct", root, {name("profiles"), index(0), name("name")}},
@@ -567,8 +574,9 @@ std::vector<ValueCase> invalidRecordCases() {
   };
 }
 
-// Values other than `rootValue()`: an opaque alias value, a struct record with
-// a field its type doesn't define or leaves out, and keys no value can hold.
+// Values other than `rootValue()`: opaque alias values, fields and keys,
+// struct and union records with fields their type doesn't define or leaves
+// out, and keys no value can hold.
 std::vector<ValueCase> valueCases() {
   const auto list = [](std::initializer_list<SerializableRecord> items) {
     return container<SerializableRecord::List>(items);
@@ -588,11 +596,27 @@ std::vector<ValueCase> valueCases() {
        TypeIds::uri(kIntList),
        {},
        encodeRecord(list({i32(1), i32(2)}))},
+      {"alias/field",
+       TypeIds::uri(kRoot),
+       {name("ints")},
+       encodeRecord(fields({{18, list({i32(5)})}}))},
+      {"alias/key",
+       TypeIds::uri(kRoot),
+       {name("aliasKeys"), mapValue(list({i32(1)}))},
+       encodeRecord(fields({{19, entry(list({i32(1)}), i32(2))}}))},
       {"record/struct_unknown_field", TypeIds::uri(kPoint), {}, pointWithExtra},
       {"record/struct_unknown_field/select",
        TypeIds::uri(kPoint),
        {name("y")},
        pointWithExtra},
+      {"record/union_unknown_field",
+       TypeIds::uri(kChoice),
+       {},
+       encodeRecord(fields({{5, i32(1)}}))},
+      {"record/union_two_fields",
+       TypeIds::uri(kChoice),
+       {},
+       encodeRecord(fields({{1, i32(3)}, {2, point(1, 2)}}))},
       {"record/custom_default",
        TypeIds::uri(kDefaults),
        {name("count")},
