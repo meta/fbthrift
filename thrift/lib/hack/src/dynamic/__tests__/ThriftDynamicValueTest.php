@@ -1026,6 +1026,84 @@ final class ThriftDynamicValueTest extends WWWTest {
       );
   }
 
+  public static function providerRecordsNoValueCanHold(): dict<string, shape(
+    'record' => facebook\thrift\type_system\SerializableRecord,
+    'type' => ThriftTypeRef,
+    'message' => string,
+  )> {
+    $i32 = (int $i) ==>
+      facebook\thrift\type_system\SerializableRecord::fromShape(
+        shape('int32Datum' => $i),
+      );
+    return dict[
+      'empty' => shape(
+        'record' =>
+          facebook\thrift\type_system\SerializableRecord::withDefaultValues(),
+        'type' => ThriftTypeSystem::i32(),
+        'message' => 'SerializedRecord cannot be empty',
+      ),
+      'repeated set element' => shape(
+        'record' => facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape('setDatum' => vec[$i32(1), $i32(1)]),
+        ),
+        'type' => ThriftTypeSystem::setOf(ThriftTypeSystem::i32()),
+        'message' => 'Duplicate element in setDatum',
+      ),
+      'repeated map key' => shape(
+        'record' => facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape(
+            'mapDatum' => Vec\map(
+              vec[tuple(1, 10), tuple(1, 20)],
+              $e ==>
+                facebook\thrift\type_system\SerializableRecordMapEntry::fromShape(
+                  shape('key' => $i32($e[0]), 'value' => $i32($e[1])),
+                ),
+            ),
+          ),
+        ),
+        'type' => ThriftTypeSystem::mapOf(
+          ThriftTypeSystem::i32(),
+          ThriftTypeSystem::i32(),
+        ),
+        'message' => 'Duplicate element in mapDatum',
+      ),
+      'NaN' => shape(
+        'record' => facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape('float64Datum' => Math\NAN),
+        ),
+        'type' => ThriftTypeSystem::double(),
+        'message' => 'NaN is not a valid Thrift datum',
+      ),
+      '-0.0' => shape(
+        'record' => facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape('float64Datum' => (float)'-0'),
+        ),
+        'type' => ThriftTypeSystem::double(),
+        'message' => '-0.0 is not a valid Thrift datum',
+      ),
+      'text that isn\'t UTF-8' => shape(
+        'record' => facebook\thrift\type_system\SerializableRecord::fromShape(
+          shape('textDatum' => "\xff"),
+        ),
+        'type' => ThriftTypeSystem::string(),
+        'message' => "UTF-8 validation failed for '\xff'",
+      ),
+    ];
+  }
+
+  /**
+   * As C++ rejects such records when it reads them.
+   */
+  <<DataProvider('providerRecordsNoValueCanHold')>>
+  public function testRecordsNoValueCanHold(
+    facebook\thrift\type_system\SerializableRecord $record,
+    ThriftTypeRef $type,
+    string $message,
+  ): void {
+    expect(() ==> ThriftDynamicValue::fromRecord($record, $type))
+      ->toThrow(nameof ThriftInvalidRecordException, $message);
+  }
+
   public static function providerOpaqueAliasTargets(
   ): dict<string, (facebook\thrift\type_system\TypeId, IThriftDynamicValue)> {
     $i32 = ThriftTypeSystem::i32();

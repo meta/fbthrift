@@ -185,9 +185,8 @@ abstract class IThriftDynamicMap
       $key = $entry->key;
       $value = $entry->value;
       if ($key is null || $value is null) {
-        throw new ThriftInvalidValueException(
-          'tried to access empty SerializableRecord',
-        );
+        throw
+          new ThriftInvalidRecordException('SerializedRecord cannot be empty');
       }
       $builder->setData(
         $key_class::dataFromRecord($key_type, $key),
