@@ -223,11 +223,6 @@ final class ThriftDynamicValueTest extends WWWTest {
         ThriftTypeSystem::setOf(ThriftTypeSystem::i32()),
       )->asSet()->elements(),
     )->toEqual(vec[]);
-    expect(() ==> ThriftDynamicValue::makeDefault(ThriftTypeSystem::any()))
-      ->toThrow(
-        nameof ThriftInvalidValueException,
-        "Values of type 'any' aren't supported yet",
-      );
   }
 
   public function testStructDefaults(): void {

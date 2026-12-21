@@ -16,6 +16,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 | Hack | C++ | Role |
 |---|---|---|
 | `IThriftDynamicValue` | `DynamicValue` | Immutable value: a `ThriftTypeRef` plus its data, checked when built. Sealed, with a class per kind of value (`ThriftDynamicPrimitive`, `ThriftDynamicList`, …). `writeTo` writes it (`serializeValue`); `toRecord` gives its `SerializableRecord` (`toSerializableRecord`). |
+| `ThriftDynamicAny` | `Any` | An `any` value, from `asAny()`. `load` and `loadAs` read the value it holds (`Any::load`); `ThriftDynamicValue::makeAnyOf` stores one (`Any::store`), through compact, binary or SimpleJSON; `anyStruct` gives the `AnyStruct`. Equal when type, protocol and bytes are, as C++ `AnyData`. |
 | `ThriftDynamicValue` | `DynamicValue` factories | Makes values: `make*`, `makeDefault`, `fromRecord`, and `readFrom` (`deserializeValue`). Compact, Binary, SimpleJSON and JSON5 are supported. Writing sets and maps with protocols that require stable ordering is not yet supported. |
 | `ThriftDynamicBridge` | `toDynamicValue`, `fromDynamicValue` | Converts generated objects and Hack values through the existing serializers. |
 
@@ -34,7 +35,7 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 | map | entries in insertion order: a `dict` for integer, enum, string and binary keys, otherwise key and value `vec`s plus positions by hash |
 | struct | `dict` from field id to data; every non-optional field present, optional fields only when set |
 | union | empty, or a field id and its data |
-| any | a copy of the standard `AnyStruct` |
+| any | its own copy of the standard `AnyStruct`: type, protocol and the value's bytes |
 
 - **A class per kind.** Values are sealed under `IThriftDynamicValue`: a class per primitive kind (`ThriftDynamicBool`, `ThriftDynamicI32`, …, grouped under `ThriftDynamicPrimitive`) and one per other kind. An operation that starts from a value is a method on its class. One that starts from a type, such as `makeDefault`, looks up the kind's class in `ThriftDynamicData` and calls its static method. Only the map key form looks at the kind: string and enum keys use the alternative form, as C++ `hasAlternativeMapKeyForm` does.
 - **Presence follows C++:** every non-optional field always holds a value, so there is no null unqualified field.
@@ -66,7 +67,7 @@ generated object ──► existing serializer (reads SPEC) ──► value prot
 
 ### Coeffects
 
-Values are `[write_props]`: they hold types, and a type lookup can return a shared primitive type, which Hack reads with `write_props`. The codec and bridges are `[write_props]` too, as the protocols are. Unwrapping field wrappers is async.
+Values are `[write_props]`: they hold types, and a type lookup can return a shared primitive type, which Hack reads with `write_props`. The codec and bridges are `[write_props]` too, as the protocols are. Storing and loading an `any` (`makeAnyOf`, `load`, `loadAs`) are `[zoned_shallow]`, since Hack's compact and binary protocols are. Unwrapping field wrappers is async.
 
 ## Not provided
 

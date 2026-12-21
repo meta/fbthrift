@@ -101,12 +101,13 @@ internal abstract final class ThriftDynamicData {
    * The value class for each other kind, which implements the operations
    * that create values of that kind.
    */
-  const dict<ThriftTypeRefKind, class<IThriftDynamicValue>> COMPOSITES = dict[
+  const dict<ThriftTypeRefKind, class<IThriftDynamicValue>> OTHERS = dict[
     ThriftTypeRefKind::LIST => ThriftDynamicList::class,
     ThriftTypeRefKind::SET => IThriftDynamicSet::class,
     ThriftTypeRefKind::MAP => IThriftDynamicMap::class,
     ThriftTypeRefKind::STRUCT => ThriftDynamicStruct::class,
     ThriftTypeRefKind::UNION => ThriftDynamicUnion::class,
+    ThriftTypeRefKind::ANY => ThriftDynamicAny::class,
   ];
 
   /**
@@ -116,16 +117,16 @@ internal abstract final class ThriftDynamicData {
     ThriftTypeRef $type,
   )[write_props]: class<IThriftDynamicValue> {
     $kind = $type->kind();
-    $class = self::PRIMITIVES[$kind] ?? self::COMPOSITES[$kind] ?? null;
-    if ($class is null) {
-      if ($type is ThriftOpaqueAliasTypeRef) {
-        return self::classOf($type->targetType());
-      }
-      throw new ThriftInvalidValueException(
-        "Values of type '".$type->typeName()."' aren't supported yet",
-      );
+    $class = self::PRIMITIVES[$kind] ?? self::OTHERS[$kind] ?? null;
+    if ($class is nonnull) {
+      return $class;
     }
-    return $class;
+    if ($type is ThriftOpaqueAliasTypeRef) {
+      return self::classOf($type->targetType());
+    }
+    throw new ThriftInvalidValueException(
+      "Values of type '".$type->typeName()."' aren't supported yet",
+    );
   }
 
   /**

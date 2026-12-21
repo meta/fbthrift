@@ -210,10 +210,55 @@ abstract final class ThriftDynamicValue {
   }
 
   /**
+   * An `any` holding a copy of `$any`.
+   */
+  public static function makeAny(
+    apache_thrift_type_AnyStruct $any,
+  )[write_props]: ThriftDynamicAny {
+    return new ThriftDynamicAny(
+      ThriftTypeSystem::any(),
+      TCompactSerializer::deserialize(
+        TCompactSerializer::serialize($any),
+        apache_thrift_type_AnyStruct::withDefaultValues(),
+      ),
+    );
+  }
+
+  /**
+   * An `any` holding `$value` serialized with `$protocol` (compact, binary or
+   * SimpleJSON), equivalent to C++ `Any::store`.
+   */
+  public static function makeAnyOf(
+    IThriftDynamicValue $value,
+    apache_thrift_type_standard_StandardProtocol $protocol =
+      apache_thrift_type_standard_StandardProtocol::Compact,
+  )[zoned_shallow]: ThriftDynamicAny {
+    $buffer = new TMemoryBuffer();
+    $writer = ThriftDynamicAny::standardProtocol($protocol, $buffer);
+    if ($writer is null) {
+      throw new ThriftInvalidValueException(
+        'Unsupported protocol for Any serialization',
+      );
+    }
+    $value->writeTo($writer);
+    return new ThriftDynamicAny(
+      ThriftTypeSystem::any(),
+      apache_thrift_type_AnyStruct::fromShape(shape(
+        'type' => ThriftTypeStructAdapter::fromThrift(
+          ThriftTypeSystem::toAnyType($value->type()),
+        ),
+        'protocol' => apache_thrift_type_rep_ProtocolUnion::fromShape(
+          shape('standard' => $protocol),
+        ),
+        'data' => $buffer->getBuffer(),
+      )),
+    );
+  }
+
+  /**
    * The zero or empty value of a type, as a field holds it when nothing sets
    * it: 0 for an enum, an empty container, a struct of defaults, an empty
-   * union.
-   * Throws for types not supported yet.
+   * union or `any`.
    */
   public static function makeDefault(
     ThriftTypeRef $type,

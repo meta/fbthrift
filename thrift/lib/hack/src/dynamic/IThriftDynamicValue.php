@@ -21,9 +21,9 @@ module thrift.dynamic;
 /**
  * An immutable Thrift value with its type, equivalent to C++ `DynamicValue`.
  * A primitive is a `ThriftDynamicPrimitive` of its kind's class
- * (`ThriftDynamicI32`, ...); containers, structs and unions have a class each.
- * Inside a container, primitives are stored as raw Hack values and
- * everything else as its value object, so reading a nested value back
+ * (`ThriftDynamicI32`, ...); containers, structs, unions and `any`s have a
+ * class each. Inside a container, primitives are stored as raw Hack values
+ * and everything else as its value object, so reading a nested value back
  * doesn't copy or rewrap it. Values are checked against their type when
  * built and never change after.
  *
@@ -36,7 +36,11 @@ module thrift.dynamic;
  */
 <<
   // @oss-disable: Oncalls('thrift'),
-  __Sealed(ThriftDynamicPrimitive::class, IThriftDynamicComposite::class),
+  __Sealed(
+    ThriftDynamicPrimitive::class,
+    ThriftDynamicAny::class,
+    IThriftDynamicComposite::class,
+  ),
 >>
 abstract class IThriftDynamicValue {
 
@@ -48,15 +52,19 @@ abstract class IThriftDynamicValue {
 
   /**
    * Whether `$other` has the same type and an equal value: `-0.0` equals
-   * `0.0`, sets and maps ignore order, and a value holding NaN equals
-   * nothing, as C++ `DynamicValue` equality does.
+   * `0.0`, sets and maps ignore order, a value holding NaN equals nothing, and
+   * an `any` equals another only with the same type, protocol and payload
+   * bytes, not merely an equal held value. Matches C++ `DynamicValue`
+   * equality.
    */
   abstract public function isEqualTo(
     IThriftDynamicValue $other,
   )[write_props]: bool;
 
   /**
-   * A hash of this value, equal for values `isEqualTo` finds equal.
+   * A hash of this value, equal for values `isEqualTo` finds equal. Throws for
+   * an `any` or a value holding one, so those can't be set elements or map
+   * keys yet; C++ doesn't hash them yet either.
    */
   abstract public function hash()[write_props]: int;
 
@@ -107,6 +115,10 @@ abstract class IThriftDynamicValue {
 
   public function asEnum()[write_props]: int {
     throw new ThriftInvalidValueException('Value is not an enum');
+  }
+
+  public function asAny()[write_props]: ThriftDynamicAny {
+    throw new ThriftInvalidValueException('Value is not an any');
   }
 
   public function asList()[write_props]: ThriftDynamicList {
