@@ -445,4 +445,82 @@ final class ThriftTypeRefTest extends WWWTest {
         ->isEqualIdentityTo(ThriftTypeSystem::listOf(ThriftTypeSystem::i32())),
     )->toBeFalse();
   }
+
+  public static function providerIds(): dict<string, shape(
+    'type' => ThriftTypeRef,
+    'id' => facebook\thrift\type_system\TypeId,
+  )> {
+    $point = ThriftTypeSystemTestFixture::typeSystem()
+      ->userDefined(ThriftTypeSystemTestFixture::POINT);
+    $point_id = ThriftTypeIds::uri(ThriftTypeSystemTestFixture::POINT);
+    return dict[
+      'bool' => shape(
+        'type' => ThriftTypeSystem::bool(),
+        'id' => ThriftTypeIds::bool(),
+      ),
+      'byte' => shape(
+        'type' => ThriftTypeSystem::byte(),
+        'id' => ThriftTypeIds::byte(),
+      ),
+      'i16' => shape(
+        'type' => ThriftTypeSystem::i16(),
+        'id' => ThriftTypeIds::i16(),
+      ),
+      'i32' => shape(
+        'type' => ThriftTypeSystem::i32(),
+        'id' => ThriftTypeIds::i32(),
+      ),
+      'i64' => shape(
+        'type' => ThriftTypeSystem::i64(),
+        'id' => ThriftTypeIds::i64(),
+      ),
+      'float' => shape(
+        'type' => ThriftTypeSystem::float(),
+        'id' => ThriftTypeIds::float(),
+      ),
+      'double' => shape(
+        'type' => ThriftTypeSystem::double(),
+        'id' => ThriftTypeIds::double(),
+      ),
+      'string' => shape(
+        'type' => ThriftTypeSystem::string(),
+        'id' => ThriftTypeIds::string(),
+      ),
+      'binary' => shape(
+        'type' => ThriftTypeSystem::binary(),
+        'id' => ThriftTypeIds::binary(),
+      ),
+      'any' => shape(
+        'type' => ThriftTypeSystem::any(),
+        'id' => ThriftTypeIds::any(),
+      ),
+      'user-defined' => shape('type' => $point, 'id' => $point_id),
+      'containers' => shape(
+        'type' => ThriftTypeSystem::listOf(
+          ThriftTypeSystem::mapOf(
+            ThriftTypeSystem::string(),
+            ThriftTypeSystem::setOf($point),
+          ),
+        ),
+        'id' => ThriftTypeIds::list(ThriftTypeIds::map(
+          ThriftTypeIds::string(),
+          ThriftTypeIds::set($point_id),
+        )),
+      ),
+    ];
+  }
+
+  <<DataProvider('providerIds')>>
+  public function testId(
+    ThriftTypeRef $type,
+    facebook\thrift\type_system\TypeId $id,
+  ): void {
+    expect(TCompactSerializer::serialize($type->id()))
+      ->toEqual(TCompactSerializer::serialize($id));
+    expect(
+      ThriftTypeSystemTestFixture::typeSystem()
+        ->resolveTypeId($type->id())
+        ->isEqualIdentityTo($type),
+    )->toBeTrue();
+  }
 }

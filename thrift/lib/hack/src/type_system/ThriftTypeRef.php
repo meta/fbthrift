@@ -97,6 +97,13 @@ abstract class ThriftTypeRef {
    */
   abstract public function typeName()[]: string;
 
+  /**
+   * The generated `TypeId` naming the type, the form definitions and shipped
+   * type systems use to refer to it, as C++ `TypeRef::id()`. Resolving it in
+   * a type system that defines the type gives an identical type.
+   */
+  abstract public function id()[]: facebook\thrift\type_system\TypeId;
+
   public function asList()[]: ThriftListTypeRef {
     throw new ThriftInvalidTypeException(
       "Type '".$this->typeName()."' is not a list.",

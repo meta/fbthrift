@@ -40,6 +40,40 @@ final class ThriftPrimitiveTypeRef extends ThriftTypeRef {
   ];
 
   <<__Override>>
+  public function id()[]: facebook\thrift\type_system\TypeId {
+    switch ($this->kind) {
+      case ThriftTypeRefKind::BOOL:
+        return ThriftTypeIds::bool();
+      case ThriftTypeRefKind::BYTE:
+        return ThriftTypeIds::byte();
+      case ThriftTypeRefKind::I16:
+        return ThriftTypeIds::i16();
+      case ThriftTypeRefKind::I32:
+        return ThriftTypeIds::i32();
+      case ThriftTypeRefKind::I64:
+        return ThriftTypeIds::i64();
+      case ThriftTypeRefKind::FLOAT:
+        return ThriftTypeIds::float();
+      case ThriftTypeRefKind::DOUBLE:
+        return ThriftTypeIds::double();
+      case ThriftTypeRefKind::STRING:
+        return ThriftTypeIds::string();
+      case ThriftTypeRefKind::BINARY:
+        return ThriftTypeIds::binary();
+      case ThriftTypeRefKind::ANY:
+        return ThriftTypeIds::any();
+      case ThriftTypeRefKind::LIST:
+      case ThriftTypeRefKind::SET:
+      case ThriftTypeRefKind::MAP:
+      case ThriftTypeRefKind::STRUCT:
+      case ThriftTypeRefKind::UNION:
+      case ThriftTypeRefKind::ENUM:
+      case ThriftTypeRefKind::OPAQUE_ALIAS:
+        invariant_violation('Primitive types have primitive kinds');
+    }
+  }
+
+  <<__Override>>
   public function typeName()[]: string {
     return self::NAMES[$this->kind];
   }

@@ -91,6 +91,7 @@ ThriftTypeRef (sealed)
                                                      narrow or throw ThriftInvalidTypeException; an alias answers only asOpaqueAlias()
   typeName(): string                                 `TypeId` name: URI, `list<x>`, `map<k, v>`
   isEqualIdentityTo(ThriftTypeRef): bool
+  id(): TypeId                                       the generated `TypeId`, as definitions refer to the type
 
 ThriftListTypeRef, ThriftSetTypeRef    elementType()
 ThriftMapTypeRef                       keyType(), valueType()
@@ -135,7 +136,6 @@ ThriftEnumValueDefinition
 
 Not planned; each is added when a consumer needs it, without changing the API above.
 
-- **`id()`,** returning the generated `facebook\thrift\type_system\TypeId` of a type.
 - **A SyntaxGraph source,** if Hack needs a runtime SyntaxGraph beyond types.
 
 ## Changing this code

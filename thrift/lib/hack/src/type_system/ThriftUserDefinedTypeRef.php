@@ -56,6 +56,11 @@ abstract class ThriftUserDefinedTypeRef extends ThriftTypeRef {
   }
 
   <<__Override>>
+  final public function id()[]: facebook\thrift\type_system\TypeId {
+    return ThriftTypeIds::uri($this->uri);
+  }
+
+  <<__Override>>
   final public function typeName()[]: string {
     return $this->uri;
   }

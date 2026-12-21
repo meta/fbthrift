@@ -47,6 +47,11 @@ final class ThriftMapTypeRef extends ThriftTypeRef {
   }
 
   <<__Override>>
+  public function id()[]: facebook\thrift\type_system\TypeId {
+    return ThriftTypeIds::map($this->keyType->id(), $this->valueType->id());
+  }
+
+  <<__Override>>
   public function typeName()[]: string {
     return
       'map<'.$this->keyType->typeName().', '.$this->valueType->typeName().'>';

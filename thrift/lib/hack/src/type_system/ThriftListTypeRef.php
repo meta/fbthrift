@@ -40,6 +40,11 @@ final class ThriftListTypeRef extends ThriftTypeRef {
   }
 
   <<__Override>>
+  public function id()[]: facebook\thrift\type_system\TypeId {
+    return ThriftTypeIds::list($this->elementType->id());
+  }
+
+  <<__Override>>
   public function typeName()[]: string {
     return 'list<'.$this->elementType->typeName().'>';
   }
