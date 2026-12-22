@@ -194,11 +194,6 @@ class SimpleStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::std::int32_t get_field() const;
-
   /* Glean { "field": "field" } */
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
   ::std::int32_t& set_field(::std::int32_t field_);
@@ -331,15 +326,6 @@ class ComplexStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> nested() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_nested), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "nested" } */
-  [[deprecated("Use `FOO.nested().value()` instead of `FOO.get_nested()`")]]
-  const ::cpp2_struct_footprint::SimpleStruct& get_nested() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "nested" } */
-  [[deprecated("Use `FOO.nested().value()` instead of `FOO.get_nested()`")]]
-  ::cpp2_struct_footprint::SimpleStruct get_nested() &&;
-
   /* Glean { "field": "nested" } */
   template <typename T_ComplexStruct_nested_struct_setter = ::cpp2_struct_footprint::SimpleStruct>
   [[deprecated("Use `FOO.nested() = BAR` instead of `FOO.set_nested(BAR)`")]]
@@ -914,19 +900,6 @@ class FOLLY_EXPORT ExStruct : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> message() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_message), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  const ::std::string& get_message() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_message;
-  }
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  ::std::string get_message() && {
-    return static_cast<::std::string&&>(__fbthrift_field_message);
-  }
-
   /* Glean { "field": "message" } */
   template <typename T_ExStruct_message_struct_setter = ::std::string>
   [[deprecated("Use `FOO.message() = BAR` instead of `FOO.set_message(BAR)`")]]
@@ -1078,24 +1051,6 @@ class TestUnion final  {
     __fbthrift_clear();
     ::new (std::addressof(value_.struct_value)) ::cpp2_struct_footprint::SimpleStruct(std::forward<T>(t)...);
     fbthrift_type_ = folly::to_underlying(Type::struct_value);
-    return value_.struct_value;
-  }
-
-  /* Glean { "field": "int_value" } */
-  [[deprecated("Use `FOO.int_value().value()` instead of `FOO.get_int_value()`")]]
-  ::std::int32_t const& get_int_value() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::int_value) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.int_value;
-  }
-
-  /* Glean { "field": "struct_value" } */
-  [[deprecated("Use `FOO.struct_value().value()` instead of `FOO.get_struct_value()`")]]
-  ::cpp2_struct_footprint::SimpleStruct const& get_struct_value() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::struct_value) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
     return value_.struct_value;
   }
 

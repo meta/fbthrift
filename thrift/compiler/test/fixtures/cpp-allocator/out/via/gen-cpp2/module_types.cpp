@@ -124,18 +124,6 @@ std::partial_ordering AllocatorVia::operator<=>([[maybe_unused]] const Allocator
 }
 
 
-const ::test::fixtures::cpp_allocator_via::PmrStringList& AllocatorVia::get_aa_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_aa_list;
-}
-
-::test::fixtures::cpp_allocator_via::PmrStringList AllocatorVia::get_aa_list() && {
-  return static_cast<::test::fixtures::cpp_allocator_via::PmrStringList&&>(__fbthrift_field_aa_list);
-}
-
-::std::int32_t AllocatorVia::get_plain_int() const {
-  return __fbthrift_field_plain_int;
-}
-
 ::std::int32_t& AllocatorVia::set_plain_int(::std::int32_t plain_int_) {
   plain_int_ref() = plain_int_;
   return __fbthrift_field_plain_int;

@@ -48,10 +48,6 @@ std::partial_ordering ReflectionStruct::operator<=>([[maybe_unused]] const Refle
 }
 
 
-::std::int32_t ReflectionStruct::get_fieldA() const {
-  return __fbthrift_field_fieldA;
-}
-
 ::std::int32_t& ReflectionStruct::set_fieldA(::std::int32_t fieldA_) {
   fieldA_ref() = fieldA_;
   return __fbthrift_field_fieldA;

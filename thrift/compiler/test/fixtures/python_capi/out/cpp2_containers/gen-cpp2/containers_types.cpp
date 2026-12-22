@@ -107,46 +107,6 @@ bool TemplateLists::__fbthrift_is_empty() const {
 
 
 
-const std::vector<::std::string>* TemplateLists::get_std_string() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return std_string_ref().has_value() ? std::addressof(__fbthrift_field_std_string) : nullptr;
-}
-
-std::vector<::std::string>* TemplateLists::get_std_string() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return std_string_ref().has_value() ? std::addressof(__fbthrift_field_std_string) : nullptr;
-}
-
-const std::deque<::std::string>& TemplateLists::get_deque_string() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_deque_string;
-}
-
-std::deque<::std::string> TemplateLists::get_deque_string() && {
-  return static_cast<std::deque<::std::string>&&>(__fbthrift_field_deque_string);
-}
-
-const ::test::fixtures::python_capi::small_vector_iobuf& TemplateLists::get_small_vector_iobuf() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_small_vector_iobuf;
-}
-
-::test::fixtures::python_capi::small_vector_iobuf TemplateLists::get_small_vector_iobuf() && {
-  return static_cast<::test::fixtures::python_capi::small_vector_iobuf&&>(__fbthrift_field_small_vector_iobuf);
-}
-
-const folly::small_vector<::test::fixtures::python_capi::fbvector_string>& TemplateLists::get_nested_small_vector() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_nested_small_vector;
-}
-
-folly::small_vector<::test::fixtures::python_capi::fbvector_string> TemplateLists::get_nested_small_vector() && {
-  return static_cast<folly::small_vector<::test::fixtures::python_capi::fbvector_string>&&>(__fbthrift_field_nested_small_vector);
-}
-
-const folly::fbvector<::test::fixtures::python_capi::fbvector_fbvector_string>& TemplateLists::get_small_vector_tensor() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_small_vector_tensor;
-}
-
-folly::fbvector<::test::fixtures::python_capi::fbvector_fbvector_string> TemplateLists::get_small_vector_tensor() && {
-  return static_cast<folly::fbvector<::test::fixtures::python_capi::fbvector_fbvector_string>&&>(__fbthrift_field_small_vector_tensor);
-}
-
 void swap([[maybe_unused]] TemplateLists& a, [[maybe_unused]] TemplateLists& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_std_string, b.__fbthrift_field_std_string);
@@ -257,62 +217,6 @@ std::partial_ordering TemplateSets::operator<=>([[maybe_unused]] const TemplateS
   return ::apache::thrift::op::compare<TemplateSets>(*this, rhs);
 }
 
-
-const std::set<::std::string>& TemplateSets::get_std_set() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_std_set;
-}
-
-std::set<::std::string> TemplateSets::get_std_set() && {
-  return static_cast<std::set<::std::string>&&>(__fbthrift_field_std_set);
-}
-
-const std::unordered_set<::std::string>& TemplateSets::get_std_unordered() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_std_unordered;
-}
-
-std::unordered_set<::std::string> TemplateSets::get_std_unordered() && {
-  return static_cast<std::unordered_set<::std::string>&&>(__fbthrift_field_std_unordered);
-}
-
-const folly::F14FastSet<::std::string>& TemplateSets::get_folly_fast() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_fast;
-}
-
-folly::F14FastSet<::std::string> TemplateSets::get_folly_fast() && {
-  return static_cast<folly::F14FastSet<::std::string>&&>(__fbthrift_field_folly_fast);
-}
-
-const folly::F14NodeSet<::std::string>& TemplateSets::get_folly_node() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_node;
-}
-
-folly::F14NodeSet<::std::string> TemplateSets::get_folly_node() && {
-  return static_cast<folly::F14NodeSet<::std::string>&&>(__fbthrift_field_folly_node);
-}
-
-const folly::F14ValueSet<::std::string>& TemplateSets::get_folly_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_value;
-}
-
-folly::F14ValueSet<::std::string> TemplateSets::get_folly_value() && {
-  return static_cast<folly::F14ValueSet<::std::string>&&>(__fbthrift_field_folly_value);
-}
-
-const folly::F14VectorSet<::std::string>& TemplateSets::get_folly_vector() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_vector;
-}
-
-folly::F14VectorSet<::std::string> TemplateSets::get_folly_vector() && {
-  return static_cast<folly::F14VectorSet<::std::string>&&>(__fbthrift_field_folly_vector);
-}
-
-const folly::sorted_vector_set<::std::string>& TemplateSets::get_folly_sorted_vector() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_sorted_vector;
-}
-
-folly::sorted_vector_set<::std::string> TemplateSets::get_folly_sorted_vector() && {
-  return static_cast<folly::sorted_vector_set<::std::string>&&>(__fbthrift_field_folly_sorted_vector);
-}
 
 void swap([[maybe_unused]] TemplateSets& a, [[maybe_unused]] TemplateSets& b) {
   using ::std::swap;
@@ -426,62 +330,6 @@ std::partial_ordering TemplateMaps::operator<=>([[maybe_unused]] const TemplateM
   return ::apache::thrift::op::compare<TemplateMaps>(*this, rhs);
 }
 
-
-const std::map<::std::string, ::std::string>& TemplateMaps::get_std_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_std_map;
-}
-
-std::map<::std::string, ::std::string> TemplateMaps::get_std_map() && {
-  return static_cast<std::map<::std::string, ::std::string>&&>(__fbthrift_field_std_map);
-}
-
-const std::unordered_map<::std::string, ::std::string>& TemplateMaps::get_std_unordered() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_std_unordered;
-}
-
-std::unordered_map<::std::string, ::std::string> TemplateMaps::get_std_unordered() && {
-  return static_cast<std::unordered_map<::std::string, ::std::string>&&>(__fbthrift_field_std_unordered);
-}
-
-const folly::F14FastMap<::std::string, ::std::string>& TemplateMaps::get_folly_fast() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_fast;
-}
-
-folly::F14FastMap<::std::string, ::std::string> TemplateMaps::get_folly_fast() && {
-  return static_cast<folly::F14FastMap<::std::string, ::std::string>&&>(__fbthrift_field_folly_fast);
-}
-
-const folly::F14NodeMap<::std::string, ::std::string>& TemplateMaps::get_folly_node() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_node;
-}
-
-folly::F14NodeMap<::std::string, ::std::string> TemplateMaps::get_folly_node() && {
-  return static_cast<folly::F14NodeMap<::std::string, ::std::string>&&>(__fbthrift_field_folly_node);
-}
-
-const folly::F14ValueMap<::std::string, ::std::string>& TemplateMaps::get_folly_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_value;
-}
-
-folly::F14ValueMap<::std::string, ::std::string> TemplateMaps::get_folly_value() && {
-  return static_cast<folly::F14ValueMap<::std::string, ::std::string>&&>(__fbthrift_field_folly_value);
-}
-
-const folly::F14VectorMap<::std::string, ::std::string>& TemplateMaps::get_folly_vector() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_vector;
-}
-
-folly::F14VectorMap<::std::string, ::std::string> TemplateMaps::get_folly_vector() && {
-  return static_cast<folly::F14VectorMap<::std::string, ::std::string>&&>(__fbthrift_field_folly_vector);
-}
-
-const folly::sorted_vector_map<::std::string, ::std::string>& TemplateMaps::get_folly_sorted_vector() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_folly_sorted_vector;
-}
-
-folly::sorted_vector_map<::std::string, ::std::string> TemplateMaps::get_folly_sorted_vector() && {
-  return static_cast<folly::sorted_vector_map<::std::string, ::std::string>&&>(__fbthrift_field_folly_sorted_vector);
-}
 
 void swap([[maybe_unused]] TemplateMaps& a, [[maybe_unused]] TemplateMaps& b) {
   using ::std::swap;
@@ -616,14 +464,6 @@ std::partial_ordering IndirectionA::operator<=>([[maybe_unused]] const Indirecti
 }
 
 
-const ::test::fixtures::python_capi::ListOfWrapped& IndirectionA::get_lst() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_lst;
-}
-
-::test::fixtures::python_capi::ListOfWrapped IndirectionA::get_lst() && {
-  return static_cast<::test::fixtures::python_capi::ListOfWrapped&&>(__fbthrift_field_lst);
-}
-
 void swap([[maybe_unused]] IndirectionA& a, [[maybe_unused]] IndirectionA& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_lst, b.__fbthrift_field_lst);
@@ -689,14 +529,6 @@ std::partial_ordering IndirectionB::operator<=>([[maybe_unused]] const Indirecti
 }
 
 
-const ::test::fixtures::python_capi::VecOfWrapped& IndirectionB::get_lst() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_lst;
-}
-
-::test::fixtures::python_capi::VecOfWrapped IndirectionB::get_lst() && {
-  return static_cast<::test::fixtures::python_capi::VecOfWrapped&&>(__fbthrift_field_lst);
-}
-
 void swap([[maybe_unused]] IndirectionB& a, [[maybe_unused]] IndirectionB& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_lst, b.__fbthrift_field_lst);
@@ -761,14 +593,6 @@ std::partial_ordering IndirectionC::operator<=>([[maybe_unused]] const Indirecti
   return ::apache::thrift::op::compare<IndirectionC>(*this, rhs);
 }
 
-
-const ::test::fixtures::python_capi::ListOfWrappedAlias& IndirectionC::get_lst() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_lst;
-}
-
-::test::fixtures::python_capi::ListOfWrappedAlias IndirectionC::get_lst() && {
-  return static_cast<::test::fixtures::python_capi::ListOfWrappedAlias&&>(__fbthrift_field_lst);
-}
 
 void swap([[maybe_unused]] IndirectionC& a, [[maybe_unused]] IndirectionC& b) {
   using ::std::swap;

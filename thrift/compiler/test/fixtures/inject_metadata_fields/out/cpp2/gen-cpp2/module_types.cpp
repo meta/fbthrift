@@ -354,14 +354,6 @@ std::partial_ordering FieldsInjectedWithFieldsWithIncludedStruct::operator<=>([[
 }
 
 
-const ::cpp2::InjectedField& FieldsInjectedWithFieldsWithIncludedStruct::get_injected_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_injected_field;
-}
-
-::cpp2::InjectedField FieldsInjectedWithFieldsWithIncludedStruct::get_injected_field() && {
-  return static_cast<::cpp2::InjectedField&&>(__fbthrift_field_injected_field);
-}
-
 void swap([[maybe_unused]] FieldsInjectedWithFieldsWithIncludedStruct& a, [[maybe_unused]] FieldsInjectedWithFieldsWithIncludedStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_string_field, b.__fbthrift_field_string_field);

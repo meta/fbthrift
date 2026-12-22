@@ -145,11 +145,6 @@ class Foo final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> MyInt() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_MyInt), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "MyInt" } */
-  [[deprecated("Use `FOO.MyInt().value()` instead of `FOO.get_MyInt()`")]]
-  ::std::int64_t get_MyInt() const;
-
   /* Glean { "field": "MyInt" } */
   [[deprecated("Use `FOO.MyInt() = BAR` instead of `FOO.set_MyInt(BAR)`")]]
   ::std::int64_t& set_MyInt(::std::int64_t MyInt_);

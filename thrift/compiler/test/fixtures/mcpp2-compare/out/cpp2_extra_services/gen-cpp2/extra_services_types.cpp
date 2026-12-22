@@ -179,17 +179,9 @@ std::partial_ordering containerStruct2::operator<=>([[maybe_unused]] const conta
 }
 
 
-bool containerStruct2::get_fieldA() const {
-  return __fbthrift_field_fieldA;
-}
-
 bool& containerStruct2::set_fieldA(bool fieldA_) {
   fieldA_ref() = fieldA_;
   return __fbthrift_field_fieldA;
-}
-
-bool containerStruct2::get_req_fieldA() const {
-  return __fbthrift_field_req_fieldA;
 }
 
 bool& containerStruct2::set_req_fieldA(bool req_fieldA_) {
@@ -197,73 +189,9 @@ bool& containerStruct2::set_req_fieldA(bool req_fieldA_) {
   return __fbthrift_field_req_fieldA;
 }
 
-const bool* containerStruct2::get_opt_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldA_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldA) : nullptr;
-}
-
-bool* containerStruct2::get_opt_fieldA() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldA_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldA) : nullptr;
-}
-
 bool& containerStruct2::set_opt_fieldA(bool opt_fieldA_) {
   opt_fieldA_ref() = opt_fieldA_;
   return __fbthrift_field_opt_fieldA;
-}
-
-const ::std::map<::std::string, bool>& containerStruct2::get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldB;
-}
-
-::std::map<::std::string, bool> containerStruct2::get_fieldB() && {
-  return static_cast<::std::map<::std::string, bool>&&>(__fbthrift_field_fieldB);
-}
-
-const ::std::map<::std::string, bool>& containerStruct2::get_req_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_req_fieldB;
-}
-
-::std::map<::std::string, bool> containerStruct2::get_req_fieldB() && {
-  return static_cast<::std::map<::std::string, bool>&&>(__fbthrift_field_req_fieldB);
-}
-
-const ::std::map<::std::string, bool>* containerStruct2::get_opt_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldB_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldB) : nullptr;
-}
-
-::std::map<::std::string, bool>* containerStruct2::get_opt_fieldB() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldB_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldB) : nullptr;
-}
-
-const ::std::set<::std::int32_t>& containerStruct2::get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldC;
-}
-
-::std::set<::std::int32_t> containerStruct2::get_fieldC() && {
-  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_fieldC);
-}
-
-const ::std::set<::std::int32_t>& containerStruct2::get_req_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_req_fieldC;
-}
-
-::std::set<::std::int32_t> containerStruct2::get_req_fieldC() && {
-  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_req_fieldC);
-}
-
-const ::std::set<::std::int32_t>* containerStruct2::get_opt_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldC_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldC) : nullptr;
-}
-
-::std::set<::std::int32_t>* containerStruct2::get_opt_fieldC() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldC_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldC) : nullptr;
-}
-
-const ::std::string* containerStruct2::get_opt_fieldE() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldE_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldE) : nullptr;
-}
-
-::std::string* containerStruct2::get_opt_fieldE() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_fieldE_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldE) : nullptr;
 }
 
 void swap([[maybe_unused]] containerStruct2& a, [[maybe_unused]] containerStruct2& b) {

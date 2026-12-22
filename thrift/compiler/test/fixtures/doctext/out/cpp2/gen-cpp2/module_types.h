@@ -231,11 +231,6 @@ class A final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> useless_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_useless_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "useless_field" } */
-  [[deprecated("Use `FOO.useless_field().value()` instead of `FOO.get_useless_field()`")]]
-  ::std::int32_t get_useless_field() const;
-
   /* Glean { "field": "useless_field" } */
   [[deprecated("Use `FOO.useless_field() = BAR` instead of `FOO.set_useless_field(BAR)`")]]
   ::std::int32_t& set_useless_field(::std::int32_t useless_field_);
@@ -392,28 +387,6 @@ class U final  {
     return value_.s;
   }
 
-
-  /* Glean { "field": "i" } */
-
-  /** i32 field i */
-  [[deprecated("Use `FOO.i().value()` instead of `FOO.get_i()`")]]
-  ::std::int32_t const& get_i() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::i) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.i;
-  }
-
-  /* Glean { "field": "s" } */
-
-  /** string s */
-  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
-  ::std::string const& get_s() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::s) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.s;
-  }
 
   ::std::int32_t& mutable_i() {
     assert(getType() == Type::i);
@@ -680,19 +653,6 @@ class FOLLY_EXPORT Bang : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> message() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_message), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  const ::std::string& get_message() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_message;
-  }
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  ::std::string get_message() && {
-    return static_cast<::std::string&&>(__fbthrift_field_message);
-  }
-
   /* Glean { "field": "message" } */
   template <typename T_Bang_message_struct_setter = ::std::string>
   [[deprecated("Use `FOO.message() = BAR` instead of `FOO.set_message(BAR)`")]]

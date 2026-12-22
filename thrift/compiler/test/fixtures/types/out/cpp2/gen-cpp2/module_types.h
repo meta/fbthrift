@@ -805,19 +805,6 @@ class decorated_struct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const ::std::string& get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_field;
-  }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::std::string get_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_field);
-  }
-
   /* Glean { "field": "field" } */
   template <typename T_decorated_struct_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -1321,15 +1308,6 @@ class ContainerStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> fieldH() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_fieldH), __isset.at(7), __isset.bit(7)};
   }
-
-  /* Glean { "field": "fieldA" } */
-  [[deprecated("Use `FOO.fieldA().value()` instead of `FOO.get_fieldA()`")]]
-  const ::std::vector<::std::int32_t>& get_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldA" } */
-  [[deprecated("Use `FOO.fieldA().value()` instead of `FOO.get_fieldA()`")]]
-  ::std::vector<::std::int32_t> get_fieldA() &&;
-
   /* Glean { "field": "fieldA" } */
   template <typename T_ContainerStruct_fieldA_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.fieldA() = BAR` instead of `FOO.set_fieldA(BAR)`")]]
@@ -1337,15 +1315,6 @@ class ContainerStruct final  {
     fieldA_ref() = std::forward<T_ContainerStruct_fieldA_struct_setter>(fieldA_);
     return __fbthrift_field_fieldA;
   }
-
-  /* Glean { "field": "fieldB" } */
-  [[deprecated("Use `FOO.fieldB().value()` instead of `FOO.get_fieldB()`")]]
-  const std::list<::std::int32_t>& get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldB" } */
-  [[deprecated("Use `FOO.fieldB().value()` instead of `FOO.get_fieldB()`")]]
-  std::list<::std::int32_t> get_fieldB() &&;
-
   /* Glean { "field": "fieldB" } */
   template <typename T_ContainerStruct_fieldB_struct_setter = std::list<::std::int32_t>>
   [[deprecated("Use `FOO.fieldB() = BAR` instead of `FOO.set_fieldB(BAR)`")]]
@@ -1353,15 +1322,6 @@ class ContainerStruct final  {
     fieldB_ref() = std::forward<T_ContainerStruct_fieldB_struct_setter>(fieldB_);
     return __fbthrift_field_fieldB;
   }
-
-  /* Glean { "field": "fieldC" } */
-  [[deprecated("Use `FOO.fieldC().value()` instead of `FOO.get_fieldC()`")]]
-  const std::deque<::std::int32_t>& get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldC" } */
-  [[deprecated("Use `FOO.fieldC().value()` instead of `FOO.get_fieldC()`")]]
-  std::deque<::std::int32_t> get_fieldC() &&;
-
   /* Glean { "field": "fieldC" } */
   template <typename T_ContainerStruct_fieldC_struct_setter = std::deque<::std::int32_t>>
   [[deprecated("Use `FOO.fieldC() = BAR` instead of `FOO.set_fieldC(BAR)`")]]
@@ -1369,15 +1329,6 @@ class ContainerStruct final  {
     fieldC_ref() = std::forward<T_ContainerStruct_fieldC_struct_setter>(fieldC_);
     return __fbthrift_field_fieldC;
   }
-
-  /* Glean { "field": "fieldD" } */
-  [[deprecated("Use `FOO.fieldD().value()` instead of `FOO.get_fieldD()`")]]
-  const folly::fbvector<::std::int32_t>& get_fieldD() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldD" } */
-  [[deprecated("Use `FOO.fieldD().value()` instead of `FOO.get_fieldD()`")]]
-  folly::fbvector<::std::int32_t> get_fieldD() &&;
-
   /* Glean { "field": "fieldD" } */
   template <typename T_ContainerStruct_fieldD_struct_setter = folly::fbvector<::std::int32_t>>
   [[deprecated("Use `FOO.fieldD() = BAR` instead of `FOO.set_fieldD(BAR)`")]]
@@ -1385,15 +1336,6 @@ class ContainerStruct final  {
     fieldD_ref() = std::forward<T_ContainerStruct_fieldD_struct_setter>(fieldD_);
     return __fbthrift_field_fieldD;
   }
-
-  /* Glean { "field": "fieldE" } */
-  [[deprecated("Use `FOO.fieldE().value()` instead of `FOO.get_fieldE()`")]]
-  const folly::small_vector<::std::int32_t>& get_fieldE() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldE" } */
-  [[deprecated("Use `FOO.fieldE().value()` instead of `FOO.get_fieldE()`")]]
-  folly::small_vector<::std::int32_t> get_fieldE() &&;
-
   /* Glean { "field": "fieldE" } */
   template <typename T_ContainerStruct_fieldE_struct_setter = folly::small_vector<::std::int32_t>>
   [[deprecated("Use `FOO.fieldE() = BAR` instead of `FOO.set_fieldE(BAR)`")]]
@@ -1401,15 +1343,6 @@ class ContainerStruct final  {
     fieldE_ref() = std::forward<T_ContainerStruct_fieldE_struct_setter>(fieldE_);
     return __fbthrift_field_fieldE;
   }
-
-  /* Glean { "field": "fieldF" } */
-  [[deprecated("Use `FOO.fieldF().value()` instead of `FOO.get_fieldF()`")]]
-  const ::apache::thrift::fixtures::types::set_i32_7194& get_fieldF() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldF" } */
-  [[deprecated("Use `FOO.fieldF().value()` instead of `FOO.get_fieldF()`")]]
-  ::apache::thrift::fixtures::types::set_i32_7194 get_fieldF() &&;
-
   /* Glean { "field": "fieldF" } */
   template <typename T_ContainerStruct_fieldF_struct_setter = ::apache::thrift::fixtures::types::set_i32_7194>
   [[deprecated("Use `FOO.fieldF() = BAR` instead of `FOO.set_fieldF(BAR)`")]]
@@ -1417,15 +1350,6 @@ class ContainerStruct final  {
     fieldF_ref() = std::forward<T_ContainerStruct_fieldF_struct_setter>(fieldF_);
     return __fbthrift_field_fieldF;
   }
-
-  /* Glean { "field": "fieldG" } */
-  [[deprecated("Use `FOO.fieldG().value()` instead of `FOO.get_fieldG()`")]]
-  const folly::sorted_vector_map<::std::int32_t, ::std::string>& get_fieldG() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldG" } */
-  [[deprecated("Use `FOO.fieldG().value()` instead of `FOO.get_fieldG()`")]]
-  folly::sorted_vector_map<::std::int32_t, ::std::string> get_fieldG() &&;
-
   /* Glean { "field": "fieldG" } */
   template <typename T_ContainerStruct_fieldG_struct_setter = folly::sorted_vector_map<::std::int32_t, ::std::string>>
   [[deprecated("Use `FOO.fieldG() = BAR` instead of `FOO.set_fieldG(BAR)`")]]
@@ -1433,15 +1357,6 @@ class ContainerStruct final  {
     fieldG_ref() = std::forward<T_ContainerStruct_fieldG_struct_setter>(fieldG_);
     return __fbthrift_field_fieldG;
   }
-
-  /* Glean { "field": "fieldH" } */
-  [[deprecated("Use `FOO.fieldH().value()` instead of `FOO.get_fieldH()`")]]
-  const ::apache::thrift::fixtures::types::SomeMap& get_fieldH() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldH" } */
-  [[deprecated("Use `FOO.fieldH().value()` instead of `FOO.get_fieldH()`")]]
-  ::apache::thrift::fixtures::types::SomeMap get_fieldH() &&;
-
   /* Glean { "field": "fieldH" } */
   template <typename T_ContainerStruct_fieldH_struct_setter = ::apache::thrift::fixtures::types::SomeMap>
   [[deprecated("Use `FOO.fieldH() = BAR` instead of `FOO.set_fieldH(BAR)`")]]
@@ -1593,15 +1508,6 @@ class CppTypeStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> fieldA() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_fieldA), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "fieldA" } */
-  [[deprecated("Use `FOO.fieldA().value()` instead of `FOO.get_fieldA()`")]]
-  const std::list<::std::int32_t>& get_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldA" } */
-  [[deprecated("Use `FOO.fieldA().value()` instead of `FOO.get_fieldA()`")]]
-  std::list<::std::int32_t> get_fieldA() &&;
-
   /* Glean { "field": "fieldA" } */
   template <typename T_CppTypeStruct_fieldA_struct_setter = std::list<::std::int32_t>>
   [[deprecated("Use `FOO.fieldA() = BAR` instead of `FOO.set_fieldA(BAR)`")]]
@@ -1743,11 +1649,6 @@ class VirtualStruct  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> MyIntField() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_MyIntField), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "MyIntField" } */
-  [[deprecated("Use `FOO.MyIntField().value()` instead of `FOO.get_MyIntField()`")]]
-  ::std::int64_t get_MyIntField() const;
-
   /* Glean { "field": "MyIntField" } */
   [[deprecated("Use `FOO.MyIntField() = BAR` instead of `FOO.set_MyIntField(BAR)`")]]
   ::std::int64_t& set_MyIntField(::std::int64_t MyIntField_);
@@ -1924,19 +1825,9 @@ class MyStructWithForwardRefEnum final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> b() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_b), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "a" } */
-  [[deprecated("Use `FOO.a().value()` instead of `FOO.get_a()`")]]
-  ::apache::thrift::fixtures::types::MyForwardRefEnum get_a() const;
-
   /* Glean { "field": "a" } */
   [[deprecated("Use `FOO.a() = BAR` instead of `FOO.set_a(BAR)`")]]
   ::apache::thrift::fixtures::types::MyForwardRefEnum& set_a(::apache::thrift::fixtures::types::MyForwardRefEnum a_);
-
-  /* Glean { "field": "b" } */
-  [[deprecated("Use `FOO.b().value()` instead of `FOO.get_b()`")]]
-  ::apache::thrift::fixtures::types::MyForwardRefEnum get_b() const;
-
   /* Glean { "field": "b" } */
   [[deprecated("Use `FOO.b() = BAR` instead of `FOO.set_b(BAR)`")]]
   ::apache::thrift::fixtures::types::MyForwardRefEnum& set_b(::apache::thrift::fixtures::types::MyForwardRefEnum b_);
@@ -2113,19 +2004,9 @@ class TrivialNumeric final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> b() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_b), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "a" } */
-  [[deprecated("Use `FOO.a().value()` instead of `FOO.get_a()`")]]
-  ::std::int32_t get_a() const;
-
   /* Glean { "field": "a" } */
   [[deprecated("Use `FOO.a() = BAR` instead of `FOO.set_a(BAR)`")]]
   ::std::int32_t& set_a(::std::int32_t a_);
-
-  /* Glean { "field": "b" } */
-  [[deprecated("Use `FOO.b().value()` instead of `FOO.get_b()`")]]
-  bool get_b() const;
-
   /* Glean { "field": "b" } */
   [[deprecated("Use `FOO.b() = BAR` instead of `FOO.set_b(BAR)`")]]
   bool& set_b(bool b_);
@@ -2302,23 +2183,9 @@ class TrivialNestedWithDefault final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> n() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_n), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "z" } */
-  [[deprecated("Use `FOO.z().value()` instead of `FOO.get_z()`")]]
-  ::std::int32_t get_z() const;
-
   /* Glean { "field": "z" } */
   [[deprecated("Use `FOO.z() = BAR` instead of `FOO.set_z(BAR)`")]]
   ::std::int32_t& set_z(::std::int32_t z_);
-
-  /* Glean { "field": "n" } */
-  [[deprecated("Use `FOO.n().value()` instead of `FOO.get_n()`")]]
-  const ::apache::thrift::fixtures::types::TrivialNumeric& get_n() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "n" } */
-  [[deprecated("Use `FOO.n().value()` instead of `FOO.get_n()`")]]
-  ::apache::thrift::fixtures::types::TrivialNumeric get_n() &&;
-
   /* Glean { "field": "n" } */
   template <typename T_TrivialNestedWithDefault_n_struct_setter = ::apache::thrift::fixtures::types::TrivialNumeric>
   [[deprecated("Use `FOO.n() = BAR` instead of `FOO.set_n(BAR)`")]]
@@ -2498,19 +2365,6 @@ class ComplexString final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> b() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_b), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "a" } */
-  [[deprecated("Use `FOO.a().value()` instead of `FOO.get_a()`")]]
-  const ::std::string& get_a() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_a;
-  }
-
-  /* Glean { "field": "a" } */
-  [[deprecated("Use `FOO.a().value()` instead of `FOO.get_a()`")]]
-  ::std::string get_a() && {
-    return static_cast<::std::string&&>(__fbthrift_field_a);
-  }
-
   /* Glean { "field": "a" } */
   template <typename T_ComplexString_a_struct_setter = ::std::string>
   [[deprecated("Use `FOO.a() = BAR` instead of `FOO.set_a(BAR)`")]]
@@ -2518,15 +2372,6 @@ class ComplexString final  {
     a_ref() = std::forward<T_ComplexString_a_struct_setter>(a_);
     return __fbthrift_field_a;
   }
-
-  /* Glean { "field": "b" } */
-  [[deprecated("Use `FOO.b().value()` instead of `FOO.get_b()`")]]
-  const ::std::map<::std::string, ::std::int32_t>& get_b() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "b" } */
-  [[deprecated("Use `FOO.b().value()` instead of `FOO.get_b()`")]]
-  ::std::map<::std::string, ::std::int32_t> get_b() &&;
-
   /* Glean { "field": "b" } */
   template <typename T_ComplexString_b_struct_setter = ::std::map<::std::string, ::std::int32_t>>
   [[deprecated("Use `FOO.b() = BAR` instead of `FOO.set_b(BAR)`")]]
@@ -2706,19 +2551,6 @@ class ComplexNestedWithDefault final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> n() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_n), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "z" } */
-  [[deprecated("Use `FOO.z().value()` instead of `FOO.get_z()`")]]
-  const ::std::string& get_z() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_z;
-  }
-
-  /* Glean { "field": "z" } */
-  [[deprecated("Use `FOO.z().value()` instead of `FOO.get_z()`")]]
-  ::std::string get_z() && {
-    return static_cast<::std::string&&>(__fbthrift_field_z);
-  }
-
   /* Glean { "field": "z" } */
   template <typename T_ComplexNestedWithDefault_z_struct_setter = ::std::string>
   [[deprecated("Use `FOO.z() = BAR` instead of `FOO.set_z(BAR)`")]]
@@ -2726,15 +2558,6 @@ class ComplexNestedWithDefault final  {
     z_ref() = std::forward<T_ComplexNestedWithDefault_z_struct_setter>(z_);
     return __fbthrift_field_z;
   }
-
-  /* Glean { "field": "n" } */
-  [[deprecated("Use `FOO.n().value()` instead of `FOO.get_n()`")]]
-  const ::apache::thrift::fixtures::types::ComplexString& get_n() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "n" } */
-  [[deprecated("Use `FOO.n().value()` instead of `FOO.get_n()`")]]
-  ::apache::thrift::fixtures::types::ComplexString get_n() &&;
-
   /* Glean { "field": "n" } */
   template <typename T_ComplexNestedWithDefault_n_struct_setter = ::apache::thrift::fixtures::types::ComplexString>
   [[deprecated("Use `FOO.n() = BAR` instead of `FOO.set_n(BAR)`")]]
@@ -3039,43 +2862,18 @@ class MinPadding final  {
   FOLLY_ERASE ::apache::thrift::required_field_ref<fbthrift_T&&> tiny() && {
     return ::apache::thrift::required_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_tiny)};
   }
-
-  /* Glean { "field": "small" } */
-  [[deprecated("Use `FOO.small().value()` instead of `FOO.get_small()`")]]
-  ::std::int8_t get_small() const;
-
   /* Glean { "field": "small" } */
   [[deprecated("Use `FOO.small() = BAR` instead of `FOO.set_small(BAR)`")]]
   ::std::int8_t& set_small(::std::int8_t small_);
-
-  /* Glean { "field": "big" } */
-  [[deprecated("Use `FOO.big().value()` instead of `FOO.get_big()`")]]
-  ::std::int64_t get_big() const;
-
   /* Glean { "field": "big" } */
   [[deprecated("Use `FOO.big() = BAR` instead of `FOO.set_big(BAR)`")]]
   ::std::int64_t& set_big(::std::int64_t big_);
-
-  /* Glean { "field": "medium" } */
-  [[deprecated("Use `FOO.medium().value()` instead of `FOO.get_medium()`")]]
-  ::std::int16_t get_medium() const;
-
   /* Glean { "field": "medium" } */
   [[deprecated("Use `FOO.medium() = BAR` instead of `FOO.set_medium(BAR)`")]]
   ::std::int16_t& set_medium(::std::int16_t medium_);
-
-  /* Glean { "field": "biggish" } */
-  [[deprecated("Use `FOO.biggish().value()` instead of `FOO.get_biggish()`")]]
-  ::std::int32_t get_biggish() const;
-
   /* Glean { "field": "biggish" } */
   [[deprecated("Use `FOO.biggish() = BAR` instead of `FOO.set_biggish(BAR)`")]]
   ::std::int32_t& set_biggish(::std::int32_t biggish_);
-
-  /* Glean { "field": "tiny" } */
-  [[deprecated("Use `FOO.tiny().value()` instead of `FOO.get_tiny()`")]]
-  ::std::int8_t get_tiny() const;
-
   /* Glean { "field": "tiny" } */
   [[deprecated("Use `FOO.tiny() = BAR` instead of `FOO.set_tiny(BAR)`")]]
   ::std::int8_t& set_tiny(::std::int8_t tiny_);
@@ -3721,27 +3519,9 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> data() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_data), __isset.at(3), __isset.bit(3)};
   }
-
-  /* Glean { "field": "MyIntField" } */
-  [[deprecated("Use `FOO.MyIntField().value()` instead of `FOO.get_MyIntField()`")]]
-  ::std::int64_t get_MyIntField() const;
-
   /* Glean { "field": "MyIntField" } */
   [[deprecated("Use `FOO.MyIntField() = BAR` instead of `FOO.set_MyIntField(BAR)`")]]
   ::std::int64_t& set_MyIntField(::std::int64_t MyIntField_);
-
-  /* Glean { "field": "MyStringField" } */
-  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
-  const ::std::string& get_MyStringField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_MyStringField;
-  }
-
-  /* Glean { "field": "MyStringField" } */
-  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
-  ::std::string get_MyStringField() && {
-    return static_cast<::std::string&&>(__fbthrift_field_MyStringField);
-  }
-
   /* Glean { "field": "MyStringField" } */
   template <typename T_MyStruct_MyStringField_struct_setter = ::std::string>
   [[deprecated("Use `FOO.MyStringField() = BAR` instead of `FOO.set_MyStringField(BAR)`")]]
@@ -3749,23 +3529,9 @@ class MyStruct final  {
     MyStringField_ref() = std::forward<T_MyStruct_MyStringField_struct_setter>(MyStringField_);
     return __fbthrift_field_MyStringField;
   }
-
-  /* Glean { "field": "majorVer" } */
-  [[deprecated("Use `FOO.majorVer().value()` instead of `FOO.get_majorVer()`")]]
-  ::std::int64_t get_majorVer() const;
-
   /* Glean { "field": "majorVer" } */
   [[deprecated("Use `FOO.majorVer() = BAR` instead of `FOO.set_majorVer(BAR)`")]]
   ::std::int64_t& set_majorVer(::std::int64_t majorVer_);
-
-  /* Glean { "field": "data" } */
-  [[deprecated("Use `FOO.data().value()` instead of `FOO.get_data()`")]]
-  const ::apache::thrift::fixtures::types::MyDataItem& get_data() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "data" } */
-  [[deprecated("Use `FOO.data().value()` instead of `FOO.get_data()`")]]
-  ::apache::thrift::fixtures::types::MyDataItem get_data() &&;
-
   /* Glean { "field": "data" } */
   template <typename T_MyStruct_data_struct_setter = ::apache::thrift::fixtures::types::MyDataItem>
   [[deprecated("Use `FOO.data() = BAR` instead of `FOO.set_data(BAR)`")]]
@@ -3918,11 +3684,6 @@ class Renamed final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> bar() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_bar), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "bar" } */
-  [[deprecated("Use `FOO.bar().value()` instead of `FOO.get_bar()`")]]
-  ::std::int64_t get_bar() const;
-
   /* Glean { "field": "bar" } */
   [[deprecated("Use `FOO.bar() = BAR` instead of `FOO.set_bar(BAR)`")]]
   ::std::int64_t& set_bar(::std::int64_t bar_);
@@ -4098,19 +3859,6 @@ class AnnotatedTypes final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> list_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_list_field), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "binary_field" } */
-  [[deprecated("Use `FOO.binary_field().value()` instead of `FOO.get_binary_field()`")]]
-  const ::apache::thrift::fixtures::types::TBinary_8623& get_binary_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_binary_field;
-  }
-
-  /* Glean { "field": "binary_field" } */
-  [[deprecated("Use `FOO.binary_field().value()` instead of `FOO.get_binary_field()`")]]
-  ::apache::thrift::fixtures::types::TBinary_8623 get_binary_field() && {
-    return static_cast<::apache::thrift::fixtures::types::TBinary_8623&&>(__fbthrift_field_binary_field);
-  }
-
   /* Glean { "field": "binary_field" } */
   template <typename T_AnnotatedTypes_binary_field_struct_setter = ::apache::thrift::fixtures::types::TBinary_8623>
   [[deprecated("Use `FOO.binary_field() = BAR` instead of `FOO.set_binary_field(BAR)`")]]
@@ -4118,15 +3866,6 @@ class AnnotatedTypes final  {
     binary_field_ref() = std::forward<T_AnnotatedTypes_binary_field_struct_setter>(binary_field_);
     return __fbthrift_field_binary_field;
   }
-
-  /* Glean { "field": "list_field" } */
-  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
-  const ::apache::thrift::fixtures::types::SomeListOfTypeMap_2468& get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "list_field" } */
-  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
-  ::apache::thrift::fixtures::types::SomeListOfTypeMap_2468 get_list_field() &&;
-
   /* Glean { "field": "list_field" } */
   template <typename T_AnnotatedTypes_list_field_struct_setter = ::apache::thrift::fixtures::types::SomeListOfTypeMap_2468>
   [[deprecated("Use `FOO.list_field() = BAR` instead of `FOO.set_list_field(BAR)`")]]
@@ -4442,17 +4181,6 @@ class ForwardUsageRoot final  {
   FOLLY_ERASE const ::std::unique_ptr<::apache::thrift::fixtures::types::ForwardUsageByRef>&& ForwardUsageByRef() const&& {
     return static_cast<const ::std::unique_ptr<::apache::thrift::fixtures::types::ForwardUsageByRef>&&>(__fbthrift_field_ForwardUsageByRef);
   }
-
-  /* Glean { "field": "ForwardUsageStruct" } */
-  [[deprecated("Use `FOO.ForwardUsageStruct().value()` instead of `FOO.get_ForwardUsageStruct()`")]]
-  const ::apache::thrift::fixtures::types::ForwardUsageStruct* get_ForwardUsageStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "ForwardUsageStruct" } */
-  [[deprecated("Use `FOO.ForwardUsageStruct().value()` instead of `FOO.get_ForwardUsageStruct()`")]]
-  ::apache::thrift::fixtures::types::ForwardUsageStruct* get_ForwardUsageStruct() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::apache::thrift::fixtures::types::ForwardUsageStruct* get_ForwardUsageStruct() && = delete;
-
   /* Glean { "field": "ForwardUsageStruct" } */
   template <typename T_ForwardUsageRoot_ForwardUsageStruct_struct_setter = ::apache::thrift::fixtures::types::ForwardUsageStruct>
   [[deprecated("Use `FOO.ForwardUsageStruct() = BAR` instead of `FOO.set_ForwardUsageStruct(BAR)`")]]
@@ -4725,17 +4453,6 @@ class IncompleteMap final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const ::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>* get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>* get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>* get_field() && = delete;
-
   /* Glean { "field": "field" } */
   template <typename T_IncompleteMap_field_struct_setter = ::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -5061,17 +4778,6 @@ class CompleteMap final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>* get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>* get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>* get_field() && = delete;
-
   /* Glean { "field": "field" } */
   template <typename T_CompleteMap_field_struct_setter = std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -5223,17 +4929,6 @@ class IncompleteList final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const ::std::list<::apache::thrift::fixtures::types::IncompleteListDep>* get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::std::list<::apache::thrift::fixtures::types::IncompleteListDep>* get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::list<::apache::thrift::fixtures::types::IncompleteListDep>* get_field() && = delete;
-
   /* Glean { "field": "field" } */
   template <typename T_IncompleteList_field_struct_setter = ::std::list<::apache::thrift::fixtures::types::IncompleteListDep>>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -5559,17 +5254,6 @@ class CompleteList final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>* get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>* get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>* get_field() && = delete;
-
   /* Glean { "field": "field" } */
   template <typename T_CompleteList_field_struct_setter = folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -5709,17 +5393,6 @@ class AdaptedList final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const ::std::vector<::apache::thrift::fixtures::types::AdaptedListDep>* get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::std::vector<::apache::thrift::fixtures::types::AdaptedListDep>* get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::vector<::apache::thrift::fixtures::types::AdaptedListDep>* get_field() && = delete;
-
   /* Glean { "field": "field" } */
   template <typename T_AdaptedList_field_struct_setter = ::std::vector<::apache::thrift::fixtures::types::AdaptedListDep>>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -5860,15 +5533,6 @@ class AdaptedListDep final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const ::apache::thrift::fixtures::types::AdaptedList& get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::apache::thrift::fixtures::types::AdaptedList get_field() &&;
-
   /* Glean { "field": "field" } */
   template <typename T_AdaptedListDep_field_struct_setter = ::apache::thrift::fixtures::types::AdaptedList>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -6145,17 +5809,6 @@ class DependentAdaptedList final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  const ::std::vector<::apache::thrift::fixtures::types::DependentAdaptedListDep>* get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::std::vector<::apache::thrift::fixtures::types::DependentAdaptedListDep>* get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::vector<::apache::thrift::fixtures::types::DependentAdaptedListDep>* get_field() && = delete;
-
   /* Glean { "field": "field" } */
   template <typename T_DependentAdaptedList_field_struct_setter = ::std::vector<::apache::thrift::fixtures::types::DependentAdaptedListDep>>
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
@@ -6546,15 +6199,6 @@ class AllocatorAware final  {
   FOLLY_ERASE const ::std::shared_ptr<::apache::thrift::fixtures::types::string_5252>&& aa_shared() const&& {
     return static_cast<const ::std::shared_ptr<::apache::thrift::fixtures::types::string_5252>&&>(__fbthrift_field_aa_shared);
   }
-
-  /* Glean { "field": "aa_list" } */
-  [[deprecated("Use `FOO.aa_list().value()` instead of `FOO.get_aa_list()`")]]
-  const ::apache::thrift::fixtures::types::list_i32_9187& get_aa_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "aa_list" } */
-  [[deprecated("Use `FOO.aa_list().value()` instead of `FOO.get_aa_list()`")]]
-  ::apache::thrift::fixtures::types::list_i32_9187 get_aa_list() &&;
-
   /* Glean { "field": "aa_list" } */
   template <typename T_AllocatorAware_aa_list_struct_setter = ::apache::thrift::fixtures::types::list_i32_9187>
   [[deprecated("Use `FOO.aa_list() = BAR` instead of `FOO.set_aa_list(BAR)`")]]
@@ -6562,15 +6206,6 @@ class AllocatorAware final  {
     aa_list_ref() = std::forward<T_AllocatorAware_aa_list_struct_setter>(aa_list_);
     return __fbthrift_field_aa_list;
   }
-
-  /* Glean { "field": "aa_set" } */
-  [[deprecated("Use `FOO.aa_set().value()` instead of `FOO.get_aa_set()`")]]
-  const ::apache::thrift::fixtures::types::set_i32_7070& get_aa_set() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "aa_set" } */
-  [[deprecated("Use `FOO.aa_set().value()` instead of `FOO.get_aa_set()`")]]
-  ::apache::thrift::fixtures::types::set_i32_7070 get_aa_set() &&;
-
   /* Glean { "field": "aa_set" } */
   template <typename T_AllocatorAware_aa_set_struct_setter = ::apache::thrift::fixtures::types::set_i32_7070>
   [[deprecated("Use `FOO.aa_set() = BAR` instead of `FOO.set_aa_set(BAR)`")]]
@@ -6578,15 +6213,6 @@ class AllocatorAware final  {
     aa_set_ref() = std::forward<T_AllocatorAware_aa_set_struct_setter>(aa_set_);
     return __fbthrift_field_aa_set;
   }
-
-  /* Glean { "field": "aa_map" } */
-  [[deprecated("Use `FOO.aa_map().value()` instead of `FOO.get_aa_map()`")]]
-  const ::apache::thrift::fixtures::types::map_i32_i32_9565& get_aa_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "aa_map" } */
-  [[deprecated("Use `FOO.aa_map().value()` instead of `FOO.get_aa_map()`")]]
-  ::apache::thrift::fixtures::types::map_i32_i32_9565 get_aa_map() &&;
-
   /* Glean { "field": "aa_map" } */
   template <typename T_AllocatorAware_aa_map_struct_setter = ::apache::thrift::fixtures::types::map_i32_i32_9565>
   [[deprecated("Use `FOO.aa_map() = BAR` instead of `FOO.set_aa_map(BAR)`")]]
@@ -6594,19 +6220,6 @@ class AllocatorAware final  {
     aa_map_ref() = std::forward<T_AllocatorAware_aa_map_struct_setter>(aa_map_);
     return __fbthrift_field_aa_map;
   }
-
-  /* Glean { "field": "aa_string" } */
-  [[deprecated("Use `FOO.aa_string().value()` instead of `FOO.get_aa_string()`")]]
-  const ::apache::thrift::fixtures::types::string_5252& get_aa_string() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_aa_string;
-  }
-
-  /* Glean { "field": "aa_string" } */
-  [[deprecated("Use `FOO.aa_string().value()` instead of `FOO.get_aa_string()`")]]
-  ::apache::thrift::fixtures::types::string_5252 get_aa_string() && {
-    return static_cast<::apache::thrift::fixtures::types::string_5252&&>(__fbthrift_field_aa_string);
-  }
-
   /* Glean { "field": "aa_string" } */
   template <typename T_AllocatorAware_aa_string_struct_setter = ::apache::thrift::fixtures::types::string_5252>
   [[deprecated("Use `FOO.aa_string() = BAR` instead of `FOO.set_aa_string(BAR)`")]]
@@ -6614,11 +6227,6 @@ class AllocatorAware final  {
     aa_string_ref() = std::forward<T_AllocatorAware_aa_string_struct_setter>(aa_string_);
     return __fbthrift_field_aa_string;
   }
-
-  /* Glean { "field": "not_a_container" } */
-  [[deprecated("Use `FOO.not_a_container().value()` instead of `FOO.get_not_a_container()`")]]
-  ::std::int32_t get_not_a_container() const;
-
   /* Glean { "field": "not_a_container" } */
   [[deprecated("Use `FOO.not_a_container() = BAR` instead of `FOO.set_not_a_container(BAR)`")]]
   ::std::int32_t& set_not_a_container(::std::int32_t not_a_container_);
@@ -6799,11 +6407,6 @@ class AllocatorAware2 final  {
   FOLLY_ERASE ::apache::thrift::optional_boxed_field_ref<fbthrift_T&&> box_field() && {
     return ::apache::thrift::optional_boxed_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_box_field)};
   }
-
-  /* Glean { "field": "not_a_container" } */
-  [[deprecated("Use `FOO.not_a_container().value()` instead of `FOO.get_not_a_container()`")]]
-  ::std::int32_t get_not_a_container() const;
-
   /* Glean { "field": "not_a_container" } */
   [[deprecated("Use `FOO.not_a_container() = BAR` instead of `FOO.set_not_a_container(BAR)`")]]
   ::std::int32_t& set_not_a_container(::std::int32_t not_a_container_);
@@ -7034,27 +6637,12 @@ class TypedefStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> UintTypedef_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_UintTypedef_field), __isset.at(2), __isset.bit(2)};
   }
-
-  /* Glean { "field": "i32_field" } */
-  [[deprecated("Use `FOO.i32_field().value()` instead of `FOO.get_i32_field()`")]]
-  ::std::int32_t get_i32_field() const;
-
   /* Glean { "field": "i32_field" } */
   [[deprecated("Use `FOO.i32_field() = BAR` instead of `FOO.set_i32_field(BAR)`")]]
   ::std::int32_t& set_i32_field(::std::int32_t i32_field_);
-
-  /* Glean { "field": "IntTypedef_field" } */
-  [[deprecated("Use `FOO.IntTypedef_field().value()` instead of `FOO.get_IntTypedef_field()`")]]
-  ::apache::thrift::fixtures::types::IntTypedef get_IntTypedef_field() const;
-
   /* Glean { "field": "IntTypedef_field" } */
   [[deprecated("Use `FOO.IntTypedef_field() = BAR` instead of `FOO.set_IntTypedef_field(BAR)`")]]
   ::apache::thrift::fixtures::types::IntTypedef& set_IntTypedef_field(::apache::thrift::fixtures::types::IntTypedef IntTypedef_field_);
-
-  /* Glean { "field": "UintTypedef_field" } */
-  [[deprecated("Use `FOO.UintTypedef_field().value()` instead of `FOO.get_UintTypedef_field()`")]]
-  ::apache::thrift::fixtures::types::UintTypedef get_UintTypedef_field() const;
-
   /* Glean { "field": "UintTypedef_field" } */
   [[deprecated("Use `FOO.UintTypedef_field() = BAR` instead of `FOO.set_UintTypedef_field(BAR)`")]]
   ::apache::thrift::fixtures::types::UintTypedef& set_UintTypedef_field(::apache::thrift::fixtures::types::UintTypedef UintTypedef_field_);
@@ -7189,11 +6777,6 @@ class StructWithDoubleUnderscores final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> __field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field___field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "__field" } */
-  [[deprecated("Use `FOO.__field().value()` instead of `FOO.get___field()`")]]
-  ::std::int32_t get___field() const;
-
   /* Glean { "field": "__field" } */
   [[deprecated("Use `FOO.__field() = BAR` instead of `FOO.set___field(BAR)`")]]
   ::std::int32_t& set___field(::std::int32_t __field_);

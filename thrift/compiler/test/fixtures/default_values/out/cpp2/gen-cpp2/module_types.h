@@ -259,11 +259,6 @@ class TrivialStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> int_value() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_int_value), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "int_value" } */
-  [[deprecated("Use `FOO.int_value().value()` instead of `FOO.get_int_value()`")]]
-  ::std::int32_t get_int_value() const;
-
   /* Glean { "field": "int_value" } */
   [[deprecated("Use `FOO.int_value() = BAR` instead of `FOO.set_int_value(BAR)`")]]
   ::std::int32_t& set_int_value(::std::int32_t int_value_);
@@ -440,19 +435,9 @@ class TrivialStructWithDefault final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> int_value_2() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_int_value_2), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "int_value_1" } */
-  [[deprecated("Use `FOO.int_value_1().value()` instead of `FOO.get_int_value_1()`")]]
-  ::std::int32_t get_int_value_1() const;
-
   /* Glean { "field": "int_value_1" } */
   [[deprecated("Use `FOO.int_value_1() = BAR` instead of `FOO.set_int_value_1(BAR)`")]]
   ::std::int32_t& set_int_value_1(::std::int32_t int_value_1_);
-
-  /* Glean { "field": "int_value_2" } */
-  [[deprecated("Use `FOO.int_value_2().value()` instead of `FOO.get_int_value_2()`")]]
-  ::std::int32_t get_int_value_2() const;
-
   /* Glean { "field": "int_value_2" } */
   [[deprecated("Use `FOO.int_value_2() = BAR` instead of `FOO.set_int_value_2(BAR)`")]]
   ::std::int32_t& set_int_value_2(::std::int32_t int_value_2_);
@@ -794,45 +779,15 @@ class StructWithNoCustomDefaultValues final  {
   FOLLY_ERASE ::apache::thrift::required_field_ref<fbthrift_T&&> required_struct() && {
     return ::apache::thrift::required_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_required_struct)};
   }
-
-  /* Glean { "field": "unqualified_integer" } */
-  [[deprecated("Use `FOO.unqualified_integer().value()` instead of `FOO.get_unqualified_integer()`")]]
-  ::std::int32_t get_unqualified_integer() const;
-
   /* Glean { "field": "unqualified_integer" } */
   [[deprecated("Use `FOO.unqualified_integer() = BAR` instead of `FOO.set_unqualified_integer(BAR)`")]]
   ::std::int32_t& set_unqualified_integer(::std::int32_t unqualified_integer_);
-
-  /* Glean { "field": "optional_integer" } */
-  [[deprecated("Use `FOO.optional_integer().value()` instead of `FOO.get_optional_integer()`")]]
-  const ::std::int32_t* get_optional_integer() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "optional_integer" } */
-  [[deprecated("Use `FOO.optional_integer().value()` instead of `FOO.get_optional_integer()`")]]
-  ::std::int32_t* get_optional_integer() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::int32_t* get_optional_integer() && = delete;
-
   /* Glean { "field": "optional_integer" } */
   [[deprecated("Use `FOO.optional_integer() = BAR` instead of `FOO.set_optional_integer(BAR)`")]]
   ::std::int32_t& set_optional_integer(::std::int32_t optional_integer_);
-
-  /* Glean { "field": "required_integer" } */
-  [[deprecated("Use `FOO.required_integer().value()` instead of `FOO.get_required_integer()`")]]
-  ::std::int32_t get_required_integer() const;
-
   /* Glean { "field": "required_integer" } */
   [[deprecated("Use `FOO.required_integer() = BAR` instead of `FOO.set_required_integer(BAR)`")]]
   ::std::int32_t& set_required_integer(::std::int32_t required_integer_);
-
-  /* Glean { "field": "unqualified_struct" } */
-  [[deprecated("Use `FOO.unqualified_struct().value()` instead of `FOO.get_unqualified_struct()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& get_unqualified_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "unqualified_struct" } */
-  [[deprecated("Use `FOO.unqualified_struct().value()` instead of `FOO.get_unqualified_struct()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct get_unqualified_struct() &&;
-
   /* Glean { "field": "unqualified_struct" } */
   template <typename T_StructWithNoCustomDefaultValues_unqualified_struct_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>
   [[deprecated("Use `FOO.unqualified_struct() = BAR` instead of `FOO.set_unqualified_struct(BAR)`")]]
@@ -840,17 +795,6 @@ class StructWithNoCustomDefaultValues final  {
     unqualified_struct_ref() = std::forward<T_StructWithNoCustomDefaultValues_unqualified_struct_struct_setter>(unqualified_struct_);
     return __fbthrift_field_unqualified_struct;
   }
-
-  /* Glean { "field": "optional_struct" } */
-  [[deprecated("Use `FOO.optional_struct().value()` instead of `FOO.get_optional_struct()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* get_optional_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "optional_struct" } */
-  [[deprecated("Use `FOO.optional_struct().value()` instead of `FOO.get_optional_struct()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* get_optional_struct() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* get_optional_struct() && = delete;
-
   /* Glean { "field": "optional_struct" } */
   template <typename T_StructWithNoCustomDefaultValues_optional_struct_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>
   [[deprecated("Use `FOO.optional_struct() = BAR` instead of `FOO.set_optional_struct(BAR)`")]]
@@ -858,15 +802,6 @@ class StructWithNoCustomDefaultValues final  {
     optional_struct_ref() = std::forward<T_StructWithNoCustomDefaultValues_optional_struct_struct_setter>(optional_struct_);
     return __fbthrift_field_optional_struct;
   }
-
-  /* Glean { "field": "required_struct" } */
-  [[deprecated("Use `FOO.required_struct().value()` instead of `FOO.get_required_struct()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& get_required_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "required_struct" } */
-  [[deprecated("Use `FOO.required_struct().value()` instead of `FOO.get_required_struct()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct get_required_struct() &&;
-
   /* Glean { "field": "required_struct" } */
   template <typename T_StructWithNoCustomDefaultValues_required_struct_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>
   [[deprecated("Use `FOO.required_struct() = BAR` instead of `FOO.set_required_struct(BAR)`")]]
@@ -1298,45 +1233,15 @@ class StructWithCustomDefaultValues final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> struct_with_default_specified() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_struct_with_default_specified), __isset.at(5), __isset.bit(5)};
   }
-
-  /* Glean { "field": "unqualified_integer" } */
-  [[deprecated("Use `FOO.unqualified_integer().value()` instead of `FOO.get_unqualified_integer()`")]]
-  ::std::int32_t get_unqualified_integer() const;
-
   /* Glean { "field": "unqualified_integer" } */
   [[deprecated("Use `FOO.unqualified_integer() = BAR` instead of `FOO.set_unqualified_integer(BAR)`")]]
   ::std::int32_t& set_unqualified_integer(::std::int32_t unqualified_integer_);
-
-  /* Glean { "field": "optional_integer" } */
-  [[deprecated("Use `FOO.optional_integer().value()` instead of `FOO.get_optional_integer()`")]]
-  const ::std::int32_t* get_optional_integer() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "optional_integer" } */
-  [[deprecated("Use `FOO.optional_integer().value()` instead of `FOO.get_optional_integer()`")]]
-  ::std::int32_t* get_optional_integer() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::int32_t* get_optional_integer() && = delete;
-
   /* Glean { "field": "optional_integer" } */
   [[deprecated("Use `FOO.optional_integer() = BAR` instead of `FOO.set_optional_integer(BAR)`")]]
   ::std::int32_t& set_optional_integer(::std::int32_t optional_integer_);
-
-  /* Glean { "field": "required_integer" } */
-  [[deprecated("Use `FOO.required_integer().value()` instead of `FOO.get_required_integer()`")]]
-  ::std::int32_t get_required_integer() const;
-
   /* Glean { "field": "required_integer" } */
   [[deprecated("Use `FOO.required_integer() = BAR` instead of `FOO.set_required_integer(BAR)`")]]
   ::std::int32_t& set_required_integer(::std::int32_t required_integer_);
-
-  /* Glean { "field": "unqualified_struct" } */
-  [[deprecated("Use `FOO.unqualified_struct().value()` instead of `FOO.get_unqualified_struct()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& get_unqualified_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "unqualified_struct" } */
-  [[deprecated("Use `FOO.unqualified_struct().value()` instead of `FOO.get_unqualified_struct()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct get_unqualified_struct() &&;
-
   /* Glean { "field": "unqualified_struct" } */
   template <typename T_StructWithCustomDefaultValues_unqualified_struct_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>
   [[deprecated("Use `FOO.unqualified_struct() = BAR` instead of `FOO.set_unqualified_struct(BAR)`")]]
@@ -1344,17 +1249,6 @@ class StructWithCustomDefaultValues final  {
     unqualified_struct_ref() = std::forward<T_StructWithCustomDefaultValues_unqualified_struct_struct_setter>(unqualified_struct_);
     return __fbthrift_field_unqualified_struct;
   }
-
-  /* Glean { "field": "optional_struct" } */
-  [[deprecated("Use `FOO.optional_struct().value()` instead of `FOO.get_optional_struct()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* get_optional_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "optional_struct" } */
-  [[deprecated("Use `FOO.optional_struct().value()` instead of `FOO.get_optional_struct()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* get_optional_struct() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* get_optional_struct() && = delete;
-
   /* Glean { "field": "optional_struct" } */
   template <typename T_StructWithCustomDefaultValues_optional_struct_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>
   [[deprecated("Use `FOO.optional_struct() = BAR` instead of `FOO.set_optional_struct(BAR)`")]]
@@ -1362,15 +1256,6 @@ class StructWithCustomDefaultValues final  {
     optional_struct_ref() = std::forward<T_StructWithCustomDefaultValues_optional_struct_struct_setter>(optional_struct_);
     return __fbthrift_field_optional_struct;
   }
-
-  /* Glean { "field": "required_struct" } */
-  [[deprecated("Use `FOO.required_struct().value()` instead of `FOO.get_required_struct()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& get_required_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "required_struct" } */
-  [[deprecated("Use `FOO.required_struct().value()` instead of `FOO.get_required_struct()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct get_required_struct() &&;
-
   /* Glean { "field": "required_struct" } */
   template <typename T_StructWithCustomDefaultValues_required_struct_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct>
   [[deprecated("Use `FOO.required_struct() = BAR` instead of `FOO.set_required_struct(BAR)`")]]
@@ -1378,15 +1263,6 @@ class StructWithCustomDefaultValues final  {
     required_struct_ref() = std::forward<T_StructWithCustomDefaultValues_required_struct_struct_setter>(required_struct_);
     return __fbthrift_field_required_struct;
   }
-
-  /* Glean { "field": "struct_with_default_unspecified" } */
-  [[deprecated("Use `FOO.struct_with_default_unspecified().value()` instead of `FOO.get_struct_with_default_unspecified()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault& get_struct_with_default_unspecified() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "struct_with_default_unspecified" } */
-  [[deprecated("Use `FOO.struct_with_default_unspecified().value()` instead of `FOO.get_struct_with_default_unspecified()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault get_struct_with_default_unspecified() &&;
-
   /* Glean { "field": "struct_with_default_unspecified" } */
   template <typename T_StructWithCustomDefaultValues_struct_with_default_unspecified_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault>
   [[deprecated("Use `FOO.struct_with_default_unspecified() = BAR` instead of `FOO.set_struct_with_default_unspecified(BAR)`")]]
@@ -1394,15 +1270,6 @@ class StructWithCustomDefaultValues final  {
     struct_with_default_unspecified_ref() = std::forward<T_StructWithCustomDefaultValues_struct_with_default_unspecified_struct_setter>(struct_with_default_unspecified_);
     return __fbthrift_field_struct_with_default_unspecified;
   }
-
-  /* Glean { "field": "struct_with_default_specified" } */
-  [[deprecated("Use `FOO.struct_with_default_specified().value()` instead of `FOO.get_struct_with_default_specified()`")]]
-  const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault& get_struct_with_default_specified() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "struct_with_default_specified" } */
-  [[deprecated("Use `FOO.struct_with_default_specified().value()` instead of `FOO.get_struct_with_default_specified()`")]]
-  ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault get_struct_with_default_specified() &&;
-
   /* Glean { "field": "struct_with_default_specified" } */
   template <typename T_StructWithCustomDefaultValues_struct_with_default_specified_struct_setter = ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault>
   [[deprecated("Use `FOO.struct_with_default_specified() = BAR` instead of `FOO.set_struct_with_default_specified(BAR)`")]]
@@ -1742,15 +1609,6 @@ class StructWithCollectionDefaultValues final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> map_with_list_value() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_map_with_list_value), __isset.at(5), __isset.bit(5)};
   }
-
-  /* Glean { "field": "list_with_list_value" } */
-  [[deprecated("Use `FOO.list_with_list_value().value()` instead of `FOO.get_list_with_list_value()`")]]
-  const ::std::vector<::std::int32_t>& get_list_with_list_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "list_with_list_value" } */
-  [[deprecated("Use `FOO.list_with_list_value().value()` instead of `FOO.get_list_with_list_value()`")]]
-  ::std::vector<::std::int32_t> get_list_with_list_value() &&;
-
   /* Glean { "field": "list_with_list_value" } */
   template <typename T_StructWithCollectionDefaultValues_list_with_list_value_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.list_with_list_value() = BAR` instead of `FOO.set_list_with_list_value(BAR)`")]]
@@ -1758,15 +1616,6 @@ class StructWithCollectionDefaultValues final  {
     list_with_list_value_ref() = std::forward<T_StructWithCollectionDefaultValues_list_with_list_value_struct_setter>(list_with_list_value_);
     return __fbthrift_field_list_with_list_value;
   }
-
-  /* Glean { "field": "set_with_list_value" } */
-  [[deprecated("Use `FOO.set_with_list_value().value()` instead of `FOO.get_set_with_list_value()`")]]
-  const ::std::set<::std::int32_t>& get_set_with_list_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "set_with_list_value" } */
-  [[deprecated("Use `FOO.set_with_list_value().value()` instead of `FOO.get_set_with_list_value()`")]]
-  ::std::set<::std::int32_t> get_set_with_list_value() &&;
-
   /* Glean { "field": "set_with_list_value" } */
   template <typename T_StructWithCollectionDefaultValues_set_with_list_value_struct_setter = ::std::set<::std::int32_t>>
   [[deprecated("Use `FOO.set_with_list_value() = BAR` instead of `FOO.set_set_with_list_value(BAR)`")]]
@@ -1774,15 +1623,6 @@ class StructWithCollectionDefaultValues final  {
     set_with_list_value_ref() = std::forward<T_StructWithCollectionDefaultValues_set_with_list_value_struct_setter>(set_with_list_value_);
     return __fbthrift_field_set_with_list_value;
   }
-
-  /* Glean { "field": "map_with_map_value" } */
-  [[deprecated("Use `FOO.map_with_map_value().value()` instead of `FOO.get_map_with_map_value()`")]]
-  const ::std::map<::std::int32_t, ::std::int32_t>& get_map_with_map_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "map_with_map_value" } */
-  [[deprecated("Use `FOO.map_with_map_value().value()` instead of `FOO.get_map_with_map_value()`")]]
-  ::std::map<::std::int32_t, ::std::int32_t> get_map_with_map_value() &&;
-
   /* Glean { "field": "map_with_map_value" } */
   template <typename T_StructWithCollectionDefaultValues_map_with_map_value_struct_setter = ::std::map<::std::int32_t, ::std::int32_t>>
   [[deprecated("Use `FOO.map_with_map_value() = BAR` instead of `FOO.set_map_with_map_value(BAR)`")]]
@@ -1790,15 +1630,6 @@ class StructWithCollectionDefaultValues final  {
     map_with_map_value_ref() = std::forward<T_StructWithCollectionDefaultValues_map_with_map_value_struct_setter>(map_with_map_value_);
     return __fbthrift_field_map_with_map_value;
   }
-
-  /* Glean { "field": "list_with_map_value" } */
-  [[deprecated("Use `FOO.list_with_map_value().value()` instead of `FOO.get_list_with_map_value()`")]]
-  const ::std::vector<::std::int32_t>& get_list_with_map_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "list_with_map_value" } */
-  [[deprecated("Use `FOO.list_with_map_value().value()` instead of `FOO.get_list_with_map_value()`")]]
-  ::std::vector<::std::int32_t> get_list_with_map_value() &&;
-
   /* Glean { "field": "list_with_map_value" } */
   template <typename T_StructWithCollectionDefaultValues_list_with_map_value_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.list_with_map_value() = BAR` instead of `FOO.set_list_with_map_value(BAR)`")]]
@@ -1806,15 +1637,6 @@ class StructWithCollectionDefaultValues final  {
     list_with_map_value_ref() = std::forward<T_StructWithCollectionDefaultValues_list_with_map_value_struct_setter>(list_with_map_value_);
     return __fbthrift_field_list_with_map_value;
   }
-
-  /* Glean { "field": "set_with_map_value" } */
-  [[deprecated("Use `FOO.set_with_map_value().value()` instead of `FOO.get_set_with_map_value()`")]]
-  const ::std::set<::std::int32_t>& get_set_with_map_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "set_with_map_value" } */
-  [[deprecated("Use `FOO.set_with_map_value().value()` instead of `FOO.get_set_with_map_value()`")]]
-  ::std::set<::std::int32_t> get_set_with_map_value() &&;
-
   /* Glean { "field": "set_with_map_value" } */
   template <typename T_StructWithCollectionDefaultValues_set_with_map_value_struct_setter = ::std::set<::std::int32_t>>
   [[deprecated("Use `FOO.set_with_map_value() = BAR` instead of `FOO.set_set_with_map_value(BAR)`")]]
@@ -1822,15 +1644,6 @@ class StructWithCollectionDefaultValues final  {
     set_with_map_value_ref() = std::forward<T_StructWithCollectionDefaultValues_set_with_map_value_struct_setter>(set_with_map_value_);
     return __fbthrift_field_set_with_map_value;
   }
-
-  /* Glean { "field": "map_with_list_value" } */
-  [[deprecated("Use `FOO.map_with_list_value().value()` instead of `FOO.get_map_with_list_value()`")]]
-  const ::std::map<::std::int32_t, ::std::int32_t>& get_map_with_list_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "map_with_list_value" } */
-  [[deprecated("Use `FOO.map_with_list_value().value()` instead of `FOO.get_map_with_list_value()`")]]
-  ::std::map<::std::int32_t, ::std::int32_t> get_map_with_list_value() &&;
-
   /* Glean { "field": "map_with_list_value" } */
   template <typename T_StructWithCollectionDefaultValues_map_with_list_value_struct_setter = ::std::map<::std::int32_t, ::std::int32_t>>
   [[deprecated("Use `FOO.map_with_list_value() = BAR` instead of `FOO.set_map_with_list_value(BAR)`")]]

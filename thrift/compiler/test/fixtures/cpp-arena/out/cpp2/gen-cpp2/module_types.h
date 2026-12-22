@@ -237,19 +237,6 @@ class Inner final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> name() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_name), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_name;
-  }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  ::std::string get_name() && {
-    return static_cast<::std::string&&>(__fbthrift_field_name);
-  }
-
   /* Glean { "field": "name" } */
   template <typename T_Inner_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -630,19 +617,6 @@ class Fields final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> fbstring() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_fbstring), __isset.at(5), __isset.bit(5)};
   }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  const ::apache::thrift::pmr::Rebind<::std::string>::type& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_name;
-  }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  ::apache::thrift::pmr::Rebind<::std::string>::type get_name() && {
-    return static_cast<::apache::thrift::pmr::Rebind<::std::string>::type&&>(__fbthrift_field_name);
-  }
-
   /* Glean { "field": "name" } */
   template <typename T_Fields_name_struct_setter = ::apache::thrift::pmr::Rebind<::std::string>::type>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -650,15 +624,6 @@ class Fields final  {
     name_ref() = std::forward<T_Fields_name_struct_setter>(name_);
     return __fbthrift_field_name;
   }
-
-  /* Glean { "field": "groups" } */
-  [[deprecated("Use `FOO.groups().value()` instead of `FOO.get_groups()`")]]
-  const ::apache::thrift::pmr::Rebind<::std::map<::std::string, ::std::set<::std::int32_t>>>::type& get_groups() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "groups" } */
-  [[deprecated("Use `FOO.groups().value()` instead of `FOO.get_groups()`")]]
-  ::apache::thrift::pmr::Rebind<::std::map<::std::string, ::std::set<::std::int32_t>>>::type get_groups() &&;
-
   /* Glean { "field": "groups" } */
   template <typename T_Fields_groups_struct_setter = ::apache::thrift::pmr::Rebind<::std::map<::std::string, ::std::set<::std::int32_t>>>::type>
   [[deprecated("Use `FOO.groups() = BAR` instead of `FOO.set_groups(BAR)`")]]
@@ -666,15 +631,6 @@ class Fields final  {
     groups_ref() = std::forward<T_Fields_groups_struct_setter>(groups_);
     return __fbthrift_field_groups;
   }
-
-  /* Glean { "field": "inners" } */
-  [[deprecated("Use `FOO.inners().value()` instead of `FOO.get_inners()`")]]
-  const ::apache::thrift::pmr::Rebind<::std::vector<::test::fixtures::cpp_arena::Inner>>::type& get_inners() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "inners" } */
-  [[deprecated("Use `FOO.inners().value()` instead of `FOO.get_inners()`")]]
-  ::apache::thrift::pmr::Rebind<::std::vector<::test::fixtures::cpp_arena::Inner>>::type get_inners() &&;
-
   /* Glean { "field": "inners" } */
   template <typename T_Fields_inners_struct_setter = ::apache::thrift::pmr::Rebind<::std::vector<::test::fixtures::cpp_arena::Inner>>::type>
   [[deprecated("Use `FOO.inners() = BAR` instead of `FOO.set_inners(BAR)`")]]
@@ -682,23 +638,9 @@ class Fields final  {
     inners_ref() = std::forward<T_Fields_inners_struct_setter>(inners_);
     return __fbthrift_field_inners;
   }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::int64_t get_id() const;
-
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int64_t& set_id(::std::int64_t id_);
-
-  /* Glean { "field": "custom" } */
-  [[deprecated("Use `FOO.custom().value()` instead of `FOO.get_custom()`")]]
-  const ::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type& get_custom() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "custom" } */
-  [[deprecated("Use `FOO.custom().value()` instead of `FOO.get_custom()`")]]
-  ::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type get_custom() &&;
-
   /* Glean { "field": "custom" } */
   template <typename T_Fields_custom_struct_setter = ::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type>
   [[deprecated("Use `FOO.custom() = BAR` instead of `FOO.set_custom(BAR)`")]]
@@ -887,15 +829,6 @@ class WholeStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> id() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_id), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "names" } */
-  [[deprecated("Use `FOO.names().value()` instead of `FOO.get_names()`")]]
-  const ::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type& get_names() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "names" } */
-  [[deprecated("Use `FOO.names().value()` instead of `FOO.get_names()`")]]
-  ::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type get_names() &&;
-
   /* Glean { "field": "names" } */
   template <typename T_WholeStruct_names_struct_setter = ::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type>
   [[deprecated("Use `FOO.names() = BAR` instead of `FOO.set_names(BAR)`")]]
@@ -903,11 +836,6 @@ class WholeStruct final  {
     names_ref() = std::forward<T_WholeStruct_names_struct_setter>(names_);
     return __fbthrift_field_names;
   }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::int64_t get_id() const;
-
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int64_t& set_id(::std::int64_t id_);
@@ -1041,15 +969,6 @@ class HoldsWholeStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> whole() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_whole), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "whole" } */
-  [[deprecated("Use `FOO.whole().value()` instead of `FOO.get_whole()`")]]
-  const ::test::fixtures::cpp_arena::WholeStruct& get_whole() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "whole" } */
-  [[deprecated("Use `FOO.whole().value()` instead of `FOO.get_whole()`")]]
-  ::test::fixtures::cpp_arena::WholeStruct get_whole() &&;
-
   /* Glean { "field": "whole" } */
   template <typename T_HoldsWholeStruct_whole_struct_setter = ::test::fixtures::cpp_arena::WholeStruct>
   [[deprecated("Use `FOO.whole() = BAR` instead of `FOO.set_whole(BAR)`")]]
@@ -1243,15 +1162,6 @@ class ArenaMember final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> plain() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_plain), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "arena" } */
-  [[deprecated("Use `FOO.arena().value()` instead of `FOO.get_arena()`")]]
-  const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& get_arena() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "arena" } */
-  [[deprecated("Use `FOO.arena().value()` instead of `FOO.get_arena()`")]]
-  ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type get_arena() &&;
-
   /* Glean { "field": "arena" } */
   template <typename T_ArenaMember_arena_struct_setter = ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type>
   [[deprecated("Use `FOO.arena() = BAR` instead of `FOO.set_arena(BAR)`")]]
@@ -1259,15 +1169,6 @@ class ArenaMember final  {
     arena_ref() = std::forward<T_ArenaMember_arena_struct_setter>(arena_);
     return __fbthrift_field_arena;
   }
-
-  /* Glean { "field": "plain" } */
-  [[deprecated("Use `FOO.plain().value()` instead of `FOO.get_plain()`")]]
-  const ::test::fixtures::cpp_arena::WholeStruct& get_plain() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "plain" } */
-  [[deprecated("Use `FOO.plain().value()` instead of `FOO.get_plain()`")]]
-  ::test::fixtures::cpp_arena::WholeStruct get_plain() &&;
-
   /* Glean { "field": "plain" } */
   template <typename T_ArenaMember_plain_struct_setter = ::test::fixtures::cpp_arena::WholeStruct>
   [[deprecated("Use `FOO.plain() = BAR` instead of `FOO.set_plain(BAR)`")]]
@@ -1402,24 +1303,6 @@ class WholeUnion final  {
     return value_.id;
   }
 
-
-  /* Glean { "field": "names" } */
-  [[deprecated("Use `FOO.names().value()` instead of `FOO.get_names()`")]]
-  ::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type const& get_names() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::names) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.names;
-  }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::int64_t const& get_id() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::id) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.id;
-  }
 
   ::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type& mutable_names() {
     assert(getType() == Type::names);

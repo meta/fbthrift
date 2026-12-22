@@ -76,26 +76,6 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
-const ::cpp2::Included& MyStruct::get_MyIncludedField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_MyIncludedField;
-}
-
-::cpp2::Included MyStruct::get_MyIncludedField() && {
-  return static_cast<::cpp2::Included&&>(__fbthrift_field_MyIncludedField);
-}
-
-const ::cpp2::Included& MyStruct::get_MyOtherIncludedField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_MyOtherIncludedField;
-}
-
-::cpp2::Included MyStruct::get_MyOtherIncludedField() && {
-  return static_cast<::cpp2::Included&&>(__fbthrift_field_MyOtherIncludedField);
-}
-
-::cpp2::IncludedInt64 MyStruct::get_MyIncludedInt() const {
-  return __fbthrift_field_MyIncludedInt;
-}
-
 ::cpp2::IncludedInt64& MyStruct::set_MyIncludedInt(::cpp2::IncludedInt64 MyIncludedInt_) {
   MyIncludedInt_ref() = MyIncludedInt_;
   return __fbthrift_field_MyIncludedInt;

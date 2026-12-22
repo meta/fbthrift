@@ -589,24 +589,6 @@ class MyUnion final  {
     return value_.aString;
   }
 
-  /* Glean { "field": "anInteger" } */
-  [[deprecated("Use `FOO.anInteger().value()` instead of `FOO.get_anInteger()`")]]
-  ::std::unique_ptr<::std::int32_t> const& get_anInteger() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::anInteger) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.anInteger;
-  }
-
-  /* Glean { "field": "aString" } */
-  [[deprecated("Use `FOO.aString().value()` instead of `FOO.get_aString()`")]]
-  ::std::unique_ptr<::std::string> const& get_aString() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::aString) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.aString;
-  }
-
   ::std::unique_ptr<::std::int32_t>& mutable_anInteger() {
     assert(getType() == Type::anInteger);
     return value_.anInteger;
@@ -810,15 +792,6 @@ class NonTriviallyDestructibleUnion final  {
     __fbthrift_clear();
     ::new (std::addressof(value_.int_field)) ::std::shared_ptr<::std::int32_t>(std::move(t));
     fbthrift_type_ = folly::to_underlying(Type::int_field);
-    return value_.int_field;
-  }
-
-  /* Glean { "field": "int_field" } */
-  [[deprecated("Use `FOO.int_field().value()` instead of `FOO.get_int_field()`")]]
-  ::std::shared_ptr<::std::int32_t> const& get_int_field() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::int_field) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
     return value_.int_field;
   }
 
@@ -1780,15 +1753,6 @@ class StructWithUnion final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> f() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_f), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "f" } */
-  [[deprecated("Use `FOO.f().value()` instead of `FOO.get_f()`")]]
-  const ::cpp2::MyField& get_f() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "f" } */
-  [[deprecated("Use `FOO.f().value()` instead of `FOO.get_f()`")]]
-  ::cpp2::MyField get_f() &&;
-
   /* Glean { "field": "f" } */
   template <typename T_StructWithUnion_f_struct_setter = ::cpp2::MyField>
   [[deprecated("Use `FOO.f() = BAR` instead of `FOO.set_f(BAR)`")]]
@@ -1927,17 +1891,6 @@ class RecursiveStruct final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> mes() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_mes), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "mes" } */
-  [[deprecated("Use `FOO.mes().value()` instead of `FOO.get_mes()`")]]
-  const ::std::vector<::cpp2::RecursiveStruct>* get_mes() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "mes" } */
-  [[deprecated("Use `FOO.mes().value()` instead of `FOO.get_mes()`")]]
-  ::std::vector<::cpp2::RecursiveStruct>* get_mes() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::vector<::cpp2::RecursiveStruct>* get_mes() && = delete;
-
   /* Glean { "field": "mes" } */
   template <typename T_RecursiveStruct_mes_struct_setter = ::std::vector<::cpp2::RecursiveStruct>>
   [[deprecated("Use `FOO.mes() = BAR` instead of `FOO.set_mes(BAR)`")]]

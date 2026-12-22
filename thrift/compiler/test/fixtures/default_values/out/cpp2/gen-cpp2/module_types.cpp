@@ -56,10 +56,6 @@ std::partial_ordering TrivialStruct::operator<=>([[maybe_unused]] const TrivialS
 }
 
 
-::std::int32_t TrivialStruct::get_int_value() const {
-  return __fbthrift_field_int_value;
-}
-
 ::std::int32_t& TrivialStruct::set_int_value(::std::int32_t int_value_) {
   int_value_ref() = int_value_;
   return __fbthrift_field_int_value;
@@ -107,17 +103,9 @@ std::partial_ordering TrivialStructWithDefault::operator<=>([[maybe_unused]] con
 }
 
 
-::std::int32_t TrivialStructWithDefault::get_int_value_1() const {
-  return __fbthrift_field_int_value_1;
-}
-
 ::std::int32_t& TrivialStructWithDefault::set_int_value_1(::std::int32_t int_value_1_) {
   int_value_1_ref() = int_value_1_;
   return __fbthrift_field_int_value_1;
-}
-
-::std::int32_t TrivialStructWithDefault::get_int_value_2() const {
-  return __fbthrift_field_int_value_2;
 }
 
 ::std::int32_t& TrivialStructWithDefault::set_int_value_2(::std::int32_t int_value_2_) {
@@ -182,21 +170,9 @@ std::partial_ordering StructWithNoCustomDefaultValues::operator<=>([[maybe_unuse
 }
 
 
-::std::int32_t StructWithNoCustomDefaultValues::get_unqualified_integer() const {
-  return __fbthrift_field_unqualified_integer;
-}
-
 ::std::int32_t& StructWithNoCustomDefaultValues::set_unqualified_integer(::std::int32_t unqualified_integer_) {
   unqualified_integer_ref() = unqualified_integer_;
   return __fbthrift_field_unqualified_integer;
-}
-
-const ::std::int32_t* StructWithNoCustomDefaultValues::get_optional_integer() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_integer_ref().has_value() ? std::addressof(__fbthrift_field_optional_integer) : nullptr;
-}
-
-::std::int32_t* StructWithNoCustomDefaultValues::get_optional_integer() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_integer_ref().has_value() ? std::addressof(__fbthrift_field_optional_integer) : nullptr;
 }
 
 ::std::int32_t& StructWithNoCustomDefaultValues::set_optional_integer(::std::int32_t optional_integer_) {
@@ -204,37 +180,9 @@ const ::std::int32_t* StructWithNoCustomDefaultValues::get_optional_integer() co
   return __fbthrift_field_optional_integer;
 }
 
-::std::int32_t StructWithNoCustomDefaultValues::get_required_integer() const {
-  return __fbthrift_field_required_integer;
-}
-
 ::std::int32_t& StructWithNoCustomDefaultValues::set_required_integer(::std::int32_t required_integer_) {
   required_integer_ref() = required_integer_;
   return __fbthrift_field_required_integer;
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& StructWithNoCustomDefaultValues::get_unqualified_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_unqualified_struct;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct StructWithNoCustomDefaultValues::get_unqualified_struct() && {
-  return static_cast<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct&&>(__fbthrift_field_unqualified_struct);
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* StructWithNoCustomDefaultValues::get_optional_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_struct_ref().has_value() ? std::addressof(__fbthrift_field_optional_struct) : nullptr;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* StructWithNoCustomDefaultValues::get_optional_struct() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_struct_ref().has_value() ? std::addressof(__fbthrift_field_optional_struct) : nullptr;
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& StructWithNoCustomDefaultValues::get_required_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_required_struct;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct StructWithNoCustomDefaultValues::get_required_struct() && {
-  return static_cast<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct&&>(__fbthrift_field_required_struct);
 }
 
 void swap([[maybe_unused]] StructWithNoCustomDefaultValues& a, [[maybe_unused]] StructWithNoCustomDefaultValues& b) {
@@ -324,21 +272,9 @@ std::partial_ordering StructWithCustomDefaultValues::operator<=>([[maybe_unused]
 }
 
 
-::std::int32_t StructWithCustomDefaultValues::get_unqualified_integer() const {
-  return __fbthrift_field_unqualified_integer;
-}
-
 ::std::int32_t& StructWithCustomDefaultValues::set_unqualified_integer(::std::int32_t unqualified_integer_) {
   unqualified_integer_ref() = unqualified_integer_;
   return __fbthrift_field_unqualified_integer;
-}
-
-const ::std::int32_t* StructWithCustomDefaultValues::get_optional_integer() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_integer_ref().has_value() ? std::addressof(__fbthrift_field_optional_integer) : nullptr;
-}
-
-::std::int32_t* StructWithCustomDefaultValues::get_optional_integer() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_integer_ref().has_value() ? std::addressof(__fbthrift_field_optional_integer) : nullptr;
 }
 
 ::std::int32_t& StructWithCustomDefaultValues::set_optional_integer(::std::int32_t optional_integer_) {
@@ -346,53 +282,9 @@ const ::std::int32_t* StructWithCustomDefaultValues::get_optional_integer() cons
   return __fbthrift_field_optional_integer;
 }
 
-::std::int32_t StructWithCustomDefaultValues::get_required_integer() const {
-  return __fbthrift_field_required_integer;
-}
-
 ::std::int32_t& StructWithCustomDefaultValues::set_required_integer(::std::int32_t required_integer_) {
   required_integer_ref() = required_integer_;
   return __fbthrift_field_required_integer;
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& StructWithCustomDefaultValues::get_unqualified_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_unqualified_struct;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct StructWithCustomDefaultValues::get_unqualified_struct() && {
-  return static_cast<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct&&>(__fbthrift_field_unqualified_struct);
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* StructWithCustomDefaultValues::get_optional_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_struct_ref().has_value() ? std::addressof(__fbthrift_field_optional_struct) : nullptr;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct* StructWithCustomDefaultValues::get_optional_struct() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optional_struct_ref().has_value() ? std::addressof(__fbthrift_field_optional_struct) : nullptr;
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct& StructWithCustomDefaultValues::get_required_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_required_struct;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct StructWithCustomDefaultValues::get_required_struct() && {
-  return static_cast<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStruct&&>(__fbthrift_field_required_struct);
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault& StructWithCustomDefaultValues::get_struct_with_default_unspecified() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_struct_with_default_unspecified;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault StructWithCustomDefaultValues::get_struct_with_default_unspecified() && {
-  return static_cast<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault&&>(__fbthrift_field_struct_with_default_unspecified);
-}
-
-const ::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault& StructWithCustomDefaultValues::get_struct_with_default_specified() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_struct_with_default_specified;
-}
-
-::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault StructWithCustomDefaultValues::get_struct_with_default_specified() && {
-  return static_cast<::facebook::thrift::compiler::test::fixtures::default_values::TrivialStructWithDefault&&>(__fbthrift_field_struct_with_default_specified);
 }
 
 void swap([[maybe_unused]] StructWithCustomDefaultValues& a, [[maybe_unused]] StructWithCustomDefaultValues& b) {
@@ -530,54 +422,6 @@ std::partial_ordering StructWithCollectionDefaultValues::operator<=>([[maybe_unu
   return ::apache::thrift::op::compare<StructWithCollectionDefaultValues>(*this, rhs);
 }
 
-
-const ::std::vector<::std::int32_t>& StructWithCollectionDefaultValues::get_list_with_list_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_with_list_value;
-}
-
-::std::vector<::std::int32_t> StructWithCollectionDefaultValues::get_list_with_list_value() && {
-  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_list_with_list_value);
-}
-
-const ::std::set<::std::int32_t>& StructWithCollectionDefaultValues::get_set_with_list_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_set_with_list_value;
-}
-
-::std::set<::std::int32_t> StructWithCollectionDefaultValues::get_set_with_list_value() && {
-  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_set_with_list_value);
-}
-
-const ::std::map<::std::int32_t, ::std::int32_t>& StructWithCollectionDefaultValues::get_map_with_map_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_map_with_map_value;
-}
-
-::std::map<::std::int32_t, ::std::int32_t> StructWithCollectionDefaultValues::get_map_with_map_value() && {
-  return static_cast<::std::map<::std::int32_t, ::std::int32_t>&&>(__fbthrift_field_map_with_map_value);
-}
-
-const ::std::vector<::std::int32_t>& StructWithCollectionDefaultValues::get_list_with_map_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_with_map_value;
-}
-
-::std::vector<::std::int32_t> StructWithCollectionDefaultValues::get_list_with_map_value() && {
-  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_list_with_map_value);
-}
-
-const ::std::set<::std::int32_t>& StructWithCollectionDefaultValues::get_set_with_map_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_set_with_map_value;
-}
-
-::std::set<::std::int32_t> StructWithCollectionDefaultValues::get_set_with_map_value() && {
-  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_set_with_map_value);
-}
-
-const ::std::map<::std::int32_t, ::std::int32_t>& StructWithCollectionDefaultValues::get_map_with_list_value() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_map_with_list_value;
-}
-
-::std::map<::std::int32_t, ::std::int32_t> StructWithCollectionDefaultValues::get_map_with_list_value() && {
-  return static_cast<::std::map<::std::int32_t, ::std::int32_t>&&>(__fbthrift_field_map_with_list_value);
-}
 
 void swap([[maybe_unused]] StructWithCollectionDefaultValues& a, [[maybe_unused]] StructWithCollectionDefaultValues& b) {
   using ::std::swap;

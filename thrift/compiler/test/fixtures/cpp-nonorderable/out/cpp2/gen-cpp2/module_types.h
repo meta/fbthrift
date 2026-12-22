@@ -223,27 +223,9 @@ class NonOrderableStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field2() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field2), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "field1" } */
-  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
-  ::std::int32_t get_field1() const;
-
   /* Glean { "field": "field1" } */
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
   ::std::int32_t& set_field1(::std::int32_t field1_);
-
-  /* Glean { "field": "field2" } */
-  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
-  const ::std::string& get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_field2;
-  }
-
-  /* Glean { "field": "field2" } */
-  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
-  ::std::string get_field2() && {
-    return static_cast<::std::string&&>(__fbthrift_field_field2);
-  }
-
   /* Glean { "field": "field2" } */
   template <typename T_NonOrderableStruct_field2_struct_setter = ::std::string>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -394,24 +376,6 @@ class NonOrderableUnion final  {
     return value_.string_value;
   }
 
-
-  /* Glean { "field": "int_value" } */
-  [[deprecated("Use `FOO.int_value().value()` instead of `FOO.get_int_value()`")]]
-  ::std::int32_t const& get_int_value() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::int_value) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.int_value;
-  }
-
-  /* Glean { "field": "string_value" } */
-  [[deprecated("Use `FOO.string_value().value()` instead of `FOO.get_string_value()`")]]
-  ::std::string const& get_string_value() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::string_value) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.string_value;
-  }
 
   ::std::int32_t& mutable_int_value() {
     assert(getType() == Type::int_value);
@@ -674,27 +638,9 @@ class OrderableStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field2() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field2), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "field1" } */
-  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
-  ::std::int32_t get_field1() const;
-
   /* Glean { "field": "field1" } */
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
   ::std::int32_t& set_field1(::std::int32_t field1_);
-
-  /* Glean { "field": "field2" } */
-  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
-  const ::std::string& get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_field2;
-  }
-
-  /* Glean { "field": "field2" } */
-  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
-  ::std::string get_field2() && {
-    return static_cast<::std::string&&>(__fbthrift_field_field2);
-  }
-
   /* Glean { "field": "field2" } */
   template <typename T_OrderableStruct_field2_struct_setter = ::std::string>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -845,24 +791,6 @@ class OrderableUnion final  {
     return value_.string_value;
   }
 
-
-  /* Glean { "field": "int_value" } */
-  [[deprecated("Use `FOO.int_value().value()` instead of `FOO.get_int_value()`")]]
-  ::std::int32_t const& get_int_value() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::int_value) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.int_value;
-  }
-
-  /* Glean { "field": "string_value" } */
-  [[deprecated("Use `FOO.string_value().value()` instead of `FOO.get_string_value()`")]]
-  ::std::string const& get_string_value() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::string_value) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.string_value;
-  }
 
   ::std::int32_t& mutable_int_value() {
     assert(getType() == Type::int_value);

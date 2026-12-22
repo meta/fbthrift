@@ -495,21 +495,9 @@ std::partial_ordering Val::operator<=>([[maybe_unused]] const Val& rhs) const {
 }
 
 
-::std::int32_t Val::get_intVal() const {
-  return __fbthrift_field_intVal;
-}
-
 ::std::int32_t& Val::set_intVal(::std::int32_t intVal_) {
   intVal_ref() = intVal_;
   return __fbthrift_field_intVal;
-}
-
-const ::cpp2::containerTypedef& Val::get_typedefValue() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_typedefValue;
-}
-
-::cpp2::containerTypedef Val::get_typedefValue() && {
-  return static_cast<::cpp2::containerTypedef&&>(__fbthrift_field_typedefValue);
 }
 
 void swap([[maybe_unused]] Val& a, [[maybe_unused]] Val& b) {
@@ -791,10 +779,6 @@ std::partial_ordering NonCopyableStruct::operator<=>([[maybe_unused]] const NonC
   return ::apache::thrift::op::compare<NonCopyableStruct>(*this, rhs);
 }
 
-
-::std::int64_t NonCopyableStruct::get_num() const {
-  return __fbthrift_field_num;
-}
 
 ::std::int64_t& NonCopyableStruct::set_num(::std::int64_t num_) {
   num_ref() = num_;

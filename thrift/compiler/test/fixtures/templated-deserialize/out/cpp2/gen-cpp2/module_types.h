@@ -335,19 +335,9 @@ class SmallStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> small_B() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_small_B), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "small_A" } */
-  [[deprecated("Use `FOO.small_A().value()` instead of `FOO.get_small_A()`")]]
-  bool get_small_A() const;
-
   /* Glean { "field": "small_A" } */
   [[deprecated("Use `FOO.small_A() = BAR` instead of `FOO.set_small_A(BAR)`")]]
   bool& set_small_A(bool small_A_);
-
-  /* Glean { "field": "small_B" } */
-  [[deprecated("Use `FOO.small_B().value()` instead of `FOO.get_small_B()`")]]
-  ::std::int32_t get_small_B() const;
-
   /* Glean { "field": "small_B" } */
   [[deprecated("Use `FOO.small_B() = BAR` instead of `FOO.set_small_B(BAR)`")]]
   ::std::int32_t& set_small_B(::std::int32_t small_B_);
@@ -1217,23 +1207,9 @@ class containerStruct final  {
   FOLLY_ERASE const ::std::unique_ptr<::cpp2::SmallStruct>&& fieldX() const&& {
     return static_cast<const ::std::unique_ptr<::cpp2::SmallStruct>&&>(__fbthrift_field_fieldX);
   }
-
-  /* Glean { "field": "fieldA" } */
-  [[deprecated("Use `FOO.fieldA().value()` instead of `FOO.get_fieldA()`")]]
-  bool get_fieldA() const;
-
   /* Glean { "field": "fieldA" } */
   [[deprecated("Use `FOO.fieldA() = BAR` instead of `FOO.set_fieldA(BAR)`")]]
   bool& set_fieldA(bool fieldA_);
-
-  /* Glean { "field": "fieldB" } */
-  [[deprecated("Use `FOO.fieldB().value()` instead of `FOO.get_fieldB()`")]]
-  const ::std::map<::std::string, bool>& get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldB" } */
-  [[deprecated("Use `FOO.fieldB().value()` instead of `FOO.get_fieldB()`")]]
-  ::std::map<::std::string, bool> get_fieldB() &&;
-
   /* Glean { "field": "fieldB" } */
   template <typename T_containerStruct_fieldB_struct_setter = ::std::map<::std::string, bool>>
   [[deprecated("Use `FOO.fieldB() = BAR` instead of `FOO.set_fieldB(BAR)`")]]
@@ -1241,15 +1217,6 @@ class containerStruct final  {
     fieldB_ref() = std::forward<T_containerStruct_fieldB_struct_setter>(fieldB_);
     return __fbthrift_field_fieldB;
   }
-
-  /* Glean { "field": "fieldC" } */
-  [[deprecated("Use `FOO.fieldC().value()` instead of `FOO.get_fieldC()`")]]
-  const ::std::set<::std::int32_t>& get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldC" } */
-  [[deprecated("Use `FOO.fieldC().value()` instead of `FOO.get_fieldC()`")]]
-  ::std::set<::std::int32_t> get_fieldC() &&;
-
   /* Glean { "field": "fieldC" } */
   template <typename T_containerStruct_fieldC_struct_setter = ::std::set<::std::int32_t>>
   [[deprecated("Use `FOO.fieldC() = BAR` instead of `FOO.set_fieldC(BAR)`")]]
@@ -1257,19 +1224,6 @@ class containerStruct final  {
     fieldC_ref() = std::forward<T_containerStruct_fieldC_struct_setter>(fieldC_);
     return __fbthrift_field_fieldC;
   }
-
-  /* Glean { "field": "fieldD" } */
-  [[deprecated("Use `FOO.fieldD().value()` instead of `FOO.get_fieldD()`")]]
-  const ::std::string& get_fieldD() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_fieldD;
-  }
-
-  /* Glean { "field": "fieldD" } */
-  [[deprecated("Use `FOO.fieldD().value()` instead of `FOO.get_fieldD()`")]]
-  ::std::string get_fieldD() && {
-    return static_cast<::std::string&&>(__fbthrift_field_fieldD);
-  }
-
   /* Glean { "field": "fieldD" } */
   template <typename T_containerStruct_fieldD_struct_setter = ::std::string>
   [[deprecated("Use `FOO.fieldD() = BAR` instead of `FOO.set_fieldD(BAR)`")]]
@@ -1277,19 +1231,6 @@ class containerStruct final  {
     fieldD_ref() = std::forward<T_containerStruct_fieldD_struct_setter>(fieldD_);
     return __fbthrift_field_fieldD;
   }
-
-  /* Glean { "field": "fieldE" } */
-  [[deprecated("Use `FOO.fieldE().value()` instead of `FOO.get_fieldE()`")]]
-  const ::std::string& get_fieldE() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_fieldE;
-  }
-
-  /* Glean { "field": "fieldE" } */
-  [[deprecated("Use `FOO.fieldE().value()` instead of `FOO.get_fieldE()`")]]
-  ::std::string get_fieldE() && {
-    return static_cast<::std::string&&>(__fbthrift_field_fieldE);
-  }
-
   /* Glean { "field": "fieldE" } */
   template <typename T_containerStruct_fieldE_struct_setter = ::std::string>
   [[deprecated("Use `FOO.fieldE() = BAR` instead of `FOO.set_fieldE(BAR)`")]]
@@ -1297,15 +1238,6 @@ class containerStruct final  {
     fieldE_ref() = std::forward<T_containerStruct_fieldE_struct_setter>(fieldE_);
     return __fbthrift_field_fieldE;
   }
-
-  /* Glean { "field": "fieldF" } */
-  [[deprecated("Use `FOO.fieldF().value()` instead of `FOO.get_fieldF()`")]]
-  const ::std::vector<::std::vector<::std::vector<::std::int32_t>>>& get_fieldF() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldF" } */
-  [[deprecated("Use `FOO.fieldF().value()` instead of `FOO.get_fieldF()`")]]
-  ::std::vector<::std::vector<::std::vector<::std::int32_t>>> get_fieldF() &&;
-
   /* Glean { "field": "fieldF" } */
   template <typename T_containerStruct_fieldF_struct_setter = ::std::vector<::std::vector<::std::vector<::std::int32_t>>>>
   [[deprecated("Use `FOO.fieldF() = BAR` instead of `FOO.set_fieldF(BAR)`")]]
@@ -1313,15 +1245,6 @@ class containerStruct final  {
     fieldF_ref() = std::forward<T_containerStruct_fieldF_struct_setter>(fieldF_);
     return __fbthrift_field_fieldF;
   }
-
-  /* Glean { "field": "fieldG" } */
-  [[deprecated("Use `FOO.fieldG().value()` instead of `FOO.get_fieldG()`")]]
-  const ::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>>& get_fieldG() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldG" } */
-  [[deprecated("Use `FOO.fieldG().value()` instead of `FOO.get_fieldG()`")]]
-  ::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>> get_fieldG() &&;
-
   /* Glean { "field": "fieldG" } */
   template <typename T_containerStruct_fieldG_struct_setter = ::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>>>
   [[deprecated("Use `FOO.fieldG() = BAR` instead of `FOO.set_fieldG(BAR)`")]]
@@ -1329,15 +1252,6 @@ class containerStruct final  {
     fieldG_ref() = std::forward<T_containerStruct_fieldG_struct_setter>(fieldG_);
     return __fbthrift_field_fieldG;
   }
-
-  /* Glean { "field": "fieldH" } */
-  [[deprecated("Use `FOO.fieldH().value()` instead of `FOO.get_fieldH()`")]]
-  const ::std::vector<::std::set<::std::int32_t>>& get_fieldH() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldH" } */
-  [[deprecated("Use `FOO.fieldH().value()` instead of `FOO.get_fieldH()`")]]
-  ::std::vector<::std::set<::std::int32_t>> get_fieldH() &&;
-
   /* Glean { "field": "fieldH" } */
   template <typename T_containerStruct_fieldH_struct_setter = ::std::vector<::std::set<::std::int32_t>>>
   [[deprecated("Use `FOO.fieldH() = BAR` instead of `FOO.set_fieldH(BAR)`")]]
@@ -1345,23 +1259,9 @@ class containerStruct final  {
     fieldH_ref() = std::forward<T_containerStruct_fieldH_struct_setter>(fieldH_);
     return __fbthrift_field_fieldH;
   }
-
-  /* Glean { "field": "fieldI" } */
-  [[deprecated("Use `FOO.fieldI().value()` instead of `FOO.get_fieldI()`")]]
-  bool get_fieldI() const;
-
   /* Glean { "field": "fieldI" } */
   [[deprecated("Use `FOO.fieldI() = BAR` instead of `FOO.set_fieldI(BAR)`")]]
   bool& set_fieldI(bool fieldI_);
-
-  /* Glean { "field": "fieldJ" } */
-  [[deprecated("Use `FOO.fieldJ().value()` instead of `FOO.get_fieldJ()`")]]
-  const ::std::map<::std::string, ::std::vector<::std::int32_t>>& get_fieldJ() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldJ" } */
-  [[deprecated("Use `FOO.fieldJ().value()` instead of `FOO.get_fieldJ()`")]]
-  ::std::map<::std::string, ::std::vector<::std::int32_t>> get_fieldJ() &&;
-
   /* Glean { "field": "fieldJ" } */
   template <typename T_containerStruct_fieldJ_struct_setter = ::std::map<::std::string, ::std::vector<::std::int32_t>>>
   [[deprecated("Use `FOO.fieldJ() = BAR` instead of `FOO.set_fieldJ(BAR)`")]]
@@ -1369,15 +1269,6 @@ class containerStruct final  {
     fieldJ_ref() = std::forward<T_containerStruct_fieldJ_struct_setter>(fieldJ_);
     return __fbthrift_field_fieldJ;
   }
-
-  /* Glean { "field": "fieldK" } */
-  [[deprecated("Use `FOO.fieldK().value()` instead of `FOO.get_fieldK()`")]]
-  const ::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>>& get_fieldK() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldK" } */
-  [[deprecated("Use `FOO.fieldK().value()` instead of `FOO.get_fieldK()`")]]
-  ::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>> get_fieldK() &&;
-
   /* Glean { "field": "fieldK" } */
   template <typename T_containerStruct_fieldK_struct_setter = ::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>>>
   [[deprecated("Use `FOO.fieldK() = BAR` instead of `FOO.set_fieldK(BAR)`")]]
@@ -1385,15 +1276,6 @@ class containerStruct final  {
     fieldK_ref() = std::forward<T_containerStruct_fieldK_struct_setter>(fieldK_);
     return __fbthrift_field_fieldK;
   }
-
-  /* Glean { "field": "fieldL" } */
-  [[deprecated("Use `FOO.fieldL().value()` instead of `FOO.get_fieldL()`")]]
-  const ::std::set<::std::set<::std::set<bool>>>& get_fieldL() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldL" } */
-  [[deprecated("Use `FOO.fieldL().value()` instead of `FOO.get_fieldL()`")]]
-  ::std::set<::std::set<::std::set<bool>>> get_fieldL() &&;
-
   /* Glean { "field": "fieldL" } */
   template <typename T_containerStruct_fieldL_struct_setter = ::std::set<::std::set<::std::set<bool>>>>
   [[deprecated("Use `FOO.fieldL() = BAR` instead of `FOO.set_fieldL(BAR)`")]]
@@ -1401,15 +1283,6 @@ class containerStruct final  {
     fieldL_ref() = std::forward<T_containerStruct_fieldL_struct_setter>(fieldL_);
     return __fbthrift_field_fieldL;
   }
-
-  /* Glean { "field": "fieldM" } */
-  [[deprecated("Use `FOO.fieldM().value()` instead of `FOO.get_fieldM()`")]]
-  const ::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>>& get_fieldM() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "fieldM" } */
-  [[deprecated("Use `FOO.fieldM().value()` instead of `FOO.get_fieldM()`")]]
-  ::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>> get_fieldM() &&;
-
   /* Glean { "field": "fieldM" } */
   template <typename T_containerStruct_fieldM_struct_setter = ::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>>>
   [[deprecated("Use `FOO.fieldM() = BAR` instead of `FOO.set_fieldM(BAR)`")]]
@@ -1417,11 +1290,6 @@ class containerStruct final  {
     fieldM_ref() = std::forward<T_containerStruct_fieldM_struct_setter>(fieldM_);
     return __fbthrift_field_fieldM;
   }
-
-  /* Glean { "field": "fieldQ" } */
-  [[deprecated("Use `FOO.fieldQ().value()` instead of `FOO.get_fieldQ()`")]]
-  ::cpp2::MyEnumA get_fieldQ() const;
-
   /* Glean { "field": "fieldQ" } */
   [[deprecated("Use `FOO.fieldQ() = BAR` instead of `FOO.set_fieldQ(BAR)`")]]
   ::cpp2::MyEnumA& set_fieldQ(::cpp2::MyEnumA fieldQ_);

@@ -82,10 +82,6 @@ bool NonOrderableStruct::operator==([[maybe_unused]] const NonOrderableStruct& r
 
 
 
-::std::int32_t NonOrderableStruct::get_field1() const {
-  return __fbthrift_field_field1;
-}
-
 ::std::int32_t& NonOrderableStruct::set_field1(::std::int32_t field1_) {
   field1_ref() = field1_;
   return __fbthrift_field_field1;
@@ -271,10 +267,6 @@ std::partial_ordering OrderableStruct::operator<=>([[maybe_unused]] const Ordera
   return ::apache::thrift::op::compare<OrderableStruct>(*this, rhs);
 }
 
-
-::std::int32_t OrderableStruct::get_field1() const {
-  return __fbthrift_field_field1;
-}
 
 ::std::int32_t& OrderableStruct::set_field1(::std::int32_t field1_) {
   field1_ref() = field1_;

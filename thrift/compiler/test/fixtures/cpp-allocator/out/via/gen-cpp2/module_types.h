@@ -276,19 +276,6 @@ class AllocatorVia final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> plain_int() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_plain_int), __isset.at(2), __isset.bit(2)};
   }
-
-  /* Glean { "field": "aa_string" } */
-  [[deprecated("Use `FOO.aa_string().value()` instead of `FOO.get_aa_string()`")]]
-  const ::test::fixtures::cpp_allocator_via::PmrString& get_aa_string() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_aa_string;
-  }
-
-  /* Glean { "field": "aa_string" } */
-  [[deprecated("Use `FOO.aa_string().value()` instead of `FOO.get_aa_string()`")]]
-  ::test::fixtures::cpp_allocator_via::PmrString get_aa_string() && {
-    return static_cast<::test::fixtures::cpp_allocator_via::PmrString&&>(__fbthrift_field_aa_string);
-  }
-
   /* Glean { "field": "aa_string" } */
   template <typename T_AllocatorVia_aa_string_struct_setter = ::test::fixtures::cpp_allocator_via::PmrString>
   [[deprecated("Use `FOO.aa_string() = BAR` instead of `FOO.set_aa_string(BAR)`")]]
@@ -296,15 +283,6 @@ class AllocatorVia final  {
     aa_string_ref() = std::forward<T_AllocatorVia_aa_string_struct_setter>(aa_string_);
     return __fbthrift_field_aa_string;
   }
-
-  /* Glean { "field": "aa_list" } */
-  [[deprecated("Use `FOO.aa_list().value()` instead of `FOO.get_aa_list()`")]]
-  const ::test::fixtures::cpp_allocator_via::PmrStringList& get_aa_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "aa_list" } */
-  [[deprecated("Use `FOO.aa_list().value()` instead of `FOO.get_aa_list()`")]]
-  ::test::fixtures::cpp_allocator_via::PmrStringList get_aa_list() &&;
-
   /* Glean { "field": "aa_list" } */
   template <typename T_AllocatorVia_aa_list_struct_setter = ::test::fixtures::cpp_allocator_via::PmrStringList>
   [[deprecated("Use `FOO.aa_list() = BAR` instead of `FOO.set_aa_list(BAR)`")]]
@@ -312,11 +290,6 @@ class AllocatorVia final  {
     aa_list_ref() = std::forward<T_AllocatorVia_aa_list_struct_setter>(aa_list_);
     return __fbthrift_field_aa_list;
   }
-
-  /* Glean { "field": "plain_int" } */
-  [[deprecated("Use `FOO.plain_int().value()` instead of `FOO.get_plain_int()`")]]
-  ::std::int32_t get_plain_int() const;
-
   /* Glean { "field": "plain_int" } */
   [[deprecated("Use `FOO.plain_int() = BAR` instead of `FOO.set_plain_int(BAR)`")]]
   ::std::int32_t& set_plain_int(::std::int32_t plain_int_);

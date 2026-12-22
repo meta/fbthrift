@@ -16,46 +16,6 @@
 
 }}{{#each struct.fields as |field|}}
     {{#if field.has_deprecated_accessors?}}
-      {{#if field.optional?}}
-
-  {{#partial glean.field_annotation field=field}}
-  [[deprecated("Use `FOO.{{field.cpp_name}}().value()` instead of `FOO.get_{{field.cpp_name}}()`")]]
-  const {{field.cpp_storage_type}}* get_{{field.cpp_name}}() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  {{#partial glean.field_annotation field=field}}
-  [[deprecated("Use `FOO.{{field.cpp_name}}().value()` instead of `FOO.get_{{field.cpp_name}}()`")]]
-  {{field.cpp_storage_type}}* get_{{field.cpp_name}}() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  {{field.cpp_storage_type}}* get_{{field.cpp_name}}() && = delete;
-      {{#else if field.type.resolves_to_fixed_size?}}
-
-  {{#partial glean.field_annotation field=field}}
-  [[deprecated("Use `FOO.{{field.cpp_name}}().value()` instead of `FOO.get_{{field.cpp_name}}()`")]]
-  {{field.cpp_storage_type}} get_{{field.cpp_name}}() const;
-      {{#else if (or field.type.container? field.type.structured?)}}
-
-  {{#partial glean.field_annotation field=field}}
-  [[deprecated("Use `FOO.{{field.cpp_name}}().value()` instead of `FOO.get_{{field.cpp_name}}()`")]]
-  const {{field.cpp_storage_type}}& get_{{field.cpp_name}}() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  {{#partial glean.field_annotation field=field}}
-  [[deprecated("Use `FOO.{{field.cpp_name}}().value()` instead of `FOO.get_{{field.cpp_name}}()`")]]
-  {{field.cpp_storage_type}} get_{{field.cpp_name}}() &&;
-      {{#else}}
-
-  {{#partial glean.field_annotation field=field}}
-  [[deprecated("Use `FOO.{{field.cpp_name}}().value()` instead of `FOO.get_{{field.cpp_name}}()`")]]
-  const {{field.cpp_storage_type}}& get_{{field.cpp_name}}() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return {{field.cpp_storage_name}};
-  }
-
-  {{#partial glean.field_annotation field=field}}
-  [[deprecated("Use `FOO.{{field.cpp_name}}().value()` instead of `FOO.get_{{field.cpp_name}}()`")]]
-  {{field.cpp_storage_type}} get_{{field.cpp_name}}() && {
-    return static_cast<{{field.cpp_storage_type}}&&>({{field.cpp_storage_name}});
-  }
-      {{/if field.optional?}}
-
       {{#if field.type.resolves_to_fixed_size?}}
   {{#partial glean.field_annotation field=field}}
   [[deprecated("Use `FOO.{{field.cpp_name}}() = BAR` instead of `FOO.set_{{field.cpp_name}}(BAR)`")]]

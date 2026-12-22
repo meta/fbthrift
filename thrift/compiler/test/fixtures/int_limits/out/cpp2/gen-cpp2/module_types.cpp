@@ -111,17 +111,9 @@ std::partial_ordering Limits::operator<=>([[maybe_unused]] const Limits& rhs) co
 }
 
 
-::std::int64_t Limits::get_max_i64_field() const {
-  return __fbthrift_field_max_i64_field;
-}
-
 ::std::int64_t& Limits::set_max_i64_field(::std::int64_t max_i64_field_) {
   max_i64_field_ref() = max_i64_field_;
   return __fbthrift_field_max_i64_field;
-}
-
-::std::int64_t Limits::get_min_i64_field() const {
-  return __fbthrift_field_min_i64_field;
 }
 
 ::std::int64_t& Limits::set_min_i64_field(::std::int64_t min_i64_field_) {
@@ -129,17 +121,9 @@ std::partial_ordering Limits::operator<=>([[maybe_unused]] const Limits& rhs) co
   return __fbthrift_field_min_i64_field;
 }
 
-::std::int32_t Limits::get_max_i32_field() const {
-  return __fbthrift_field_max_i32_field;
-}
-
 ::std::int32_t& Limits::set_max_i32_field(::std::int32_t max_i32_field_) {
   max_i32_field_ref() = max_i32_field_;
   return __fbthrift_field_max_i32_field;
-}
-
-::std::int32_t Limits::get_min_i32_field() const {
-  return __fbthrift_field_min_i32_field;
 }
 
 ::std::int32_t& Limits::set_min_i32_field(::std::int32_t min_i32_field_) {
@@ -147,17 +131,9 @@ std::partial_ordering Limits::operator<=>([[maybe_unused]] const Limits& rhs) co
   return __fbthrift_field_min_i32_field;
 }
 
-::std::int16_t Limits::get_max_i16_field() const {
-  return __fbthrift_field_max_i16_field;
-}
-
 ::std::int16_t& Limits::set_max_i16_field(::std::int16_t max_i16_field_) {
   max_i16_field_ref() = max_i16_field_;
   return __fbthrift_field_max_i16_field;
-}
-
-::std::int16_t Limits::get_min_i16_field() const {
-  return __fbthrift_field_min_i16_field;
 }
 
 ::std::int16_t& Limits::set_min_i16_field(::std::int16_t min_i16_field_) {
@@ -165,17 +141,9 @@ std::partial_ordering Limits::operator<=>([[maybe_unused]] const Limits& rhs) co
   return __fbthrift_field_min_i16_field;
 }
 
-::std::int8_t Limits::get_max_byte_field() const {
-  return __fbthrift_field_max_byte_field;
-}
-
 ::std::int8_t& Limits::set_max_byte_field(::std::int8_t max_byte_field_) {
   max_byte_field_ref() = max_byte_field_;
   return __fbthrift_field_max_byte_field;
-}
-
-::std::int8_t Limits::get_min_byte_field() const {
-  return __fbthrift_field_min_byte_field;
 }
 
 ::std::int8_t& Limits::set_min_byte_field(::std::int8_t min_byte_field_) {

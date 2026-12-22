@@ -681,14 +681,6 @@ std::partial_ordering StructWithUnion::operator<=>([[maybe_unused]] const Struct
 }
 
 
-const ::cpp2::MyField& StructWithUnion::get_f() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_f;
-}
-
-::cpp2::MyField StructWithUnion::get_f() && {
-  return static_cast<::cpp2::MyField&&>(__fbthrift_field_f);
-}
-
 void swap([[maybe_unused]] StructWithUnion& a, [[maybe_unused]] StructWithUnion& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_u, b.__fbthrift_field_u);
@@ -766,14 +758,6 @@ std::partial_ordering RecursiveStruct::operator<=>([[maybe_unused]] const Recurs
   return ::apache::thrift::op::compare<RecursiveStruct>(*this, rhs);
 }
 
-
-const ::std::vector<::cpp2::RecursiveStruct>* RecursiveStruct::get_mes() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return mes_ref().has_value() ? std::addressof(__fbthrift_field_mes) : nullptr;
-}
-
-::std::vector<::cpp2::RecursiveStruct>* RecursiveStruct::get_mes() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return mes_ref().has_value() ? std::addressof(__fbthrift_field_mes) : nullptr;
-}
 
 void swap([[maybe_unused]] RecursiveStruct& a, [[maybe_unused]] RecursiveStruct& b) {
   using ::std::swap;

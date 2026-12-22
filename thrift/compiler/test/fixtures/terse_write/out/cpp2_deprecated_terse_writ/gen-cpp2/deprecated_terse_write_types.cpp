@@ -686,17 +686,9 @@ std::partial_ordering FieldLevelTerseStruct::operator<=>([[maybe_unused]] const 
 }
 
 
-bool FieldLevelTerseStruct::get_bool_field() const {
-  return __fbthrift_field_bool_field;
-}
-
 bool& FieldLevelTerseStruct::set_bool_field(bool bool_field_) {
   bool_field_ref() = bool_field_;
   return __fbthrift_field_bool_field;
-}
-
-::std::int8_t FieldLevelTerseStruct::get_byte_field() const {
-  return __fbthrift_field_byte_field;
 }
 
 ::std::int8_t& FieldLevelTerseStruct::set_byte_field(::std::int8_t byte_field_) {
@@ -704,17 +696,9 @@ bool& FieldLevelTerseStruct::set_bool_field(bool bool_field_) {
   return __fbthrift_field_byte_field;
 }
 
-::std::int16_t FieldLevelTerseStruct::get_short_field() const {
-  return __fbthrift_field_short_field;
-}
-
 ::std::int16_t& FieldLevelTerseStruct::set_short_field(::std::int16_t short_field_) {
   short_field_ref() = short_field_;
   return __fbthrift_field_short_field;
-}
-
-::std::int32_t FieldLevelTerseStruct::get_int_field() const {
-  return __fbthrift_field_int_field;
 }
 
 ::std::int32_t& FieldLevelTerseStruct::set_int_field(::std::int32_t int_field_) {
@@ -722,17 +706,9 @@ bool& FieldLevelTerseStruct::set_bool_field(bool bool_field_) {
   return __fbthrift_field_int_field;
 }
 
-::std::int64_t FieldLevelTerseStruct::get_long_field() const {
-  return __fbthrift_field_long_field;
-}
-
 ::std::int64_t& FieldLevelTerseStruct::set_long_field(::std::int64_t long_field_) {
   long_field_ref() = long_field_;
   return __fbthrift_field_long_field;
-}
-
-float FieldLevelTerseStruct::get_float_field() const {
-  return __fbthrift_field_float_field;
 }
 
 float& FieldLevelTerseStruct::set_float_field(float float_field_) {
@@ -740,66 +716,14 @@ float& FieldLevelTerseStruct::set_float_field(float float_field_) {
   return __fbthrift_field_float_field;
 }
 
-double FieldLevelTerseStruct::get_double_field() const {
-  return __fbthrift_field_double_field;
-}
-
 double& FieldLevelTerseStruct::set_double_field(double double_field_) {
   double_field_ref() = double_field_;
   return __fbthrift_field_double_field;
 }
 
-::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum FieldLevelTerseStruct::get_enum_field() const {
-  return __fbthrift_field_enum_field;
-}
-
 ::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum& FieldLevelTerseStruct::set_enum_field(::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum enum_field_) {
   enum_field_ref() = enum_field_;
   return __fbthrift_field_enum_field;
-}
-
-const ::std::vector<::std::int16_t>& FieldLevelTerseStruct::get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_field;
-}
-
-::std::vector<::std::int16_t> FieldLevelTerseStruct::get_list_field() && {
-  return static_cast<::std::vector<::std::int16_t>&&>(__fbthrift_field_list_field);
-}
-
-const ::std::set<::std::int16_t>& FieldLevelTerseStruct::get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_set_field;
-}
-
-::std::set<::std::int16_t> FieldLevelTerseStruct::get_set_field() && {
-  return static_cast<::std::set<::std::int16_t>&&>(__fbthrift_field_set_field);
-}
-
-const ::std::map<::std::int16_t, ::std::int16_t>& FieldLevelTerseStruct::get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_map_field;
-}
-
-::std::map<::std::int16_t, ::std::int16_t> FieldLevelTerseStruct::get_map_field() && {
-  return static_cast<::std::map<::std::int16_t, ::std::int16_t>&&>(__fbthrift_field_map_field);
-}
-
-const ::facebook::thrift::test::fixtures::terse_write::deprecated::MyStruct& FieldLevelTerseStruct::get_struct_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_struct_field;
-}
-
-::facebook::thrift::test::fixtures::terse_write::deprecated::MyStruct FieldLevelTerseStruct::get_struct_field() && {
-  return static_cast<::facebook::thrift::test::fixtures::terse_write::deprecated::MyStruct&&>(__fbthrift_field_struct_field);
-}
-
-const ::facebook::thrift::test::fixtures::terse_write::deprecated::MyUnion& FieldLevelTerseStruct::get_union_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_union_field;
-}
-
-::facebook::thrift::test::fixtures::terse_write::deprecated::MyUnion FieldLevelTerseStruct::get_union_field() && {
-  return static_cast<::facebook::thrift::test::fixtures::terse_write::deprecated::MyUnion&&>(__fbthrift_field_union_field);
-}
-
-std::unique_ptr<folly::IOBuf> FieldLevelTerseStruct::get_iobuf_ptr_field() const {
-  return __fbthrift_field_iobuf_ptr_field;
 }
 
 std::unique_ptr<folly::IOBuf>& FieldLevelTerseStruct::set_iobuf_ptr_field(std::unique_ptr<folly::IOBuf> iobuf_ptr_field_) {
@@ -1150,17 +1074,9 @@ std::partial_ordering DeprecatedTerseWriteWithCustomDefault::operator<=>([[maybe
 }
 
 
-bool DeprecatedTerseWriteWithCustomDefault::get_bool_field() const {
-  return __fbthrift_field_bool_field;
-}
-
 bool& DeprecatedTerseWriteWithCustomDefault::set_bool_field(bool bool_field_) {
   bool_field_ref() = bool_field_;
   return __fbthrift_field_bool_field;
-}
-
-::std::int8_t DeprecatedTerseWriteWithCustomDefault::get_byte_field() const {
-  return __fbthrift_field_byte_field;
 }
 
 ::std::int8_t& DeprecatedTerseWriteWithCustomDefault::set_byte_field(::std::int8_t byte_field_) {
@@ -1168,17 +1084,9 @@ bool& DeprecatedTerseWriteWithCustomDefault::set_bool_field(bool bool_field_) {
   return __fbthrift_field_byte_field;
 }
 
-::std::int16_t DeprecatedTerseWriteWithCustomDefault::get_short_field() const {
-  return __fbthrift_field_short_field;
-}
-
 ::std::int16_t& DeprecatedTerseWriteWithCustomDefault::set_short_field(::std::int16_t short_field_) {
   short_field_ref() = short_field_;
   return __fbthrift_field_short_field;
-}
-
-::std::int32_t DeprecatedTerseWriteWithCustomDefault::get_int_field() const {
-  return __fbthrift_field_int_field;
 }
 
 ::std::int32_t& DeprecatedTerseWriteWithCustomDefault::set_int_field(::std::int32_t int_field_) {
@@ -1186,17 +1094,9 @@ bool& DeprecatedTerseWriteWithCustomDefault::set_bool_field(bool bool_field_) {
   return __fbthrift_field_int_field;
 }
 
-::std::int64_t DeprecatedTerseWriteWithCustomDefault::get_long_field() const {
-  return __fbthrift_field_long_field;
-}
-
 ::std::int64_t& DeprecatedTerseWriteWithCustomDefault::set_long_field(::std::int64_t long_field_) {
   long_field_ref() = long_field_;
   return __fbthrift_field_long_field;
-}
-
-float DeprecatedTerseWriteWithCustomDefault::get_float_field() const {
-  return __fbthrift_field_float_field;
 }
 
 float& DeprecatedTerseWriteWithCustomDefault::set_float_field(float float_field_) {
@@ -1204,46 +1104,14 @@ float& DeprecatedTerseWriteWithCustomDefault::set_float_field(float float_field_
   return __fbthrift_field_float_field;
 }
 
-double DeprecatedTerseWriteWithCustomDefault::get_double_field() const {
-  return __fbthrift_field_double_field;
-}
-
 double& DeprecatedTerseWriteWithCustomDefault::set_double_field(double double_field_) {
   double_field_ref() = double_field_;
   return __fbthrift_field_double_field;
 }
 
-::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum DeprecatedTerseWriteWithCustomDefault::get_enum_field() const {
-  return __fbthrift_field_enum_field;
-}
-
 ::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum& DeprecatedTerseWriteWithCustomDefault::set_enum_field(::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum enum_field_) {
   enum_field_ref() = enum_field_;
   return __fbthrift_field_enum_field;
-}
-
-const ::std::vector<::std::int16_t>& DeprecatedTerseWriteWithCustomDefault::get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_field;
-}
-
-::std::vector<::std::int16_t> DeprecatedTerseWriteWithCustomDefault::get_list_field() && {
-  return static_cast<::std::vector<::std::int16_t>&&>(__fbthrift_field_list_field);
-}
-
-const ::std::set<::std::int16_t>& DeprecatedTerseWriteWithCustomDefault::get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_set_field;
-}
-
-::std::set<::std::int16_t> DeprecatedTerseWriteWithCustomDefault::get_set_field() && {
-  return static_cast<::std::set<::std::int16_t>&&>(__fbthrift_field_set_field);
-}
-
-const ::std::map<::std::int16_t, ::std::int16_t>& DeprecatedTerseWriteWithCustomDefault::get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_map_field;
-}
-
-::std::map<::std::int16_t, ::std::int16_t> DeprecatedTerseWriteWithCustomDefault::get_map_field() && {
-  return static_cast<::std::map<::std::int16_t, ::std::int16_t>&&>(__fbthrift_field_map_field);
 }
 
 void swap([[maybe_unused]] DeprecatedTerseWriteWithCustomDefault& a, [[maybe_unused]] DeprecatedTerseWriteWithCustomDefault& b) {
@@ -1462,17 +1330,9 @@ std::partial_ordering DeprecatedTerseWriteWithRedundantCustomDefault::operator<=
 }
 
 
-bool DeprecatedTerseWriteWithRedundantCustomDefault::get_bool_field() const {
-  return __fbthrift_field_bool_field;
-}
-
 bool& DeprecatedTerseWriteWithRedundantCustomDefault::set_bool_field(bool bool_field_) {
   bool_field_ref() = bool_field_;
   return __fbthrift_field_bool_field;
-}
-
-::std::int8_t DeprecatedTerseWriteWithRedundantCustomDefault::get_byte_field() const {
-  return __fbthrift_field_byte_field;
 }
 
 ::std::int8_t& DeprecatedTerseWriteWithRedundantCustomDefault::set_byte_field(::std::int8_t byte_field_) {
@@ -1480,17 +1340,9 @@ bool& DeprecatedTerseWriteWithRedundantCustomDefault::set_bool_field(bool bool_f
   return __fbthrift_field_byte_field;
 }
 
-::std::int16_t DeprecatedTerseWriteWithRedundantCustomDefault::get_short_field() const {
-  return __fbthrift_field_short_field;
-}
-
 ::std::int16_t& DeprecatedTerseWriteWithRedundantCustomDefault::set_short_field(::std::int16_t short_field_) {
   short_field_ref() = short_field_;
   return __fbthrift_field_short_field;
-}
-
-::std::int32_t DeprecatedTerseWriteWithRedundantCustomDefault::get_int_field() const {
-  return __fbthrift_field_int_field;
 }
 
 ::std::int32_t& DeprecatedTerseWriteWithRedundantCustomDefault::set_int_field(::std::int32_t int_field_) {
@@ -1498,17 +1350,9 @@ bool& DeprecatedTerseWriteWithRedundantCustomDefault::set_bool_field(bool bool_f
   return __fbthrift_field_int_field;
 }
 
-::std::int64_t DeprecatedTerseWriteWithRedundantCustomDefault::get_long_field() const {
-  return __fbthrift_field_long_field;
-}
-
 ::std::int64_t& DeprecatedTerseWriteWithRedundantCustomDefault::set_long_field(::std::int64_t long_field_) {
   long_field_ref() = long_field_;
   return __fbthrift_field_long_field;
-}
-
-float DeprecatedTerseWriteWithRedundantCustomDefault::get_float_field() const {
-  return __fbthrift_field_float_field;
 }
 
 float& DeprecatedTerseWriteWithRedundantCustomDefault::set_float_field(float float_field_) {
@@ -1516,46 +1360,14 @@ float& DeprecatedTerseWriteWithRedundantCustomDefault::set_float_field(float flo
   return __fbthrift_field_float_field;
 }
 
-double DeprecatedTerseWriteWithRedundantCustomDefault::get_double_field() const {
-  return __fbthrift_field_double_field;
-}
-
 double& DeprecatedTerseWriteWithRedundantCustomDefault::set_double_field(double double_field_) {
   double_field_ref() = double_field_;
   return __fbthrift_field_double_field;
 }
 
-::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum DeprecatedTerseWriteWithRedundantCustomDefault::get_enum_field() const {
-  return __fbthrift_field_enum_field;
-}
-
 ::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum& DeprecatedTerseWriteWithRedundantCustomDefault::set_enum_field(::facebook::thrift::test::fixtures::terse_write::deprecated::MyEnum enum_field_) {
   enum_field_ref() = enum_field_;
   return __fbthrift_field_enum_field;
-}
-
-const ::std::vector<::std::int16_t>& DeprecatedTerseWriteWithRedundantCustomDefault::get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_field;
-}
-
-::std::vector<::std::int16_t> DeprecatedTerseWriteWithRedundantCustomDefault::get_list_field() && {
-  return static_cast<::std::vector<::std::int16_t>&&>(__fbthrift_field_list_field);
-}
-
-const ::std::set<::std::int16_t>& DeprecatedTerseWriteWithRedundantCustomDefault::get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_set_field;
-}
-
-::std::set<::std::int16_t> DeprecatedTerseWriteWithRedundantCustomDefault::get_set_field() && {
-  return static_cast<::std::set<::std::int16_t>&&>(__fbthrift_field_set_field);
-}
-
-const ::std::map<::std::int16_t, ::std::int16_t>& DeprecatedTerseWriteWithRedundantCustomDefault::get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_map_field;
-}
-
-::std::map<::std::int16_t, ::std::int16_t> DeprecatedTerseWriteWithRedundantCustomDefault::get_map_field() && {
-  return static_cast<::std::map<::std::int16_t, ::std::int16_t>&&>(__fbthrift_field_map_field);
 }
 
 void swap([[maybe_unused]] DeprecatedTerseWriteWithRedundantCustomDefault& a, [[maybe_unused]] DeprecatedTerseWriteWithRedundantCustomDefault& b) {

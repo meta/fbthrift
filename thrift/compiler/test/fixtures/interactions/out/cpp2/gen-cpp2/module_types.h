@@ -158,19 +158,6 @@ class FOLLY_EXPORT CustomException : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> message() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_message), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  const ::std::string& get_message() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_message;
-  }
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  ::std::string get_message() && {
-    return static_cast<::std::string&&>(__fbthrift_field_message);
-  }
-
   /* Glean { "field": "message" } */
   template <typename T_CustomException_message_struct_setter = ::std::string>
   [[deprecated("Use `FOO.message() = BAR` instead of `FOO.set_message(BAR)`")]]
@@ -313,19 +300,6 @@ class ShouldBeBoxed final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> sessionId() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_sessionId), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "sessionId" } */
-  [[deprecated("Use `FOO.sessionId().value()` instead of `FOO.get_sessionId()`")]]
-  const ::std::string& get_sessionId() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_sessionId;
-  }
-
-  /* Glean { "field": "sessionId" } */
-  [[deprecated("Use `FOO.sessionId().value()` instead of `FOO.get_sessionId()`")]]
-  ::std::string get_sessionId() && {
-    return static_cast<::std::string&&>(__fbthrift_field_sessionId);
-  }
-
   /* Glean { "field": "sessionId" } */
   template <typename T_ShouldBeBoxed_sessionId_struct_setter = ::std::string>
   [[deprecated("Use `FOO.sessionId() = BAR` instead of `FOO.set_sessionId(BAR)`")]]

@@ -197,23 +197,9 @@ class Included final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> MyTransitiveField() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_MyTransitiveField), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "MyIntField" } */
-  [[deprecated("Use `FOO.MyIntField().value()` instead of `FOO.get_MyIntField()`")]]
-  ::std::int64_t get_MyIntField() const;
-
   /* Glean { "field": "MyIntField" } */
   [[deprecated("Use `FOO.MyIntField() = BAR` instead of `FOO.set_MyIntField(BAR)`")]]
   ::std::int64_t& set_MyIntField(::std::int64_t MyIntField_);
-
-  /* Glean { "field": "MyTransitiveField" } */
-  [[deprecated("Use `FOO.MyTransitiveField().value()` instead of `FOO.get_MyTransitiveField()`")]]
-  const ::cpp2::Foo& get_MyTransitiveField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "MyTransitiveField" } */
-  [[deprecated("Use `FOO.MyTransitiveField().value()` instead of `FOO.get_MyTransitiveField()`")]]
-  ::cpp2::Foo get_MyTransitiveField() &&;
-
   /* Glean { "field": "MyTransitiveField" } */
   template <typename T_Included_MyTransitiveField_struct_setter = ::cpp2::Foo>
   [[deprecated("Use `FOO.MyTransitiveField() = BAR` instead of `FOO.set_MyTransitiveField(BAR)`")]]

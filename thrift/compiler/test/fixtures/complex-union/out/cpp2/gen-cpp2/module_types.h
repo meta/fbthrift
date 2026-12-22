@@ -401,60 +401,6 @@ class ComplexUnion final  {
     return value_.stringRef;
   }
 
-  /* Glean { "field": "intValue" } */
-  [[deprecated("Use `FOO.intValue().value()` instead of `FOO.get_intValue()`")]]
-  ::std::int64_t const& get_intValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::intValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.intValue;
-  }
-
-  /* Glean { "field": "stringValue" } */
-  [[deprecated("Use `FOO.stringValue().value()` instead of `FOO.get_stringValue()`")]]
-  ::std::string const& get_stringValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::stringValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.stringValue;
-  }
-
-  /* Glean { "field": "intListValue" } */
-  [[deprecated("Use `FOO.intListValue().value()` instead of `FOO.get_intListValue()`")]]
-  ::std::vector<::std::int64_t> const& get_intListValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::intListValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.intListValue;
-  }
-
-  /* Glean { "field": "stringListValue" } */
-  [[deprecated("Use `FOO.stringListValue().value()` instead of `FOO.get_stringListValue()`")]]
-  ::std::vector<::std::string> const& get_stringListValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::stringListValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.stringListValue;
-  }
-
-  /* Glean { "field": "typedefValue" } */
-  [[deprecated("Use `FOO.typedefValue().value()` instead of `FOO.get_typedefValue()`")]]
-  ::cpp2::containerTypedef const& get_typedefValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::typedefValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.typedefValue;
-  }
-
-  /* Glean { "field": "stringRef" } */
-  [[deprecated("Use `FOO.stringRef().value()` instead of `FOO.get_stringRef()`")]]
-  ::std::unique_ptr<::std::string> const& get_stringRef() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::stringRef) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.stringRef;
-  }
-
   ::std::int64_t& mutable_intValue() {
     assert(getType() == Type::intValue);
     return value_.intValue;
@@ -878,24 +824,6 @@ class ListUnion final  {
     return value_.stringListValue;
   }
 
-  /* Glean { "field": "intListValue" } */
-  [[deprecated("Use `FOO.intListValue().value()` instead of `FOO.get_intListValue()`")]]
-  ::std::vector<::std::int64_t> const& get_intListValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::intListValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.intListValue;
-  }
-
-  /* Glean { "field": "stringListValue" } */
-  [[deprecated("Use `FOO.stringListValue().value()` instead of `FOO.get_stringListValue()`")]]
-  ::std::vector<::std::string> const& get_stringListValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::stringListValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.stringListValue;
-  }
-
   ::std::vector<::std::int64_t>& mutable_intListValue() {
     assert(getType() == Type::intListValue);
     return value_.intListValue;
@@ -1148,24 +1076,6 @@ class DataUnion final  {
     return value_.stringData;
   }
 
-
-  /* Glean { "field": "binaryData" } */
-  [[deprecated("Use `FOO.binaryData().value()` instead of `FOO.get_binaryData()`")]]
-  ::std::string const& get_binaryData() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::binaryData) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.binaryData;
-  }
-
-  /* Glean { "field": "stringData" } */
-  [[deprecated("Use `FOO.stringData().value()` instead of `FOO.get_stringData()`")]]
-  ::std::string const& get_stringData() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::stringData) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.stringData;
-  }
 
   ::std::string& mutable_binaryData() {
     assert(getType() == Type::binaryData);
@@ -1468,19 +1378,6 @@ class Val final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> typedefValue() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_typedefValue), __isset.at(2), __isset.bit(2)};
   }
-
-  /* Glean { "field": "strVal" } */
-  [[deprecated("Use `FOO.strVal().value()` instead of `FOO.get_strVal()`")]]
-  const ::std::string& get_strVal() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_strVal;
-  }
-
-  /* Glean { "field": "strVal" } */
-  [[deprecated("Use `FOO.strVal().value()` instead of `FOO.get_strVal()`")]]
-  ::std::string get_strVal() && {
-    return static_cast<::std::string&&>(__fbthrift_field_strVal);
-  }
-
   /* Glean { "field": "strVal" } */
   template <typename T_Val_strVal_struct_setter = ::std::string>
   [[deprecated("Use `FOO.strVal() = BAR` instead of `FOO.set_strVal(BAR)`")]]
@@ -1488,23 +1385,9 @@ class Val final  {
     strVal_ref() = std::forward<T_Val_strVal_struct_setter>(strVal_);
     return __fbthrift_field_strVal;
   }
-
-  /* Glean { "field": "intVal" } */
-  [[deprecated("Use `FOO.intVal().value()` instead of `FOO.get_intVal()`")]]
-  ::std::int32_t get_intVal() const;
-
   /* Glean { "field": "intVal" } */
   [[deprecated("Use `FOO.intVal() = BAR` instead of `FOO.set_intVal(BAR)`")]]
   ::std::int32_t& set_intVal(::std::int32_t intVal_);
-
-  /* Glean { "field": "typedefValue" } */
-  [[deprecated("Use `FOO.typedefValue().value()` instead of `FOO.get_typedefValue()`")]]
-  const ::cpp2::containerTypedef& get_typedefValue() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "typedefValue" } */
-  [[deprecated("Use `FOO.typedefValue().value()` instead of `FOO.get_typedefValue()`")]]
-  ::cpp2::containerTypedef get_typedefValue() &&;
-
   /* Glean { "field": "typedefValue" } */
   template <typename T_Val_typedefValue_struct_setter = ::cpp2::containerTypedef>
   [[deprecated("Use `FOO.typedefValue() = BAR` instead of `FOO.set_typedefValue(BAR)`")]]
@@ -1670,24 +1553,6 @@ class ValUnion final  {
     __fbthrift_clear();
     ::new (std::addressof(value_.v2)) ::cpp2::Val(std::forward<T>(t)...);
     fbthrift_type_ = folly::to_underlying(Type::v2);
-    return value_.v2;
-  }
-
-  /* Glean { "field": "v1" } */
-  [[deprecated("Use `FOO.v1().value()` instead of `FOO.get_v1()`")]]
-  ::cpp2::Val const& get_v1() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::v1) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.v1;
-  }
-
-  /* Glean { "field": "v2" } */
-  [[deprecated("Use `FOO.v2().value()` instead of `FOO.get_v2()`")]]
-  ::cpp2::Val const& get_v2() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::v2) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
     return value_.v2;
   }
 
@@ -1944,24 +1809,6 @@ class VirtualComplexUnion  {
   }
 
 
-  /* Glean { "field": "thingOne" } */
-  [[deprecated("Use `FOO.thingOne().value()` instead of `FOO.get_thingOne()`")]]
-  ::std::string const& get_thingOne() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::thingOne) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.thingOne;
-  }
-
-  /* Glean { "field": "thingTwo" } */
-  [[deprecated("Use `FOO.thingTwo().value()` instead of `FOO.get_thingTwo()`")]]
-  ::std::string const& get_thingTwo() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::thingTwo) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.thingTwo;
-  }
-
   ::std::string& mutable_thingOne() {
     assert(getType() == Type::thingOne);
     return value_.thingOne;
@@ -2180,11 +2027,6 @@ class NonCopyableStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> num() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_num), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "num" } */
-  [[deprecated("Use `FOO.num().value()` instead of `FOO.get_num()`")]]
-  ::std::int64_t get_num() const;
-
   /* Glean { "field": "num" } */
   [[deprecated("Use `FOO.num() = BAR` instead of `FOO.set_num(BAR)`")]]
   ::std::int64_t& set_num(::std::int64_t num_);
@@ -2298,15 +2140,6 @@ class NonCopyableUnion final  {
     __fbthrift_clear();
     ::new (std::addressof(value_.s)) ::cpp2::NonCopyableStruct(std::forward<T>(t)...);
     fbthrift_type_ = folly::to_underlying(Type::s);
-    return value_.s;
-  }
-
-  /* Glean { "field": "s" } */
-  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
-  ::cpp2::NonCopyableStruct const& get_s() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::s) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
     return value_.s;
   }
 

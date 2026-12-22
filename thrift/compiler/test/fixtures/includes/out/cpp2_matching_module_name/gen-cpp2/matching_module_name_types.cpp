@@ -48,14 +48,6 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
-const ::matching_module_name::OtherStruct& MyStruct::get_OtherStructField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_OtherStructField;
-}
-
-::matching_module_name::OtherStruct MyStruct::get_OtherStructField() && {
-  return static_cast<::matching_module_name::OtherStruct&&>(__fbthrift_field_OtherStructField);
-}
-
 void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_OtherStructField, b.__fbthrift_field_OtherStructField);

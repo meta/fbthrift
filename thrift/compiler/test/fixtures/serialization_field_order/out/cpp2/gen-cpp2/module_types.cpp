@@ -58,26 +58,14 @@ std::partial_ordering Foo::operator<=>([[maybe_unused]] const Foo& rhs) const {
 }
 
 
-::std::int32_t Foo::get_field1() const {
-  return __fbthrift_field_field1;
-}
-
 ::std::int32_t& Foo::set_field1(::std::int32_t field1_) {
   field1_ref() = field1_;
   return __fbthrift_field_field1;
 }
 
-::std::int32_t Foo::get_field2() const {
-  return __fbthrift_field_field2;
-}
-
 ::std::int32_t& Foo::set_field2(::std::int32_t field2_) {
   field2_ref() = field2_;
   return __fbthrift_field_field2;
-}
-
-::std::int32_t Foo::get_field3() const {
-  return __fbthrift_field_field3;
 }
 
 ::std::int32_t& Foo::set_field3(::std::int32_t field3_) {
@@ -133,26 +121,14 @@ std::partial_ordering Foo2::operator<=>([[maybe_unused]] const Foo2& rhs) const 
 }
 
 
-::std::int32_t Foo2::get_field1() const {
-  return __fbthrift_field_field1;
-}
-
 ::std::int32_t& Foo2::set_field1(::std::int32_t field1_) {
   field1_ref() = field1_;
   return __fbthrift_field_field1;
 }
 
-::std::int32_t Foo2::get_field2() const {
-  return __fbthrift_field_field2;
-}
-
 ::std::int32_t& Foo2::set_field2(::std::int32_t field2_) {
   field2_ref() = field2_;
   return __fbthrift_field_field2;
-}
-
-::std::int32_t Foo2::get_field3() const {
-  return __fbthrift_field_field3;
 }
 
 ::std::int32_t& Foo2::set_field3(::std::int32_t field3_) {
