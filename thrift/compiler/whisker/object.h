@@ -954,8 +954,9 @@ class prototype<void> {
   // Returns the flattened unqualified descriptor index when the entire
   // prototype chain is static and resolved, or nullptr otherwise.
   const detail::flat_descriptor_index* complete_flat_index() const {
-    if (complete_flat_index_ != nullptr) {
-      return complete_flat_index_;
+    if (const auto* index =
+            complete_flat_index_.load(std::memory_order_acquire)) {
+      return index;
     }
     return init_complete_flat_index();
   }
@@ -972,9 +973,8 @@ class prototype<void> {
     return nullptr;
   }
 
-  // A prototype belongs to one generator's database and is not shared across
-  // threads.
-  mutable const detail::flat_descriptor_index* complete_flat_index_ = nullptr;
+  mutable std::atomic<const detail::flat_descriptor_index*>
+      complete_flat_index_ = nullptr;
 };
 
 /**
@@ -1154,7 +1154,7 @@ class basic_prototype final : public prototype<T>,
       const override {
     const auto* index = flat_index();
     if (index != nullptr && index->is_complete()) {
-      this->complete_flat_index_ = index;
+      this->complete_flat_index_.store(index, std::memory_order_release);
       return index;
     }
     return nullptr;
@@ -1171,19 +1171,10 @@ class basic_prototype final : public prototype<T>,
     if (index == nullptr) {
       return nullptr;
     }
-    const detail::flat_descriptor_index* raw = index.get();
     const detail::flat_descriptor_index* expected = nullptr;
     if (flat_index_.compare_exchange_strong(
-            expected, raw, std::memory_order_acq_rel)) {
-      // flat_index_ owns the index now; ~basic_prototype deletes it.
-      raw = index.release();
-      if (raw->is_complete()) {
-        this->complete_flat_index_ = raw;
-      }
-      return raw;
-    }
-    if (expected->is_complete()) {
-      this->complete_flat_index_ = expected;
+            expected, index.get(), std::memory_order_acq_rel)) {
+      return index.release();
     }
     return expected;
   }
@@ -1577,7 +1568,7 @@ class prototype_database {
         }
         const auto* index = this->resolve()->complete_flat_index();
         if (index != nullptr) {
-          this->complete_flat_index_ = index;
+          this->complete_flat_index_.store(index, std::memory_order_release);
         }
         return index;
       }

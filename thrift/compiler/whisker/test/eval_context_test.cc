@@ -299,6 +299,25 @@ TEST_F(EvalContextTest, descriptor_inline_cache_polymorphic_and_lazy) {
   EXPECT_THROW(db2.of<const Tag>(), std::runtime_error);
 }
 
+TEST_F(EvalContextTest, descriptor_cache_reset_on_assignment) {
+  struct Tag {
+  } tag;
+  const auto proto = prototype<>::from({{"x", w::i64(1)}, {"y", w::i64(2)}});
+  auto ctx = eval_context::with_root_scope(
+      diags(), w::native_handle(manage_as_static(tag), proto));
+  auto lookup = path("x");
+  auto& component =
+      std::get<std::vector<ast::variable_component>>(lookup.chain).front();
+  EXPECT_EQ(ctx.look_up_value(lookup).value(), w::i64(1));
+
+  component = make_variable_component_from_string("y");
+  EXPECT_EQ(ctx.look_up_value(lookup).value(), w::i64(2));
+
+  const auto x = make_variable_component_from_string("x");
+  component = x;
+  EXPECT_EQ(ctx.look_up_value(lookup).value(), w::i64(1));
+}
+
 TEST_F(EvalContextTest, look_up_object_for_render_and_short_name_boundaries) {
   object proxied(manage_owned<object>(w::i64(42)));
   ASSERT_NE(proxied.try_get<i64>(), nullptr);

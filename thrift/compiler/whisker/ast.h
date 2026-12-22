@@ -231,17 +231,20 @@ struct variable_component {
 
   // Each slot packs (index_id << 20) | entry_slot (0 for a miss, or 1 + entry
   // index in the live flat_descriptor_index). A template AST belongs to one
-  // generator and is not shared across threads.
+  // generator and is not shared across threads. Copy and move leave the cache
+  // empty.
   struct descriptor_cache_storage {
     std::array<std::uint64_t, 4> slots = {};
     descriptor_cache_storage() noexcept = default;
     descriptor_cache_storage(const descriptor_cache_storage&) noexcept {}
     descriptor_cache_storage& operator=(
         const descriptor_cache_storage&) noexcept {
+      slots = {};
       return *this;
     }
     descriptor_cache_storage(descriptor_cache_storage&&) noexcept {}
     descriptor_cache_storage& operator=(descriptor_cache_storage&&) noexcept {
+      slots = {};
       return *this;
     }
     ~descriptor_cache_storage() = default;
