@@ -67,7 +67,8 @@ class source_resolver {
    * tries to resolve it to a parsed AST node.
    *
    * The returned object must satisfy the same requirements as
-   * resolve_import(...).
+   * resolve_import(...). Within a single render(...) call, the renderer may
+   * cache the resolved AST node for each ast::macro invocation site.
    *
    * The default implementation delegates to resolve_import(...) with the
    * provided path joined using "/" as a delimiter.

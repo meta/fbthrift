@@ -320,11 +320,12 @@ TEST(ObjectTest, prototype_hash_boundaries_and_collisions) {
   for (int n = 1; n <= 25; ++n) {
     keys.emplace_back(n, 'a');
   }
-  // For 30 entries these short keys hash to slot 63 and wrap around.
+  // For 30 entries (64 slots) under detail::hash_name in object.cc, these
+  // short keys hash to slot 63 and wrap around.
   for (auto name : {"p80", "p96", "p136", "p165", "p205", "p305"}) {
     keys.emplace_back(name);
   }
-  ASSERT_EQ(keys.size(), 31);
+  ASSERT_EQ(keys.size(), 31u);
   for (std::size_t i = 0; i < 30; ++i) {
     descriptors.emplace(keys[i], w::i64(i64(i)));
   }

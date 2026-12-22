@@ -18,6 +18,8 @@
 
 #include <thrift/compiler/whisker/source_location.h>
 
+#include <array>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <optional>
@@ -25,6 +27,10 @@
 #include <string>
 #include <variant>
 #include <vector>
+
+namespace whisker::detail {
+struct variable_component_cache;
+} // namespace whisker::detail
 
 namespace whisker::ast {
 
@@ -118,7 +124,9 @@ struct text {
     std::string value;
   };
   /**
-   * A sequence of non-whitespace characters.
+   * A text span starting with a non-whitespace token on a single line.
+   * Subsequent interior or trailing whitespace on the same line may be
+   * coalesced into this part by the parser.
    */
   struct non_whitespace {
     source_range loc;
@@ -219,8 +227,29 @@ struct variable_component {
   const std::string& as_string() const;
 
  private:
+  friend struct whisker::detail::variable_component_cache;
+
+  // Each slot packs (index_id << 20) | entry_slot (0 for a miss, or 1 + entry
+  // index in the live flat_descriptor_index). A template AST belongs to one
+  // generator and is not shared across threads.
+  struct descriptor_cache_storage {
+    std::array<std::uint64_t, 4> slots = {};
+    descriptor_cache_storage() noexcept = default;
+    descriptor_cache_storage(const descriptor_cache_storage&) noexcept {}
+    descriptor_cache_storage& operator=(
+        const descriptor_cache_storage&) noexcept {
+      return *this;
+    }
+    descriptor_cache_storage(descriptor_cache_storage&&) noexcept {}
+    descriptor_cache_storage& operator=(descriptor_cache_storage&&) noexcept {
+      return *this;
+    }
+    ~descriptor_cache_storage() = default;
+  };
+
   // Store string representation to avoid regenerating repeatedly
   std::string as_string_;
+  mutable descriptor_cache_storage descriptor_cache_;
 };
 
 /**

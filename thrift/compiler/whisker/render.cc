@@ -20,14 +20,16 @@
 #include <thrift/compiler/whisker/render.h>
 
 #include <algorithm>
+#include <cassert>
+#include <charconv>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <functional>
 #include <iterator>
-#include <list>
 #include <memory>
 #include <ostream>
 #include <set>
@@ -38,13 +40,93 @@
 #include <fmt/core.h>
 #include <fmt/ranges.h>
 
+#if defined(_MSC_VER)
+#define WHISKER_NOINLINE __declspec(noinline)
+#elif defined(__GNUC__) || defined(__clang__)
+#define WHISKER_NOINLINE [[gnu::noinline]]
+#else
+#define WHISKER_NOINLINE
+#endif
+
 namespace whisker {
 
-// The AST and partial definitions outlive their frames, including nested
-// macros. Only the renderer can bind a name without taking ownership.
+// The root AST and source_resolver ASTs (render.h) and partial definitions
+// outlive their frames, including nested macros. Only the renderer can bind a
+// name without taking ownership.
 struct detail::render_locals {
   static bool bind(eval_context& ctx, std::string_view name, object& value) {
-    return ctx.stack_.back().bind_local(name, value);
+    return ctx.stack_.back().bind_local(
+        name, value, &ctx.free_locals_, nullptr);
+  }
+
+  static const object* find_local_in_scopes(
+      const eval_context& ctx, std::string_view name) noexcept {
+    for (auto scope = ctx.stack_.rbegin(); scope != ctx.stack_.rend();
+         ++scope) {
+      if (const object* local = scope->find_local(name)) {
+        return local;
+      }
+      if (!scope->this_ref().is_null()) {
+        return nullptr;
+      }
+    }
+    return nullptr;
+  }
+
+  static bool is_moved_from(const eval_context& ctx) noexcept {
+    // A moved-from std::vector is empty in libstdc++, libc++, and MSVC.
+    return ctx.stack_.empty();
+  }
+
+  static eval_context derive(
+      const eval_context& parent, std::vector<eval_context>& pool) {
+    if (pool.empty()) {
+      return parent.make_derived();
+    }
+    eval_context ctx = std::move(pool.back());
+    pool.pop_back();
+    ctx.diags_ = parent.diags_;
+    ctx.global_scope_ = parent.global_scope_;
+    ctx.stack_.emplace_back(ctx.global_scope_);
+    return ctx;
+  }
+
+  static void recycle(
+      eval_context& ctx, std::vector<eval_context>& pool) noexcept {
+    if (pool.size() >= 16 || ctx.stack_.capacity() > 32) {
+      return;
+    }
+    for (auto& scope : ctx.stack_) {
+      scope.recycle_locals(ctx.free_locals_);
+    }
+    ctx.stack_.clear();
+    ctx.global_scope_ = null{};
+    pool.push_back(std::move(ctx));
+  }
+
+  using saved_bindings = std::vector<eval_context::lexical_scope::binding>;
+
+  static void save_top_locals(
+      const eval_context& ctx, saved_bindings& saved, bool& had_locals) {
+    assert(!ctx.stack_.empty());
+    const auto& locals = ctx.stack_.back().locals_;
+    if (!locals.empty()) {
+      saved = locals;
+      had_locals = true;
+    }
+  }
+
+  static void restore_top_locals(
+      eval_context& ctx, bool had_locals, saved_bindings& saved) noexcept {
+    if (ctx.stack_.empty()) {
+      return;
+    }
+    auto& scope = ctx.stack_.back();
+    if (had_locals) {
+      scope.locals_ = std::move(saved);
+    } else {
+      scope.recycle_locals(ctx.free_locals_);
+    }
   }
 };
 
@@ -75,44 +157,65 @@ constexpr size_t kStackOverflowBacktraceFrames = 100;
  */
 class outputter {
  public:
-  explicit outputter(std::ostream& sink) : sink_(sink) {}
+  explicit outputter(std::ostream& sink) : sink_(sink) {
+    out_buf_.reserve(kFlushThreshold);
+  }
   ~outputter() noexcept { assert(!line_open_); }
 
   void write(const ast::text& text) {
-    // ast::text is guaranteed to have no newlines
+    // ast::text is guaranteed to have no newlines.
+    if (text.parts.empty()) {
+      return;
+    }
+    open_line();
     for (const ast::text::content& c : text.parts) {
-      detail::variant_match(c, [&](const auto& s) {
-        open_line();
-        buffer_ += s.value;
-      });
+      if (const auto* nw = std::get_if<ast::text::non_whitespace>(&c)) {
+        out_buf_ += nw->value;
+      } else {
+        out_buf_ += std::get<ast::text::whitespace>(c).value;
+      }
     }
   }
 
   void write(const ast::newline& newline) {
+    out_buf_ += newline.text;
+    line_open_ = false;
+    if (out_buf_.size() >= kFlushThreshold) {
+      flush_buffer();
+    }
+  }
+
+  void write(i64 value) {
     open_line();
-    buffer_ += newline.text;
-    writeln_to_sink();
+    char buf[24];
+    auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), value);
+    assert(ec == std::errc());
+    out_buf_.append(buf, static_cast<std::size_t>(ptr - buf));
   }
 
   void write(std::string_view value) {
     while (!value.empty()) {
-      open_line();
       auto newline = next_newline(value);
       if (newline == value.end()) {
-        buffer_ += value;
+        open_line();
+        out_buf_ += value;
         return;
       }
+      if (newline != value.begin()) {
+        open_line();
+      }
       std::size_t length = newline - value.begin() + 1;
-      buffer_ += value.substr(0, length);
-      writeln_to_sink();
+      out_buf_ += value.substr(0, length);
+      line_open_ = false;
       value.remove_prefix(length);
     }
   }
 
   void flush() {
-    if (line_open_) {
-      writeln_to_sink();
+    if (!out_buf_.empty()) {
+      flush_buffer();
     }
+    line_open_ = false;
   }
 
   /**
@@ -154,8 +257,13 @@ class outputter {
       explicit indent_guard(outputter& out, const ast::text::whitespace& indent)
           : out_(out) {
         out_.next_indent_.emplace_back(&indent);
+        out_.indent_dirty_ = true;
       }
-      ~indent_guard() { out_.next_indent_.pop_back(); }
+      ~indent_guard() {
+        assert(!out_.next_indent_.empty());
+        out_.next_indent_.pop_back();
+        out_.indent_dirty_ = true;
+      }
 
       indent_guard(indent_guard&& other) = delete;
       indent_guard& operator=(indent_guard&& other) = delete;
@@ -171,6 +279,13 @@ class outputter {
   }
 
  private:
+  static constexpr std::size_t kFlushThreshold = 16384;
+
+  void flush_buffer() {
+    sink_.write(out_buf_.data(), static_cast<std::streamsize>(out_buf_.size()));
+    out_buf_.clear();
+  }
+
   static std::string_view::const_iterator next_newline(std::string_view text) {
     auto it = text.begin();
     // A newline byte is below 14. Subtract in parallel; any possible borrow
@@ -188,34 +303,26 @@ class outputter {
     return std::find_if(it, text.end(), detail::is_newline);
   }
 
-  void writeln_to_sink() {
-    assert(line_open_);
-    assert(!buffer_.empty());
-    // Don't indent blank lines to avoid trailing whitespace.
-    if (!std::all_of(buffer_.begin(), buffer_.end(), &detail::is_newline)) {
-      sink_ << indent_;
-    }
-    sink_ << buffer_;
-    buffer_.clear();
-    line_open_ = false;
-  }
-
-  // The indentation is captured when the first output of a line is written.
-  // This allows the renderer to call make_indent_guard() before we "commit" to
-  // the indentation of a line of output. The buffers keep their capacity
-  // across lines.
+  // Indentation is emitted when the first non-newline character of a line is
+  // written, so blank lines are never indented and make_indent_guard() at the
+  // start of a line takes effect before that line commits its indentation.
   void open_line() {
     if (!line_open_) {
-      indent_.clear();
-      for (const auto& part : next_indent_) {
-        indent_ += part->value;
+      if (indent_dirty_) {
+        indent_.clear();
+        for (const auto& part : next_indent_) {
+          indent_ += part->value;
+        }
+        indent_dirty_ = false;
       }
+      out_buf_ += indent_;
       line_open_ = true;
     }
   }
 
   bool line_open_ = false;
-  std::string buffer_;
+  bool indent_dirty_ = false;
+  std::string out_buf_;
   std::string indent_;
 
   std::ostream& sink_;
@@ -238,11 +345,19 @@ class outputter {
 class partial_definition final {
  public:
   using ptr = managed_ptr<partial_definition>;
+  using argument_set =
+      std::set<ast::identifier, ast::identifier::compare_by_name>;
+
+  struct captured_binding {
+    source_location loc;
+    std::string_view name;
+    object value;
+  };
 
   source_range loc;
-  std::string name;
-  std::set<std::string> arguments;
-  std::map<ast::identifier, object, ast::identifier::compare_by_name> captures;
+  std::string_view name;
+  std::reference_wrapper<const argument_set> arguments;
+  std::vector<captured_binding> captures;
   // The AST's lifetime is managed by the renderer.
   std::reference_wrapper<const ast::bodies> bodies;
 };
@@ -268,11 +383,6 @@ class source_stack {
    * each partial application's source location.
    */
   struct frame {
-    /**
-     * The frame from which the current frame was jumped to. This is
-     * nullptr for the root frame.
-     */
-    frame* prev;
     /**
      * The evaluation context of the source frame. When a new frame is pushed:
      *   - macros — retain the context from the previous frame.
@@ -308,16 +418,18 @@ class source_stack {
      */
     bool ignore_newlines = false;
 
-    explicit frame(frame* prev, eval_context ctx, reason cause)
-        : prev(prev), context(std::move(ctx)), cause(std::move(cause)) {}
+    explicit frame(eval_context&& ctx, reason&& cause) noexcept
+        : context(std::move(ctx)), cause(std::move(cause)) {}
   };
 
   /**
    * Returns the current source stack frame, or nullptr if the stack is empty.
    */
   frame* top() { return frames_.empty() ? nullptr : &frames_.back(); }
-  const frame* top() const {
-    return frames_.empty() ? nullptr : &frames_.back();
+
+  eval_context derive_partial() {
+    assert(top() != nullptr);
+    return detail::render_locals::derive(top()->context, free_contexts_);
   }
 
   /**
@@ -325,7 +437,47 @@ class source_stack {
    * applications. The new frame owns eval_ctx.
    */
   auto make_frame_guard(
-      eval_context eval_ctx, frame::reason reason, source_location jumped_from);
+      eval_context&& eval_ctx,
+      frame::reason&& reason,
+      source_location jumped_from);
+
+  // Restores or clears the top scope's locals when a macro with top-level
+  // bindings exits. Indexes frames_ so reallocations do not dangle.
+  class macro_locals_guard {
+   public:
+    macro_locals_guard(source_stack& stack, bool save)
+        : stack_(save ? &stack : nullptr),
+          frame_index_(stack.frames_.size() - 1) {
+      if (!save) {
+        return;
+      }
+      assert(!stack.frames_.empty());
+      detail::render_locals::save_top_locals(
+          stack.frames_[frame_index_].context, saved_, had_locals_);
+    }
+    ~macro_locals_guard() noexcept {
+      if (stack_ == nullptr) {
+        return;
+      }
+      assert(frame_index_ < stack_->frames_.size());
+      detail::render_locals::restore_top_locals(
+          stack_->frames_[frame_index_].context, had_locals_, saved_);
+    }
+    macro_locals_guard(const macro_locals_guard&) = delete;
+    macro_locals_guard& operator=(const macro_locals_guard&) = delete;
+    macro_locals_guard(macro_locals_guard&&) = delete;
+    macro_locals_guard& operator=(macro_locals_guard&&) = delete;
+
+   private:
+    source_stack* stack_ = nullptr;
+    std::size_t frame_index_ = 0;
+    detail::render_locals::saved_bindings saved_;
+    bool had_locals_ = false;
+  };
+
+  auto make_macro_locals_guard(bool save) {
+    return macro_locals_guard(*this, save);
+  }
 
   struct backtrace_frame {
     /**
@@ -350,34 +502,36 @@ class source_stack {
       const source_location& current,
       std::optional<size_t> max_frames = std::nullopt) const {
     assert(current != source_location());
-    const frame* frame = top();
-    assert(frame != nullptr);
+    assert(!frames_.empty());
 
     std::vector<backtrace_frame> result;
+    const std::size_t limit = max_frames.value_or(kRenderStackMaxDepth);
     result.emplace_back(
         backtrace_frame{
             diags_.source_mgr().resolve_location(current),
-            frame->cause,
+            frames_.back().cause,
         });
-    frame = frame->prev;
-    for (; frame != nullptr &&
-         result.size() < max_frames.value_or(kRenderStackMaxDepth);
-         frame = frame->prev) {
-      assert(frame->jumped_from != source_location());
+    for (auto it = std::next(frames_.rbegin());
+         it != frames_.rend() && result.size() < limit;
+         ++it) {
+      assert(it->jumped_from != source_location());
       result.emplace_back(
           backtrace_frame{
-              diags_.source_mgr().resolve_location(frame->jumped_from),
-              frame->cause,
+              diags_.source_mgr().resolve_location(it->jumped_from),
+              it->cause,
           });
     }
     return result;
   }
 
-  explicit source_stack(diagnostics_engine& diags) : diags_(diags) {}
+  explicit source_stack(diagnostics_engine& diags) : diags_(diags) {
+    frames_.reserve(16);
+    free_contexts_.reserve(16);
+  }
 
  private:
-  // Doubly linked list provides stable iterators / pointers for backtraces.
-  std::list<frame> frames_;
+  std::vector<frame> frames_;
+  std::vector<eval_context> free_contexts_;
   diagnostics_engine& diags_;
 };
 
@@ -400,7 +554,9 @@ struct render_error : std::exception {
 };
 
 auto source_stack::make_frame_guard(
-    eval_context eval_ctx, frame::reason reason, source_location jumped_from) {
+    eval_context&& eval_ctx,
+    frame::reason&& reason,
+    source_location jumped_from) {
   class frame_guard {
    public:
     explicit frame_guard(
@@ -426,11 +582,25 @@ auto source_stack::make_frame_guard(
             jumped_from, /*max_frames=*/kStackOverflowBacktraceFrames));
       }
 
-      stack.frames_.emplace_back(
-          stack_.top(), std::move(eval_ctx), std::move(reason));
+      // Move into a local before emplace_back so the argument never aliases
+      // an element of stack.frames_ if emplace_back reallocates.
+      eval_context owned_ctx = std::move(eval_ctx);
+      stack.frames_.emplace_back(std::move(owned_ctx), std::move(reason));
     }
     ~frame_guard() noexcept {
       assert(!stack_.frames_.empty());
+      auto& current = stack_.frames_.back();
+      if (std::holds_alternative<frame::for_partial>(current.cause) ||
+          std::holds_alternative<frame::for_import>(current.cause)) {
+        detail::render_locals::recycle(current.context, stack_.free_contexts_);
+      } else if (
+          stack_.frames_.size() >= 2 &&
+          std::holds_alternative<frame::for_macro>(current.cause)) {
+        auto& caller = stack_.frames_[stack_.frames_.size() - 2];
+        if (detail::render_locals::is_moved_from(caller.context)) {
+          caller.context = std::move(current.context);
+        }
+      }
       stack_.frames_.pop_back();
       if (auto* source = stack_.top()) {
         // Reset the jump location since we've return to its origin.
@@ -573,21 +743,15 @@ class virtual_machine {
   }
 
   lookup_result lookup_with_receiver(const ast::variable_lookup& name) {
-    return unwrap_lookup(name, current_frame().context.look_up_object(name));
+    std::optional<eval_context::lookup_error> error;
+    auto value = current_frame().context.look_up_object_for_render(name, error);
+    if (error) {
+      report_lookup_error(name, *error);
+    }
+    return value;
   }
 
  private:
-  template <typename T>
-  T unwrap_lookup(
-      const ast::variable_lookup& name,
-      expected<T, eval_context::lookup_error>&& result) {
-    if (result.has_value()) {
-      return std::move(*result);
-    }
-    report_lookup_error(name, result.error());
-    return T{};
-  }
-
   void report_lookup_error(
       const ast::variable_lookup& variable_lookup,
       const eval_context::lookup_error& error) {
@@ -682,14 +846,18 @@ class virtual_machine {
   }
   bool evaluate_as_bool(const ast::expression& expr) {
     object result = evaluate(expr);
-    return result.visit(
-        [&](boolean value) { return value; },
-        [&](null) {
-          // null is always falsy and is accepted even in strict mode, so an
-          // absent/optional value can be used directly as a condition without
-          // a coercion diagnostic.
-          return false;
-        },
+    const object& resolved = result.resolved();
+    if (const auto* b = resolved.try_get<boolean>()) {
+      return *b;
+    }
+    if (resolved.try_get<null>() != nullptr) {
+      // null is always falsy and is accepted even in strict mode, so an
+      // absent/optional value can be used directly as a condition without
+      // a coercion diagnostic.
+      return false;
+    }
+    return resolved.visit(
+        [](boolean value) { return value; },
         [&](const auto& value) {
           maybe_report_boolean_coercion(expr, result);
           return coerce_to_boolean(value);
@@ -697,6 +865,9 @@ class virtual_machine {
   }
 
   object evaluate(const ast::expression& expr) {
+    if (const auto* lookup = std::get_if<ast::variable_lookup>(&expr.which)) {
+      return lookup_value(*lookup);
+    }
     using expression = ast::expression;
     using function_call = expression::function_call;
     return detail::variant_match(
@@ -842,35 +1013,32 @@ class virtual_machine {
    */
   native_handle<> create_partial_definition(
       const ast::partial_block& partial_block) {
-    const std::string& name = partial_block.name.name;
-
-    std::set<std::string> arguments;
-    for (const ast::identifier& id : partial_block.arguments) {
-      auto [_, inserted] = arguments.insert(id.name);
-      if (!inserted) {
-        diags_.report_fatal_error(
-            id.loc.begin,
-            "Duplicate capture name in partial block definition '{}'",
-            name);
+    std::vector<partial_definition::captured_binding> captures;
+    if (!partial_block.captures.empty()) {
+      captures.reserve(partial_block.captures.size());
+      for (const ast::identifier& capture : partial_block.captures) {
+        if (const object* local = detail::render_locals::find_local_in_scopes(
+                current_frame().context, capture.name)) {
+          captures.push_back(
+              partial_definition::captured_binding{
+                  capture.loc.begin, capture.name, *local});
+          continue;
+        }
+        ast::variable_lookup capture_lookup{
+            capture.loc,
+            std::vector{ast::variable_component{
+                capture.loc, std::nullopt /* prototype */, capture}}};
+        captures.push_back(
+            partial_definition::captured_binding{
+                capture.loc.begin, capture.name, lookup_value(capture_lookup)});
       }
-    }
-
-    std::map<ast::identifier, object, ast::identifier::compare_by_name>
-        captures;
-    for (const ast::identifier& capture : partial_block.captures) {
-      ast::variable_lookup capture_lookup{
-          capture.loc,
-          std::vector{ast::variable_component{
-              capture.loc, std::nullopt /* prototype */, capture}}};
-      object captured_object = lookup_value(capture_lookup);
-      captures.emplace(std::pair{capture, std::move(captured_object)});
     }
 
     partial_definition::ptr definition =
         manage_owned<partial_definition>(partial_definition{
             partial_block.loc,
-            name,
-            std::move(arguments),
+            partial_block.name.name,
+            std::cref(partial_block.arguments),
             std::move(captures),
             std::cref(partial_block.body_elements),
         });
@@ -938,7 +1106,7 @@ class module_importer {
       return cached->second;
     }
 
-    eval_context eval_ctx = vm_.stack().top()->context.make_derived();
+    eval_context eval_ctx = vm_.stack().derive_partial();
     auto frame_guard = vm_.stack().make_frame_guard(
         std::move(eval_ctx),
         source_stack::frame::for_import{},
@@ -1165,7 +1333,56 @@ class render_engine {
   template <typename T>
     requires std::same_as<T, ast::header> || std::same_as<T, ast::body>
   void visit(const T& elements) {
-    detail::variant_match(elements, [&](const auto& node) { visit(node); });
+    if constexpr (std::same_as<T, ast::header>) {
+      detail::variant_match(elements, [&](const auto& node) { visit(node); });
+    } else {
+      // ast::body has 13 alternatives, above libstdc++'s 11-case std::visit
+      // switch limit; dispatch with a direct switch to avoid vtable calls.
+      static_assert(std::variant_size_v<ast::body> == 13);
+      switch (elements.index()) {
+        case 0:
+          visit(*std::get_if<0>(&elements));
+          return;
+        case 1:
+          visit(*std::get_if<1>(&elements));
+          return;
+        case 2:
+          visit(*std::get_if<2>(&elements));
+          return;
+        case 3:
+          visit(*std::get_if<3>(&elements));
+          return;
+        case 4:
+          visit(*std::get_if<4>(&elements));
+          return;
+        case 5:
+          visit(*std::get_if<5>(&elements));
+          return;
+        case 6:
+          visit(*std::get_if<6>(&elements));
+          return;
+        case 7:
+          visit(*std::get_if<7>(&elements));
+          return;
+        case 8:
+          visit(*std::get_if<8>(&elements));
+          return;
+        case 9:
+          visit(*std::get_if<9>(&elements));
+          return;
+        case 10:
+          visit(*std::get_if<10>(&elements));
+          return;
+        case 11:
+          visit(*std::get_if<11>(&elements));
+          return;
+        case 12:
+          visit(*std::get_if<12>(&elements));
+          return;
+        default:
+          std::abort();
+      }
+    }
   }
 
   void visit(const ast::text& text) { out_.write(text); }
@@ -1178,7 +1395,7 @@ class render_engine {
     // comments are not rendered in the output
   }
 
-  void visit(const ast::import_statement& import_statement) {
+  WHISKER_NOINLINE void visit(const ast::import_statement& import_statement) {
     object export_map = importer_.resolve_exports_of(import_statement);
     vm_.bind_local(
         import_statement.loc.begin,
@@ -1186,7 +1403,7 @@ class render_engine {
         std::move(export_map));
   }
 
-  void visit(const ast::let_statement& let_statement) {
+  WHISKER_NOINLINE void visit(const ast::let_statement& let_statement) {
     if (let_statement.exported) {
       vm_.diags().report_fatal_error(
           let_statement.loc.begin,
@@ -1207,8 +1424,17 @@ class render_engine {
     }
   }
 
-  void visit(const ast::interpolation& interpolation) {
+  WHISKER_NOINLINE void visit(const ast::interpolation& interpolation) {
     object result = vm_.evaluate(interpolation.content);
+    const object& resolved = result.resolved();
+    if (const auto* value = resolved.try_get<string>()) {
+      out_.write(*value);
+      return;
+    }
+    if (const auto* value = resolved.try_get<i64>()) {
+      out_.write(*value);
+      return;
+    }
 
     const auto report_unprintable_message_only = [&](diagnostic_level level) {
       vm_.diags().maybe_report(interpolation.loc, level, [&] {
@@ -1231,7 +1457,7 @@ class render_engine {
     // See render_options::strict_printable_types for printing rules
     result.visit(
         [&](const string& value) { out_.write(value); },
-        [&](i64 value) { out_.write(std::to_string(value)); },
+        [&](i64 value) { out_.write(value); },
         [&](f64 value) {
           report_unprintable();
           out_.write(fmt::format("{}", value));
@@ -1248,7 +1474,7 @@ class render_engine {
         });
   }
 
-  void visit(const ast::section_block& section) {
+  WHISKER_NOINLINE void visit(const ast::section_block& section) {
     object section_variable = vm_.lookup_value(section.variable);
 
     const auto maybe_report_coercion = [&] {
@@ -1305,7 +1531,7 @@ class render_engine {
         });
   }
 
-  void visit(const ast::conditional_block& conditional_block) {
+  WHISKER_NOINLINE void visit(const ast::conditional_block& conditional_block) {
     const auto do_visit = [&](const ast::bodies& body_elements) {
       eval_ctx().push_scope(whisker::make::null);
       visit(body_elements);
@@ -1337,7 +1563,7 @@ class render_engine {
     }
   }
 
-  void visit(const ast::with_block& with_block) {
+  WHISKER_NOINLINE void visit(const ast::with_block& with_block) {
     const ast::expression& expr = with_block.value;
     object result = vm_.evaluate(expr);
     if (result.is_null()) {
@@ -1360,108 +1586,114 @@ class render_engine {
     eval_ctx().pop_scope();
   }
 
-  void visit(const ast::each_block& each_block) {
+  WHISKER_NOINLINE array::ptr evaluate_each_array(
+      const ast::each_block& each_block) {
     const ast::expression& expr = each_block.iterable;
     object result = vm_.evaluate(expr);
-
-    // Lazily evaluate the separator expression on first use. This avoids
-    // evaluating the expression when the array is empty (else branch).
-    auto separator =
-        [&,
-         memo = std::optional<std::string>()]() mutable -> const std::string* {
-      if (!each_block.separator.has_value()) {
-        return nullptr;
-      }
-      if (!memo.has_value()) {
-        object sep_obj = vm_.evaluate(*each_block.separator);
-        if (!sep_obj.is_string()) {
-          vm_.diags().report_fatal_error(
-              each_block.separator->loc.begin,
-              "Separator must evaluate to a string. "
-              "The encountered value is:\n{}",
-              to_string(sep_obj));
-        }
-        memo = std::string(sep_obj.as_string());
-      }
-      return std::addressof(*memo);
-    };
-
-    const auto do_visit = [this, &each_block, &expr](i64 index, object scope) {
-      const std::vector<ast::identifier>& captured = each_block.captured;
-      if (captured.empty()) {
-        // When captures are not present, each element becomes the implicit
-        // context object (`{{.}}`).
-        eval_ctx().push_scope(std::move(scope));
-      } else if (captured.size() == 1) {
-        // When there is only one capture, then we assign the name directly to
-        // the element. There is no need to destructure the element.
-        eval_ctx().push_scope(whisker::make::null);
-        const auto& capture = captured.front();
-        vm_.bind_local(capture.loc.begin, capture.name, std::move(scope));
-      } else {
-        // If there are multiple captures, then we need to destructure the
-        // element. The element must be an array (representing a tuple).
-        if (!scope.is_array()) {
-          vm_.diags().report_fatal_error(
-              expr.loc.begin,
-              "Item at index {} does not evaluate to an array. "
-              "Each blocks with multiple captures require each item to be an array. "
-              "The encountered value is:\n{}",
-              index,
-              to_string(scope));
-        }
-        eval_ctx().push_scope(whisker::make::null);
-        const array::ptr& tuple = scope.as_array();
-        if (tuple->size() != captured.size()) {
-          vm_.diags().report_fatal_error(
-              expr.loc.begin,
-              "Item at index {} does not evaluate to an array with {} elements (to capture). "
-              "The encountered value is:\n{}",
-              index,
-              captured.size(),
-              to_string(scope));
-        }
-        for (std::size_t i = 0; i < captured.size(); ++i) {
-          vm_.bind_local(captured[i].loc.begin, captured[i].name, tuple->at(i));
-        }
-      }
-      visit(each_block.body_elements);
-      eval_ctx().pop_scope();
-    };
-
-    const auto do_visit_else = [this, &each_block]() {
-      if (!each_block.else_clause.has_value()) {
-        return;
-      }
-      eval_ctx().push_scope(whisker::make::null);
-      visit(each_block.else_clause->body_elements);
-      eval_ctx().pop_scope();
-    };
-
-    result.visit(
-        [&](const array::ptr& arr) {
-          const std::size_t size = arr->size();
-          if (size == 0) {
-            do_visit_else();
-            return;
-          }
-          for (std::size_t i = 0; i < size; ++i) {
-            if (const std::string* sep = separator(); sep != nullptr && i > 0) {
-              out_.write(*sep);
-            }
-            do_visit(i64(i), arr->at(i));
-          }
-        },
-        [&](auto&&) {
-          vm_.diags().report_fatal_error(
-              expr.loc.begin,
-              "Expression '{}' does not evaluate to an array. The encountered value is:\n{}",
-              expr.to_string(),
-              to_string(result));
-        });
+    if (const auto* arr = result.try_get<array::ptr>()) {
+      return *arr;
+    }
+    vm_.diags().report_fatal_error(
+        expr.loc.begin,
+        "Expression '{}' does not evaluate to an array. "
+        "The encountered value is:\n{}",
+        expr.to_string(),
+        to_string(result));
   }
 
-  void visit(const ast::partial_block& partial_block) {
+  WHISKER_NOINLINE std::string evaluate_each_separator(
+      const ast::expression& sep_expr) {
+    object sep_obj = vm_.evaluate(sep_expr);
+    if (const auto* str = sep_obj.try_get<string>()) {
+      return *str;
+    }
+    vm_.diags().report_fatal_error(
+        sep_expr.loc.begin,
+        "Separator must evaluate to a string. "
+        "The encountered value is:\n{}",
+        to_string(sep_obj));
+  }
+
+  WHISKER_NOINLINE void enter_each_element(
+      const ast::each_block& each_block, i64 index, object scope) {
+    const std::vector<ast::identifier>& captured = each_block.captured;
+    if (captured.empty()) {
+      // When captures are not present, each element becomes the implicit
+      // context object (`{{.}}`).
+      eval_ctx().push_scope(std::move(scope));
+      return;
+    }
+    if (captured.size() == 1) {
+      // When there is only one capture, then we assign the name directly to
+      // the element. There is no need to destructure the element.
+      eval_ctx().push_scope(whisker::make::null);
+      const auto& capture = captured.front();
+      vm_.bind_local(capture.loc.begin, capture.name, std::move(scope));
+      return;
+    }
+    // If there are multiple captures, then we need to destructure the
+    // element. The element must be an array (representing a tuple).
+    const auto* tuple = scope.try_get<array::ptr>();
+    if (tuple == nullptr) {
+      vm_.diags().report_fatal_error(
+          each_block.iterable.loc.begin,
+          "Item at index {} does not evaluate to an array. "
+          "Each blocks with multiple captures require each item to be an "
+          "array. The encountered value is:\n{}",
+          index,
+          to_string(scope));
+    }
+    eval_ctx().push_scope(whisker::make::null);
+    if ((*tuple)->size() != captured.size()) {
+      vm_.diags().report_fatal_error(
+          each_block.iterable.loc.begin,
+          "Item at index {} does not evaluate to an array with {} elements "
+          "(to capture). The encountered value is:\n{}",
+          index,
+          captured.size(),
+          to_string(scope));
+    }
+    for (std::size_t i = 0; i < captured.size(); ++i) {
+      vm_.bind_local(captured[i].loc.begin, captured[i].name, (*tuple)->at(i));
+    }
+  }
+
+  WHISKER_NOINLINE void visit_each_with_separator(
+      const ast::each_block& each_block, const array& arr, std::size_t size) {
+    std::string sep = evaluate_each_separator(*each_block.separator);
+    for (std::size_t i = 0; i < size; ++i) {
+      if (i > 0) {
+        out_.write(sep);
+      }
+      enter_each_element(each_block, i64(i), arr.at(i));
+      visit(each_block.body_elements);
+      eval_ctx().pop_scope();
+    }
+  }
+
+  WHISKER_NOINLINE void visit(const ast::each_block& each_block) {
+    array::ptr arr = evaluate_each_array(each_block);
+    const std::size_t size = arr->size();
+    if (size == 0) {
+      if (each_block.else_clause.has_value()) {
+        eval_ctx().push_scope(whisker::make::null);
+        visit(each_block.else_clause->body_elements);
+        eval_ctx().pop_scope();
+      }
+      return;
+    }
+    if (each_block.separator.has_value()) {
+      visit_each_with_separator(each_block, *arr, size);
+      return;
+    }
+    for (std::size_t i = 0; i < size; ++i) {
+      enter_each_element(each_block, i64(i), arr->at(i));
+      visit(each_block.body_elements);
+      eval_ctx().pop_scope();
+    }
+  }
+
+  WHISKER_NOINLINE void visit(const ast::partial_block& partial_block) {
     if (partial_block.exported) {
       vm_.diags().report_fatal_error(
           partial_block.loc.begin,
@@ -1475,7 +1707,9 @@ class render_engine {
         object(std::move(definition)));
   }
 
-  void visit(const ast::partial_statement& partial_statement) {
+  WHISKER_NOINLINE auto enter_partial(
+      const ast::partial_statement& partial_statement,
+      const partial_definition*& partial_def) {
     object lookup = vm_.evaluate(partial_statement.partial);
 
     partial_definition::ptr partial = std::invoke([&] {
@@ -1491,47 +1725,48 @@ class render_engine {
           partial_statement.partial.to_string(),
           to_string(lookup));
     });
+    partial_def = partial.get();
 
     const auto& named_arguments = partial_statement.named_arguments;
+    const auto& expected_arguments = partial->arguments.get();
     // Both are sorted by name, so equal names mean nothing is missing or extra.
     const bool arguments_match = std::equal(
         named_arguments.begin(),
         named_arguments.end(),
-        partial->arguments.begin(),
-        partial->arguments.end(),
-        [](const auto& named, const std::string& name) {
-          return named.first == name;
+        expected_arguments.begin(),
+        expected_arguments.end(),
+        [](const auto& named, const ast::identifier& arg) {
+          return named.first == arg.name;
         });
-    auto [missing, extras] = std::invoke([&] {
-      if (arguments_match) {
-        return std::pair<std::set<std::string>, std::set<std::string>>();
+    if (!arguments_match) {
+      std::set<std::string_view> missing;
+      for (const ast::identifier& arg : expected_arguments) {
+        missing.insert(arg.name);
       }
-      std::set<std::string> not_provided = partial->arguments;
-      std::set<std::string> leftovers;
+      std::set<std::string_view> extras;
       for (const auto& [name, _] : named_arguments) {
-        if (not_provided.erase(name) == 0) {
-          leftovers.insert(name);
+        if (missing.erase(name) == 0) {
+          extras.insert(name);
         }
       }
-      return std::pair{std::move(not_provided), std::move(leftovers)};
-    });
-    if (!missing.empty()) {
-      vm_.diags().report_fatal_error(
-          partial_statement.loc.begin,
-          "Partial '{}' is missing named arguments: {}",
-          partial->name,
-          fmt::join(missing, ", "));
-    }
-    if (!extras.empty()) {
-      vm_.diags().report_fatal_error(
-          partial_statement.loc.begin,
-          "Partial '{}' received unexpected named arguments: {}",
-          partial->name,
-          fmt::join(extras, ", "));
+      if (!missing.empty()) {
+        vm_.diags().report_fatal_error(
+            partial_statement.loc.begin,
+            "Partial '{}' is missing named arguments: {}",
+            partial->name,
+            fmt::join(missing, ", "));
+      }
+      if (!extras.empty()) {
+        vm_.diags().report_fatal_error(
+            partial_statement.loc.begin,
+            "Partial '{}' received unexpected named arguments: {}",
+            partial->name,
+            fmt::join(extras, ", "));
+      }
     }
 
     // Partials get a new evaluation context derived from the current one.
-    auto derived_ctx = eval_ctx().make_derived();
+    auto derived_ctx = vm_.stack().derive_partial();
     // Make the partial itself available in the derived context
     vm_.bind_local_in(
         derived_ctx,
@@ -1539,28 +1774,57 @@ class render_engine {
         partial->name,
         std::move(lookup));
 
-    for (const std::string& argument : partial->arguments) {
-      auto arg = named_arguments.find(argument);
-      // We checked against argument mismatches above
-      assert(arg != named_arguments.end());
-      const ast::identifier& id = arg->second.name;
-      const ast::expression& expr = arg->second.value;
+    // Argument keys match and both containers iterate in name order.
+    for (const auto& [name, entry] : named_arguments) {
       vm_.bind_local_in(
-          derived_ctx, id.loc.begin, argument, vm_.evaluate(expr));
+          derived_ctx, entry.name.loc.begin, name, vm_.evaluate(entry.value));
     }
 
-    for (const auto& [capture, value] : partial->captures) {
-      vm_.bind_local_in(derived_ctx, capture.loc.begin, capture.name, value);
+    for (const auto& capture : partial->captures) {
+      vm_.bind_local_in(derived_ctx, capture.loc, capture.name, capture.value);
     }
 
-    auto source_frame_guard = vm_.stack().make_frame_guard(
-        std::move(derived_ctx), partial, partial_statement.loc.begin);
+    return vm_.stack().make_frame_guard(
+        std::move(derived_ctx),
+        std::move(partial),
+        partial_statement.loc.begin);
+  }
+
+  WHISKER_NOINLINE void visit(const ast::partial_statement& partial_statement) {
+    const partial_definition* partial = nullptr;
+    auto source_frame_guard = enter_partial(partial_statement, partial);
     auto indent_guard = out_.make_indent_guard(
         partial_statement.standalone_indentation_within_line);
     visit(partial->bodies);
   }
 
-  void visit(const ast::macro& macro) {
+  static bool has_top_level_bindings(const ast::root& root) noexcept {
+    for (const ast::header& h : root.header_elements) {
+      if (std::holds_alternative<ast::import_statement>(h)) {
+        return true;
+      }
+    }
+    for (const ast::body& b : root.body_elements) {
+      if (std::holds_alternative<ast::let_statement>(b) ||
+          std::holds_alternative<ast::partial_block>(b)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  struct resolved_macro_entry {
+    const ast::root* root = nullptr;
+    bool has_top_level_bindings = false;
+  };
+
+  WHISKER_NOINLINE const resolved_macro_entry& resolve_macro_target(
+      const ast::macro& macro) {
+    if (auto cached = cached_macros_.find(&macro);
+        cached != cached_macros_.end()) {
+      return cached->second;
+    }
+
     std::vector<std::string> path;
     path.reserve(macro.path.parts.size());
     for (const ast::path_component& component : macro.path.parts) {
@@ -1596,22 +1860,36 @@ class render_engine {
               "Macro with path '{}' failed to parse",
               macro.path_string());
         });
+    auto [it, _] = cached_macros_.emplace(
+        &macro,
+        resolved_macro_entry{
+            &resolved_macro, has_top_level_bindings(resolved_macro)});
+    return it->second;
+  }
+
+  WHISKER_NOINLINE void visit(const ast::macro& macro) {
+    const resolved_macro_entry& resolved = resolve_macro_target(macro);
 
     // Macros are "inlined" into their invocation site. In other words, they
     // execute within the scope where they are invoked.
     auto source_frame_guard = vm_.stack().make_frame_guard(
-        eval_ctx(), frame::for_macro{}, macro.loc.begin);
+        std::move(eval_ctx()), frame::for_macro{}, macro.loc.begin);
+    auto locals_guard =
+        vm_.stack().make_macro_locals_guard(resolved.has_top_level_bindings);
     auto indent_guard =
         out_.make_indent_guard(macro.standalone_indentation_within_line);
-    visit(resolved_macro.header_elements);
-    visit(resolved_macro.body_elements);
+    visit(resolved.root->header_elements);
+    visit(resolved.root->body_elements);
   }
 
   outputter out_;
   render_options opts_;
   virtual_machine vm_;
   module_importer importer_;
+  std::unordered_map<const ast::macro*, resolved_macro_entry> cached_macros_;
 };
+
+#undef WHISKER_NOINLINE
 
 } // namespace
 

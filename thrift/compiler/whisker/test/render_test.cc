@@ -2598,6 +2598,128 @@ TEST_F(RenderTest, interpolated_newlines_in_standalone_partial) {
   EXPECT_EQ(*result, "  a\n  b\r\n\n  c\f  d\r\nend\n");
 }
 
+TEST_F(RenderTest, cached_text_and_int_indentation_in_partial) {
+  auto result = render(
+      "{{#let partial row |n|}}\n"
+      "\n"
+      "alpha   beta\tgamma {{n}}\n"
+      "{{n}}\n"
+      "{{/let partial}}\n"
+      "  {{#partial row n=-42}}\n"
+      "  {{#partial row n=0}}\n",
+      w::map());
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(
+      *result,
+      "\n  alpha   beta\tgamma -42\n  -42\n\n  alpha   beta\tgamma 0\n  0\n");
+}
+
+TEST_F(RenderTest, macro_let_isolation_and_repeated_macro_resolution) {
+  auto tracked = std::make_shared<custom_map>(map::raw());
+  auto result = render(
+      "{{#let outer = \"ok\"}}\n"
+      "{{#each items as |item|}}\n"
+      "{{> plain_macro}}\n"
+      "{{> let_macro}}\n"
+      "{{#let local_only = \"caller\"}}{{local_only}}\n"
+      "{{/each}}\n"
+      "{{(count)}}\n"
+      "{{#let partial hold |m| captures |outer|}}{{outer}}\n{{/let partial}}\n"
+      "{{#partial hold m=tracked}}\n"
+      "{{(count)}}\n",
+      w::map({
+          {"items", w::array({w::string("a"), w::string("b")})},
+          {"tracked", object(tracked)},
+          {"count", w::make_native_function<functions::map_use_count>(tracked)},
+      }),
+      sources({
+          {"plain_macro", "{{item}}:{{outer}}\n"},
+          {"let_macro", "{{#let local_only = item}}{{local_only}}\n"},
+      }));
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  ASSERT_TRUE(result.has_value());
+  // After the partial finishes, the recycled context releases `tracked`.
+  EXPECT_EQ(*result, "a:ok\na\ncaller\nb:ok\nb\ncaller\n3\nok\n3\n");
+}
+
+TEST_F(RenderTest, macro_top_level_let_cleared_when_caller_has_no_locals) {
+  const auto macro_src = sources(
+      {{"m", "{{#let x = \"macro\"}}{{#each items as |i|}}{{i}}{{/each}}"}});
+  auto rebind = render(
+      "{{> m}}\n"
+      "{{#let x = \"caller\"}}{{x}}",
+      w::map({{"items", w::array({w::i64(1)})}}),
+      macro_src);
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  ASSERT_TRUE(rebind.has_value());
+  EXPECT_EQ(*rebind, "1caller");
+
+  auto no_rebind = render(
+      "{{> m}}\n"
+      "{{x}}",
+      w::map({{"items", w::array({w::i64(1)})}}),
+      macro_src);
+  EXPECT_FALSE(no_rebind.has_value());
+  EXPECT_THAT(
+      diagnostics(),
+      testing::ElementsAre(diagnostic(
+          diagnostic_level::error,
+          "Name 'x' was not found in the current scope.\n"
+          "Tried to search through the following scopes:\n"
+          "#0 map (size=1)\n"
+          "╰─ 'items' → array (size=1)\n"
+          "   ╰─ [0] i64(1)\n"
+          "\n"
+          "#1 <global scope> (size=0)\n",
+          path_to_file,
+          2)));
+}
+
+TEST_F(RenderTest, macro_chain_frame_reallocation_with_top_level_bindings) {
+  sources_by_path srcs;
+  constexpr int kDepth = 24;
+  for (int i = 0; i < kDepth; ++i) {
+    srcs.value.emplace(
+        fmt::format("m{}", i),
+        fmt::format(
+            "{{{{#let v{} = {}}}}}"
+            "{{{{#each items as |item|}}}}{{{{v{}}}}}{{{{/each}}}}"
+            "{{{{> m{}}}}}",
+            i,
+            i,
+            i,
+            i + 1));
+  }
+  srcs.value.emplace(fmt::format("m{}", kDepth), "leaf");
+
+  auto empty_caller = render(
+      "{{> m0}}\n{{#let v0 = \"root\"}}{{v0}}",
+      w::map({{"items", w::array({w::i64(1)})}}),
+      srcs);
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  ASSERT_TRUE(empty_caller.has_value());
+  std::string expected;
+  for (int i = 0; i < kDepth; ++i) {
+    expected += std::to_string(i);
+  }
+  expected += "leafroot";
+  EXPECT_EQ(*empty_caller, expected);
+
+  auto non_empty_caller = render(
+      "{{#let seed = \"kept\"}}{{> m0}}{{seed}}",
+      w::map({{"items", w::array({w::i64(1)})}}),
+      srcs);
+  EXPECT_THAT(diagnostics(), testing::IsEmpty());
+  ASSERT_TRUE(non_empty_caller.has_value());
+  std::string expected_non_empty;
+  for (int i = 0; i < kDepth; ++i) {
+    expected_non_empty += std::to_string(i);
+  }
+  expected_non_empty += "leafkept";
+  EXPECT_EQ(*non_empty_caller, expected_non_empty);
+}
+
 TEST_F(RenderTest, partials_with_wrong_type) {
   show_source_backtrace_on_failure(true);
 
@@ -4227,6 +4349,23 @@ Recursive {{#partial inner}}
               path_to_file,
               7),
           error_backtrace(std::move(expected_backtrace))));
+}
+
+TEST_F(RenderTest, infinite_recursion_through_each_and_macro) {
+  auto result = render(
+      "{{> step}}",
+      w::map({{"items", w::array({w::i64(1)})}}),
+      sources(
+          {{"step",
+            "{{#let depth_var = 1}}"
+            "{{#each items as |item|}}"
+            "{{> step}}"
+            "{{/each}}"}}));
+  EXPECT_FALSE(result.has_value());
+  ASSERT_FALSE(diagnostics().empty());
+  EXPECT_THAT(
+      diagnostics()[0].message(),
+      testing::HasSubstr("Maximum recursion depth of 1000 exceeded."));
 }
 
 #endif

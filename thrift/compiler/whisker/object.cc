@@ -18,6 +18,7 @@
 
 #include <thrift/common/detail/string.h>
 #include <thrift/compiler/whisker/detail/overload.h>
+#include <thrift/compiler/whisker/detail/string.h>
 
 #include <cassert>
 #include <cstdint>
@@ -347,6 +348,12 @@ std::string native_function::describe_type() const {
 namespace detail {
 
 namespace {
+// Process-wide: in-process embedders may run compiles on several threads.
+std::uint64_t next_flat_index_id() noexcept {
+  static std::atomic<std::uint64_t> counter = 1;
+  return counter.fetch_add(1, std::memory_order_relaxed);
+}
+
 std::uint64_t hash_name(std::string_view name) {
   constexpr std::uint64_t kMultiplier = 0x9e3779b97f4a7c15;
   std::uint64_t hash = name.size() * kMultiplier;
@@ -368,8 +375,10 @@ std::uint64_t hash_name(std::string_view name) {
 
 flat_descriptor_index::flat_descriptor_index(
     std::vector<entry> entries, bool complete)
-    : entries_(std::move(entries)), complete_(complete) {
-  if (entries_.size() > std::numeric_limits<std::uint32_t>::max() ||
+    : id_(next_flat_index_id()),
+      entries_(std::move(entries)),
+      complete_(complete) {
+  if (entries_.size() >= kEntryMask ||
       entries_.size() > std::numeric_limits<std::size_t>::max() / 4) {
     throw std::length_error("Too many prototype descriptors");
   }
@@ -387,15 +396,23 @@ flat_descriptor_index::flat_descriptor_index(
   }
 }
 
-std::optional<const prototype<>::descriptor*> flat_descriptor_index::find(
-    std::string_view property) const {
+std::uint32_t flat_descriptor_index::find_slot_value(
+    std::string_view property) const noexcept {
   const std::size_t mask = slots_.size() - 1;
   for (std::size_t slot = hash_name(property) & mask; slots_[slot] != 0;
        slot = (slot + 1) & mask) {
-    const entry& e = entries_[slots_[slot] - 1];
-    if (e.first == property) {
-      return e.second;
+    const std::uint32_t val = slots_[slot];
+    if (detail::equal_names(entries_[val - 1].first, property)) {
+      return val;
     }
+  }
+  return 0;
+}
+
+std::optional<const prototype<>::descriptor*> flat_descriptor_index::find(
+    std::string_view property) const {
+  if (std::uint32_t val = find_slot_value(property); val != 0) {
+    return entries_[val - 1].second;
   }
   if (complete_) {
     return nullptr;

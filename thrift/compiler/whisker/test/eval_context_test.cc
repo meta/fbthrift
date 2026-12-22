@@ -19,6 +19,8 @@
 
 #include <thrift/compiler/whisker/eval_context.h>
 
+#include <vector>
+
 #include <fmt/core.h>
 
 namespace w = whisker::make;
@@ -240,6 +242,99 @@ TEST_F(EvalContextTest, binding_names_survive_context_copy) {
   }();
   EXPECT_EQ(copy.look_up_value(path("short")).value(), w::i64(5));
   EXPECT_EQ(copy.look_up_value(path(std::string(80, 'x'))).value(), w::i64(80));
+}
+
+TEST_F(EvalContextTest, look_up_for_render_resets_error_and_null_scope_trace) {
+  auto root = w::map({{"present", w::i64(11)}});
+  auto ctx = eval_context::with_root_scope(diags(), root);
+  ctx.push_scope(w::null);
+  std::optional<eval_context::lookup_error> error;
+  EXPECT_EQ(ctx.look_up_for_render(path("absent"), error), w::null);
+  ASSERT_TRUE(error.has_value());
+  const auto& scope_err = std::get<eval_scope_lookup_error>(*error);
+  ASSERT_EQ(scope_err.searched_scopes().size(), 3u);
+  EXPECT_EQ(scope_err.searched_scopes()[0], w::null);
+  EXPECT_EQ(scope_err.searched_scopes()[1], root);
+  EXPECT_EQ(ctx.look_up_for_render(path("present"), error), w::i64(11));
+  EXPECT_FALSE(error.has_value());
+}
+
+TEST_F(EvalContextTest, descriptor_inline_cache_polymorphic_and_lazy) {
+  struct Tag {
+    int v = 0;
+  } tag;
+  const auto lookup_val = path("v");
+  const auto lookup_missing = path("absent");
+  std::vector<prototype<>::ptr> protos;
+  protos.reserve(6);
+  for (int i = 0; i < 6; ++i) {
+    protos.push_back(prototype<>::from({{"v", w::i64(i * 10)}}));
+  }
+  for (int round = 0; round < 3; ++round) {
+    for (int i = 0; i < 6; ++i) {
+      auto ctx = eval_context::with_root_scope(
+          diags(), w::native_handle(manage_as_static(tag), protos[i]));
+      EXPECT_EQ(ctx.look_up_value(lookup_val).value(), w::i64(i * 10));
+      EXPECT_FALSE(ctx.look_up_value(lookup_missing).has_value());
+    }
+  }
+
+  prototype_database db1;
+  auto lazy_handle = w::native_handle(manage_as_static(tag), db1.of<Tag>());
+  db1.define<Tag>(std::make_shared<basic_prototype<Tag>>(
+      prototype<>::descriptors_map{{"v", w::i64(77)}}, nullptr, "Tag"));
+  for (int i = 0; i < 2; ++i) {
+    auto ctx = eval_context::with_root_scope(diags(), lazy_handle);
+    EXPECT_EQ(ctx.look_up_value(lookup_val).value(), w::i64(77));
+    auto created =
+        eval_context::with_root_scope(diags(), object(db1.create<Tag>(tag)));
+    EXPECT_EQ(created.look_up_value(lookup_val).value(), w::i64(77));
+  }
+  prototype_database db2;
+  db2.define<Tag>(std::make_shared<basic_prototype<Tag>>(
+      prototype<>::descriptors_map{{"v", w::i64(99)}}, nullptr, "Tag"));
+  auto ctx2 =
+      eval_context::with_root_scope(diags(), object(db2.create<Tag>(tag)));
+  EXPECT_EQ(ctx2.look_up_value(lookup_val).value(), w::i64(99));
+  EXPECT_THROW(db2.of<const Tag>(), std::runtime_error);
+}
+
+TEST_F(EvalContextTest, look_up_object_for_render_and_short_name_boundaries) {
+  object proxied(manage_owned<object>(w::i64(42)));
+  ASSERT_NE(proxied.try_get<i64>(), nullptr);
+  EXPECT_EQ(*proxied.try_get<i64>(), 42);
+  EXPECT_EQ(proxied.try_get<string>(), nullptr);
+
+  auto child = w::map({{"leaf", w::i64(42)}});
+  auto root = w::map({{"child", child}, {"one", w::i64(1)}});
+  auto ctx = eval_context::with_root_scope(diags(), root);
+  ctx.push_scope(w::null);
+  for (int len : {1, 2, 3, 4, 5, 7, 8, 9, 16}) {
+    std::string key(std::size_t(len), 'k');
+    ctx.bind_local(key, w::i64(len)).value();
+    std::string miss_head = key;
+    miss_head.front() = 'j';
+    std::string miss_tail = key;
+    miss_tail.back() = 'z';
+    EXPECT_EQ(ctx.look_up_value(path(key)).value(), w::i64(len));
+    EXPECT_FALSE(ctx.look_up_value(path(miss_head)).has_value());
+    EXPECT_FALSE(ctx.look_up_value(path(miss_tail)).has_value());
+  }
+  ctx.bind_local("loc", child).value();
+  std::optional<eval_context::lookup_error> error;
+  EXPECT_EQ(ctx.look_up_for_render(path("loc", "leaf"), error), w::i64(42));
+  EXPECT_FALSE(error.has_value());
+  EXPECT_EQ(ctx.look_up_for_render(path("loc", "absent"), error), w::null);
+  EXPECT_TRUE(error.has_value());
+  EXPECT_EQ(ctx.look_up_for_render(path("one"), error), w::i64(1));
+  EXPECT_FALSE(error.has_value());
+
+  EXPECT_EQ(*ctx.look_up_object_for_render(path("absent"), error), w::null);
+  EXPECT_TRUE(error.has_value());
+  auto obj = ctx.look_up_object_for_render(path("child", "leaf"), error);
+  EXPECT_FALSE(error.has_value());
+  EXPECT_EQ(obj.found, w::i64(42));
+  EXPECT_EQ(obj.parent, child);
 }
 
 TEST_F(EvalContextTest, self_reference) {

@@ -303,6 +303,8 @@ class eval_context {
   // and return null; the caller decides whether to report the error.
   object look_up_for_render(
       const ast::variable_lookup& path, std::optional<lookup_error>& error);
+  lookup_result look_up_object_for_render(
+      const ast::variable_lookup& path, std::optional<lookup_error>& error);
 
   /**
    * Creates a new "derived" eval_context from the current one.
@@ -357,7 +359,9 @@ class eval_context {
      * Returns the local bound to the name, or nullptr. Locals shadow the
      * properties of the backing object (this_ref()).
      */
-    const object* find_local(std::string_view name) const;
+    const object* find_local(std::string_view name) const {
+      return locals_.empty() ? nullptr : find_local_slow(name);
+    }
 
     /**
      * Binds a local name. Returns false, leaving the arguments unchanged, if
@@ -369,16 +373,43 @@ class eval_context {
         std::shared_ptr<const std::string> owner = nullptr);
 
    private:
-    object this_ref_;
+    friend class eval_context;
+    friend struct detail::render_locals;
+
     // Small scopes append in binding order. Larger scopes are sorted by
     // name length and then by name for binary search.
     struct binding {
+      binding(
+          std::string_view name_arg,
+          object&& value_arg,
+          std::shared_ptr<const std::string>&& owner_arg) noexcept
+          : name(name_arg),
+            value(std::move(value_arg)),
+            owner(std::move(owner_arg)) {}
+
       std::string_view name;
       object value;
       // Only public bind_local calls need to own the spelling.
       std::shared_ptr<const std::string> owner;
     };
+
+    bool bind_local(
+        std::string_view name,
+        object& value,
+        std::vector<binding>* free_locals,
+        std::shared_ptr<const std::string> owner);
+    const object* find_local_slow(std::string_view name) const;
+
+    object this_ref_;
     std::vector<binding> locals_;
+
+    void recycle_locals(std::vector<binding>& pool) noexcept {
+      locals_.clear();
+      if (locals_.capacity() > pool.capacity() && locals_.capacity() <= 64) {
+        // A moved-from std::vector is empty in libstdc++, libc++, and MSVC.
+        pool = std::move(locals_);
+      }
+    }
   };
 
   std::reference_wrapper<diagnostics_engine> diags_;
@@ -387,6 +418,8 @@ class eval_context {
   // References to scopes are not kept across push_scope() / pop_scope(), so a
   // vector is enough. It is also cheap to move into a new source frame.
   std::vector<lexical_scope> stack_;
+  // Recycled empty binding buffer from the most recently popped scope.
+  std::vector<lexical_scope::binding> free_locals_;
 };
 static_assert(std::is_copy_constructible_v<eval_context>);
 static_assert(std::is_move_constructible_v<eval_context>);

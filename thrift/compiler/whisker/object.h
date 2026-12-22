@@ -322,8 +322,9 @@ class native_function {
    */
   virtual object invoke(context) = 0;
 
-  // A property can borrow its receiver for the duration of the call. By
-  // default, preserve the owning zero-argument context for native functions.
+  // A property can borrow its receiver for the duration of the call without
+  // adding a transient shared_ptr owner. By default, preserve the owning
+  // zero-argument context for native functions.
   virtual object invoke_property(
       source_range loc, diagnostics_engine& diags, const object& self);
 
@@ -400,6 +401,10 @@ class prototype;
  */
 template <typename Self = void>
 using prototype_ptr = std::shared_ptr<const prototype<Self>>;
+
+namespace detail {
+class flat_descriptor_index;
+} // namespace detail
 
 namespace detail {
 
@@ -715,6 +720,22 @@ class object final : private detail::object_base {
         std::forward<Visitors>(visitors)...);
   }
 
+  const object& resolved() const noexcept {
+    const object* cur = this;
+    while (cur->is_proxy()) {
+      cur = cur->as_proxy().get();
+    }
+    return *cur;
+  }
+
+  template <typename T>
+  const T* try_get() const noexcept {
+    static_assert(
+        !std::is_same_v<T, ptr>,
+        "The proxied ptr should never be exposed via public API");
+    return std::get_if<T>(&resolved().as_variant());
+  }
+
   const i64& as_i64() const { return as<i64>(); }
   bool is_i64() const noexcept { return is<i64>(); }
 
@@ -929,6 +950,31 @@ class prototype<void> {
    */
   static ptr from(
       descriptors_map, ptr parent = nullptr, const std::string_view& name = "");
+
+  // Returns the flattened unqualified descriptor index when the entire
+  // prototype chain is static and resolved, or nullptr otherwise.
+  const detail::flat_descriptor_index* complete_flat_index() const {
+    if (complete_flat_index_ != nullptr) {
+      return complete_flat_index_;
+    }
+    return init_complete_flat_index();
+  }
+
+  prototype() noexcept = default;
+  prototype(const prototype&) noexcept {}
+  prototype& operator=(const prototype&) noexcept { return *this; }
+  prototype(prototype&&) noexcept {}
+  prototype& operator=(prototype&&) noexcept { return *this; }
+
+ protected:
+  virtual const detail::flat_descriptor_index* init_complete_flat_index()
+      const {
+    return nullptr;
+  }
+
+  // A prototype belongs to one generator's database and is not shared across
+  // threads.
+  mutable const detail::flat_descriptor_index* complete_flat_index_ = nullptr;
 };
 
 /**
@@ -976,8 +1022,13 @@ class static_prototype {
 class flat_descriptor_index {
  public:
   using entry = std::pair<std::string_view, const prototype<>::descriptor*>;
+  static constexpr std::uint32_t kEntryMask = 0xFFFFFu;
 
   flat_descriptor_index(std::vector<entry> entries, bool complete);
+
+  std::uint64_t id() const noexcept { return id_; }
+  std::uint64_t id_tag() const noexcept { return id_ << 20; }
+  bool is_complete() const noexcept { return complete_; }
 
   /**
    * Returns the descriptor for the name, nullptr if the chain has none, or
@@ -986,7 +1037,25 @@ class flat_descriptor_index {
   std::optional<const prototype<>::descriptor*> find(
       std::string_view property) const;
 
+  const prototype<>::descriptor* find_cached(
+      std::string_view property, std::uint64_t& cache_slot) const noexcept {
+    assert(complete_);
+    const std::uint64_t tag = id_tag();
+    const std::uint64_t word = cache_slot;
+    std::uint32_t slot_val = 0;
+    if ((word & ~std::uint64_t(kEntryMask)) == tag) {
+      slot_val = static_cast<std::uint32_t>(word & kEntryMask);
+    } else {
+      slot_val = find_slot_value(property);
+      cache_slot = tag | slot_val;
+    }
+    return slot_val == 0 ? nullptr : entries_[slot_val - 1].second;
+  }
+
  private:
+  std::uint32_t find_slot_value(std::string_view property) const noexcept;
+
+  std::uint64_t id_;
   std::vector<entry> entries_;
   // Slots hold an index into entries_ plus one, or 0 when empty. The size is a
   // power of two, at least twice the number of entries.
@@ -1080,6 +1149,17 @@ class basic_prototype final : public prototype<T>,
   basic_prototype(const basic_prototype&) = delete;
   basic_prototype& operator=(const basic_prototype&) = delete;
 
+ protected:
+  const detail::flat_descriptor_index* init_complete_flat_index()
+      const override {
+    const auto* index = flat_index();
+    if (index != nullptr && index->is_complete()) {
+      this->complete_flat_index_ = index;
+      return index;
+    }
+    return nullptr;
+  }
+
  private:
   // Built on first use because lazy parents may not be resolvable earlier.
   const detail::flat_descriptor_index* flat_index() const {
@@ -1091,10 +1171,19 @@ class basic_prototype final : public prototype<T>,
     if (index == nullptr) {
       return nullptr;
     }
+    const detail::flat_descriptor_index* raw = index.get();
     const detail::flat_descriptor_index* expected = nullptr;
     if (flat_index_.compare_exchange_strong(
-            expected, index.get(), std::memory_order_acq_rel)) {
-      return index.release();
+            expected, raw, std::memory_order_acq_rel)) {
+      // flat_index_ owns the index now; ~basic_prototype deletes it.
+      raw = index.release();
+      if (raw->is_complete()) {
+        this->complete_flat_index_ = raw;
+      }
+      return raw;
+    }
+    if (expected->is_complete()) {
+      this->complete_flat_index_ = expected;
     }
     return expected;
   }
@@ -1362,6 +1451,15 @@ object native_handle(whisker::native_handle<T> handle) {
  */
 class prototype_database {
  public:
+  prototype_database() noexcept = default;
+  prototype_database(const prototype_database&) = default;
+  prototype_database(prototype_database&&) noexcept(
+      std::is_nothrow_move_constructible_v<prototype_map>) = default;
+  prototype_database& operator=(const prototype_database&) = default;
+  prototype_database& operator=(prototype_database&&) noexcept(
+      std::is_nothrow_move_assignable_v<prototype_map>) = default;
+  ~prototype_database() noexcept = default;
+
   template <typename T>
   void define(prototype_ptr<T> prototype) {
     auto [_, inserted] =
@@ -1383,6 +1481,11 @@ class prototype_database {
    */
   template <typename T>
   prototype_ptr<T> of(bool allow_lazy = true) const {
+    if (const auto* defined = find_defined<T>()) {
+      assert(
+          std::dynamic_pointer_cast<const prototype<T>>(*defined) != nullptr);
+      return std::static_pointer_cast<const prototype<T>>(*defined);
+    }
     auto found = prototypes_.find(std::type_index(typeid(T)));
     if (found == prototypes_.end()) {
       if (allow_lazy) {
@@ -1412,6 +1515,9 @@ class prototype_database {
   template <typename T>
   whisker::native_handle<T> create(
       whisker::managed_ptr<std::remove_reference_t<T>> o) const {
+    if (const auto* defined = find_defined<T>()) {
+      return whisker::native_handle<T>(std::move(o), *defined);
+    }
     return whisker::native_handle<T>(std::move(o), of<T>());
   }
   template <typename T>
@@ -1453,13 +1559,27 @@ class prototype_database {
       }
 
       const prototype<>* static_target() const final {
-        if (!db_.prototypes_.contains(std::type_index(typeid(T)))) {
+        if (db_.find_defined<T>() == nullptr &&
+            !db_.prototypes_.contains(std::type_index(typeid(T)))) {
           return nullptr;
         }
         return this->resolve();
       }
       const prototype<>::descriptors_map* static_descriptors() const final {
         return nullptr;
+      }
+
+     protected:
+      const detail::flat_descriptor_index* init_complete_flat_index()
+          const final {
+        if (db_.find_defined<T>() == nullptr) {
+          return nullptr;
+        }
+        const auto* index = this->resolve()->complete_flat_index();
+        if (index != nullptr) {
+          this->complete_flat_index_ = index;
+        }
+        return index;
       }
 
      private:
@@ -1480,7 +1600,22 @@ class prototype_database {
   }
 
  private:
-  std::unordered_map<std::type_index, whisker::prototype<>::ptr> prototypes_;
+  using prototype_map =
+      std::unordered_map<std::type_index, whisker::prototype<>::ptr>;
+
+  template <typename T>
+  const whisker::prototype<>::ptr* find_defined() const noexcept {
+    if constexpr (std::is_const_v<T> || std::is_volatile_v<T>) {
+      return nullptr;
+    }
+    auto found = prototypes_.find(std::type_index(typeid(T)));
+    if (found == prototypes_.end() || found->second == nullptr) {
+      return nullptr;
+    }
+    return &found->second;
+  }
+
+  prototype_map prototypes_;
 };
 
 } // namespace whisker

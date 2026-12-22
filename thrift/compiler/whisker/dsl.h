@@ -26,6 +26,7 @@
 #include <concepts>
 #include <cstddef>
 #include <initializer_list>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -656,9 +657,8 @@ class property_delegate final : public function {
 
   object invoke_property(
       source_range loc, diagnostics_engine& diags, const object& self) final {
-    if (self.is_native_handle()) {
-      if (auto* value = borrow_self(
-              self.as_native_handle(), static_cast<Handle*>(nullptr))) {
+    if (const auto* handle = self.resolved().try_get<native_handle<>>()) {
+      if (auto* value = borrow_self(*handle, static_cast<Handle*>(nullptr))) {
         return call(*value);
       }
     }

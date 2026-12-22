@@ -175,15 +175,40 @@ TEST(DslTest, borrowed_property_and_context_fallback) {
   struct derived : left, base {};
   source_manager sm;
   auto diags = diagnostics_engine::ignore_all(sm);
+  auto derived_ptr = std::make_shared<const derived>();
   prototype_builder<poly<"base", base, derived>> def;
   def.property("i", [](const base& b) { return b.i; });
+  def.property(
+      "owners", [&](const base&) -> i64 { return derived_ptr.use_count(); });
+  def.property("flag", [](const base& b) -> boolean { return b.i == 37; });
+  def.property("empty", [](const base&) -> null { return {}; });
+  def.property(
+      "obj", [](const base& b) -> object { return whisker::make::i64(b.i); });
   auto proto = std::move(def).make();
   auto fn = std::get<prototype<>::property>(*proto->find_descriptor("", "i"))
                 .function;
-  auto self =
-      whisker::make::native_handle(std::make_shared<const derived>(), proto);
+  auto fn_owners =
+      std::get<prototype<>::property>(*proto->find_descriptor("", "owners"))
+          .function;
+  auto fn_flag =
+      std::get<prototype<>::property>(*proto->find_descriptor("", "flag"))
+          .function;
+  auto fn_empty =
+      std::get<prototype<>::property>(*proto->find_descriptor("", "empty"))
+          .function;
+  auto fn_obj =
+      std::get<prototype<>::property>(*proto->find_descriptor("", "obj"))
+          .function;
+  auto self = whisker::make::native_handle(derived_ptr, proto);
+  auto before = derived_ptr.use_count();
+  EXPECT_EQ(fn_owners->invoke_property({}, diags, self).as_i64(), before);
+  EXPECT_GT(fn_owners->invoke({{}, diags, self, {}, {}}).as_i64(), before);
   EXPECT_EQ(fn->invoke_property({}, diags, self), whisker::make::i64(37));
   EXPECT_EQ(fn->invoke({{}, diags, self, {}, {}}), whisker::make::i64(37));
+  EXPECT_EQ(
+      fn_flag->invoke_property({}, diags, self), whisker::make::true_value);
+  EXPECT_EQ(fn_empty->invoke_property({}, diags, self), whisker::make::null);
+  EXPECT_EQ(fn_obj->invoke_property({}, diags, self), whisker::make::i64(37));
   const auto failure = [&](bool direct) -> std::string {
     try {
       if (direct) {
@@ -204,7 +229,7 @@ TEST(DslTest, borrowed_property_and_context_fallback) {
   EXPECT_THROW(fn->invoke_property({}, diags, bad), eval_error);
   auto fallback = make_function([&](function::context ctx) -> object {
     EXPECT_EQ(&ctx.raw().diagnostics(), &diags);
-    EXPECT_EQ(ctx.arity(), 0);
+    EXPECT_EQ(ctx.arity(), 0u);
     EXPECT_TRUE(ctx.raw().named_arguments().empty());
     return ctx.raw().self();
   });

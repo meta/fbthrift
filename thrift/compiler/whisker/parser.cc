@@ -1005,14 +1005,34 @@ class parser {
   parse_result<std::optional<ast::text>> parse_text(parser_scan_window scan) {
     assert(scan.empty());
     std::vector<ast::text::content> parts;
+    const auto append_part = [&](const token& t, bool is_text) {
+      if (!parts.empty()) {
+        if (auto* nw = std::get_if<ast::text::non_whitespace>(&parts.back())) {
+          nw->value += t.string_value();
+          nw->loc.end = t.range.end;
+          return;
+        }
+        if (!is_text) {
+          auto& ws = std::get<ast::text::whitespace>(parts.back());
+          ws.value += t.string_value();
+          ws.loc.end = t.range.end;
+          return;
+        }
+      }
+      if (is_text) {
+        parts.emplace_back(make_non_whitespace_text(t));
+      } else {
+        parts.emplace_back(make_whitespace_text(t));
+      }
+    };
     while (scan.can_advance()) {
       const token& t = scan.peek();
       if (t.kind == tok::text) {
-        parts.emplace_back(make_non_whitespace_text(t));
+        append_part(t, true);
       } else if (t.kind == tok::whitespace) {
         if (!is_standalone_whitespace(scan.head) &&
             !is_tilde_stripped(scan.head)) {
-          parts.emplace_back(make_whitespace_text(t));
+          append_part(t, false);
         }
       } else {
         break;
