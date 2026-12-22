@@ -26,4 +26,12 @@ final class ThriftPathListElement extends ThriftPathComponent {
   public function index()[]: int {
     return $this->index;
   }
+
+  <<__Override>>
+  internal function format(
+    TMemoryBuffer $buffer,
+    TSimpleJSONProtocol $json,
+  )[write_props]: void {
+    $buffer->write('['.$this->index.']');
+  }
 }

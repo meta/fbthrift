@@ -29,4 +29,12 @@ final class ThriftPathAnyType extends ThriftPathComponent {
   public function type()[]: ThriftTypeRef {
     return $this->type;
   }
+
+  <<__Override>>
+  internal function format(
+    TMemoryBuffer $buffer,
+    TSimpleJSONProtocol $json,
+  )[write_props]: void {
+    $buffer->write('['.$this->type->typeName().']');
+  }
 }

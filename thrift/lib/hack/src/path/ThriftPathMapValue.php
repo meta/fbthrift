@@ -22,11 +22,11 @@ module thrift.path;
  * The value of a map entry, selected by its key.
  */
 // @oss-disable: <<Oncalls('thrift')>>
-final class ThriftPathMapValue extends ThriftPathComponent {
-  internal function __construct(private IThriftDynamicValue $key)[] {
-  }
+final class ThriftPathMapValue extends ThriftPathKeyedComponent {
+  const string PREFIX = '[';
+  const string SUFFIX = ']';
 
   public function key()[]: IThriftDynamicValue {
-    return $this->key;
+    return $this->selector;
   }
 }

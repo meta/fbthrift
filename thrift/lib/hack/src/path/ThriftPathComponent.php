@@ -25,11 +25,18 @@ module thrift.path;
   __Sealed(
     ThriftPathFieldAccess::class,
     ThriftPathListElement::class,
-    ThriftPathSetElement::class,
-    ThriftPathMapKey::class,
-    ThriftPathMapValue::class,
+    ThriftPathKeyedComponent::class,
     ThriftPathAnyType::class,
   ),
   // @oss-disable: Oncalls('thrift'),
 >>
-abstract class ThriftPathComponent {}
+abstract class ThriftPathComponent {
+  /**
+   * Appends this step's part of the path string to `$buffer`, keys as
+   * SimpleJSON through `$json`, which writes to `$buffer`.
+   */
+  abstract internal function format(
+    TMemoryBuffer $buffer,
+    TSimpleJSONProtocol $json,
+  )[write_props]: void;
+}

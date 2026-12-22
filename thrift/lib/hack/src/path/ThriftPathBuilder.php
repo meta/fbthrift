@@ -203,6 +203,29 @@ final class ThriftPathBuilder {
   }
 
   /**
+   * The path as `ThriftPath::toString` prints it, without building the
+   * `ThriftPath`.
+   */
+  public function toString()[write_props]: string {
+    $buffer = new TMemoryBuffer();
+    $this->format($buffer, TSimpleJSONProtocol::cppCompatible($buffer));
+    return $buffer->getBuffer();
+  }
+
+  private function format(
+    TMemoryBuffer $buffer,
+    TSimpleJSONProtocol $json,
+  )[write_props]: void {
+    $parent = $this->parent;
+    if ($parent is null) {
+      $buffer->write(self::displayName($this->rootType));
+      return;
+    }
+    $parent->format($buffer, $json);
+    $this->component?->format($buffer, $json);
+  }
+
+  /**
    * The name a path prints for its root: the C++ `typeDisplayName`. User
    * types print the last segment of their URI.
    */

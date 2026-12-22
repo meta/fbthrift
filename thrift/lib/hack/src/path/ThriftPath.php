@@ -22,6 +22,17 @@ module thrift.path;
  * A path from a root type to a value inside it: the C++ `Path`. Get one from
  * `ThriftPathBuilder::path()`. It stays as it was when the builder takes
  * more steps.
+ *
+ * Its string form is the root's display name (the last URI segment for
+ * user types) followed by one fragment per step:
+ *
+ *   .name     field
+ *   [index]   list element
+ *   {key}     set element or map key
+ *   [key]     map value
+ *   [type]    value inside an `any`, by its full type name
+ *
+ * Keys are SimpleJSON, e.g. `MyStruct.users["alice"].scores[0]`.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftPath {
@@ -49,5 +60,18 @@ final class ThriftPath {
    */
   public function targetType()[]: ThriftTypeRef {
     return $this->targetType;
+  }
+
+  /**
+   * The path as C++ `Path::toString` prints it.
+   */
+  public function toString()[write_props]: string {
+    $buffer =
+      new TMemoryBuffer(ThriftPathBuilder::displayName($this->rootType));
+    $json = TSimpleJSONProtocol::cppCompatible($buffer);
+    foreach ($this->components as $component) {
+      $component->format($buffer, $json);
+    }
+    return $buffer->getBuffer();
   }
 }

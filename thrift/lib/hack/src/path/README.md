@@ -69,7 +69,7 @@ Every step needs the type at that point, to check the next step and key and to p
 - **Field steps hold the structured type and the field definition.**
 - **Keys are dynamic values of the key type,** as in C++. Entering a key converts it: Hack scalars directly, generated structs and unions through `ThriftDynamicBridge`, an `AnyStruct` for an `any` key, a `vec`, `keyset` or `dict` through `ThriftDynamicBridge::toDynamicValueOf` for a container key, the value its target takes for an opaque alias key, and an `IThriftDynamicValue` only if its type is identity-equal to the key type. A failed conversion throws `ThriftInvalidPathAccessException` with the C++ message.
 - **Conversion is the snapshot.** A Hack value is converted when entered, so a later change to the caller's object doesn't change the path. An `IThriftDynamicValue` is kept as given: dynamic values are immutable.
-- **Printing** writes each key with `writeTo` into `TSimpleJSONProtocol` with its C++ switches, as C++ does with `serializeValue` and its SimpleJSON writer. `toString()` is memoized per node and extends the parent's string.
+- **Printing** writes each key with `writeTo` into `TSimpleJSONProtocol` with its C++ switches, as C++ does with `serializeValue` and its SimpleJSON writer. `ThriftPath::toString` and `ThriftPathBuilder::toString` append every step to one buffer; the builder walks its nodes without building a `ThriftPath`.
 - **Coeffects.** Entering list elements, `any` and type contexts is pure. Entering a field is `[write_props]`, since its type can be a shared primitive type; key steps and printing are `[write_props]` because the bridge and codec are.
 
 ### Path values and parser

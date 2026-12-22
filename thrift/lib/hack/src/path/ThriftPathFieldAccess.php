@@ -36,4 +36,12 @@ final class ThriftPathFieldAccess extends ThriftPathComponent {
   public function field()[]: ThriftFieldDefinition {
     return $this->field;
   }
+
+  <<__Override>>
+  internal function format(
+    TMemoryBuffer $buffer,
+    TSimpleJSONProtocol $json,
+  )[write_props]: void {
+    $buffer->write('.'.$this->field->name());
+  }
 }

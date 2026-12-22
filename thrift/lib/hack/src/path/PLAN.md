@@ -49,7 +49,7 @@ The cross-language test is a new test case kind in Thrift conformance (`fbcode/t
 | 0e | Type entries | `if/type_system_fixture.thrift` holds every fact an entry records; `gen-type-system-entries` writes the compact `SerializableTypeSystem` C++ `SerializableTypeSystemBuilder` builds for it, without source info (its locator names the file C++ was built from). Before type system phase 2: the Hack converter must produce the same bytes. |
 | 0f | Traversal cases | `PathRequest` carries a value (compact bytes) to traverse; the response is the selected value, nothing, or the error kind. Before Path phase 2. |
 
-Carrying the types in the request lets the Hack handler use `ThriftSerializedTypeSystem` before generated types exist. Phase 1 implements `path` in the Hack handler: commit 2 removes the printing cases from the nonconforming list, commit 4 the parsing cases.
+Carrying the types in the request lets the Hack handler use `ThriftSerializedTypeSystem` before generated types exist. The Hack `path` handler comes after the builder, `fromString` and `traverse`. `path-test-hack` calls the deployed tier, so until then the generated suite is replayed through the handler by a local scratch run, and Hack leaves the nonconforming list once the handler is deployed.
 
 ## Phase 1 commits
 
@@ -58,8 +58,8 @@ Each commit typechecks and passes tests on its own.
 | # | Commit | Contents | Validation |
 |---|---|---|---|
 | 1 | Builder and `ThriftPath` | Nodes, every `enter*`, the six component classes (each node's step), keys converted to dynamic values (container keys through the bridge, opaque alias keys from their targets' values), `currentType`, exception; `path()`, root type, target type computed from the steps, components. | Ported C++ builder and path tests. |
-| 2 | `toString` | Root and `any` names, step fragments, keys through `ThriftDynamicCodec` and `TSimpleJSONProtocol` with C++ switches. | Ported formatting tests. |
-| 3 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; keys read with `ThriftDynamicCodec` from the current offset (bytes consumed = buffer length − `available()`); `any` names and container type names resolved through the type system. | Ported parse tests; all conformance cases pass. |
+| 2 | `toString` | Root and `any` names, step fragments, keys written with `writeTo` into `TSimpleJSONProtocol::cppCompatible`. | Ported formatting tests. |
+| 3 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; keys read with `ThriftDynamicValue::readFrom` from the current offset; `any` names and container type names resolved through the type system. | Ported parse tests. |
 | 4 | Docs | Thrift docs page for Hack paths. | |
 
 ## Phase 2: traversal
@@ -122,4 +122,12 @@ Scope tracking, measured with `phps --force-standalone-jit`, best of 5 interleav
 | `Vector` stack + `finally` (C++ shape) | 73 | 79 | 93 |
 | closure-scoped push/pop | 163 | 170 | 182 |
 
-A later commit records the shipped builder's cost: a 5-step build ×1M and `toString`, against the same baseline.
+The shipped builder, also with `phps --force-standalone-jit`, best of 4 processes of 5 rounds of 1M runs, on `Outer.inner.users["alice"].scores[0]` (three fields, a string map value, a list element):
+
+| | ns |
+|---|---|
+| the same type lookups and key conversion, no path | 263 |
+| `ThriftPathBuilder`, all five steps | 785 |
+| `ThriftPathBuilder` and `toString` of that path | 2011 |
+
+Keeping the path adds about 105 ns a step over the lookups: a component and a node allocation, and the step's checks.

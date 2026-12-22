@@ -19,11 +19,11 @@
 module thrift.path;
 
 // @oss-disable: <<Oncalls('thrift')>>
-final class ThriftPathSetElement extends ThriftPathComponent {
-  internal function __construct(private IThriftDynamicValue $value)[] {
-  }
+final class ThriftPathSetElement extends ThriftPathKeyedComponent {
+  const string PREFIX = '{';
+  const string SUFFIX = '}';
 
   public function value()[]: IThriftDynamicValue {
-    return $this->value;
+    return $this->selector;
   }
 }
