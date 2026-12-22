@@ -3743,8 +3743,14 @@ TEST(CompilerTest, cpp_arena_function) {
       @cpp.Arena
       list<string> return_only(1: i64 id);
       @cpp.Arena
+      i32 no_pmr_type(1: i64 id);
+        # expected-error@-2: `@cpp.Arena` on function `no_pmr_type` gives no parameter or return type a PMR type.
+      @cpp.Arena
       oneway void one_way(1: string key);
         # expected-error@-2: `@cpp.Arena` is not supported on function `one_way`.
+      @cpp.Arena
+      oneway void one_way_no_pmr_type(1: i64 id);
+        # expected-error@-2: `@cpp.Arena` is not supported on function `one_way_no_pmr_type`.
       @cpp.Arena
       stream<string> streaming(1: string key);
         # expected-error@-2: `@cpp.Arena` is not supported on function `streaming`.
