@@ -1031,7 +1031,6 @@ void configureTls(apache::thrift::ThriftServer& server) {
   ssl->setNextProtocols(**apache::thrift::ThriftServer::defaultNextProtocols());
   server.setSSLConfig(std::move(ssl));
   server.setSSLPolicy(apache::thrift::SSLPolicy::REQUIRED);
-  server.setAllowPlaintextOnLoopback(false);
 }
 
 ClientFrame clientFrame(rocket::FrameType type, folly::io::Cursor& body) {
