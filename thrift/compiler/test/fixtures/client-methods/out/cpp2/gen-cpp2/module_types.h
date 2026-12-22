@@ -151,6 +151,19 @@ class EchoRequest final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> text() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_text), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "text" } */
+  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
+  const ::std::string& get_text() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_text;
+  }
+
+  /* Glean { "field": "text" } */
+  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
+  ::std::string get_text() && {
+    return static_cast<::std::string&&>(__fbthrift_field_text);
+  }
+
   /* Glean { "field": "text" } */
   template <typename T_EchoRequest_text_struct_setter = ::std::string>
   [[deprecated("Use `FOO.text() = BAR` instead of `FOO.set_text(BAR)`")]]
@@ -289,6 +302,19 @@ class EchoResponse final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> text() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_text), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "text" } */
+  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
+  const ::std::string& get_text() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_text;
+  }
+
+  /* Glean { "field": "text" } */
+  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
+  ::std::string get_text() && {
+    return static_cast<::std::string&&>(__fbthrift_field_text);
+  }
+
   /* Glean { "field": "text" } */
   template <typename T_EchoResponse_text_struct_setter = ::std::string>
   [[deprecated("Use `FOO.text() = BAR` instead of `FOO.set_text(BAR)`")]]

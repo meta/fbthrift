@@ -200,6 +200,11 @@ class AStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> FieldA() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_FieldA), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "FieldA" } */
+  [[deprecated("Use `FOO.FieldA().value()` instead of `FOO.get_FieldA()`")]]
+  ::std::int32_t get_FieldA() const;
+
   /* Glean { "field": "FieldA" } */
   [[deprecated("Use `FOO.FieldA() = BAR` instead of `FOO.set_FieldA(BAR)`")]]
   ::std::int32_t& set_FieldA(::std::int32_t FieldA_);

@@ -202,6 +202,15 @@ class Struct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> second() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_second), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "first" } */
+  [[deprecated("Use `FOO.first().value()` instead of `FOO.get_first()`")]]
+  const ::module0::Struct& get_first() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "first" } */
+  [[deprecated("Use `FOO.first().value()` instead of `FOO.get_first()`")]]
+  ::module0::Struct get_first() &&;
+
   /* Glean { "field": "first" } */
   template <typename T_Struct_first_struct_setter = ::module0::Struct>
   [[deprecated("Use `FOO.first() = BAR` instead of `FOO.set_first(BAR)`")]]
@@ -209,6 +218,15 @@ class Struct final  {
     first_ref() = std::forward<T_Struct_first_struct_setter>(first_);
     return __fbthrift_field_first;
   }
+
+  /* Glean { "field": "second" } */
+  [[deprecated("Use `FOO.second().value()` instead of `FOO.get_second()`")]]
+  const ::module1::Struct& get_second() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "second" } */
+  [[deprecated("Use `FOO.second().value()` instead of `FOO.get_second()`")]]
+  ::module1::Struct get_second() &&;
+
   /* Glean { "field": "second" } */
   template <typename T_Struct_second_struct_setter = ::module1::Struct>
   [[deprecated("Use `FOO.second() = BAR` instead of `FOO.set_second(BAR)`")]]
@@ -387,6 +405,15 @@ class BigStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> id() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_id), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  const ::module2::Struct& get_s() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  ::module2::Struct get_s() &&;
+
   /* Glean { "field": "s" } */
   template <typename T_BigStruct_s_struct_setter = ::module2::Struct>
   [[deprecated("Use `FOO.s() = BAR` instead of `FOO.set_s(BAR)`")]]
@@ -394,6 +421,11 @@ class BigStruct final  {
     s_ref() = std::forward<T_BigStruct_s_struct_setter>(s_);
     return __fbthrift_field_s;
   }
+
+  /* Glean { "field": "id" } */
+  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
+  ::std::int32_t get_id() const;
+
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int32_t& set_id(::std::int32_t id_);

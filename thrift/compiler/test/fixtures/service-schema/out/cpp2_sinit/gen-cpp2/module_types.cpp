@@ -107,6 +107,10 @@ std::partial_ordering CustomException::operator<=>([[maybe_unused]] const Custom
 }
 
 
+::facebook::thrift::test::fixtures::service_schema::Result CustomException::get_result() const {
+  return __fbthrift_field_result;
+}
+
 ::facebook::thrift::test::fixtures::service_schema::Result& CustomException::set_result(::facebook::thrift::test::fixtures::service_schema::Result result_) {
   result_ref() = result_;
   return __fbthrift_field_result;

@@ -107,6 +107,10 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
+::std::int64_t MyStruct::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& MyStruct::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;

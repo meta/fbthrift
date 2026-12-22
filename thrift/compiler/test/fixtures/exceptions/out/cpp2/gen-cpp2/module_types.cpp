@@ -148,6 +148,14 @@ std::partial_ordering Serious::operator<=>([[maybe_unused]] const Serious& rhs) 
 }
 
 
+const ::std::string* Serious::get_sonnet() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return sonnet_ref().has_value() ? std::addressof(__fbthrift_field_sonnet) : nullptr;
+}
+
+::std::string* Serious::get_sonnet() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return sonnet_ref().has_value() ? std::addressof(__fbthrift_field_sonnet) : nullptr;
+}
+
 void swap([[maybe_unused]] Serious& a, [[maybe_unused]] Serious& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_sonnet, b.__fbthrift_field_sonnet);
@@ -364,6 +372,10 @@ std::partial_ordering ExceptionWithPrimitiveField::operator<=>([[maybe_unused]] 
 }
 
 
+::std::int32_t ExceptionWithPrimitiveField::get_error_code() const {
+  return __fbthrift_field_error_code;
+}
+
 ::std::int32_t& ExceptionWithPrimitiveField::set_error_code(::std::int32_t error_code_) {
   error_code_ref() = error_code_;
   return __fbthrift_field_error_code;
@@ -441,6 +453,10 @@ std::partial_ordering ExceptionWithStructuredAnnotation::operator<=>([[maybe_unu
   return ::apache::thrift::op::compare<ExceptionWithStructuredAnnotation>(*this, rhs);
 }
 
+
+::std::int32_t ExceptionWithStructuredAnnotation::get_error_code() const {
+  return __fbthrift_field_error_code;
+}
 
 ::std::int32_t& ExceptionWithStructuredAnnotation::set_error_code(::std::int32_t error_code_) {
   error_code_ref() = error_code_;

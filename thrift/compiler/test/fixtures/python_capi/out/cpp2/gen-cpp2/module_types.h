@@ -707,6 +707,19 @@ class MyDataItem final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> s() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_s), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  const ::std::string& get_s() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_s;
+  }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  ::std::string get_s() && {
+    return static_cast<::std::string&&>(__fbthrift_field_s);
+  }
+
   /* Glean { "field": "s" } */
   template <typename T_MyDataItem_s_struct_setter = ::std::string>
   [[deprecated("Use `FOO.s() = BAR` instead of `FOO.set_s(BAR)`")]]
@@ -1138,9 +1151,27 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> intSetty() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_intSetty), __isset.at(7), __isset.bit(7)};
   }
+
+  /* Glean { "field": "inty" } */
+  [[deprecated("Use `FOO.inty().value()` instead of `FOO.get_inty()`")]]
+  ::std::int64_t get_inty() const;
+
   /* Glean { "field": "inty" } */
   [[deprecated("Use `FOO.inty() = BAR` instead of `FOO.set_inty(BAR)`")]]
   ::std::int64_t& set_inty(::std::int64_t inty_);
+
+  /* Glean { "field": "stringy" } */
+  [[deprecated("Use `FOO.stringy().value()` instead of `FOO.get_stringy()`")]]
+  const ::std::string& get_stringy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_stringy;
+  }
+
+  /* Glean { "field": "stringy" } */
+  [[deprecated("Use `FOO.stringy().value()` instead of `FOO.get_stringy()`")]]
+  ::std::string get_stringy() && {
+    return static_cast<::std::string&&>(__fbthrift_field_stringy);
+  }
+
   /* Glean { "field": "stringy" } */
   template <typename T_MyStruct_stringy_struct_setter = ::std::string>
   [[deprecated("Use `FOO.stringy() = BAR` instead of `FOO.set_stringy(BAR)`")]]
@@ -1148,6 +1179,15 @@ class MyStruct final  {
     stringy_ref() = std::forward<T_MyStruct_stringy_struct_setter>(stringy_);
     return __fbthrift_field_stringy;
   }
+
+  /* Glean { "field": "myItemy" } */
+  [[deprecated("Use `FOO.myItemy().value()` instead of `FOO.get_myItemy()`")]]
+  const ::test::fixtures::python_capi::MyDataItem& get_myItemy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "myItemy" } */
+  [[deprecated("Use `FOO.myItemy().value()` instead of `FOO.get_myItemy()`")]]
+  ::test::fixtures::python_capi::MyDataItem get_myItemy() &&;
+
   /* Glean { "field": "myItemy" } */
   template <typename T_MyStruct_myItemy_struct_setter = ::test::fixtures::python_capi::MyDataItem>
   [[deprecated("Use `FOO.myItemy() = BAR` instead of `FOO.set_myItemy(BAR)`")]]
@@ -1155,12 +1195,31 @@ class MyStruct final  {
     myItemy_ref() = std::forward<T_MyStruct_myItemy_struct_setter>(myItemy_);
     return __fbthrift_field_myItemy;
   }
+
+  /* Glean { "field": "myEnumy" } */
+  [[deprecated("Use `FOO.myEnumy().value()` instead of `FOO.get_myEnumy()`")]]
+  ::test::fixtures::python_capi::MyEnum get_myEnumy() const;
+
   /* Glean { "field": "myEnumy" } */
   [[deprecated("Use `FOO.myEnumy() = BAR` instead of `FOO.set_myEnumy(BAR)`")]]
   ::test::fixtures::python_capi::MyEnum& set_myEnumy(::test::fixtures::python_capi::MyEnum myEnumy_);
+
+  /* Glean { "field": "boulet" } */
+  [[deprecated("Use `FOO.boulet().value()` instead of `FOO.get_boulet()`")]]
+  bool get_boulet() const;
+
   /* Glean { "field": "boulet" } */
   [[deprecated("Use `FOO.boulet() = BAR` instead of `FOO.set_boulet(BAR)`")]]
   bool& set_boulet(bool boulet_);
+
+  /* Glean { "field": "floatListy" } */
+  [[deprecated("Use `FOO.floatListy().value()` instead of `FOO.get_floatListy()`")]]
+  const ::std::vector<float>& get_floatListy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "floatListy" } */
+  [[deprecated("Use `FOO.floatListy().value()` instead of `FOO.get_floatListy()`")]]
+  ::std::vector<float> get_floatListy() &&;
+
   /* Glean { "field": "floatListy" } */
   template <typename T_MyStruct_floatListy_struct_setter = ::std::vector<float>>
   [[deprecated("Use `FOO.floatListy() = BAR` instead of `FOO.set_floatListy(BAR)`")]]
@@ -1168,6 +1227,15 @@ class MyStruct final  {
     floatListy_ref() = std::forward<T_MyStruct_floatListy_struct_setter>(floatListy_);
     return __fbthrift_field_floatListy;
   }
+
+  /* Glean { "field": "strMappy" } */
+  [[deprecated("Use `FOO.strMappy().value()` instead of `FOO.get_strMappy()`")]]
+  const ::std::map<::std::string, ::std::string>& get_strMappy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "strMappy" } */
+  [[deprecated("Use `FOO.strMappy().value()` instead of `FOO.get_strMappy()`")]]
+  ::std::map<::std::string, ::std::string> get_strMappy() &&;
+
   /* Glean { "field": "strMappy" } */
   template <typename T_MyStruct_strMappy_struct_setter = ::std::map<::std::string, ::std::string>>
   [[deprecated("Use `FOO.strMappy() = BAR` instead of `FOO.set_strMappy(BAR)`")]]
@@ -1175,6 +1243,15 @@ class MyStruct final  {
     strMappy_ref() = std::forward<T_MyStruct_strMappy_struct_setter>(strMappy_);
     return __fbthrift_field_strMappy;
   }
+
+  /* Glean { "field": "intSetty" } */
+  [[deprecated("Use `FOO.intSetty().value()` instead of `FOO.get_intSetty()`")]]
+  const ::std::set<::std::int32_t>& get_intSetty() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "intSetty" } */
+  [[deprecated("Use `FOO.intSetty().value()` instead of `FOO.get_intSetty()`")]]
+  ::std::set<::std::int32_t> get_intSetty() &&;
+
   /* Glean { "field": "intSetty" } */
   template <typename T_MyStruct_intSetty_struct_setter = ::std::set<::std::int32_t>>
   [[deprecated("Use `FOO.intSetty() = BAR` instead of `FOO.set_intSetty(BAR)`")]]
@@ -1446,6 +1523,19 @@ class DoubledPair final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> x() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_x), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  const ::std::string& get_s() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_s;
+  }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  ::std::string get_s() && {
+    return static_cast<::std::string&&>(__fbthrift_field_s);
+  }
+
   /* Glean { "field": "s" } */
   template <typename T_DoubledPair_s_struct_setter = ::std::string>
   [[deprecated("Use `FOO.s() = BAR` instead of `FOO.set_s(BAR)`")]]
@@ -1453,6 +1543,11 @@ class DoubledPair final  {
     s_ref() = std::forward<T_DoubledPair_s_struct_setter>(s_);
     return __fbthrift_field_s;
   }
+
+  /* Glean { "field": "x" } */
+  [[deprecated("Use `FOO.x().value()` instead of `FOO.get_x()`")]]
+  ::std::int32_t get_x() const;
+
   /* Glean { "field": "x" } */
   [[deprecated("Use `FOO.x() = BAR` instead of `FOO.set_x(BAR)`")]]
   ::std::int32_t& set_x(::std::int32_t x_);
@@ -1643,6 +1738,19 @@ class StringPair final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> doubled() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_doubled), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "normal" } */
+  [[deprecated("Use `FOO.normal().value()` instead of `FOO.get_normal()`")]]
+  const ::std::string& get_normal() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_normal;
+  }
+
+  /* Glean { "field": "normal" } */
+  [[deprecated("Use `FOO.normal().value()` instead of `FOO.get_normal()`")]]
+  ::std::string get_normal() && {
+    return static_cast<::std::string&&>(__fbthrift_field_normal);
+  }
+
   /* Glean { "field": "normal" } */
   template <typename T_StringPair_normal_struct_setter = ::std::string>
   [[deprecated("Use `FOO.normal() = BAR` instead of `FOO.set_normal(BAR)`")]]
@@ -2549,24 +2657,73 @@ class PrimitiveStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> some_error() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_some_error), __isset.at(12), __isset.bit(12)};
   }
+
+  /* Glean { "field": "booly" } */
+  [[deprecated("Use `FOO.booly().value()` instead of `FOO.get_booly()`")]]
+  bool get_booly() const;
+
   /* Glean { "field": "booly" } */
   [[deprecated("Use `FOO.booly() = BAR` instead of `FOO.set_booly(BAR)`")]]
   bool& set_booly(bool booly_);
+
+  /* Glean { "field": "charry" } */
+  [[deprecated("Use `FOO.charry().value()` instead of `FOO.get_charry()`")]]
+  ::test::fixtures::python_capi::signed_byte get_charry() const;
+
   /* Glean { "field": "charry" } */
   [[deprecated("Use `FOO.charry() = BAR` instead of `FOO.set_charry(BAR)`")]]
   ::test::fixtures::python_capi::signed_byte& set_charry(::test::fixtures::python_capi::signed_byte charry_);
+
+  /* Glean { "field": "shortay" } */
+  [[deprecated("Use `FOO.shortay().value()` instead of `FOO.get_shortay()`")]]
+  uint16_t get_shortay() const;
+
   /* Glean { "field": "shortay" } */
   [[deprecated("Use `FOO.shortay() = BAR` instead of `FOO.set_shortay(BAR)`")]]
   uint16_t& set_shortay(uint16_t shortay_);
+
+  /* Glean { "field": "inty" } */
+  [[deprecated("Use `FOO.inty().value()` instead of `FOO.get_inty()`")]]
+  ::std::int32_t get_inty() const;
+
   /* Glean { "field": "inty" } */
   [[deprecated("Use `FOO.inty() = BAR` instead of `FOO.set_inty(BAR)`")]]
   ::std::int32_t& set_inty(::std::int32_t inty_);
+
+  /* Glean { "field": "longy" } */
+  [[deprecated("Use `FOO.longy().value()` instead of `FOO.get_longy()`")]]
+  uint64_t get_longy() const;
+
   /* Glean { "field": "longy" } */
   [[deprecated("Use `FOO.longy() = BAR` instead of `FOO.set_longy(BAR)`")]]
   uint64_t& set_longy(uint64_t longy_);
+
+  /* Glean { "field": "floaty" } */
+  [[deprecated("Use `FOO.floaty().value()` instead of `FOO.get_floaty()`")]]
+  const float* get_floaty() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "floaty" } */
+  [[deprecated("Use `FOO.floaty().value()` instead of `FOO.get_floaty()`")]]
+  float* get_floaty() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  float* get_floaty() && = delete;
+
   /* Glean { "field": "floaty" } */
   [[deprecated("Use `FOO.floaty() = BAR` instead of `FOO.set_floaty(BAR)`")]]
   float& set_floaty(float floaty_);
+
+  /* Glean { "field": "buffy" } */
+  [[deprecated("Use `FOO.buffy().value()` instead of `FOO.get_buffy()`")]]
+  const ::test::fixtures::python_capi::IOBuf& get_buffy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_buffy;
+  }
+
+  /* Glean { "field": "buffy" } */
+  [[deprecated("Use `FOO.buffy().value()` instead of `FOO.get_buffy()`")]]
+  ::test::fixtures::python_capi::IOBuf get_buffy() && {
+    return static_cast<::test::fixtures::python_capi::IOBuf&&>(__fbthrift_field_buffy);
+  }
+
   /* Glean { "field": "buffy" } */
   template <typename T_PrimitiveStruct_buffy_struct_setter = ::test::fixtures::python_capi::IOBuf>
   [[deprecated("Use `FOO.buffy() = BAR` instead of `FOO.set_buffy(BAR)`")]]
@@ -2574,6 +2731,19 @@ class PrimitiveStruct final  {
     buffy_ref() = std::forward<T_PrimitiveStruct_buffy_struct_setter>(buffy_);
     return __fbthrift_field_buffy;
   }
+
+  /* Glean { "field": "pointbuffy" } */
+  [[deprecated("Use `FOO.pointbuffy().value()` instead of `FOO.get_pointbuffy()`")]]
+  const ::test::fixtures::python_capi::IOBufPtr& get_pointbuffy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_pointbuffy;
+  }
+
+  /* Glean { "field": "pointbuffy" } */
+  [[deprecated("Use `FOO.pointbuffy().value()` instead of `FOO.get_pointbuffy()`")]]
+  ::test::fixtures::python_capi::IOBufPtr get_pointbuffy() && {
+    return static_cast<::test::fixtures::python_capi::IOBufPtr&&>(__fbthrift_field_pointbuffy);
+  }
+
   /* Glean { "field": "pointbuffy" } */
   template <typename T_PrimitiveStruct_pointbuffy_struct_setter = ::test::fixtures::python_capi::IOBufPtr>
   [[deprecated("Use `FOO.pointbuffy() = BAR` instead of `FOO.set_pointbuffy(BAR)`")]]
@@ -2581,6 +2751,15 @@ class PrimitiveStruct final  {
     pointbuffy_ref() = std::forward<T_PrimitiveStruct_pointbuffy_struct_setter>(pointbuffy_);
     return __fbthrift_field_pointbuffy;
   }
+
+  /* Glean { "field": "patched_struct" } */
+  [[deprecated("Use `FOO.patched_struct().value()` instead of `FOO.get_patched_struct()`")]]
+  const ::test::fixtures::python_capi::MyStruct& get_patched_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "patched_struct" } */
+  [[deprecated("Use `FOO.patched_struct().value()` instead of `FOO.get_patched_struct()`")]]
+  ::test::fixtures::python_capi::MyStruct get_patched_struct() &&;
+
   /* Glean { "field": "patched_struct" } */
   template <typename T_PrimitiveStruct_patched_struct_struct_setter = ::test::fixtures::python_capi::MyStruct>
   [[deprecated("Use `FOO.patched_struct() = BAR` instead of `FOO.set_patched_struct(BAR)`")]]
@@ -2588,6 +2767,15 @@ class PrimitiveStruct final  {
     patched_struct_ref() = std::forward<T_PrimitiveStruct_patched_struct_struct_setter>(patched_struct_);
     return __fbthrift_field_patched_struct;
   }
+
+  /* Glean { "field": "empty_struct" } */
+  [[deprecated("Use `FOO.empty_struct().value()` instead of `FOO.get_empty_struct()`")]]
+  const ::test::fixtures::python_capi::VapidStruct& get_empty_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "empty_struct" } */
+  [[deprecated("Use `FOO.empty_struct().value()` instead of `FOO.get_empty_struct()`")]]
+  ::test::fixtures::python_capi::VapidStruct get_empty_struct() &&;
+
   /* Glean { "field": "empty_struct" } */
   template <typename T_PrimitiveStruct_empty_struct_struct_setter = ::test::fixtures::python_capi::VapidStruct>
   [[deprecated("Use `FOO.empty_struct() = BAR` instead of `FOO.set_empty_struct(BAR)`")]]
@@ -2595,6 +2783,19 @@ class PrimitiveStruct final  {
     empty_struct_ref() = std::forward<T_PrimitiveStruct_empty_struct_struct_setter>(empty_struct_);
     return __fbthrift_field_empty_struct;
   }
+
+  /* Glean { "field": "custom_iobuf" } */
+  [[deprecated("Use `FOO.custom_iobuf().value()` instead of `FOO.get_custom_iobuf()`")]]
+  const folly::IOBuf& get_custom_iobuf() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_custom_iobuf;
+  }
+
+  /* Glean { "field": "custom_iobuf" } */
+  [[deprecated("Use `FOO.custom_iobuf().value()` instead of `FOO.get_custom_iobuf()`")]]
+  folly::IOBuf get_custom_iobuf() && {
+    return static_cast<folly::IOBuf&&>(__fbthrift_field_custom_iobuf);
+  }
+
   /* Glean { "field": "custom_iobuf" } */
   template <typename T_PrimitiveStruct_custom_iobuf_struct_setter = folly::IOBuf>
   [[deprecated("Use `FOO.custom_iobuf() = BAR` instead of `FOO.set_custom_iobuf(BAR)`")]]
@@ -2602,6 +2803,19 @@ class PrimitiveStruct final  {
     custom_iobuf_ref() = std::forward<T_PrimitiveStruct_custom_iobuf_struct_setter>(custom_iobuf_);
     return __fbthrift_field_custom_iobuf;
   }
+
+  /* Glean { "field": "pmr_string" } */
+  [[deprecated("Use `FOO.pmr_string().value()` instead of `FOO.get_pmr_string()`")]]
+  const ::std::pmr::string& get_pmr_string() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_pmr_string;
+  }
+
+  /* Glean { "field": "pmr_string" } */
+  [[deprecated("Use `FOO.pmr_string().value()` instead of `FOO.get_pmr_string()`")]]
+  ::std::pmr::string get_pmr_string() && {
+    return static_cast<::std::pmr::string&&>(__fbthrift_field_pmr_string);
+  }
+
   /* Glean { "field": "pmr_string" } */
   template <typename T_PrimitiveStruct_pmr_string_struct_setter = ::std::pmr::string>
   [[deprecated("Use `FOO.pmr_string() = BAR` instead of `FOO.set_pmr_string(BAR)`")]]
@@ -2609,6 +2823,15 @@ class PrimitiveStruct final  {
     pmr_string_ref() = std::forward<T_PrimitiveStruct_pmr_string_struct_setter>(pmr_string_);
     return __fbthrift_field_pmr_string;
   }
+
+  /* Glean { "field": "some_error" } */
+  [[deprecated("Use `FOO.some_error().value()` instead of `FOO.get_some_error()`")]]
+  const ::test::fixtures::python_capi::SomeError& get_some_error() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "some_error" } */
+  [[deprecated("Use `FOO.some_error().value()` instead of `FOO.get_some_error()`")]]
+  ::test::fixtures::python_capi::SomeError get_some_error() &&;
+
   /* Glean { "field": "some_error" } */
   template <typename T_PrimitiveStruct_some_error_struct_setter = ::test::fixtures::python_capi::SomeError>
   [[deprecated("Use `FOO.some_error() = BAR` instead of `FOO.set_some_error(BAR)`")]]
@@ -2892,6 +3115,15 @@ class AdaptedFields final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> inline_adapted_int() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_inline_adapted_int), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "list_adapted_int" } */
+  [[deprecated("Use `FOO.list_adapted_int().value()` instead of `FOO.get_list_adapted_int()`")]]
+  const ::std::vector<::apache::thrift::type::FieldId>& get_list_adapted_int() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_adapted_int" } */
+  [[deprecated("Use `FOO.list_adapted_int().value()` instead of `FOO.get_list_adapted_int()`")]]
+  ::std::vector<::apache::thrift::type::FieldId> get_list_adapted_int() &&;
+
   /* Glean { "field": "list_adapted_int" } */
   template <typename T_AdaptedFields_list_adapted_int_struct_setter = ::std::vector<::apache::thrift::type::FieldId>>
   [[deprecated("Use `FOO.list_adapted_int() = BAR` instead of `FOO.set_list_adapted_int(BAR)`")]]
@@ -2899,6 +3131,15 @@ class AdaptedFields final  {
     list_adapted_int_ref() = std::forward<T_AdaptedFields_list_adapted_int_struct_setter>(list_adapted_int_);
     return __fbthrift_field_list_adapted_int;
   }
+
+  /* Glean { "field": "set_adapted_int" } */
+  [[deprecated("Use `FOO.set_adapted_int().value()` instead of `FOO.get_set_adapted_int()`")]]
+  const ::apache::thrift::type::AnnotationIds& get_set_adapted_int() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "set_adapted_int" } */
+  [[deprecated("Use `FOO.set_adapted_int().value()` instead of `FOO.get_set_adapted_int()`")]]
+  ::apache::thrift::type::AnnotationIds get_set_adapted_int() &&;
+
   /* Glean { "field": "set_adapted_int" } */
   template <typename T_AdaptedFields_set_adapted_int_struct_setter = ::apache::thrift::type::AnnotationIds>
   [[deprecated("Use `FOO.set_adapted_int() = BAR` instead of `FOO.set_set_adapted_int(BAR)`")]]
@@ -3404,6 +3645,15 @@ class ListStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> buf_ptrs() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_buf_ptrs), __isset.at(7), __isset.bit(7)};
   }
+
+  /* Glean { "field": "boolz" } */
+  [[deprecated("Use `FOO.boolz().value()` instead of `FOO.get_boolz()`")]]
+  const ::std::vector<bool>& get_boolz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "boolz" } */
+  [[deprecated("Use `FOO.boolz().value()` instead of `FOO.get_boolz()`")]]
+  ::std::vector<bool> get_boolz() &&;
+
   /* Glean { "field": "boolz" } */
   template <typename T_ListStruct_boolz_struct_setter = ::std::vector<bool>>
   [[deprecated("Use `FOO.boolz() = BAR` instead of `FOO.set_boolz(BAR)`")]]
@@ -3411,6 +3661,17 @@ class ListStruct final  {
     boolz_ref() = std::forward<T_ListStruct_boolz_struct_setter>(boolz_);
     return __fbthrift_field_boolz;
   }
+
+  /* Glean { "field": "intz" } */
+  [[deprecated("Use `FOO.intz().value()` instead of `FOO.get_intz()`")]]
+  const ::std::vector<::std::int64_t>* get_intz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "intz" } */
+  [[deprecated("Use `FOO.intz().value()` instead of `FOO.get_intz()`")]]
+  ::std::vector<::std::int64_t>* get_intz() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int64_t>* get_intz() && = delete;
+
   /* Glean { "field": "intz" } */
   template <typename T_ListStruct_intz_struct_setter = ::std::vector<::std::int64_t>>
   [[deprecated("Use `FOO.intz() = BAR` instead of `FOO.set_intz(BAR)`")]]
@@ -3418,6 +3679,15 @@ class ListStruct final  {
     intz_ref() = std::forward<T_ListStruct_intz_struct_setter>(intz_);
     return __fbthrift_field_intz;
   }
+
+  /* Glean { "field": "encoded" } */
+  [[deprecated("Use `FOO.encoded().value()` instead of `FOO.get_encoded()`")]]
+  const std::deque<::std::string>& get_encoded() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "encoded" } */
+  [[deprecated("Use `FOO.encoded().value()` instead of `FOO.get_encoded()`")]]
+  std::deque<::std::string> get_encoded() &&;
+
   /* Glean { "field": "encoded" } */
   template <typename T_ListStruct_encoded_struct_setter = std::deque<::std::string>>
   [[deprecated("Use `FOO.encoded() = BAR` instead of `FOO.set_encoded(BAR)`")]]
@@ -3425,6 +3695,15 @@ class ListStruct final  {
     encoded_ref() = std::forward<T_ListStruct_encoded_struct_setter>(encoded_);
     return __fbthrift_field_encoded;
   }
+
+  /* Glean { "field": "uidz" } */
+  [[deprecated("Use `FOO.uidz().value()` instead of `FOO.get_uidz()`")]]
+  const std::deque<::test::fixtures::python_capi::uint64>& get_uidz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "uidz" } */
+  [[deprecated("Use `FOO.uidz().value()` instead of `FOO.get_uidz()`")]]
+  std::deque<::test::fixtures::python_capi::uint64> get_uidz() &&;
+
   /* Glean { "field": "uidz" } */
   template <typename T_ListStruct_uidz_struct_setter = std::deque<::test::fixtures::python_capi::uint64>>
   [[deprecated("Use `FOO.uidz() = BAR` instead of `FOO.set_uidz(BAR)`")]]
@@ -3432,6 +3711,15 @@ class ListStruct final  {
     uidz_ref() = std::forward<T_ListStruct_uidz_struct_setter>(uidz_);
     return __fbthrift_field_uidz;
   }
+
+  /* Glean { "field": "matrix" } */
+  [[deprecated("Use `FOO.matrix().value()` instead of `FOO.get_matrix()`")]]
+  const ::std::vector<::std::vector<double>>& get_matrix() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "matrix" } */
+  [[deprecated("Use `FOO.matrix().value()` instead of `FOO.get_matrix()`")]]
+  ::std::vector<::std::vector<double>> get_matrix() &&;
+
   /* Glean { "field": "matrix" } */
   template <typename T_ListStruct_matrix_struct_setter = ::std::vector<::std::vector<double>>>
   [[deprecated("Use `FOO.matrix() = BAR` instead of `FOO.set_matrix(BAR)`")]]
@@ -3439,6 +3727,15 @@ class ListStruct final  {
     matrix_ref() = std::forward<T_ListStruct_matrix_struct_setter>(matrix_);
     return __fbthrift_field_matrix;
   }
+
+  /* Glean { "field": "ucharz" } */
+  [[deprecated("Use `FOO.ucharz().value()` instead of `FOO.get_ucharz()`")]]
+  const folly::small_vector<::test::fixtures::python_capi::small_vector_uint8>& get_ucharz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "ucharz" } */
+  [[deprecated("Use `FOO.ucharz().value()` instead of `FOO.get_ucharz()`")]]
+  folly::small_vector<::test::fixtures::python_capi::small_vector_uint8> get_ucharz() &&;
+
   /* Glean { "field": "ucharz" } */
   template <typename T_ListStruct_ucharz_struct_setter = folly::small_vector<::test::fixtures::python_capi::small_vector_uint8>>
   [[deprecated("Use `FOO.ucharz() = BAR` instead of `FOO.set_ucharz(BAR)`")]]
@@ -3446,6 +3743,15 @@ class ListStruct final  {
     ucharz_ref() = std::forward<T_ListStruct_ucharz_struct_setter>(ucharz_);
     return __fbthrift_field_ucharz;
   }
+
+  /* Glean { "field": "voxels" } */
+  [[deprecated("Use `FOO.voxels().value()` instead of `FOO.get_voxels()`")]]
+  const folly::fbvector<::test::fixtures::python_capi::fbvector2_uint8>& get_voxels() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "voxels" } */
+  [[deprecated("Use `FOO.voxels().value()` instead of `FOO.get_voxels()`")]]
+  folly::fbvector<::test::fixtures::python_capi::fbvector2_uint8> get_voxels() &&;
+
   /* Glean { "field": "voxels" } */
   template <typename T_ListStruct_voxels_struct_setter = folly::fbvector<::test::fixtures::python_capi::fbvector2_uint8>>
   [[deprecated("Use `FOO.voxels() = BAR` instead of `FOO.set_voxels(BAR)`")]]
@@ -3453,6 +3759,15 @@ class ListStruct final  {
     voxels_ref() = std::forward<T_ListStruct_voxels_struct_setter>(voxels_);
     return __fbthrift_field_voxels;
   }
+
+  /* Glean { "field": "buf_ptrs" } */
+  [[deprecated("Use `FOO.buf_ptrs().value()` instead of `FOO.get_buf_ptrs()`")]]
+  const ::std::vector<::test::fixtures::python_capi::IOBufPtr>& get_buf_ptrs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "buf_ptrs" } */
+  [[deprecated("Use `FOO.buf_ptrs().value()` instead of `FOO.get_buf_ptrs()`")]]
+  ::std::vector<::test::fixtures::python_capi::IOBufPtr> get_buf_ptrs() &&;
+
   /* Glean { "field": "buf_ptrs" } */
   template <typename T_ListStruct_buf_ptrs_struct_setter = ::std::vector<::test::fixtures::python_capi::IOBufPtr>>
   [[deprecated("Use `FOO.buf_ptrs() = BAR` instead of `FOO.set_buf_ptrs(BAR)`")]]
@@ -3868,6 +4183,15 @@ class SetStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> setz() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_setz), __isset.at(5), __isset.bit(5)};
   }
+
+  /* Glean { "field": "enumz" } */
+  [[deprecated("Use `FOO.enumz().value()` instead of `FOO.get_enumz()`")]]
+  const ::std::set<::test::fixtures::python_capi::MyEnum>& get_enumz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "enumz" } */
+  [[deprecated("Use `FOO.enumz().value()` instead of `FOO.get_enumz()`")]]
+  ::std::set<::test::fixtures::python_capi::MyEnum> get_enumz() &&;
+
   /* Glean { "field": "enumz" } */
   template <typename T_SetStruct_enumz_struct_setter = ::std::set<::test::fixtures::python_capi::MyEnum>>
   [[deprecated("Use `FOO.enumz() = BAR` instead of `FOO.set_enumz(BAR)`")]]
@@ -3875,6 +4199,17 @@ class SetStruct final  {
     enumz_ref() = std::forward<T_SetStruct_enumz_struct_setter>(enumz_);
     return __fbthrift_field_enumz;
   }
+
+  /* Glean { "field": "intz" } */
+  [[deprecated("Use `FOO.intz().value()` instead of `FOO.get_intz()`")]]
+  const ::std::set<::std::int32_t>* get_intz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "intz" } */
+  [[deprecated("Use `FOO.intz().value()` instead of `FOO.get_intz()`")]]
+  ::std::set<::std::int32_t>* get_intz() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::set<::std::int32_t>* get_intz() && = delete;
+
   /* Glean { "field": "intz" } */
   template <typename T_SetStruct_intz_struct_setter = ::std::set<::std::int32_t>>
   [[deprecated("Use `FOO.intz() = BAR` instead of `FOO.set_intz(BAR)`")]]
@@ -3882,6 +4217,15 @@ class SetStruct final  {
     intz_ref() = std::forward<T_SetStruct_intz_struct_setter>(intz_);
     return __fbthrift_field_intz;
   }
+
+  /* Glean { "field": "encoded" } */
+  [[deprecated("Use `FOO.encoded().value()` instead of `FOO.get_encoded()`")]]
+  const std::unordered_set<::std::string>& get_encoded() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "encoded" } */
+  [[deprecated("Use `FOO.encoded().value()` instead of `FOO.get_encoded()`")]]
+  std::unordered_set<::std::string> get_encoded() &&;
+
   /* Glean { "field": "encoded" } */
   template <typename T_SetStruct_encoded_struct_setter = std::unordered_set<::std::string>>
   [[deprecated("Use `FOO.encoded() = BAR` instead of `FOO.set_encoded(BAR)`")]]
@@ -3889,6 +4233,15 @@ class SetStruct final  {
     encoded_ref() = std::forward<T_SetStruct_encoded_struct_setter>(encoded_);
     return __fbthrift_field_encoded;
   }
+
+  /* Glean { "field": "uidz" } */
+  [[deprecated("Use `FOO.uidz().value()` instead of `FOO.get_uidz()`")]]
+  const std::unordered_set<::test::fixtures::python_capi::uint64>& get_uidz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "uidz" } */
+  [[deprecated("Use `FOO.uidz().value()` instead of `FOO.get_uidz()`")]]
+  std::unordered_set<::test::fixtures::python_capi::uint64> get_uidz() &&;
+
   /* Glean { "field": "uidz" } */
   template <typename T_SetStruct_uidz_struct_setter = std::unordered_set<::test::fixtures::python_capi::uint64>>
   [[deprecated("Use `FOO.uidz() = BAR` instead of `FOO.set_uidz(BAR)`")]]
@@ -3896,6 +4249,15 @@ class SetStruct final  {
     uidz_ref() = std::forward<T_SetStruct_uidz_struct_setter>(uidz_);
     return __fbthrift_field_uidz;
   }
+
+  /* Glean { "field": "charz" } */
+  [[deprecated("Use `FOO.charz().value()` instead of `FOO.get_charz()`")]]
+  const folly::F14FastSet<::test::fixtures::python_capi::uint8>& get_charz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "charz" } */
+  [[deprecated("Use `FOO.charz().value()` instead of `FOO.get_charz()`")]]
+  folly::F14FastSet<::test::fixtures::python_capi::uint8> get_charz() &&;
+
   /* Glean { "field": "charz" } */
   template <typename T_SetStruct_charz_struct_setter = folly::F14FastSet<::test::fixtures::python_capi::uint8>>
   [[deprecated("Use `FOO.charz() = BAR` instead of `FOO.set_charz(BAR)`")]]
@@ -3903,6 +4265,15 @@ class SetStruct final  {
     charz_ref() = std::forward<T_SetStruct_charz_struct_setter>(charz_);
     return __fbthrift_field_charz;
   }
+
+  /* Glean { "field": "setz" } */
+  [[deprecated("Use `FOO.setz().value()` instead of `FOO.get_setz()`")]]
+  const ::std::vector<::std::set<::std::int64_t>>& get_setz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "setz" } */
+  [[deprecated("Use `FOO.setz().value()` instead of `FOO.get_setz()`")]]
+  ::std::vector<::std::set<::std::int64_t>> get_setz() &&;
+
   /* Glean { "field": "setz" } */
   template <typename T_SetStruct_setz_struct_setter = ::std::vector<::std::set<::std::int64_t>>>
   [[deprecated("Use `FOO.setz() = BAR` instead of `FOO.set_setz(BAR)`")]]
@@ -4438,6 +4809,15 @@ class MapStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> unsigned_list_map() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_unsigned_list_map), __isset.at(8), __isset.bit(8)};
   }
+
+  /* Glean { "field": "enumz" } */
+  [[deprecated("Use `FOO.enumz().value()` instead of `FOO.get_enumz()`")]]
+  const ::std::map<::test::fixtures::python_capi::MyEnum, ::std::string>& get_enumz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "enumz" } */
+  [[deprecated("Use `FOO.enumz().value()` instead of `FOO.get_enumz()`")]]
+  ::std::map<::test::fixtures::python_capi::MyEnum, ::std::string> get_enumz() &&;
+
   /* Glean { "field": "enumz" } */
   template <typename T_MapStruct_enumz_struct_setter = ::std::map<::test::fixtures::python_capi::MyEnum, ::std::string>>
   [[deprecated("Use `FOO.enumz() = BAR` instead of `FOO.set_enumz(BAR)`")]]
@@ -4445,6 +4825,17 @@ class MapStruct final  {
     enumz_ref() = std::forward<T_MapStruct_enumz_struct_setter>(enumz_);
     return __fbthrift_field_enumz;
   }
+
+  /* Glean { "field": "intz" } */
+  [[deprecated("Use `FOO.intz().value()` instead of `FOO.get_intz()`")]]
+  const ::std::map<::std::int32_t, ::std::string>* get_intz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "intz" } */
+  [[deprecated("Use `FOO.intz().value()` instead of `FOO.get_intz()`")]]
+  ::std::map<::std::int32_t, ::std::string>* get_intz() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::map<::std::int32_t, ::std::string>* get_intz() && = delete;
+
   /* Glean { "field": "intz" } */
   template <typename T_MapStruct_intz_struct_setter = ::std::map<::std::int32_t, ::std::string>>
   [[deprecated("Use `FOO.intz() = BAR` instead of `FOO.set_intz(BAR)`")]]
@@ -4452,6 +4843,15 @@ class MapStruct final  {
     intz_ref() = std::forward<T_MapStruct_intz_struct_setter>(intz_);
     return __fbthrift_field_intz;
   }
+
+  /* Glean { "field": "encoded" } */
+  [[deprecated("Use `FOO.encoded().value()` instead of `FOO.get_encoded()`")]]
+  const std::unordered_map<::std::string, double>& get_encoded() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "encoded" } */
+  [[deprecated("Use `FOO.encoded().value()` instead of `FOO.get_encoded()`")]]
+  std::unordered_map<::std::string, double> get_encoded() &&;
+
   /* Glean { "field": "encoded" } */
   template <typename T_MapStruct_encoded_struct_setter = std::unordered_map<::std::string, double>>
   [[deprecated("Use `FOO.encoded() = BAR` instead of `FOO.set_encoded(BAR)`")]]
@@ -4459,6 +4859,15 @@ class MapStruct final  {
     encoded_ref() = std::forward<T_MapStruct_encoded_struct_setter>(encoded_);
     return __fbthrift_field_encoded;
   }
+
+  /* Glean { "field": "flotz" } */
+  [[deprecated("Use `FOO.flotz().value()` instead of `FOO.get_flotz()`")]]
+  const std::unordered_map<::test::fixtures::python_capi::uint64, float>& get_flotz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "flotz" } */
+  [[deprecated("Use `FOO.flotz().value()` instead of `FOO.get_flotz()`")]]
+  std::unordered_map<::test::fixtures::python_capi::uint64, float> get_flotz() &&;
+
   /* Glean { "field": "flotz" } */
   template <typename T_MapStruct_flotz_struct_setter = std::unordered_map<::test::fixtures::python_capi::uint64, float>>
   [[deprecated("Use `FOO.flotz() = BAR` instead of `FOO.set_flotz(BAR)`")]]
@@ -4466,6 +4875,15 @@ class MapStruct final  {
     flotz_ref() = std::forward<T_MapStruct_flotz_struct_setter>(flotz_);
     return __fbthrift_field_flotz;
   }
+
+  /* Glean { "field": "map_list" } */
+  [[deprecated("Use `FOO.map_list().value()` instead of `FOO.get_map_list()`")]]
+  const ::std::vector<::std::map<::std::int32_t, ::std::int64_t>>& get_map_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "map_list" } */
+  [[deprecated("Use `FOO.map_list().value()` instead of `FOO.get_map_list()`")]]
+  ::std::vector<::std::map<::std::int32_t, ::std::int64_t>> get_map_list() &&;
+
   /* Glean { "field": "map_list" } */
   template <typename T_MapStruct_map_list_struct_setter = ::std::vector<::std::map<::std::int32_t, ::std::int64_t>>>
   [[deprecated("Use `FOO.map_list() = BAR` instead of `FOO.set_map_list(BAR)`")]]
@@ -4473,6 +4891,15 @@ class MapStruct final  {
     map_list_ref() = std::forward<T_MapStruct_map_list_struct_setter>(map_list_);
     return __fbthrift_field_map_list;
   }
+
+  /* Glean { "field": "list_map" } */
+  [[deprecated("Use `FOO.list_map().value()` instead of `FOO.get_list_map()`")]]
+  const ::std::map<::std::int32_t, ::std::vector<::std::int64_t>>& get_list_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_map" } */
+  [[deprecated("Use `FOO.list_map().value()` instead of `FOO.get_list_map()`")]]
+  ::std::map<::std::int32_t, ::std::vector<::std::int64_t>> get_list_map() &&;
+
   /* Glean { "field": "list_map" } */
   template <typename T_MapStruct_list_map_struct_setter = ::std::map<::std::int32_t, ::std::vector<::std::int64_t>>>
   [[deprecated("Use `FOO.list_map() = BAR` instead of `FOO.set_list_map(BAR)`")]]
@@ -4480,6 +4907,15 @@ class MapStruct final  {
     list_map_ref() = std::forward<T_MapStruct_list_map_struct_setter>(list_map_);
     return __fbthrift_field_list_map;
   }
+
+  /* Glean { "field": "fast_list_map" } */
+  [[deprecated("Use `FOO.fast_list_map().value()` instead of `FOO.get_fast_list_map()`")]]
+  const folly::F14FastMap<::std::int32_t, ::test::fixtures::python_capi::fbvector_double>& get_fast_list_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "fast_list_map" } */
+  [[deprecated("Use `FOO.fast_list_map().value()` instead of `FOO.get_fast_list_map()`")]]
+  folly::F14FastMap<::std::int32_t, ::test::fixtures::python_capi::fbvector_double> get_fast_list_map() &&;
+
   /* Glean { "field": "fast_list_map" } */
   template <typename T_MapStruct_fast_list_map_struct_setter = folly::F14FastMap<::std::int32_t, ::test::fixtures::python_capi::fbvector_double>>
   [[deprecated("Use `FOO.fast_list_map() = BAR` instead of `FOO.set_fast_list_map(BAR)`")]]
@@ -4487,6 +4923,15 @@ class MapStruct final  {
     fast_list_map_ref() = std::forward<T_MapStruct_fast_list_map_struct_setter>(fast_list_map_);
     return __fbthrift_field_fast_list_map;
   }
+
+  /* Glean { "field": "buf_map" } */
+  [[deprecated("Use `FOO.buf_map().value()` instead of `FOO.get_buf_map()`")]]
+  const ::std::map<::std::string, ::test::fixtures::python_capi::IOBufPtr>& get_buf_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "buf_map" } */
+  [[deprecated("Use `FOO.buf_map().value()` instead of `FOO.get_buf_map()`")]]
+  ::std::map<::std::string, ::test::fixtures::python_capi::IOBufPtr> get_buf_map() &&;
+
   /* Glean { "field": "buf_map" } */
   template <typename T_MapStruct_buf_map_struct_setter = ::std::map<::std::string, ::test::fixtures::python_capi::IOBufPtr>>
   [[deprecated("Use `FOO.buf_map() = BAR` instead of `FOO.set_buf_map(BAR)`")]]
@@ -4494,6 +4939,15 @@ class MapStruct final  {
     buf_map_ref() = std::forward<T_MapStruct_buf_map_struct_setter>(buf_map_);
     return __fbthrift_field_buf_map;
   }
+
+  /* Glean { "field": "unsigned_list_map" } */
+  [[deprecated("Use `FOO.unsigned_list_map().value()` instead of `FOO.get_unsigned_list_map()`")]]
+  const ::std::map<::test::fixtures::python_capi::ui64, ::std::vector<::test::fixtures::python_capi::ui64>>& get_unsigned_list_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "unsigned_list_map" } */
+  [[deprecated("Use `FOO.unsigned_list_map().value()` instead of `FOO.get_unsigned_list_map()`")]]
+  ::std::map<::test::fixtures::python_capi::ui64, ::std::vector<::test::fixtures::python_capi::ui64>> get_unsigned_list_map() &&;
+
   /* Glean { "field": "unsigned_list_map" } */
   template <typename T_MapStruct_unsigned_list_map_struct_setter = ::std::map<::test::fixtures::python_capi::ui64, ::std::vector<::test::fixtures::python_capi::ui64>>>
   [[deprecated("Use `FOO.unsigned_list_map() = BAR` instead of `FOO.set_unsigned_list_map(BAR)`")]]
@@ -4994,12 +5448,31 @@ class ComposeStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> serial_error() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_serial_error), __isset.at(8), __isset.bit(8)};
   }
+
+  /* Glean { "field": "enum_" } */
+  [[deprecated("Use `FOO.enum_().value()` instead of `FOO.get_enum_()`")]]
+  ::test::fixtures::python_capi::MyEnum get_enum_() const;
+
   /* Glean { "field": "enum_" } */
   [[deprecated("Use `FOO.enum_() = BAR` instead of `FOO.set_enum_(BAR)`")]]
   ::test::fixtures::python_capi::MyEnum& set_enum_(::test::fixtures::python_capi::MyEnum enum__);
+
+  /* Glean { "field": "renamed_" } */
+  [[deprecated("Use `FOO.renamed_().value()` instead of `FOO.get_renamed_()`")]]
+  ::test::fixtures::python_capi::NormalDecentEnum get_renamed_() const;
+
   /* Glean { "field": "renamed_" } */
   [[deprecated("Use `FOO.renamed_() = BAR` instead of `FOO.set_renamed_(BAR)`")]]
   ::test::fixtures::python_capi::NormalDecentEnum& set_renamed_(::test::fixtures::python_capi::NormalDecentEnum renamed__);
+
+  /* Glean { "field": "primitive" } */
+  [[deprecated("Use `FOO.primitive().value()` instead of `FOO.get_primitive()`")]]
+  const ::test::fixtures::python_capi::PrimitiveStruct& get_primitive() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "primitive" } */
+  [[deprecated("Use `FOO.primitive().value()` instead of `FOO.get_primitive()`")]]
+  ::test::fixtures::python_capi::PrimitiveStruct get_primitive() &&;
+
   /* Glean { "field": "primitive" } */
   template <typename T_ComposeStruct_primitive_struct_setter = ::test::fixtures::python_capi::PrimitiveStruct>
   [[deprecated("Use `FOO.primitive() = BAR` instead of `FOO.set_primitive(BAR)`")]]
@@ -5007,6 +5480,15 @@ class ComposeStruct final  {
     primitive_ref() = std::forward<T_ComposeStruct_primitive_struct_setter>(primitive_);
     return __fbthrift_field_primitive;
   }
+
+  /* Glean { "field": "xstruct" } */
+  [[deprecated("Use `FOO.xstruct().value()` instead of `FOO.get_xstruct()`")]]
+  const ::test::fixtures::python_capi::DepStruct& get_xstruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "xstruct" } */
+  [[deprecated("Use `FOO.xstruct().value()` instead of `FOO.get_xstruct()`")]]
+  ::test::fixtures::python_capi::DepStruct get_xstruct() &&;
+
   /* Glean { "field": "xstruct" } */
   template <typename T_ComposeStruct_xstruct_struct_setter = ::test::fixtures::python_capi::DepStruct>
   [[deprecated("Use `FOO.xstruct() = BAR` instead of `FOO.set_xstruct(BAR)`")]]
@@ -5014,9 +5496,23 @@ class ComposeStruct final  {
     xstruct_ref() = std::forward<T_ComposeStruct_xstruct_struct_setter>(xstruct_);
     return __fbthrift_field_xstruct;
   }
+
+  /* Glean { "field": "xenum" } */
+  [[deprecated("Use `FOO.xenum().value()` instead of `FOO.get_xenum()`")]]
+  ::test::fixtures::python_capi::DepEnum get_xenum() const;
+
   /* Glean { "field": "xenum" } */
   [[deprecated("Use `FOO.xenum() = BAR` instead of `FOO.set_xenum(BAR)`")]]
   ::test::fixtures::python_capi::DepEnum& set_xenum(::test::fixtures::python_capi::DepEnum xenum_);
+
+  /* Glean { "field": "serial_struct" } */
+  [[deprecated("Use `FOO.serial_struct().value()` instead of `FOO.get_serial_struct()`")]]
+  const ::test::fixtures::python_capi::SerializedStruct& get_serial_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "serial_struct" } */
+  [[deprecated("Use `FOO.serial_struct().value()` instead of `FOO.get_serial_struct()`")]]
+  ::test::fixtures::python_capi::SerializedStruct get_serial_struct() &&;
+
   /* Glean { "field": "serial_struct" } */
   template <typename T_ComposeStruct_serial_struct_struct_setter = ::test::fixtures::python_capi::SerializedStruct>
   [[deprecated("Use `FOO.serial_struct() = BAR` instead of `FOO.set_serial_struct(BAR)`")]]
@@ -5024,6 +5520,15 @@ class ComposeStruct final  {
     serial_struct_ref() = std::forward<T_ComposeStruct_serial_struct_struct_setter>(serial_struct_);
     return __fbthrift_field_serial_struct;
   }
+
+  /* Glean { "field": "friends" } */
+  [[deprecated("Use `FOO.friends().value()` instead of `FOO.get_friends()`")]]
+  const ::std::vector<::test::fixtures::python_capi::DepStruct>& get_friends() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "friends" } */
+  [[deprecated("Use `FOO.friends().value()` instead of `FOO.get_friends()`")]]
+  ::std::vector<::test::fixtures::python_capi::DepStruct> get_friends() &&;
+
   /* Glean { "field": "friends" } */
   template <typename T_ComposeStruct_friends_struct_setter = ::std::vector<::test::fixtures::python_capi::DepStruct>>
   [[deprecated("Use `FOO.friends() = BAR` instead of `FOO.set_friends(BAR)`")]]
@@ -5031,6 +5536,15 @@ class ComposeStruct final  {
     friends_ref() = std::forward<T_ComposeStruct_friends_struct_setter>(friends_);
     return __fbthrift_field_friends;
   }
+
+  /* Glean { "field": "serial_union" } */
+  [[deprecated("Use `FOO.serial_union().value()` instead of `FOO.get_serial_union()`")]]
+  const ::test::fixtures::python_capi::SerializedUnion& get_serial_union() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "serial_union" } */
+  [[deprecated("Use `FOO.serial_union().value()` instead of `FOO.get_serial_union()`")]]
+  ::test::fixtures::python_capi::SerializedUnion get_serial_union() &&;
+
   /* Glean { "field": "serial_union" } */
   template <typename T_ComposeStruct_serial_union_struct_setter = ::test::fixtures::python_capi::SerializedUnion>
   [[deprecated("Use `FOO.serial_union() = BAR` instead of `FOO.set_serial_union(BAR)`")]]
@@ -5038,6 +5552,15 @@ class ComposeStruct final  {
     serial_union_ref() = std::forward<T_ComposeStruct_serial_union_struct_setter>(serial_union_);
     return __fbthrift_field_serial_union;
   }
+
+  /* Glean { "field": "serial_error" } */
+  [[deprecated("Use `FOO.serial_error().value()` instead of `FOO.get_serial_error()`")]]
+  const ::test::fixtures::python_capi::SerializedError& get_serial_error() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "serial_error" } */
+  [[deprecated("Use `FOO.serial_error().value()` instead of `FOO.get_serial_error()`")]]
+  ::test::fixtures::python_capi::SerializedError get_serial_error() &&;
+
   /* Glean { "field": "serial_error" } */
   template <typename T_ComposeStruct_serial_error_struct_setter = ::test::fixtures::python_capi::SerializedError>
   [[deprecated("Use `FOO.serial_error() = BAR` instead of `FOO.set_serial_error(BAR)`")]]
@@ -5293,6 +5816,71 @@ class Shallot final  {
     return value_.adapted_int;
   }
 
+
+  /* Glean { "field": "myEnum" } */
+  [[deprecated("Use `FOO.myEnum().value()` instead of `FOO.get_myEnum()`")]]
+  ::test::fixtures::python_capi::MyEnum const& get_myEnum() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::myEnum) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.myEnum;
+  }
+
+  /* Glean { "field": "myStruct" } */
+  [[deprecated("Use `FOO.myStruct().value()` instead of `FOO.get_myStruct()`")]]
+  ::test::fixtures::python_capi::PrimitiveStruct const& get_myStruct() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::myStruct) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.myStruct;
+  }
+
+  /* Glean { "field": "intSet" } */
+  [[deprecated("Use `FOO.intSet().value()` instead of `FOO.get_intSet()`")]]
+  ::std::set<::std::int64_t> const& get_intSet() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::intSet) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return *value_.intSet;
+  }
+
+  /* Glean { "field": "myString" } */
+  [[deprecated("Use `FOO.myString().value()` instead of `FOO.get_myString()`")]]
+  ::std::string const& get_myString() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::myString) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.myString;
+  }
+
+  /* Glean { "field": "doubleList" } */
+  [[deprecated("Use `FOO.doubleList().value()` instead of `FOO.get_doubleList()`")]]
+  ::std::shared_ptr<const ::std::vector<double>> const& get_doubleList() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::doubleList) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.doubleList;
+  }
+
+  /* Glean { "field": "strMap" } */
+  [[deprecated("Use `FOO.strMap().value()` instead of `FOO.get_strMap()`")]]
+  ::std::unique_ptr<::std::map<::std::string, ::std::string>> const& get_strMap() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::strMap) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.strMap;
+  }
+
+  /* Glean { "field": "adapted_int" } */
+
+  /** 10: id.ProtocolId adapted_int */
+  [[deprecated("Use `FOO.adapted_int().value()` instead of `FOO.get_adapted_int()`")]]
+  ::apache::thrift::type::ProtocolId const& get_adapted_int() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::adapted_int) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.adapted_int;
+  }
 
   ::test::fixtures::python_capi::MyEnum& mutable_myEnum() {
     assert(getType() == Type::myEnum);
@@ -5834,6 +6422,39 @@ class SomeBinary final  {
     __fbthrift_clear();
     ::new (std::addressof(value_.iobufRef)) ::std::unique_ptr<::test::fixtures::python_capi::IOBuf>(std::move(t));
     fbthrift_type_ = folly::to_underlying(Type::iobufRef);
+    return value_.iobufRef;
+  }
+
+  /* Glean { "field": "iobuf" } */
+
+  /** 1: IOBuf iobuf */
+  [[deprecated("Use `FOO.iobuf().value()` instead of `FOO.get_iobuf()`")]]
+  ::test::fixtures::python_capi::IOBuf const& get_iobuf() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::iobuf) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.iobuf;
+  }
+
+  /* Glean { "field": "iobuf_ptr" } */
+
+  /** 2: IOBufPtr iobuf_ptr */
+  [[deprecated("Use `FOO.iobuf_ptr().value()` instead of `FOO.get_iobuf_ptr()`")]]
+  ::test::fixtures::python_capi::IOBufPtr const& get_iobuf_ptr() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::iobuf_ptr) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.iobuf_ptr;
+  }
+
+  /* Glean { "field": "iobufRef" } */
+
+  /** 3: IOBuf iobufRef */
+  [[deprecated("Use `FOO.iobufRef().value()` instead of `FOO.get_iobufRef()`")]]
+  ::std::unique_ptr<::test::fixtures::python_capi::IOBuf> const& get_iobufRef() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::iobufRef) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
     return value_.iobufRef;
   }
 

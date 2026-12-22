@@ -64,6 +64,10 @@ std::partial_ordering ByteAnnotation::operator<=>([[maybe_unused]] const ByteAnn
 }
 
 
+::std::int8_t ByteAnnotation::get_value() const {
+  return __fbthrift_field_value;
+}
+
 ::std::int8_t& ByteAnnotation::set_value(::std::int8_t value_) {
   value_ref() = value_;
   return __fbthrift_field_value;
@@ -120,6 +124,10 @@ std::partial_ordering Annotated::operator<=>([[maybe_unused]] const Annotated& r
   return ::apache::thrift::op::compare<Annotated>(*this, rhs);
 }
 
+
+::std::int8_t Annotated::get_field() const {
+  return __fbthrift_field_field;
+}
 
 ::std::int8_t& Annotated::set_field(::std::int8_t field_) {
   field_ref() = field_;

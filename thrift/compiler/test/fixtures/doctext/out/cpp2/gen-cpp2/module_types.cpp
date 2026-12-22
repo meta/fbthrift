@@ -81,6 +81,10 @@ std::partial_ordering A::operator<=>([[maybe_unused]] const A& rhs) const {
 }
 
 
+::std::int32_t A::get_useless_field() const {
+  return __fbthrift_field_useless_field;
+}
+
 ::std::int32_t& A::set_useless_field(::std::int32_t useless_field_) {
   useless_field_ref() = useless_field_;
   return __fbthrift_field_useless_field;

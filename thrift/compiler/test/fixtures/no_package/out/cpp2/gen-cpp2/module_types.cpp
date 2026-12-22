@@ -209,9 +209,25 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
+::std::int64_t MyStruct::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& MyStruct::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;
+}
+
+const ::cpp2::MyDataItemAlias& MyStruct::get_MyDataField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_MyDataField;
+}
+
+::cpp2::MyDataItemAlias MyStruct::get_MyDataField() && {
+  return static_cast<::cpp2::MyDataItemAlias&&>(__fbthrift_field_MyDataField);
+}
+
+::cpp2::MyEnum MyStruct::get_myEnum() const {
+  return __fbthrift_field_myEnum;
 }
 
 ::cpp2::MyEnum& MyStruct::set_myEnum(::cpp2::MyEnum myEnum_) {
@@ -219,9 +235,17 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
   return __fbthrift_field_myEnum;
 }
 
+bool MyStruct::get_oneway() const {
+  return __fbthrift_field_oneway;
+}
+
 bool& MyStruct::set_oneway(bool oneway_) {
   oneway_ref() = oneway_;
   return __fbthrift_field_oneway;
+}
+
+bool MyStruct::get_readonly() const {
+  return __fbthrift_field_readonly;
 }
 
 bool& MyStruct::set_readonly(bool readonly_) {
@@ -229,9 +253,21 @@ bool& MyStruct::set_readonly(bool readonly_) {
   return __fbthrift_field_readonly;
 }
 
+bool MyStruct::get_idempotent() const {
+  return __fbthrift_field_idempotent;
+}
+
 bool& MyStruct::set_idempotent(bool idempotent_) {
   idempotent_ref() = idempotent_;
   return __fbthrift_field_idempotent;
+}
+
+const ::std::set<float>& MyStruct::get_floatSet() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_floatSet;
+}
+
+::std::set<float> MyStruct::get_floatSet() && {
+  return static_cast<::std::set<float>&&>(__fbthrift_field_floatSet);
 }
 
 void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
@@ -322,6 +358,30 @@ std::partial_ordering Containers::operator<=>([[maybe_unused]] const Containers&
   return ::apache::thrift::op::compare<Containers>(*this, rhs);
 }
 
+
+const ::std::vector<::std::int32_t>& Containers::get_I32List() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_I32List;
+}
+
+::std::vector<::std::int32_t> Containers::get_I32List() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_I32List);
+}
+
+const ::std::set<::std::string>& Containers::get_StringSet() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_StringSet;
+}
+
+::std::set<::std::string> Containers::get_StringSet() && {
+  return static_cast<::std::set<::std::string>&&>(__fbthrift_field_StringSet);
+}
+
+const ::std::map<::std::string, ::std::int64_t>& Containers::get_StringToI64Map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_StringToI64Map;
+}
+
+::std::map<::std::string, ::std::int64_t> Containers::get_StringToI64Map() && {
+  return static_cast<::std::map<::std::string, ::std::int64_t>&&>(__fbthrift_field_StringToI64Map);
+}
 
 void swap([[maybe_unused]] Containers& a, [[maybe_unused]] Containers& b) {
   using ::std::swap;
@@ -591,9 +651,29 @@ std::partial_ordering MyException::operator<=>([[maybe_unused]] const MyExceptio
 }
 
 
+::std::int64_t MyException::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& MyException::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;
+}
+
+const ::cpp2::MyStruct& MyException::get_myStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_myStruct;
+}
+
+::cpp2::MyStruct MyException::get_myStruct() && {
+  return static_cast<::cpp2::MyStruct&&>(__fbthrift_field_myStruct);
+}
+
+const ::cpp2::MyUnion& MyException::get_myUnion() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_myUnion;
+}
+
+::cpp2::MyUnion MyException::get_myUnion() && {
+  return static_cast<::cpp2::MyUnion&&>(__fbthrift_field_myUnion);
 }
 
 void swap([[maybe_unused]] MyException& a, [[maybe_unused]] MyException& b) {
@@ -699,9 +779,29 @@ std::partial_ordering MyExceptionWithMessage::operator<=>([[maybe_unused]] const
 }
 
 
+::std::int64_t MyExceptionWithMessage::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& MyExceptionWithMessage::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;
+}
+
+const ::cpp2::MyStruct& MyExceptionWithMessage::get_myStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_myStruct;
+}
+
+::cpp2::MyStruct MyExceptionWithMessage::get_myStruct() && {
+  return static_cast<::cpp2::MyStruct&&>(__fbthrift_field_myStruct);
+}
+
+const ::cpp2::MyUnion& MyExceptionWithMessage::get_myUnion() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_myUnion;
+}
+
+::cpp2::MyUnion MyExceptionWithMessage::get_myUnion() && {
+  return static_cast<::cpp2::MyUnion&&>(__fbthrift_field_myUnion);
 }
 
 void swap([[maybe_unused]] MyExceptionWithMessage& a, [[maybe_unused]] MyExceptionWithMessage& b) {
@@ -756,6 +856,10 @@ std::partial_ordering ReservedKeyword::operator<=>([[maybe_unused]] const Reserv
   return ::apache::thrift::op::compare<ReservedKeyword>(*this, rhs);
 }
 
+
+::std::int32_t ReservedKeyword::get_reserved_field() const {
+  return __fbthrift_field_reserved_field;
+}
 
 ::std::int32_t& ReservedKeyword::set_reserved_field(::std::int32_t reserved_field_) {
   reserved_field_ref() = reserved_field_;

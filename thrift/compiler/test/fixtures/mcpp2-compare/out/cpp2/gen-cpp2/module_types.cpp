@@ -218,6 +218,10 @@ bool ASimpleStruct::operator==([[maybe_unused]] const ASimpleStruct& rhs) const 
 }
 
 
+::std::int64_t ASimpleStruct::get_boolField() const {
+  return __fbthrift_field_boolField;
+}
+
 ::std::int64_t& ASimpleStruct::set_boolField(::std::int64_t boolField_) {
   boolField_ref() = boolField_;
   return __fbthrift_field_boolField;
@@ -260,6 +264,10 @@ std::partial_ordering ASimpleStructNoexcept::operator<=>([[maybe_unused]] const 
   return ::apache::thrift::op::compare<ASimpleStructNoexcept>(*this, rhs);
 }
 
+
+::std::int64_t ASimpleStructNoexcept::get_boolField() const {
+  return __fbthrift_field_boolField;
+}
 
 ::std::int64_t& ASimpleStructNoexcept::set_boolField(::std::int64_t boolField_) {
   boolField_ref() = boolField_;
@@ -441,14 +449,46 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
+bool MyStruct::get_MyBoolField() const {
+  return __fbthrift_field_MyBoolField;
+}
+
 bool& MyStruct::set_MyBoolField(bool MyBoolField_) {
   MyBoolField_ref() = MyBoolField_;
   return __fbthrift_field_MyBoolField;
 }
 
+::std::int64_t MyStruct::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& MyStruct::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;
+}
+
+const ::std::string* MyStruct::get_MyBinaryField2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return MyBinaryField2_ref().has_value() ? std::addressof(__fbthrift_field_MyBinaryField2) : nullptr;
+}
+
+::std::string* MyStruct::get_MyBinaryField2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return MyBinaryField2_ref().has_value() ? std::addressof(__fbthrift_field_MyBinaryField2) : nullptr;
+}
+
+const ::std::vector<::std::string>& MyStruct::get_MyBinaryListField4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_MyBinaryListField4;
+}
+
+::std::vector<::std::string> MyStruct::get_MyBinaryListField4() && {
+  return static_cast<::std::vector<::std::string>&&>(__fbthrift_field_MyBinaryListField4);
+}
+
+const ::std::map<::some::valid::ns::MyEnumA, ::std::string>& MyStruct::get_MyMapEnumAndInt() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_MyMapEnumAndInt;
+}
+
+::std::map<::some::valid::ns::MyEnumA, ::std::string> MyStruct::get_MyMapEnumAndInt() && {
+  return static_cast<::std::map<::some::valid::ns::MyEnumA, ::std::string>&&>(__fbthrift_field_MyMapEnumAndInt);
 }
 
 void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
@@ -1343,9 +1383,17 @@ std::partial_ordering AnException::operator<=>([[maybe_unused]] const AnExceptio
 }
 
 
+::std::int32_t AnException::get_code() const {
+  return __fbthrift_field_code;
+}
+
 ::std::int32_t& AnException::set_code(::std::int32_t code_) {
   code_ref() = code_;
   return __fbthrift_field_code;
+}
+
+::std::int32_t AnException::get_req_code() const {
+  return __fbthrift_field_req_code;
 }
 
 ::std::int32_t& AnException::set_req_code(::std::int32_t req_code_) {
@@ -1353,9 +1401,93 @@ std::partial_ordering AnException::operator<=>([[maybe_unused]] const AnExceptio
   return __fbthrift_field_req_code;
 }
 
+const ::std::vector<::std::int32_t>& AnException::get_exception_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_exception_list;
+}
+
+::std::vector<::std::int32_t> AnException::get_exception_list() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_exception_list);
+}
+
+const ::std::set<::std::int64_t>& AnException::get_exception_set() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_exception_set;
+}
+
+::std::set<::std::int64_t> AnException::get_exception_set() && {
+  return static_cast<::std::set<::std::int64_t>&&>(__fbthrift_field_exception_set);
+}
+
+const ::std::map<::std::string, ::std::int32_t>& AnException::get_exception_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_exception_map;
+}
+
+::std::map<::std::string, ::std::int32_t> AnException::get_exception_map() && {
+  return static_cast<::std::map<::std::string, ::std::int32_t>&&>(__fbthrift_field_exception_map);
+}
+
+const ::std::map<::std::string, ::std::int32_t>& AnException::get_req_exception_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_req_exception_map;
+}
+
+::std::map<::std::string, ::std::int32_t> AnException::get_req_exception_map() && {
+  return static_cast<::std::map<::std::string, ::std::int32_t>&&>(__fbthrift_field_req_exception_map);
+}
+
+::some::valid::ns::MyEnumA AnException::get_enum_field() const {
+  return __fbthrift_field_enum_field;
+}
+
 ::some::valid::ns::MyEnumA& AnException::set_enum_field(::some::valid::ns::MyEnumA enum_field_) {
   enum_field_ref() = enum_field_;
   return __fbthrift_field_enum_field;
+}
+
+const ::std::vector<::some::valid::ns::MyEnumA>& AnException::get_enum_container() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_enum_container;
+}
+
+::std::vector<::some::valid::ns::MyEnumA> AnException::get_enum_container() && {
+  return static_cast<::std::vector<::some::valid::ns::MyEnumA>&&>(__fbthrift_field_enum_container);
+}
+
+const ::some::valid::ns::MyStruct& AnException::get_a_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_a_struct;
+}
+
+::some::valid::ns::MyStruct AnException::get_a_struct() && {
+  return static_cast<::some::valid::ns::MyStruct&&>(__fbthrift_field_a_struct);
+}
+
+const ::std::set<::some::valid::ns::MyStruct>& AnException::get_a_set_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_a_set_struct;
+}
+
+::std::set<::some::valid::ns::MyStruct> AnException::get_a_set_struct() && {
+  return static_cast<::std::set<::some::valid::ns::MyStruct>&&>(__fbthrift_field_a_set_struct);
+}
+
+const ::std::vector<::some::valid::ns::SimpleUnion>& AnException::get_a_union_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_a_union_list;
+}
+
+::std::vector<::some::valid::ns::SimpleUnion> AnException::get_a_union_list() && {
+  return static_cast<::std::vector<::some::valid::ns::SimpleUnion>&&>(__fbthrift_field_a_union_list);
+}
+
+const ::some::valid::ns::unionTypeDef& AnException::get_union_typedef() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_union_typedef;
+}
+
+::some::valid::ns::unionTypeDef AnException::get_union_typedef() && {
+  return static_cast<::some::valid::ns::unionTypeDef&&>(__fbthrift_field_union_typedef);
+}
+
+const ::std::vector<::some::valid::ns::unionTypeDef>& AnException::get_a_union_typedef_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_a_union_typedef_list;
+}
+
+::std::vector<::some::valid::ns::unionTypeDef> AnException::get_a_union_typedef_list() && {
+  return static_cast<::std::vector<::some::valid::ns::unionTypeDef>&&>(__fbthrift_field_a_union_typedef_list);
 }
 
 void swap([[maybe_unused]] AnException& a, [[maybe_unused]] AnException& b) {
@@ -1474,9 +1606,17 @@ std::partial_ordering AnotherException::operator<=>([[maybe_unused]] const Anoth
 }
 
 
+::std::int32_t AnotherException::get_code() const {
+  return __fbthrift_field_code;
+}
+
 ::std::int32_t& AnotherException::set_code(::std::int32_t code_) {
   code_ref() = code_;
   return __fbthrift_field_code;
+}
+
+::std::int32_t AnotherException::get_req_code() const {
+  return __fbthrift_field_req_code;
 }
 
 ::std::int32_t& AnotherException::set_req_code(::std::int32_t req_code_) {
@@ -1919,9 +2059,17 @@ std::partial_ordering ContainerStruct::operator<=>([[maybe_unused]] const Contai
 }
 
 
+bool ContainerStruct::get_fieldA() const {
+  return __fbthrift_field_fieldA;
+}
+
 bool& ContainerStruct::set_fieldA(bool fieldA_) {
   fieldA_ref() = fieldA_;
   return __fbthrift_field_fieldA;
+}
+
+bool ContainerStruct::get_req_fieldA() const {
+  return __fbthrift_field_req_fieldA;
 }
 
 bool& ContainerStruct::set_req_fieldA(bool req_fieldA_) {
@@ -1929,9 +2077,101 @@ bool& ContainerStruct::set_req_fieldA(bool req_fieldA_) {
   return __fbthrift_field_req_fieldA;
 }
 
+const bool* ContainerStruct::get_opt_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldA_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldA) : nullptr;
+}
+
+bool* ContainerStruct::get_opt_fieldA() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldA_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldA) : nullptr;
+}
+
 bool& ContainerStruct::set_opt_fieldA(bool opt_fieldA_) {
   opt_fieldA_ref() = opt_fieldA_;
   return __fbthrift_field_opt_fieldA;
+}
+
+const ::std::map<::std::string, bool>& ContainerStruct::get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldB;
+}
+
+::std::map<::std::string, bool> ContainerStruct::get_fieldB() && {
+  return static_cast<::std::map<::std::string, bool>&&>(__fbthrift_field_fieldB);
+}
+
+const ::std::map<::std::string, bool>& ContainerStruct::get_req_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_req_fieldB;
+}
+
+::std::map<::std::string, bool> ContainerStruct::get_req_fieldB() && {
+  return static_cast<::std::map<::std::string, bool>&&>(__fbthrift_field_req_fieldB);
+}
+
+const ::std::map<::std::string, bool>* ContainerStruct::get_opt_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldB_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldB) : nullptr;
+}
+
+::std::map<::std::string, bool>* ContainerStruct::get_opt_fieldB() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldB_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldB) : nullptr;
+}
+
+const ::std::set<::std::int32_t>& ContainerStruct::get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldC;
+}
+
+::std::set<::std::int32_t> ContainerStruct::get_fieldC() && {
+  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_fieldC);
+}
+
+const ::std::set<::std::int32_t>& ContainerStruct::get_req_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_req_fieldC;
+}
+
+::std::set<::std::int32_t> ContainerStruct::get_req_fieldC() && {
+  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_req_fieldC);
+}
+
+const ::std::set<::std::int32_t>* ContainerStruct::get_opt_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldC_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldC) : nullptr;
+}
+
+::std::set<::std::int32_t>* ContainerStruct::get_opt_fieldC() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldC_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldC) : nullptr;
+}
+
+const ::std::string* ContainerStruct::get_opt_fieldE() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldE_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldE) : nullptr;
+}
+
+::std::string* ContainerStruct::get_opt_fieldE() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldE_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldE) : nullptr;
+}
+
+const ::std::vector<::std::vector<::std::int32_t>>& ContainerStruct::get_fieldF() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldF;
+}
+
+::std::vector<::std::vector<::std::int32_t>> ContainerStruct::get_fieldF() && {
+  return static_cast<::std::vector<::std::vector<::std::int32_t>>&&>(__fbthrift_field_fieldF);
+}
+
+const ::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>>& ContainerStruct::get_fieldG() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldG;
+}
+
+::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>> ContainerStruct::get_fieldG() && {
+  return static_cast<::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>>&&>(__fbthrift_field_fieldG);
+}
+
+const ::std::vector<::std::set<::std::int32_t>>& ContainerStruct::get_fieldH() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldH;
+}
+
+::std::vector<::std::set<::std::int32_t>> ContainerStruct::get_fieldH() && {
+  return static_cast<::std::vector<::std::set<::std::int32_t>>&&>(__fbthrift_field_fieldH);
+}
+
+bool ContainerStruct::get_fieldI() const {
+  return __fbthrift_field_fieldI;
 }
 
 bool& ContainerStruct::set_fieldI(bool fieldI_) {
@@ -1939,9 +2179,65 @@ bool& ContainerStruct::set_fieldI(bool fieldI_) {
   return __fbthrift_field_fieldI;
 }
 
+const ::std::map<::std::string, ::std::vector<::std::int32_t>>& ContainerStruct::get_fieldJ() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldJ;
+}
+
+::std::map<::std::string, ::std::vector<::std::int32_t>> ContainerStruct::get_fieldJ() && {
+  return static_cast<::std::map<::std::string, ::std::vector<::std::int32_t>>&&>(__fbthrift_field_fieldJ);
+}
+
+const ::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>>& ContainerStruct::get_fieldK() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldK;
+}
+
+::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>> ContainerStruct::get_fieldK() && {
+  return static_cast<::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>>&&>(__fbthrift_field_fieldK);
+}
+
+const ::std::set<::std::set<::std::set<bool>>>& ContainerStruct::get_fieldL() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldL;
+}
+
+::std::set<::std::set<::std::set<bool>>> ContainerStruct::get_fieldL() && {
+  return static_cast<::std::set<::std::set<::std::set<bool>>>&&>(__fbthrift_field_fieldL);
+}
+
+const ::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>>& ContainerStruct::get_fieldM() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldM;
+}
+
+::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>> ContainerStruct::get_fieldM() && {
+  return static_cast<::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>>&&>(__fbthrift_field_fieldM);
+}
+
+::some::valid::ns::simpleTypeDef ContainerStruct::get_fieldN() const {
+  return __fbthrift_field_fieldN;
+}
+
 ::some::valid::ns::simpleTypeDef& ContainerStruct::set_fieldN(::some::valid::ns::simpleTypeDef fieldN_) {
   fieldN_ref() = fieldN_;
   return __fbthrift_field_fieldN;
+}
+
+const ::some::valid::ns::complexStructTypeDef& ContainerStruct::get_fieldO() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldO;
+}
+
+::some::valid::ns::complexStructTypeDef ContainerStruct::get_fieldO() && {
+  return static_cast<::some::valid::ns::complexStructTypeDef&&>(__fbthrift_field_fieldO);
+}
+
+const ::std::vector<::some::valid::ns::mostComplexTypeDef>& ContainerStruct::get_fieldP() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldP;
+}
+
+::std::vector<::some::valid::ns::mostComplexTypeDef> ContainerStruct::get_fieldP() && {
+  return static_cast<::std::vector<::some::valid::ns::mostComplexTypeDef>&&>(__fbthrift_field_fieldP);
+}
+
+::some::valid::ns::MyEnumA ContainerStruct::get_fieldQ() const {
+  return __fbthrift_field_fieldQ;
 }
 
 ::some::valid::ns::MyEnumA& ContainerStruct::set_fieldQ(::some::valid::ns::MyEnumA fieldQ_) {
@@ -1949,9 +2245,17 @@ bool& ContainerStruct::set_fieldI(bool fieldI_) {
   return __fbthrift_field_fieldQ;
 }
 
+::some::valid::ns::MyEnumA ContainerStruct::get_fieldR() const {
+  return __fbthrift_field_fieldR;
+}
+
 ::some::valid::ns::MyEnumA& ContainerStruct::set_fieldR(::some::valid::ns::MyEnumA fieldR_) {
   fieldR_ref() = fieldR_;
   return __fbthrift_field_fieldR;
+}
+
+::some::valid::ns::MyEnumA ContainerStruct::get_req_fieldR() const {
+  return __fbthrift_field_req_fieldR;
 }
 
 ::some::valid::ns::MyEnumA& ContainerStruct::set_req_fieldR(::some::valid::ns::MyEnumA req_fieldR_) {
@@ -1959,9 +2263,21 @@ bool& ContainerStruct::set_fieldI(bool fieldI_) {
   return __fbthrift_field_req_fieldR;
 }
 
+const ::some::valid::ns::MyEnumA* ContainerStruct::get_opt_fieldR() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldR_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldR) : nullptr;
+}
+
+::some::valid::ns::MyEnumA* ContainerStruct::get_opt_fieldR() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldR_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldR) : nullptr;
+}
+
 ::some::valid::ns::MyEnumA& ContainerStruct::set_opt_fieldR(::some::valid::ns::MyEnumA opt_fieldR_) {
   opt_fieldR_ref() = opt_fieldR_;
   return __fbthrift_field_opt_fieldR;
+}
+
+::some::valid::ns::MyEnumA ContainerStruct::get_fieldS() const {
+  return __fbthrift_field_fieldS;
 }
 
 ::some::valid::ns::MyEnumA& ContainerStruct::set_fieldS(::some::valid::ns::MyEnumA fieldS_) {
@@ -1969,14 +2285,126 @@ bool& ContainerStruct::set_fieldI(bool fieldI_) {
   return __fbthrift_field_fieldS;
 }
 
+const ::std::vector<::some::valid::ns::MyEnumA>& ContainerStruct::get_fieldT() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldT;
+}
+
+::std::vector<::some::valid::ns::MyEnumA> ContainerStruct::get_fieldT() && {
+  return static_cast<::std::vector<::some::valid::ns::MyEnumA>&&>(__fbthrift_field_fieldT);
+}
+
+const ::std::vector<::some::valid::ns::MyEnumA>& ContainerStruct::get_fieldU() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldU;
+}
+
+::std::vector<::some::valid::ns::MyEnumA> ContainerStruct::get_fieldU() && {
+  return static_cast<::std::vector<::some::valid::ns::MyEnumA>&&>(__fbthrift_field_fieldU);
+}
+
+const ::some::valid::ns::MyStruct& ContainerStruct::get_fieldV() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldV;
+}
+
+::some::valid::ns::MyStruct ContainerStruct::get_fieldV() && {
+  return static_cast<::some::valid::ns::MyStruct&&>(__fbthrift_field_fieldV);
+}
+
+const ::some::valid::ns::MyStruct& ContainerStruct::get_req_fieldV() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_req_fieldV;
+}
+
+::some::valid::ns::MyStruct ContainerStruct::get_req_fieldV() && {
+  return static_cast<::some::valid::ns::MyStruct&&>(__fbthrift_field_req_fieldV);
+}
+
+const ::some::valid::ns::MyStruct* ContainerStruct::get_opt_fieldV() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldV_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldV) : nullptr;
+}
+
+::some::valid::ns::MyStruct* ContainerStruct::get_opt_fieldV() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldV_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldV) : nullptr;
+}
+
+const ::std::set<::some::valid::ns::MyStruct>& ContainerStruct::get_fieldW() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldW;
+}
+
+::std::set<::some::valid::ns::MyStruct> ContainerStruct::get_fieldW() && {
+  return static_cast<::std::set<::some::valid::ns::MyStruct>&&>(__fbthrift_field_fieldW);
+}
+
+const ::some::valid::ns::ComplexUnion& ContainerStruct::get_fieldX() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldX;
+}
+
+::some::valid::ns::ComplexUnion ContainerStruct::get_fieldX() && {
+  return static_cast<::some::valid::ns::ComplexUnion&&>(__fbthrift_field_fieldX);
+}
+
+const ::some::valid::ns::ComplexUnion& ContainerStruct::get_req_fieldX() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_req_fieldX;
+}
+
+::some::valid::ns::ComplexUnion ContainerStruct::get_req_fieldX() && {
+  return static_cast<::some::valid::ns::ComplexUnion&&>(__fbthrift_field_req_fieldX);
+}
+
+const ::some::valid::ns::ComplexUnion* ContainerStruct::get_opt_fieldX() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldX_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldX) : nullptr;
+}
+
+::some::valid::ns::ComplexUnion* ContainerStruct::get_opt_fieldX() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_fieldX_ref().has_value() ? std::addressof(__fbthrift_field_opt_fieldX) : nullptr;
+}
+
+const ::std::vector<::some::valid::ns::ComplexUnion>& ContainerStruct::get_fieldY() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldY;
+}
+
+::std::vector<::some::valid::ns::ComplexUnion> ContainerStruct::get_fieldY() && {
+  return static_cast<::std::vector<::some::valid::ns::ComplexUnion>&&>(__fbthrift_field_fieldY);
+}
+
+const ::some::valid::ns::unionTypeDef& ContainerStruct::get_fieldZ() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldZ;
+}
+
+::some::valid::ns::unionTypeDef ContainerStruct::get_fieldZ() && {
+  return static_cast<::some::valid::ns::unionTypeDef&&>(__fbthrift_field_fieldZ);
+}
+
+const ::std::vector<::some::valid::ns::unionTypeDef>& ContainerStruct::get_fieldAA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldAA;
+}
+
+::std::vector<::some::valid::ns::unionTypeDef> ContainerStruct::get_fieldAA() && {
+  return static_cast<::std::vector<::some::valid::ns::unionTypeDef>&&>(__fbthrift_field_fieldAA);
+}
+
+::some::valid::ns::MyEnumB ContainerStruct::get_fieldAC() const {
+  return __fbthrift_field_fieldAC;
+}
+
 ::some::valid::ns::MyEnumB& ContainerStruct::set_fieldAC(::some::valid::ns::MyEnumB fieldAC_) {
   fieldAC_ref() = fieldAC_;
   return __fbthrift_field_fieldAC;
 }
 
+::a::different::ns::AnEnum ContainerStruct::get_fieldAD() const {
+  return __fbthrift_field_fieldAD;
+}
+
 ::a::different::ns::AnEnum& ContainerStruct::set_fieldAD(::a::different::ns::AnEnum fieldAD_) {
   fieldAD_ref() = fieldAD_;
   return __fbthrift_field_fieldAD;
+}
+
+const ::std::map<::std::string, ::std::int32_t>& ContainerStruct::get_fieldAE() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldAE;
+}
+
+::std::map<::std::string, ::std::int32_t> ContainerStruct::get_fieldAE() && {
+  return static_cast<::std::map<::std::string, ::std::int32_t>&&>(__fbthrift_field_fieldAE);
 }
 
 void swap([[maybe_unused]] ContainerStruct& a, [[maybe_unused]] ContainerStruct& b) {
@@ -2183,9 +2611,29 @@ std::partial_ordering MyIncludedStruct::operator<=>([[maybe_unused]] const MyInc
 }
 
 
+::a::different::ns::IncludedInt64 MyIncludedStruct::get_MyIncludedInt() const {
+  return __fbthrift_field_MyIncludedInt;
+}
+
 ::a::different::ns::IncludedInt64& MyIncludedStruct::set_MyIncludedInt(::a::different::ns::IncludedInt64 MyIncludedInt_) {
   MyIncludedInt_ref() = MyIncludedInt_;
   return __fbthrift_field_MyIncludedInt;
+}
+
+const ::some::valid::ns::AStruct& MyIncludedStruct::get_MyIncludedStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_MyIncludedStruct;
+}
+
+::some::valid::ns::AStruct MyIncludedStruct::get_MyIncludedStruct() && {
+  return static_cast<::some::valid::ns::AStruct&&>(__fbthrift_field_MyIncludedStruct);
+}
+
+const ::some::valid::ns::AStruct& MyIncludedStruct::get_ARequiredField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_ARequiredField;
+}
+
+::some::valid::ns::AStruct MyIncludedStruct::get_ARequiredField() && {
+  return static_cast<::some::valid::ns::AStruct&&>(__fbthrift_field_ARequiredField);
 }
 
 void swap([[maybe_unused]] MyIncludedStruct& a, [[maybe_unused]] MyIncludedStruct& b) {
@@ -2548,9 +2996,125 @@ bool AnnotatedStruct::operator==([[maybe_unused]] const AnnotatedStruct& rhs) co
 }
 
 
+const ::some::valid::ns::ContainerStruct& AnnotatedStruct::get_no_annotation() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_no_annotation;
+}
+
+::some::valid::ns::ContainerStruct AnnotatedStruct::get_no_annotation() && {
+  return static_cast<::some::valid::ns::ContainerStruct&&>(__fbthrift_field_no_annotation);
+}
+
+::some::valid::ns::CppFakeI32 AnnotatedStruct::get_base_type() const {
+  return __fbthrift_field_base_type;
+}
+
 ::some::valid::ns::CppFakeI32& AnnotatedStruct::set_base_type(::some::valid::ns::CppFakeI32 base_type_) {
   base_type_ref() = base_type_;
   return __fbthrift_field_base_type;
+}
+
+const ::some::valid::ns::FollySmallVectorI64& AnnotatedStruct::get_list_type() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_list_type;
+}
+
+::some::valid::ns::FollySmallVectorI64 AnnotatedStruct::get_list_type() && {
+  return static_cast<::some::valid::ns::FollySmallVectorI64&&>(__fbthrift_field_list_type);
+}
+
+const ::some::valid::ns::SortedVectorSetString& AnnotatedStruct::get_set_type() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_set_type;
+}
+
+::some::valid::ns::SortedVectorSetString AnnotatedStruct::get_set_type() && {
+  return static_cast<::some::valid::ns::SortedVectorSetString&&>(__fbthrift_field_set_type);
+}
+
+const ::some::valid::ns::FakeMap& AnnotatedStruct::get_map_type() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_map_type;
+}
+
+::some::valid::ns::FakeMap AnnotatedStruct::get_map_type() && {
+  return static_cast<::some::valid::ns::FakeMap&&>(__fbthrift_field_map_type);
+}
+
+const ::some::valid::ns::UnorderedMapStruct& AnnotatedStruct::get_map_struct_type() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_map_struct_type;
+}
+
+::some::valid::ns::UnorderedMapStruct AnnotatedStruct::get_map_struct_type() && {
+  return static_cast<::some::valid::ns::UnorderedMapStruct&&>(__fbthrift_field_map_struct_type);
+}
+
+const std::list<::std::int32_t>& AnnotatedStruct::get_list_i32_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_list_i32_template;
+}
+
+std::list<::std::int32_t> AnnotatedStruct::get_list_i32_template() && {
+  return static_cast<std::list<::std::int32_t>&&>(__fbthrift_field_list_i32_template);
+}
+
+const std::deque<::std::string>& AnnotatedStruct::get_list_string_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_list_string_template;
+}
+
+std::deque<::std::string> AnnotatedStruct::get_list_string_template() && {
+  return static_cast<std::deque<::std::string>&&>(__fbthrift_field_list_string_template);
+}
+
+const folly::sorted_vector_set<::std::string>& AnnotatedStruct::get_set_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_set_template;
+}
+
+folly::sorted_vector_set<::std::string> AnnotatedStruct::get_set_template() && {
+  return static_cast<folly::sorted_vector_set<::std::string>&&>(__fbthrift_field_set_template);
+}
+
+const folly::sorted_vector_map<::std::int64_t, ::std::string>& AnnotatedStruct::get_map_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_map_template;
+}
+
+folly::sorted_vector_map<::std::int64_t, ::std::string> AnnotatedStruct::get_map_template() && {
+  return static_cast<folly::sorted_vector_map<::std::int64_t, ::std::string>&&>(__fbthrift_field_map_template);
+}
+
+const ::some::valid::ns::std_list& AnnotatedStruct::get_typedef_list_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_typedef_list_template;
+}
+
+::some::valid::ns::std_list AnnotatedStruct::get_typedef_list_template() && {
+  return static_cast<::some::valid::ns::std_list&&>(__fbthrift_field_typedef_list_template);
+}
+
+const ::some::valid::ns::std_deque& AnnotatedStruct::get_typedef_deque_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_typedef_deque_template;
+}
+
+::some::valid::ns::std_deque AnnotatedStruct::get_typedef_deque_template() && {
+  return static_cast<::some::valid::ns::std_deque&&>(__fbthrift_field_typedef_deque_template);
+}
+
+const ::some::valid::ns::folly_set& AnnotatedStruct::get_typedef_set_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_typedef_set_template;
+}
+
+::some::valid::ns::folly_set AnnotatedStruct::get_typedef_set_template() && {
+  return static_cast<::some::valid::ns::folly_set&&>(__fbthrift_field_typedef_set_template);
+}
+
+const ::some::valid::ns::folly_map& AnnotatedStruct::get_typedef_map_template() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_typedef_map_template;
+}
+
+::some::valid::ns::folly_map AnnotatedStruct::get_typedef_map_template() && {
+  return static_cast<::some::valid::ns::folly_map&&>(__fbthrift_field_typedef_map_template);
+}
+
+const ::some::valid::ns::ContainerStruct& AnnotatedStruct::get_struct_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_struct_struct;
+}
+
+::some::valid::ns::ContainerStruct AnnotatedStruct::get_struct_struct() && {
+  return static_cast<::some::valid::ns::ContainerStruct&&>(__fbthrift_field_struct_struct);
 }
 
 void swap([[maybe_unused]] AnnotatedStruct& a, [[maybe_unused]] AnnotatedStruct& b) {
@@ -2760,6 +3324,22 @@ std::partial_ordering ComplexContainerStruct::operator<=>([[maybe_unused]] const
 }
 
 
+const ::std::map<::std::string, ::some::valid::ns::IOBuf>& ComplexContainerStruct::get_map_of_iobufs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_map_of_iobufs;
+}
+
+::std::map<::std::string, ::some::valid::ns::IOBuf> ComplexContainerStruct::get_map_of_iobufs() && {
+  return static_cast<::std::map<::std::string, ::some::valid::ns::IOBuf>&&>(__fbthrift_field_map_of_iobufs);
+}
+
+const ::std::map<::std::string, ::some::valid::ns::IOBufPtr>& ComplexContainerStruct::get_map_of_iobuf_ptrs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_map_of_iobuf_ptrs;
+}
+
+::std::map<::std::string, ::some::valid::ns::IOBufPtr> ComplexContainerStruct::get_map_of_iobuf_ptrs() && {
+  return static_cast<::std::map<::std::string, ::some::valid::ns::IOBufPtr>&&>(__fbthrift_field_map_of_iobuf_ptrs);
+}
+
 void swap([[maybe_unused]] ComplexContainerStruct& a, [[maybe_unused]] ComplexContainerStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_map_of_iobufs, b.__fbthrift_field_map_of_iobufs);
@@ -2803,9 +3383,17 @@ std::partial_ordering FloatStruct::operator<=>([[maybe_unused]] const FloatStruc
 }
 
 
+float FloatStruct::get_floatField() const {
+  return __fbthrift_field_floatField;
+}
+
 float& FloatStruct::set_floatField(float floatField_) {
   floatField_ref() = floatField_;
   return __fbthrift_field_floatField;
+}
+
+double FloatStruct::get_doubleField() const {
+  return __fbthrift_field_doubleField;
 }
 
 double& FloatStruct::set_doubleField(double doubleField_) {
@@ -2960,6 +3548,10 @@ std::partial_ordering AllRequiredNoExceptMoveCtrStruct::operator<=>([[maybe_unus
   return ::apache::thrift::op::compare<AllRequiredNoExceptMoveCtrStruct>(*this, rhs);
 }
 
+
+::std::int64_t AllRequiredNoExceptMoveCtrStruct::get_intField() const {
+  return __fbthrift_field_intField;
+}
 
 ::std::int64_t& AllRequiredNoExceptMoveCtrStruct::set_intField(::std::int64_t intField_) {
   intField_ref() = intField_;

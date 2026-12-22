@@ -1006,27 +1006,115 @@ class EmptiableStruct final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> struct_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_struct_field), __isset.at(13), __isset.bit(13)};
   }
+
+  /* Glean { "field": "bool_field" } */
+  [[deprecated("Use `FOO.bool_field().value()` instead of `FOO.get_bool_field()`")]]
+  const bool* get_bool_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "bool_field" } */
+  [[deprecated("Use `FOO.bool_field().value()` instead of `FOO.get_bool_field()`")]]
+  bool* get_bool_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  bool* get_bool_field() && = delete;
+
   /* Glean { "field": "bool_field" } */
   [[deprecated("Use `FOO.bool_field() = BAR` instead of `FOO.set_bool_field(BAR)`")]]
   bool& set_bool_field(bool bool_field_);
+
+  /* Glean { "field": "byte_field" } */
+  [[deprecated("Use `FOO.byte_field().value()` instead of `FOO.get_byte_field()`")]]
+  const ::std::int8_t* get_byte_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "byte_field" } */
+  [[deprecated("Use `FOO.byte_field().value()` instead of `FOO.get_byte_field()`")]]
+  ::std::int8_t* get_byte_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int8_t* get_byte_field() && = delete;
+
   /* Glean { "field": "byte_field" } */
   [[deprecated("Use `FOO.byte_field() = BAR` instead of `FOO.set_byte_field(BAR)`")]]
   ::std::int8_t& set_byte_field(::std::int8_t byte_field_);
+
+  /* Glean { "field": "short_field" } */
+  [[deprecated("Use `FOO.short_field().value()` instead of `FOO.get_short_field()`")]]
+  const ::std::int16_t* get_short_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "short_field" } */
+  [[deprecated("Use `FOO.short_field().value()` instead of `FOO.get_short_field()`")]]
+  ::std::int16_t* get_short_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int16_t* get_short_field() && = delete;
+
   /* Glean { "field": "short_field" } */
   [[deprecated("Use `FOO.short_field() = BAR` instead of `FOO.set_short_field(BAR)`")]]
   ::std::int16_t& set_short_field(::std::int16_t short_field_);
+
+  /* Glean { "field": "int_field" } */
+  [[deprecated("Use `FOO.int_field().value()` instead of `FOO.get_int_field()`")]]
+  const ::std::int32_t* get_int_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "int_field" } */
+  [[deprecated("Use `FOO.int_field().value()` instead of `FOO.get_int_field()`")]]
+  ::std::int32_t* get_int_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int32_t* get_int_field() && = delete;
+
   /* Glean { "field": "int_field" } */
   [[deprecated("Use `FOO.int_field() = BAR` instead of `FOO.set_int_field(BAR)`")]]
   ::std::int32_t& set_int_field(::std::int32_t int_field_);
+
+  /* Glean { "field": "long_field" } */
+  [[deprecated("Use `FOO.long_field().value()` instead of `FOO.get_long_field()`")]]
+  const ::std::int64_t* get_long_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "long_field" } */
+  [[deprecated("Use `FOO.long_field().value()` instead of `FOO.get_long_field()`")]]
+  ::std::int64_t* get_long_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int64_t* get_long_field() && = delete;
+
   /* Glean { "field": "long_field" } */
   [[deprecated("Use `FOO.long_field() = BAR` instead of `FOO.set_long_field(BAR)`")]]
   ::std::int64_t& set_long_field(::std::int64_t long_field_);
+
+  /* Glean { "field": "float_field" } */
+  [[deprecated("Use `FOO.float_field().value()` instead of `FOO.get_float_field()`")]]
+  const float* get_float_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "float_field" } */
+  [[deprecated("Use `FOO.float_field().value()` instead of `FOO.get_float_field()`")]]
+  float* get_float_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  float* get_float_field() && = delete;
+
   /* Glean { "field": "float_field" } */
   [[deprecated("Use `FOO.float_field() = BAR` instead of `FOO.set_float_field(BAR)`")]]
   float& set_float_field(float float_field_);
+
+  /* Glean { "field": "double_field" } */
+  [[deprecated("Use `FOO.double_field().value()` instead of `FOO.get_double_field()`")]]
+  const double* get_double_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "double_field" } */
+  [[deprecated("Use `FOO.double_field().value()` instead of `FOO.get_double_field()`")]]
+  double* get_double_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  double* get_double_field() && = delete;
+
   /* Glean { "field": "double_field" } */
   [[deprecated("Use `FOO.double_field() = BAR` instead of `FOO.set_double_field(BAR)`")]]
   double& set_double_field(double double_field_);
+
+  /* Glean { "field": "string_field" } */
+  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
+  const ::std::string* get_string_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "string_field" } */
+  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
+  ::std::string* get_string_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_string_field() && = delete;
+
   /* Glean { "field": "string_field" } */
   template <typename T_EmptiableStruct_string_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.string_field() = BAR` instead of `FOO.set_string_field(BAR)`")]]
@@ -1034,6 +1122,17 @@ class EmptiableStruct final  {
     string_field_ref() = std::forward<T_EmptiableStruct_string_field_struct_setter>(string_field_);
     return __fbthrift_field_string_field;
   }
+
+  /* Glean { "field": "binary_field" } */
+  [[deprecated("Use `FOO.binary_field().value()` instead of `FOO.get_binary_field()`")]]
+  const ::std::string* get_binary_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "binary_field" } */
+  [[deprecated("Use `FOO.binary_field().value()` instead of `FOO.get_binary_field()`")]]
+  ::std::string* get_binary_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_binary_field() && = delete;
+
   /* Glean { "field": "binary_field" } */
   template <typename T_EmptiableStruct_binary_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.binary_field() = BAR` instead of `FOO.set_binary_field(BAR)`")]]
@@ -1041,9 +1140,31 @@ class EmptiableStruct final  {
     binary_field_ref() = std::forward<T_EmptiableStruct_binary_field_struct_setter>(binary_field_);
     return __fbthrift_field_binary_field;
   }
+
+  /* Glean { "field": "enum_field" } */
+  [[deprecated("Use `FOO.enum_field().value()` instead of `FOO.get_enum_field()`")]]
+  const ::apache::thrift::test::MyEnum* get_enum_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "enum_field" } */
+  [[deprecated("Use `FOO.enum_field().value()` instead of `FOO.get_enum_field()`")]]
+  ::apache::thrift::test::MyEnum* get_enum_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::apache::thrift::test::MyEnum* get_enum_field() && = delete;
+
   /* Glean { "field": "enum_field" } */
   [[deprecated("Use `FOO.enum_field() = BAR` instead of `FOO.set_enum_field(BAR)`")]]
   ::apache::thrift::test::MyEnum& set_enum_field(::apache::thrift::test::MyEnum enum_field_);
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  const ::std::vector<::std::int16_t>* get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  ::std::vector<::std::int16_t>* get_list_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int16_t>* get_list_field() && = delete;
+
   /* Glean { "field": "list_field" } */
   template <typename T_EmptiableStruct_list_field_struct_setter = ::std::vector<::std::int16_t>>
   [[deprecated("Use `FOO.list_field() = BAR` instead of `FOO.set_list_field(BAR)`")]]
@@ -1051,6 +1172,17 @@ class EmptiableStruct final  {
     list_field_ref() = std::forward<T_EmptiableStruct_list_field_struct_setter>(list_field_);
     return __fbthrift_field_list_field;
   }
+
+  /* Glean { "field": "set_field" } */
+  [[deprecated("Use `FOO.set_field().value()` instead of `FOO.get_set_field()`")]]
+  const ::std::set<::std::int16_t>* get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "set_field" } */
+  [[deprecated("Use `FOO.set_field().value()` instead of `FOO.get_set_field()`")]]
+  ::std::set<::std::int16_t>* get_set_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::set<::std::int16_t>* get_set_field() && = delete;
+
   /* Glean { "field": "set_field" } */
   template <typename T_EmptiableStruct_set_field_struct_setter = ::std::set<::std::int16_t>>
   [[deprecated("Use `FOO.set_field() = BAR` instead of `FOO.set_set_field(BAR)`")]]
@@ -1058,6 +1190,17 @@ class EmptiableStruct final  {
     set_field_ref() = std::forward<T_EmptiableStruct_set_field_struct_setter>(set_field_);
     return __fbthrift_field_set_field;
   }
+
+  /* Glean { "field": "map_field" } */
+  [[deprecated("Use `FOO.map_field().value()` instead of `FOO.get_map_field()`")]]
+  const ::std::map<::std::int16_t, ::std::int16_t>* get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "map_field" } */
+  [[deprecated("Use `FOO.map_field().value()` instead of `FOO.get_map_field()`")]]
+  ::std::map<::std::int16_t, ::std::int16_t>* get_map_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::map<::std::int16_t, ::std::int16_t>* get_map_field() && = delete;
+
   /* Glean { "field": "map_field" } */
   template <typename T_EmptiableStruct_map_field_struct_setter = ::std::map<::std::int16_t, ::std::int16_t>>
   [[deprecated("Use `FOO.map_field() = BAR` instead of `FOO.set_map_field(BAR)`")]]
@@ -1065,6 +1208,17 @@ class EmptiableStruct final  {
     map_field_ref() = std::forward<T_EmptiableStruct_map_field_struct_setter>(map_field_);
     return __fbthrift_field_map_field;
   }
+
+  /* Glean { "field": "struct_field" } */
+  [[deprecated("Use `FOO.struct_field().value()` instead of `FOO.get_struct_field()`")]]
+  const ::apache::thrift::test::MyStruct* get_struct_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "struct_field" } */
+  [[deprecated("Use `FOO.struct_field().value()` instead of `FOO.get_struct_field()`")]]
+  ::apache::thrift::test::MyStruct* get_struct_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::apache::thrift::test::MyStruct* get_struct_field() && = delete;
+
   /* Glean { "field": "struct_field" } */
   template <typename T_EmptiableStruct_struct_field_struct_setter = ::apache::thrift::test::MyStruct>
   [[deprecated("Use `FOO.struct_field() = BAR` instead of `FOO.set_struct_field(BAR)`")]]
@@ -2372,27 +2526,109 @@ class NotEmptiableStruct final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> struct_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_struct_field), __isset.at(13), __isset.bit(13)};
   }
+
+  /* Glean { "field": "bool_field" } */
+  [[deprecated("Use `FOO.bool_field().value()` instead of `FOO.get_bool_field()`")]]
+  bool get_bool_field() const;
+
   /* Glean { "field": "bool_field" } */
   [[deprecated("Use `FOO.bool_field() = BAR` instead of `FOO.set_bool_field(BAR)`")]]
   bool& set_bool_field(bool bool_field_);
+
+  /* Glean { "field": "byte_field" } */
+  [[deprecated("Use `FOO.byte_field().value()` instead of `FOO.get_byte_field()`")]]
+  const ::std::int8_t* get_byte_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "byte_field" } */
+  [[deprecated("Use `FOO.byte_field().value()` instead of `FOO.get_byte_field()`")]]
+  ::std::int8_t* get_byte_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int8_t* get_byte_field() && = delete;
+
   /* Glean { "field": "byte_field" } */
   [[deprecated("Use `FOO.byte_field() = BAR` instead of `FOO.set_byte_field(BAR)`")]]
   ::std::int8_t& set_byte_field(::std::int8_t byte_field_);
+
+  /* Glean { "field": "short_field" } */
+  [[deprecated("Use `FOO.short_field().value()` instead of `FOO.get_short_field()`")]]
+  const ::std::int16_t* get_short_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "short_field" } */
+  [[deprecated("Use `FOO.short_field().value()` instead of `FOO.get_short_field()`")]]
+  ::std::int16_t* get_short_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int16_t* get_short_field() && = delete;
+
   /* Glean { "field": "short_field" } */
   [[deprecated("Use `FOO.short_field() = BAR` instead of `FOO.set_short_field(BAR)`")]]
   ::std::int16_t& set_short_field(::std::int16_t short_field_);
+
+  /* Glean { "field": "int_field" } */
+  [[deprecated("Use `FOO.int_field().value()` instead of `FOO.get_int_field()`")]]
+  const ::std::int32_t* get_int_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "int_field" } */
+  [[deprecated("Use `FOO.int_field().value()` instead of `FOO.get_int_field()`")]]
+  ::std::int32_t* get_int_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int32_t* get_int_field() && = delete;
+
   /* Glean { "field": "int_field" } */
   [[deprecated("Use `FOO.int_field() = BAR` instead of `FOO.set_int_field(BAR)`")]]
   ::std::int32_t& set_int_field(::std::int32_t int_field_);
+
+  /* Glean { "field": "long_field" } */
+  [[deprecated("Use `FOO.long_field().value()` instead of `FOO.get_long_field()`")]]
+  const ::std::int64_t* get_long_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "long_field" } */
+  [[deprecated("Use `FOO.long_field().value()` instead of `FOO.get_long_field()`")]]
+  ::std::int64_t* get_long_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int64_t* get_long_field() && = delete;
+
   /* Glean { "field": "long_field" } */
   [[deprecated("Use `FOO.long_field() = BAR` instead of `FOO.set_long_field(BAR)`")]]
   ::std::int64_t& set_long_field(::std::int64_t long_field_);
+
+  /* Glean { "field": "float_field" } */
+  [[deprecated("Use `FOO.float_field().value()` instead of `FOO.get_float_field()`")]]
+  const float* get_float_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "float_field" } */
+  [[deprecated("Use `FOO.float_field().value()` instead of `FOO.get_float_field()`")]]
+  float* get_float_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  float* get_float_field() && = delete;
+
   /* Glean { "field": "float_field" } */
   [[deprecated("Use `FOO.float_field() = BAR` instead of `FOO.set_float_field(BAR)`")]]
   float& set_float_field(float float_field_);
+
+  /* Glean { "field": "double_field" } */
+  [[deprecated("Use `FOO.double_field().value()` instead of `FOO.get_double_field()`")]]
+  const double* get_double_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "double_field" } */
+  [[deprecated("Use `FOO.double_field().value()` instead of `FOO.get_double_field()`")]]
+  double* get_double_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  double* get_double_field() && = delete;
+
   /* Glean { "field": "double_field" } */
   [[deprecated("Use `FOO.double_field() = BAR` instead of `FOO.set_double_field(BAR)`")]]
   double& set_double_field(double double_field_);
+
+  /* Glean { "field": "string_field" } */
+  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
+  const ::std::string* get_string_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "string_field" } */
+  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
+  ::std::string* get_string_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_string_field() && = delete;
+
   /* Glean { "field": "string_field" } */
   template <typename T_NotEmptiableStruct_string_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.string_field() = BAR` instead of `FOO.set_string_field(BAR)`")]]
@@ -2400,6 +2636,17 @@ class NotEmptiableStruct final  {
     string_field_ref() = std::forward<T_NotEmptiableStruct_string_field_struct_setter>(string_field_);
     return __fbthrift_field_string_field;
   }
+
+  /* Glean { "field": "binary_field" } */
+  [[deprecated("Use `FOO.binary_field().value()` instead of `FOO.get_binary_field()`")]]
+  const ::std::string* get_binary_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "binary_field" } */
+  [[deprecated("Use `FOO.binary_field().value()` instead of `FOO.get_binary_field()`")]]
+  ::std::string* get_binary_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_binary_field() && = delete;
+
   /* Glean { "field": "binary_field" } */
   template <typename T_NotEmptiableStruct_binary_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.binary_field() = BAR` instead of `FOO.set_binary_field(BAR)`")]]
@@ -2407,9 +2654,31 @@ class NotEmptiableStruct final  {
     binary_field_ref() = std::forward<T_NotEmptiableStruct_binary_field_struct_setter>(binary_field_);
     return __fbthrift_field_binary_field;
   }
+
+  /* Glean { "field": "enum_field" } */
+  [[deprecated("Use `FOO.enum_field().value()` instead of `FOO.get_enum_field()`")]]
+  const ::apache::thrift::test::MyEnum* get_enum_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "enum_field" } */
+  [[deprecated("Use `FOO.enum_field().value()` instead of `FOO.get_enum_field()`")]]
+  ::apache::thrift::test::MyEnum* get_enum_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::apache::thrift::test::MyEnum* get_enum_field() && = delete;
+
   /* Glean { "field": "enum_field" } */
   [[deprecated("Use `FOO.enum_field() = BAR` instead of `FOO.set_enum_field(BAR)`")]]
   ::apache::thrift::test::MyEnum& set_enum_field(::apache::thrift::test::MyEnum enum_field_);
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  const ::std::vector<::std::int16_t>* get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  ::std::vector<::std::int16_t>* get_list_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int16_t>* get_list_field() && = delete;
+
   /* Glean { "field": "list_field" } */
   template <typename T_NotEmptiableStruct_list_field_struct_setter = ::std::vector<::std::int16_t>>
   [[deprecated("Use `FOO.list_field() = BAR` instead of `FOO.set_list_field(BAR)`")]]
@@ -2417,6 +2686,17 @@ class NotEmptiableStruct final  {
     list_field_ref() = std::forward<T_NotEmptiableStruct_list_field_struct_setter>(list_field_);
     return __fbthrift_field_list_field;
   }
+
+  /* Glean { "field": "set_field" } */
+  [[deprecated("Use `FOO.set_field().value()` instead of `FOO.get_set_field()`")]]
+  const ::std::set<::std::int16_t>* get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "set_field" } */
+  [[deprecated("Use `FOO.set_field().value()` instead of `FOO.get_set_field()`")]]
+  ::std::set<::std::int16_t>* get_set_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::set<::std::int16_t>* get_set_field() && = delete;
+
   /* Glean { "field": "set_field" } */
   template <typename T_NotEmptiableStruct_set_field_struct_setter = ::std::set<::std::int16_t>>
   [[deprecated("Use `FOO.set_field() = BAR` instead of `FOO.set_set_field(BAR)`")]]
@@ -2424,6 +2704,17 @@ class NotEmptiableStruct final  {
     set_field_ref() = std::forward<T_NotEmptiableStruct_set_field_struct_setter>(set_field_);
     return __fbthrift_field_set_field;
   }
+
+  /* Glean { "field": "map_field" } */
+  [[deprecated("Use `FOO.map_field().value()` instead of `FOO.get_map_field()`")]]
+  const ::std::map<::std::int16_t, ::std::int16_t>* get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "map_field" } */
+  [[deprecated("Use `FOO.map_field().value()` instead of `FOO.get_map_field()`")]]
+  ::std::map<::std::int16_t, ::std::int16_t>* get_map_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::map<::std::int16_t, ::std::int16_t>* get_map_field() && = delete;
+
   /* Glean { "field": "map_field" } */
   template <typename T_NotEmptiableStruct_map_field_struct_setter = ::std::map<::std::int16_t, ::std::int16_t>>
   [[deprecated("Use `FOO.map_field() = BAR` instead of `FOO.set_map_field(BAR)`")]]
@@ -2431,6 +2722,17 @@ class NotEmptiableStruct final  {
     map_field_ref() = std::forward<T_NotEmptiableStruct_map_field_struct_setter>(map_field_);
     return __fbthrift_field_map_field;
   }
+
+  /* Glean { "field": "struct_field" } */
+  [[deprecated("Use `FOO.struct_field().value()` instead of `FOO.get_struct_field()`")]]
+  const ::apache::thrift::test::MyStruct* get_struct_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "struct_field" } */
+  [[deprecated("Use `FOO.struct_field().value()` instead of `FOO.get_struct_field()`")]]
+  ::apache::thrift::test::MyStruct* get_struct_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::apache::thrift::test::MyStruct* get_struct_field() && = delete;
+
   /* Glean { "field": "struct_field" } */
   template <typename T_NotEmptiableStruct_struct_field_struct_setter = ::apache::thrift::test::MyStruct>
   [[deprecated("Use `FOO.struct_field() = BAR` instead of `FOO.set_struct_field(BAR)`")]]

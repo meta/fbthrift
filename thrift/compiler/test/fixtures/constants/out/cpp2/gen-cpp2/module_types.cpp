@@ -204,9 +204,21 @@ std::partial_ordering Internship::operator<=>([[maybe_unused]] const Internship&
 }
 
 
+::std::int32_t Internship::get_weeks() const {
+  return __fbthrift_field_weeks;
+}
+
 ::std::int32_t& Internship::set_weeks(::std::int32_t weeks_) {
   weeks_ref() = weeks_;
   return __fbthrift_field_weeks;
+}
+
+const ::cpp2::Company* Internship::get_employer() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return employer_ref().has_value() ? std::addressof(__fbthrift_field_employer) : nullptr;
+}
+
+::cpp2::Company* Internship::get_employer() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return employer_ref().has_value() ? std::addressof(__fbthrift_field_employer) : nullptr;
 }
 
 ::cpp2::Company& Internship::set_employer(::cpp2::Company employer_) {
@@ -214,9 +226,25 @@ std::partial_ordering Internship::operator<=>([[maybe_unused]] const Internship&
   return __fbthrift_field_employer;
 }
 
+const double* Internship::get_compensation() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return compensation_ref().has_value() ? std::addressof(__fbthrift_field_compensation) : nullptr;
+}
+
+double* Internship::get_compensation() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return compensation_ref().has_value() ? std::addressof(__fbthrift_field_compensation) : nullptr;
+}
+
 double& Internship::set_compensation(double compensation_) {
   compensation_ref() = compensation_;
   return __fbthrift_field_compensation;
+}
+
+const ::std::string* Internship::get_school() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return school_ref().has_value() ? std::addressof(__fbthrift_field_school) : nullptr;
+}
+
+::std::string* Internship::get_school() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return school_ref().has_value() ? std::addressof(__fbthrift_field_school) : nullptr;
 }
 
 void swap([[maybe_unused]] Internship& a, [[maybe_unused]] Internship& b) {
@@ -262,9 +290,17 @@ std::partial_ordering Range::operator<=>([[maybe_unused]] const Range& rhs) cons
 }
 
 
+::std::int32_t Range::get_min() const {
+  return __fbthrift_field_min;
+}
+
 ::std::int32_t& Range::set_min(::std::int32_t min_) {
   min_ref() = min_;
   return __fbthrift_field_min;
+}
+
+::std::int32_t Range::get_max() const {
+  return __fbthrift_field_max;
 }
 
 ::std::int32_t& Range::set_max(::std::int32_t max_) {
@@ -340,6 +376,10 @@ std::partial_ordering struct1::operator<=>([[maybe_unused]] const struct1& rhs) 
   return ::apache::thrift::op::compare<struct1>(*this, rhs);
 }
 
+
+::std::int32_t struct1::get_a() const {
+  return __fbthrift_field_a;
+}
 
 ::std::int32_t& struct1::set_a(::std::int32_t a_) {
   a_ref() = a_;
@@ -431,9 +471,29 @@ std::partial_ordering struct2::operator<=>([[maybe_unused]] const struct2& rhs) 
 }
 
 
+::std::int32_t struct2::get_a() const {
+  return __fbthrift_field_a;
+}
+
 ::std::int32_t& struct2::set_a(::std::int32_t a_) {
   a_ref() = a_;
   return __fbthrift_field_a;
+}
+
+const ::cpp2::struct1& struct2::get_c() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_c;
+}
+
+::cpp2::struct1 struct2::get_c() && {
+  return static_cast<::cpp2::struct1&&>(__fbthrift_field_c);
+}
+
+const ::std::vector<::std::int32_t>& struct2::get_d() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_d;
+}
+
+::std::vector<::std::int32_t> struct2::get_d() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_d);
 }
 
 void swap([[maybe_unused]] struct2& a, [[maybe_unused]] struct2& b) {
@@ -521,9 +581,21 @@ std::partial_ordering struct3::operator<=>([[maybe_unused]] const struct3& rhs) 
 }
 
 
+::std::int32_t struct3::get_b() const {
+  return __fbthrift_field_b;
+}
+
 ::std::int32_t& struct3::set_b(::std::int32_t b_) {
   b_ref() = b_;
   return __fbthrift_field_b;
+}
+
+const ::cpp2::struct2& struct3::get_c() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_c;
+}
+
+::cpp2::struct2 struct3::get_c() && {
+  return static_cast<::cpp2::struct2&&>(__fbthrift_field_c);
 }
 
 void swap([[maybe_unused]] struct3& a, [[maybe_unused]] struct3& b) {
@@ -600,14 +672,34 @@ std::partial_ordering struct4::operator<=>([[maybe_unused]] const struct4& rhs) 
 }
 
 
+::std::int32_t struct4::get_a() const {
+  return __fbthrift_field_a;
+}
+
 ::std::int32_t& struct4::set_a(::std::int32_t a_) {
   a_ref() = a_;
   return __fbthrift_field_a;
 }
 
+const double* struct4::get_b() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return b_ref().has_value() ? std::addressof(__fbthrift_field_b) : nullptr;
+}
+
+double* struct4::get_b() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return b_ref().has_value() ? std::addressof(__fbthrift_field_b) : nullptr;
+}
+
 double& struct4::set_b(double b_) {
   b_ref() = b_;
   return __fbthrift_field_b;
+}
+
+const ::std::int8_t* struct4::get_c() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return c_ref().has_value() ? std::addressof(__fbthrift_field_c) : nullptr;
+}
+
+::std::int8_t* struct4::get_c() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return c_ref().has_value() ? std::addressof(__fbthrift_field_c) : nullptr;
 }
 
 ::std::int8_t& struct4::set_c(::std::int8_t c_) {

@@ -52,9 +52,21 @@ std::partial_ordering Included::operator<=>([[maybe_unused]] const Included& rhs
 }
 
 
+::std::int64_t Included::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& Included::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;
+}
+
+const ::cpp2::Foo& Included::get_MyTransitiveField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_MyTransitiveField;
+}
+
+::cpp2::Foo Included::get_MyTransitiveField() && {
+  return static_cast<::cpp2::Foo&&>(__fbthrift_field_MyTransitiveField);
 }
 
 void swap([[maybe_unused]] Included& a, [[maybe_unused]] Included& b) {

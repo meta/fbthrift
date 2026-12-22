@@ -286,9 +286,27 @@ class DataItem final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> value() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_value), __isset.at(2), __isset.bit(2)};
   }
+
+  /* Glean { "field": "id" } */
+  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
+  ::std::int32_t get_id() const;
+
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int32_t& set_id(::std::int32_t id_);
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_name;
+  }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  ::std::string get_name() && {
+    return static_cast<::std::string&&>(__fbthrift_field_name);
+  }
+
   /* Glean { "field": "name" } */
   template <typename T_DataItem_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -296,6 +314,11 @@ class DataItem final  {
     name_ref() = std::forward<T_DataItem_name_struct_setter>(name_);
     return __fbthrift_field_name;
   }
+
+  /* Glean { "field": "value" } */
+  [[deprecated("Use `FOO.value().value()` instead of `FOO.get_value()`")]]
+  double get_value() const;
+
   /* Glean { "field": "value" } */
   [[deprecated("Use `FOO.value() = BAR` instead of `FOO.set_value(BAR)`")]]
   double& set_value(double value_);

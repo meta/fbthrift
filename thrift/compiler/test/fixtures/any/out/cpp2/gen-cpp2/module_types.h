@@ -163,6 +163,19 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> myString() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_myString), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "myString" } */
+  [[deprecated("Use `FOO.myString().value()` instead of `FOO.get_myString()`")]]
+  const ::std::string& get_myString() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_myString;
+  }
+
+  /* Glean { "field": "myString" } */
+  [[deprecated("Use `FOO.myString().value()` instead of `FOO.get_myString()`")]]
+  ::std::string get_myString() && {
+    return static_cast<::std::string&&>(__fbthrift_field_myString);
+  }
+
   /* Glean { "field": "myString" } */
   template <typename T_MyStruct_myString_struct_setter = ::std::string>
   [[deprecated("Use `FOO.myString() = BAR` instead of `FOO.set_myString(BAR)`")]]
@@ -301,6 +314,15 @@ class MyUnion final  {
     return value_.myString;
   }
 
+
+  /* Glean { "field": "myString" } */
+  [[deprecated("Use `FOO.myString().value()` instead of `FOO.get_myString()`")]]
+  ::std::string const& get_myString() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::myString) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.myString;
+  }
 
   ::std::string& mutable_myString() {
     assert(getType() == Type::myString);
@@ -487,6 +509,19 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> myString() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_myString), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "myString" } */
+  [[deprecated("Use `FOO.myString().value()` instead of `FOO.get_myString()`")]]
+  const ::std::string& get_myString() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_myString;
+  }
+
+  /* Glean { "field": "myString" } */
+  [[deprecated("Use `FOO.myString().value()` instead of `FOO.get_myString()`")]]
+  ::std::string get_myString() && {
+    return static_cast<::std::string&&>(__fbthrift_field_myString);
+  }
+
   /* Glean { "field": "myString" } */
   template <typename T_MyException_myString_struct_setter = ::std::string>
   [[deprecated("Use `FOO.myString() = BAR` instead of `FOO.set_myString(BAR)`")]]

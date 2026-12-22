@@ -192,9 +192,25 @@ class Foo final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> opt() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_opt), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "unqualified" } */
+  [[deprecated("Use `FOO.unqualified().value()` instead of `FOO.get_unqualified()`")]]
+  ::std::int32_t get_unqualified() const;
+
   /* Glean { "field": "unqualified" } */
   [[deprecated("Use `FOO.unqualified() = BAR` instead of `FOO.set_unqualified(BAR)`")]]
   ::std::int32_t& set_unqualified(::std::int32_t unqualified_);
+
+  /* Glean { "field": "opt" } */
+  [[deprecated("Use `FOO.opt().value()` instead of `FOO.get_opt()`")]]
+  const ::std::int32_t* get_opt() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "opt" } */
+  [[deprecated("Use `FOO.opt().value()` instead of `FOO.get_opt()`")]]
+  ::std::int32_t* get_opt() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::int32_t* get_opt() && = delete;
+
   /* Glean { "field": "opt" } */
   [[deprecated("Use `FOO.opt() = BAR` instead of `FOO.set_opt(BAR)`")]]
   ::std::int32_t& set_opt(::std::int32_t opt_);

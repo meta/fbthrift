@@ -185,6 +185,10 @@ std::partial_ordering SimpleException::operator<=>([[maybe_unused]] const Simple
 }
 
 
+::std::int16_t SimpleException::get_err_code() const {
+  return __fbthrift_field_err_code;
+}
+
 ::std::int16_t& SimpleException::set_err_code(::std::int16_t err_code_) {
   err_code_ref() = err_code_;
   return __fbthrift_field_err_code;
@@ -263,6 +267,14 @@ std::partial_ordering OptionalRefStruct::operator<=>([[maybe_unused]] const Opti
   return ::apache::thrift::op::compare<OptionalRefStruct>(*this, rhs);
 }
 
+
+const ::py3::simple::IOBufPtr* OptionalRefStruct::get_optional_blob() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return optional_blob_ref().has_value() ? std::addressof(__fbthrift_field_optional_blob) : nullptr;
+}
+
+::py3::simple::IOBufPtr* OptionalRefStruct::get_optional_blob() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return optional_blob_ref().has_value() ? std::addressof(__fbthrift_field_optional_blob) : nullptr;
+}
 
 void swap([[maybe_unused]] OptionalRefStruct& a, [[maybe_unused]] OptionalRefStruct& b) {
   using ::std::swap;
@@ -418,9 +430,17 @@ bool SimpleStruct::operator==([[maybe_unused]] const SimpleStruct& rhs) const {
 }
 
 
+bool SimpleStruct::get_is_on() const {
+  return __fbthrift_field_is_on;
+}
+
 bool& SimpleStruct::set_is_on(bool is_on_) {
   is_on_ref() = is_on_;
   return __fbthrift_field_is_on;
+}
+
+::std::int8_t SimpleStruct::get_tiny_int() const {
+  return __fbthrift_field_tiny_int;
 }
 
 ::std::int8_t& SimpleStruct::set_tiny_int(::std::int8_t tiny_int_) {
@@ -428,9 +448,17 @@ bool& SimpleStruct::set_is_on(bool is_on_) {
   return __fbthrift_field_tiny_int;
 }
 
+::std::int16_t SimpleStruct::get_small_int() const {
+  return __fbthrift_field_small_int;
+}
+
 ::std::int16_t& SimpleStruct::set_small_int(::std::int16_t small_int_) {
   small_int_ref() = small_int_;
   return __fbthrift_field_small_int;
+}
+
+::std::int32_t SimpleStruct::get_nice_sized_int() const {
+  return __fbthrift_field_nice_sized_int;
 }
 
 ::std::int32_t& SimpleStruct::set_nice_sized_int(::std::int32_t nice_sized_int_) {
@@ -438,9 +466,17 @@ bool& SimpleStruct::set_is_on(bool is_on_) {
   return __fbthrift_field_nice_sized_int;
 }
 
+::std::int64_t SimpleStruct::get_big_int() const {
+  return __fbthrift_field_big_int;
+}
+
 ::std::int64_t& SimpleStruct::set_big_int(::std::int64_t big_int_) {
   big_int_ref() = big_int_;
   return __fbthrift_field_big_int;
+}
+
+double SimpleStruct::get_real() const {
+  return __fbthrift_field_real;
 }
 
 double& SimpleStruct::set_real(double real_) {
@@ -448,9 +484,25 @@ double& SimpleStruct::set_real(double real_) {
   return __fbthrift_field_real;
 }
 
+float SimpleStruct::get_smaller_real() const {
+  return __fbthrift_field_smaller_real;
+}
+
 float& SimpleStruct::set_smaller_real(float smaller_real_) {
   smaller_real_ref() = smaller_real_;
   return __fbthrift_field_smaller_real;
+}
+
+const ::std::unordered_map<::std::int32_t, ::std::int32_t>& SimpleStruct::get_something() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_something;
+}
+
+::std::unordered_map<::std::int32_t, ::std::int32_t> SimpleStruct::get_something() && {
+  return static_cast<::std::unordered_map<::std::int32_t, ::std::int32_t>&&>(__fbthrift_field_something);
+}
+
+::std::int16_t SimpleStruct::get_hidden_field() const {
+  return __fbthrift_field_hidden_field;
 }
 
 ::std::int16_t& SimpleStruct::set_hidden_field(::std::int16_t hidden_field_) {
@@ -458,9 +510,33 @@ float& SimpleStruct::set_smaller_real(float smaller_real_) {
   return __fbthrift_field_hidden_field;
 }
 
+const ::std::int32_t* SimpleStruct::get_opt_default_int() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_default_int_ref().has_value() ? std::addressof(__fbthrift_field_opt_default_int) : nullptr;
+}
+
+::std::int32_t* SimpleStruct::get_opt_default_int() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_default_int_ref().has_value() ? std::addressof(__fbthrift_field_opt_default_int) : nullptr;
+}
+
 ::std::int32_t& SimpleStruct::set_opt_default_int(::std::int32_t opt_default_int_) {
   opt_default_int_ref() = opt_default_int_;
   return __fbthrift_field_opt_default_int;
+}
+
+const ::std::string* SimpleStruct::get_opt_default_str() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_default_str_ref().has_value() ? std::addressof(__fbthrift_field_opt_default_str) : nullptr;
+}
+
+::std::string* SimpleStruct::get_opt_default_str() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_default_str_ref().has_value() ? std::addressof(__fbthrift_field_opt_default_str) : nullptr;
+}
+
+const ::py3::simple::AnEnum* SimpleStruct::get_opt_default_enum() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_default_enum_ref().has_value() ? std::addressof(__fbthrift_field_opt_default_enum) : nullptr;
+}
+
+::py3::simple::AnEnum* SimpleStruct::get_opt_default_enum() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_default_enum_ref().has_value() ? std::addressof(__fbthrift_field_opt_default_enum) : nullptr;
 }
 
 ::py3::simple::AnEnum& SimpleStruct::set_opt_default_enum(::py3::simple::AnEnum opt_default_enum_) {
@@ -564,14 +640,38 @@ std::partial_ordering Float32Struct::operator<=>([[maybe_unused]] const Float32S
 }
 
 
+float Float32Struct::get_float32() const {
+  return __fbthrift_field_float32;
+}
+
 float& Float32Struct::set_float32(float float32_) {
   float32_ref() = float32_;
   return __fbthrift_field_float32;
 }
 
+::py3::simple::DeferredTruncationFloat Float32Struct::get_float64() const {
+  return __fbthrift_field_float64;
+}
+
 ::py3::simple::DeferredTruncationFloat& Float32Struct::set_float64(::py3::simple::DeferredTruncationFloat float64_) {
   float64_ref() = float64_;
   return __fbthrift_field_float64;
+}
+
+const ::std::vector<::py3::simple::DeferredTruncationFloat>& Float32Struct::get_float_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_float_list;
+}
+
+::std::vector<::py3::simple::DeferredTruncationFloat> Float32Struct::get_float_list() && {
+  return static_cast<::std::vector<::py3::simple::DeferredTruncationFloat>&&>(__fbthrift_field_float_list);
+}
+
+const ::std::map<::std::string, ::std::vector<::py3::simple::DeferredTruncationFloat>>& Float32Struct::get_float_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_float_map;
+}
+
+::std::map<::std::string, ::std::vector<::py3::simple::DeferredTruncationFloat>> Float32Struct::get_float_map() && {
+  return static_cast<::std::map<::std::string, ::std::vector<::py3::simple::DeferredTruncationFloat>>&&>(__fbthrift_field_float_map);
 }
 
 void swap([[maybe_unused]] Float32Struct& a, [[maybe_unused]] Float32Struct& b) {
@@ -654,9 +754,25 @@ std::partial_ordering IssetInspectionStruct::operator<=>([[maybe_unused]] const 
 }
 
 
+::std::int32_t IssetInspectionStruct::get_int_field() const {
+  return __fbthrift_field_int_field;
+}
+
 ::std::int32_t& IssetInspectionStruct::set_int_field(::std::int32_t int_field_) {
   int_field_ref() = int_field_;
   return __fbthrift_field_int_field;
+}
+
+const ::std::string* IssetInspectionStruct::get_opt_str_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_str_field_ref().has_value() ? std::addressof(__fbthrift_field_opt_str_field) : nullptr;
+}
+
+::std::string* IssetInspectionStruct::get_opt_str_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_str_field_ref().has_value() ? std::addressof(__fbthrift_field_opt_str_field) : nullptr;
+}
+
+bool IssetInspectionStruct::get_bool_field() const {
+  return __fbthrift_field_bool_field;
 }
 
 bool& IssetInspectionStruct::set_bool_field(bool bool_field_) {
@@ -751,6 +867,22 @@ bool HiddenTypeFieldsStruct::operator==([[maybe_unused]] const HiddenTypeFieldsS
   return ::apache::thrift::op::detail::StructEquality{}(*this, rhs);
 }
 
+
+const ::std::vector<::py3::simple::AdaptedTypeDef>& HiddenTypeFieldsStruct::get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field2;
+}
+
+::std::vector<::py3::simple::AdaptedTypeDef> HiddenTypeFieldsStruct::get_field2() && {
+  return static_cast<::std::vector<::py3::simple::AdaptedTypeDef>&&>(__fbthrift_field_field2);
+}
+
+const ::std::unordered_map<::std::int32_t, ::py3::simple::AdaptedTypeDef>& HiddenTypeFieldsStruct::get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field3;
+}
+
+::std::unordered_map<::std::int32_t, ::py3::simple::AdaptedTypeDef> HiddenTypeFieldsStruct::get_field3() && {
+  return static_cast<::std::unordered_map<::std::int32_t, ::py3::simple::AdaptedTypeDef>&&>(__fbthrift_field_field3);
+}
 
 void swap([[maybe_unused]] HiddenTypeFieldsStruct& a, [[maybe_unused]] HiddenTypeFieldsStruct& b) {
   using ::std::swap;
@@ -920,6 +1052,10 @@ std::partial_ordering HiddenException::operator<=>([[maybe_unused]] const Hidden
 }
 
 
+::std::int16_t HiddenException::get_test() const {
+  return __fbthrift_field_test;
+}
+
 ::std::int16_t& HiddenException::set_test(::std::int16_t test_) {
   test_ref() = test_;
   return __fbthrift_field_test;
@@ -1046,9 +1182,33 @@ bool ComplexStruct::operator==([[maybe_unused]] const ComplexStruct& rhs) const 
 }
 
 
+const ::py3::simple::SimpleStruct& ComplexStruct::get_structOne() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_structOne;
+}
+
+::py3::simple::SimpleStruct ComplexStruct::get_structOne() && {
+  return static_cast<::py3::simple::SimpleStruct&&>(__fbthrift_field_structOne);
+}
+
+const ::py3::simple::SimpleStruct& ComplexStruct::get_structTwo() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_structTwo;
+}
+
+::py3::simple::SimpleStruct ComplexStruct::get_structTwo() && {
+  return static_cast<::py3::simple::SimpleStruct&&>(__fbthrift_field_structTwo);
+}
+
+::std::int32_t ComplexStruct::get_an_integer() const {
+  return __fbthrift_field_an_integer;
+}
+
 ::std::int32_t& ComplexStruct::set_an_integer(::std::int32_t an_integer_) {
   an_integer_ref() = an_integer_;
   return __fbthrift_field_an_integer;
+}
+
+::py3::simple::AnEnum ComplexStruct::get_an_enum() const {
+  return __fbthrift_field_an_enum;
 }
 
 ::py3::simple::AnEnum& ComplexStruct::set_an_enum(::py3::simple::AnEnum an_enum_) {
@@ -1216,6 +1376,14 @@ bool BinaryUnionStruct::__fbthrift_is_empty() const {
 
 
 
+const ::py3::simple::BinaryUnion& BinaryUnionStruct::get_u() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_u;
+}
+
+::py3::simple::BinaryUnion BinaryUnionStruct::get_u() && {
+  return static_cast<::py3::simple::BinaryUnion&&>(__fbthrift_field_u);
+}
+
 void swap([[maybe_unused]] BinaryUnionStruct& a, [[maybe_unused]] BinaryUnionStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_u, b.__fbthrift_field_u);
@@ -1344,9 +1512,17 @@ bool CustomFields::operator==([[maybe_unused]] const CustomFields& rhs) const {
 }
 
 
+::MyType CustomFields::get_bool_field() const {
+  return __fbthrift_field_bool_field;
+}
+
 ::MyType& CustomFields::set_bool_field(::MyType bool_field_) {
   bool_field_ref() = bool_field_;
   return __fbthrift_field_bool_field;
+}
+
+::MyType CustomFields::get_integer_field() const {
+  return __fbthrift_field_integer_field;
 }
 
 ::MyType& CustomFields::set_integer_field(::MyType integer_field_) {
@@ -1354,9 +1530,45 @@ bool CustomFields::operator==([[maybe_unused]] const CustomFields& rhs) const {
   return __fbthrift_field_integer_field;
 }
 
+::MyType CustomFields::get_double_field() const {
+  return __fbthrift_field_double_field;
+}
+
 ::MyType& CustomFields::set_double_field(::MyType double_field_) {
   double_field_ref() = double_field_;
   return __fbthrift_field_double_field;
+}
+
+const ::MyType<::std::int32_t>& CustomFields::get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_list_field;
+}
+
+::MyType<::std::int32_t> CustomFields::get_list_field() && {
+  return static_cast<::MyType<::std::int32_t>&&>(__fbthrift_field_list_field);
+}
+
+const ::MyType<::std::int32_t>& CustomFields::get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_set_field;
+}
+
+::MyType<::std::int32_t> CustomFields::get_set_field() && {
+  return static_cast<::MyType<::std::int32_t>&&>(__fbthrift_field_set_field);
+}
+
+const ::MyType<::std::int32_t, ::std::int32_t>& CustomFields::get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_map_field;
+}
+
+::MyType<::std::int32_t, ::std::int32_t> CustomFields::get_map_field() && {
+  return static_cast<::MyType<::std::int32_t, ::std::int32_t>&&>(__fbthrift_field_map_field);
+}
+
+const ::py3::simple::SimpleStruct& CustomFields::get_struct_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_struct_field;
+}
+
+::py3::simple::SimpleStruct CustomFields::get_struct_field() && {
+  return static_cast<::py3::simple::SimpleStruct&&>(__fbthrift_field_struct_field);
 }
 
 void swap([[maybe_unused]] CustomFields& a, [[maybe_unused]] CustomFields& b) {
@@ -1523,9 +1735,17 @@ bool CustomTypedefFields::operator==([[maybe_unused]] const CustomTypedefFields&
 }
 
 
+::py3::simple::CustomBool CustomTypedefFields::get_bool_field() const {
+  return __fbthrift_field_bool_field;
+}
+
 ::py3::simple::CustomBool& CustomTypedefFields::set_bool_field(::py3::simple::CustomBool bool_field_) {
   bool_field_ref() = bool_field_;
   return __fbthrift_field_bool_field;
+}
+
+::py3::simple::CustomInteger CustomTypedefFields::get_integer_field() const {
+  return __fbthrift_field_integer_field;
 }
 
 ::py3::simple::CustomInteger& CustomTypedefFields::set_integer_field(::py3::simple::CustomInteger integer_field_) {
@@ -1533,9 +1753,45 @@ bool CustomTypedefFields::operator==([[maybe_unused]] const CustomTypedefFields&
   return __fbthrift_field_integer_field;
 }
 
+::py3::simple::CustomDouble CustomTypedefFields::get_double_field() const {
+  return __fbthrift_field_double_field;
+}
+
 ::py3::simple::CustomDouble& CustomTypedefFields::set_double_field(::py3::simple::CustomDouble double_field_) {
   double_field_ref() = double_field_;
   return __fbthrift_field_double_field;
+}
+
+const ::py3::simple::CustomList& CustomTypedefFields::get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_list_field;
+}
+
+::py3::simple::CustomList CustomTypedefFields::get_list_field() && {
+  return static_cast<::py3::simple::CustomList&&>(__fbthrift_field_list_field);
+}
+
+const ::py3::simple::CustomSet& CustomTypedefFields::get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_set_field;
+}
+
+::py3::simple::CustomSet CustomTypedefFields::get_set_field() && {
+  return static_cast<::py3::simple::CustomSet&&>(__fbthrift_field_set_field);
+}
+
+const ::py3::simple::CustomMap& CustomTypedefFields::get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_map_field;
+}
+
+::py3::simple::CustomMap CustomTypedefFields::get_map_field() && {
+  return static_cast<::py3::simple::CustomMap&&>(__fbthrift_field_map_field);
+}
+
+const ::py3::simple::CustomStruct& CustomTypedefFields::get_struct_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_struct_field;
+}
+
+::py3::simple::CustomStruct CustomTypedefFields::get_struct_field() && {
+  return static_cast<::py3::simple::CustomStruct&&>(__fbthrift_field_struct_field);
 }
 
 void swap([[maybe_unused]] CustomTypedefFields& a, [[maybe_unused]] CustomTypedefFields& b) {

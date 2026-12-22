@@ -78,6 +78,10 @@ std::partial_ordering IncludedA::operator<=>([[maybe_unused]] const IncludedA& r
 }
 
 
+::std::int32_t IncludedA::get_i32Field() const {
+  return __fbthrift_field_i32Field;
+}
+
 ::std::int32_t& IncludedA::set_i32Field(::std::int32_t i32Field_) {
   i32Field_ref() = i32Field_;
   return __fbthrift_field_i32Field;

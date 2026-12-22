@@ -390,14 +390,30 @@ std::partial_ordering YourStruct::operator<=>([[maybe_unused]] const YourStruct&
 }
 
 
+::std::int64_t YourStruct::get_majorVer() const {
+  return __fbthrift_field_majorVer;
+}
+
 ::std::int64_t& YourStruct::set_majorVer(::std::int64_t majorVer_) {
   majorVer_ref() = majorVer_;
   return __fbthrift_field_majorVer;
 }
 
+::cpp2::YourEnum YourStruct::get_my_enum() const {
+  return __fbthrift_field_my_enum;
+}
+
 ::cpp2::YourEnum& YourStruct::set_my_enum(::cpp2::YourEnum my_enum_) {
   my_enum_ref() = my_enum_;
   return __fbthrift_field_my_enum;
+}
+
+const ::cpp2::list_string_6884& YourStruct::get_cpp_type_annotation() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_cpp_type_annotation;
+}
+
+::cpp2::list_string_6884 YourStruct::get_cpp_type_annotation() && {
+  return static_cast<::cpp2::list_string_6884&&>(__fbthrift_field_cpp_type_annotation);
 }
 
 void swap([[maybe_unused]] YourStruct& a, [[maybe_unused]] YourStruct& b) {
@@ -482,6 +498,10 @@ std::partial_ordering SecretStruct::operator<=>([[maybe_unused]] const SecretStr
   return ::apache::thrift::op::compare<SecretStruct>(*this, rhs);
 }
 
+
+::std::int64_t SecretStruct::get_id() const {
+  return __fbthrift_field_id;
+}
 
 ::std::int64_t& SecretStruct::set_id(::std::int64_t id_) {
   id_ref() = id_;

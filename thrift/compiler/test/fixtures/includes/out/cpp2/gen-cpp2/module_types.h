@@ -239,6 +239,15 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> MyIncludedInt() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_MyIncludedInt), __isset.at(2), __isset.bit(2)};
   }
+
+  /* Glean { "field": "MyIncludedField" } */
+  [[deprecated("Use `FOO.MyIncludedField().value()` instead of `FOO.get_MyIncludedField()`")]]
+  const ::cpp2::Included& get_MyIncludedField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "MyIncludedField" } */
+  [[deprecated("Use `FOO.MyIncludedField().value()` instead of `FOO.get_MyIncludedField()`")]]
+  ::cpp2::Included get_MyIncludedField() &&;
+
   /* Glean { "field": "MyIncludedField" } */
   template <typename T_MyStruct_MyIncludedField_struct_setter = ::cpp2::Included>
   [[deprecated("Use `FOO.MyIncludedField() = BAR` instead of `FOO.set_MyIncludedField(BAR)`")]]
@@ -246,6 +255,15 @@ class MyStruct final  {
     MyIncludedField_ref() = std::forward<T_MyStruct_MyIncludedField_struct_setter>(MyIncludedField_);
     return __fbthrift_field_MyIncludedField;
   }
+
+  /* Glean { "field": "MyOtherIncludedField" } */
+  [[deprecated("Use `FOO.MyOtherIncludedField().value()` instead of `FOO.get_MyOtherIncludedField()`")]]
+  const ::cpp2::Included& get_MyOtherIncludedField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "MyOtherIncludedField" } */
+  [[deprecated("Use `FOO.MyOtherIncludedField().value()` instead of `FOO.get_MyOtherIncludedField()`")]]
+  ::cpp2::Included get_MyOtherIncludedField() &&;
+
   /* Glean { "field": "MyOtherIncludedField" } */
   template <typename T_MyStruct_MyOtherIncludedField_struct_setter = ::cpp2::Included>
   [[deprecated("Use `FOO.MyOtherIncludedField() = BAR` instead of `FOO.set_MyOtherIncludedField(BAR)`")]]
@@ -253,6 +271,11 @@ class MyStruct final  {
     MyOtherIncludedField_ref() = std::forward<T_MyStruct_MyOtherIncludedField_struct_setter>(MyOtherIncludedField_);
     return __fbthrift_field_MyOtherIncludedField;
   }
+
+  /* Glean { "field": "MyIncludedInt" } */
+  [[deprecated("Use `FOO.MyIncludedInt().value()` instead of `FOO.get_MyIncludedInt()`")]]
+  ::cpp2::IncludedInt64 get_MyIncludedInt() const;
+
   /* Glean { "field": "MyIncludedInt" } */
   [[deprecated("Use `FOO.MyIncludedInt() = BAR` instead of `FOO.set_MyIncludedInt(BAR)`")]]
   ::cpp2::IncludedInt64& set_MyIncludedInt(::cpp2::IncludedInt64 MyIncludedInt_);

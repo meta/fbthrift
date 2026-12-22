@@ -248,6 +248,19 @@ class Escapes final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> backslash() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_backslash), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "quotes" } */
+  [[deprecated("Use `FOO.quotes().value()` instead of `FOO.get_quotes()`")]]
+  const ::std::string& get_quotes() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_quotes;
+  }
+
+  /* Glean { "field": "quotes" } */
+  [[deprecated("Use `FOO.quotes().value()` instead of `FOO.get_quotes()`")]]
+  ::std::string get_quotes() && {
+    return static_cast<::std::string&&>(__fbthrift_field_quotes);
+  }
+
   /* Glean { "field": "quotes" } */
   template <typename T_Escapes_quotes_struct_setter = ::std::string>
   [[deprecated("Use `FOO.quotes() = BAR` instead of `FOO.set_quotes(BAR)`")]]
@@ -255,6 +268,19 @@ class Escapes final  {
     quotes_ref() = std::forward<T_Escapes_quotes_struct_setter>(quotes_);
     return __fbthrift_field_quotes;
   }
+
+  /* Glean { "field": "backslash" } */
+  [[deprecated("Use `FOO.backslash().value()` instead of `FOO.get_backslash()`")]]
+  const ::std::string& get_backslash() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_backslash;
+  }
+
+  /* Glean { "field": "backslash" } */
+  [[deprecated("Use `FOO.backslash().value()` instead of `FOO.get_backslash()`")]]
+  ::std::string get_backslash() && {
+    return static_cast<::std::string&&>(__fbthrift_field_backslash);
+  }
+
   /* Glean { "field": "backslash" } */
   template <typename T_Escapes_backslash_struct_setter = ::std::string>
   [[deprecated("Use `FOO.backslash() = BAR` instead of `FOO.set_backslash(BAR)`")]]
@@ -411,6 +437,11 @@ class CppRenamed final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> cpp_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_cpp_field), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "cpp_field" } */
+  [[deprecated("Use `FOO.cpp_field().value()` instead of `FOO.get_cpp_field()`")]]
+  ::std::int32_t get_cpp_field() const;
+
   /* Glean { "field": "cpp_field" } */
   [[deprecated("Use `FOO.cpp_field() = BAR` instead of `FOO.set_cpp_field(BAR)`")]]
   ::std::int32_t& set_cpp_field(::std::int32_t cpp_field_);
@@ -582,6 +613,19 @@ class Retyped final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> retyped() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_retyped), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "retyped" } */
+  [[deprecated("Use `FOO.retyped().value()` instead of `FOO.get_retyped()`")]]
+  const std::pmr::string& get_retyped() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_retyped;
+  }
+
+  /* Glean { "field": "retyped" } */
+  [[deprecated("Use `FOO.retyped().value()` instead of `FOO.get_retyped()`")]]
+  std::pmr::string get_retyped() && {
+    return static_cast<std::pmr::string&&>(__fbthrift_field_retyped);
+  }
+
   /* Glean { "field": "retyped" } */
   template <typename T_Retyped_retyped_struct_setter = std::pmr::string>
   [[deprecated("Use `FOO.retyped() = BAR` instead of `FOO.set_retyped(BAR)`")]]
@@ -720,6 +764,11 @@ class Undocumented final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> plain() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_plain), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "plain" } */
+  [[deprecated("Use `FOO.plain().value()` instead of `FOO.get_plain()`")]]
+  ::std::int32_t get_plain() const;
+
   /* Glean { "field": "plain" } */
   [[deprecated("Use `FOO.plain() = BAR` instead of `FOO.set_plain(BAR)`")]]
   ::std::int32_t& set_plain(::std::int32_t plain_);

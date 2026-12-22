@@ -93,9 +93,17 @@ std::partial_ordering DataItem::operator<=>([[maybe_unused]] const DataItem& rhs
 }
 
 
+::std::int32_t DataItem::get_id() const {
+  return __fbthrift_field_id;
+}
+
 ::std::int32_t& DataItem::set_id(::std::int32_t id_) {
   id_ref() = id_;
   return __fbthrift_field_id;
+}
+
+double DataItem::get_value() const {
+  return __fbthrift_field_value;
 }
 
 double& DataItem::set_value(double value_) {
@@ -172,6 +180,10 @@ std::partial_ordering NotFoundException::operator<=>([[maybe_unused]] const NotF
   return ::apache::thrift::op::compare<NotFoundException>(*this, rhs);
 }
 
+
+::std::int32_t NotFoundException::get_id() const {
+  return __fbthrift_field_id;
+}
 
 ::std::int32_t& NotFoundException::set_id(::std::int32_t id_) {
   id_ref() = id_;
@@ -345,9 +357,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
 }
 
 
+::std::int64_t LargePayload::get_field0() const {
+  return __fbthrift_field_field0;
+}
+
 ::std::int64_t& LargePayload::set_field0(::std::int64_t field0_) {
   field0_ref() = field0_;
   return __fbthrift_field_field0;
+}
+
+::std::int64_t LargePayload::get_field1() const {
+  return __fbthrift_field_field1;
 }
 
 ::std::int64_t& LargePayload::set_field1(::std::int64_t field1_) {
@@ -355,9 +375,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
   return __fbthrift_field_field1;
 }
 
+::std::int64_t LargePayload::get_field2() const {
+  return __fbthrift_field_field2;
+}
+
 ::std::int64_t& LargePayload::set_field2(::std::int64_t field2_) {
   field2_ref() = field2_;
   return __fbthrift_field_field2;
+}
+
+::std::int64_t LargePayload::get_field3() const {
+  return __fbthrift_field_field3;
 }
 
 ::std::int64_t& LargePayload::set_field3(::std::int64_t field3_) {
@@ -365,9 +393,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
   return __fbthrift_field_field3;
 }
 
+::std::int64_t LargePayload::get_field4() const {
+  return __fbthrift_field_field4;
+}
+
 ::std::int64_t& LargePayload::set_field4(::std::int64_t field4_) {
   field4_ref() = field4_;
   return __fbthrift_field_field4;
+}
+
+::std::int64_t LargePayload::get_field5() const {
+  return __fbthrift_field_field5;
 }
 
 ::std::int64_t& LargePayload::set_field5(::std::int64_t field5_) {
@@ -375,9 +411,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
   return __fbthrift_field_field5;
 }
 
+::std::int64_t LargePayload::get_field6() const {
+  return __fbthrift_field_field6;
+}
+
 ::std::int64_t& LargePayload::set_field6(::std::int64_t field6_) {
   field6_ref() = field6_;
   return __fbthrift_field_field6;
+}
+
+::std::int64_t LargePayload::get_field7() const {
+  return __fbthrift_field_field7;
 }
 
 ::std::int64_t& LargePayload::set_field7(::std::int64_t field7_) {
@@ -385,9 +429,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
   return __fbthrift_field_field7;
 }
 
+::std::int64_t LargePayload::get_field8() const {
+  return __fbthrift_field_field8;
+}
+
 ::std::int64_t& LargePayload::set_field8(::std::int64_t field8_) {
   field8_ref() = field8_;
   return __fbthrift_field_field8;
+}
+
+::std::int64_t LargePayload::get_field9() const {
+  return __fbthrift_field_field9;
 }
 
 ::std::int64_t& LargePayload::set_field9(::std::int64_t field9_) {
@@ -395,9 +447,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
   return __fbthrift_field_field9;
 }
 
+::std::int64_t LargePayload::get_field10() const {
+  return __fbthrift_field_field10;
+}
+
 ::std::int64_t& LargePayload::set_field10(::std::int64_t field10_) {
   field10_ref() = field10_;
   return __fbthrift_field_field10;
+}
+
+::std::int64_t LargePayload::get_field11() const {
+  return __fbthrift_field_field11;
 }
 
 ::std::int64_t& LargePayload::set_field11(::std::int64_t field11_) {
@@ -405,9 +465,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
   return __fbthrift_field_field11;
 }
 
+::std::int64_t LargePayload::get_field12() const {
+  return __fbthrift_field_field12;
+}
+
 ::std::int64_t& LargePayload::set_field12(::std::int64_t field12_) {
   field12_ref() = field12_;
   return __fbthrift_field_field12;
+}
+
+::std::int64_t LargePayload::get_field13() const {
+  return __fbthrift_field_field13;
 }
 
 ::std::int64_t& LargePayload::set_field13(::std::int64_t field13_) {
@@ -415,9 +483,17 @@ std::partial_ordering LargePayload::operator<=>([[maybe_unused]] const LargePayl
   return __fbthrift_field_field13;
 }
 
+::std::int64_t LargePayload::get_field14() const {
+  return __fbthrift_field_field14;
+}
+
 ::std::int64_t& LargePayload::set_field14(::std::int64_t field14_) {
   field14_ref() = field14_;
   return __fbthrift_field_field14;
+}
+
+::std::int64_t LargePayload::get_field15() const {
+  return __fbthrift_field_field15;
 }
 
 ::std::int64_t& LargePayload::set_field15(::std::int64_t field15_) {

@@ -111,6 +111,38 @@ std::partial_ordering Foo::operator<=>([[maybe_unused]] const Foo& rhs) const {
 }
 
 
+const ::std::vector<double>& Foo::get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field1;
+}
+
+::std::vector<double> Foo::get_field1() && {
+  return static_cast<::std::vector<double>&&>(__fbthrift_field_field1);
+}
+
+const ::std::vector<::std::int32_t>& Foo::get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field2;
+}
+
+::std::vector<::std::int32_t> Foo::get_field2() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_field2);
+}
+
+const ::std::vector<double>& Foo::get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field3;
+}
+
+::std::vector<double> Foo::get_field3() && {
+  return static_cast<::std::vector<double>&&>(__fbthrift_field_field3);
+}
+
+const ::std::vector<::std::int32_t>& Foo::get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field4;
+}
+
+::std::vector<::std::int32_t> Foo::get_field4() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_field4);
+}
+
 void swap([[maybe_unused]] Foo& a, [[maybe_unused]] Foo& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_field1, b.__fbthrift_field_field1);
@@ -258,6 +290,22 @@ std::partial_ordering LazyFoo::operator<=>([[maybe_unused]] const LazyFoo& rhs) 
 }
 
 
+const ::std::vector<double>& LazyFoo::get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field1;
+}
+
+::std::vector<double> LazyFoo::get_field1() && {
+  return static_cast<::std::vector<double>&&>(__fbthrift_field_field1);
+}
+
+const ::std::vector<::std::int32_t>& LazyFoo::get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field2;
+}
+
+::std::vector<::std::int32_t> LazyFoo::get_field2() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_field2);
+}
+
 void swap([[maybe_unused]] LazyFoo& a, [[maybe_unused]] LazyFoo& b) {
   using ::std::swap;
   const auto relaxed = std::memory_order_relaxed;
@@ -353,6 +401,38 @@ std::partial_ordering OptionalFoo::operator<=>([[maybe_unused]] const OptionalFo
   return ::apache::thrift::op::compare<OptionalFoo>(*this, rhs);
 }
 
+
+const ::std::vector<double>* OptionalFoo::get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field1_ref().has_value() ? std::addressof(__fbthrift_field_field1) : nullptr;
+}
+
+::std::vector<double>* OptionalFoo::get_field1() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field1_ref().has_value() ? std::addressof(__fbthrift_field_field1) : nullptr;
+}
+
+const ::std::vector<::std::int32_t>* OptionalFoo::get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field2_ref().has_value() ? std::addressof(__fbthrift_field_field2) : nullptr;
+}
+
+::std::vector<::std::int32_t>* OptionalFoo::get_field2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field2_ref().has_value() ? std::addressof(__fbthrift_field_field2) : nullptr;
+}
+
+const ::std::vector<double>* OptionalFoo::get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field3_ref().has_value() ? std::addressof(__fbthrift_field_field3) : nullptr;
+}
+
+::std::vector<double>* OptionalFoo::get_field3() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field3_ref().has_value() ? std::addressof(__fbthrift_field_field3) : nullptr;
+}
+
+const ::std::vector<::std::int32_t>* OptionalFoo::get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field4_ref().has_value() ? std::addressof(__fbthrift_field_field4) : nullptr;
+}
+
+::std::vector<::std::int32_t>* OptionalFoo::get_field4() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field4_ref().has_value() ? std::addressof(__fbthrift_field_field4) : nullptr;
+}
 
 void swap([[maybe_unused]] OptionalFoo& a, [[maybe_unused]] OptionalFoo& b) {
   using ::std::swap;
@@ -503,6 +583,22 @@ std::partial_ordering OptionalLazyFoo::operator<=>([[maybe_unused]] const Option
   return ::apache::thrift::op::compare<OptionalLazyFoo>(*this, rhs);
 }
 
+
+const ::std::vector<double>* OptionalLazyFoo::get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field1_ref().has_value() ? std::addressof(__fbthrift_field_field1) : nullptr;
+}
+
+::std::vector<double>* OptionalLazyFoo::get_field1() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field1_ref().has_value() ? std::addressof(__fbthrift_field_field1) : nullptr;
+}
+
+const ::std::vector<::std::int32_t>* OptionalLazyFoo::get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field2_ref().has_value() ? std::addressof(__fbthrift_field_field2) : nullptr;
+}
+
+::std::vector<::std::int32_t>* OptionalLazyFoo::get_field2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field2_ref().has_value() ? std::addressof(__fbthrift_field_field2) : nullptr;
+}
 
 void swap([[maybe_unused]] OptionalLazyFoo& a, [[maybe_unused]] OptionalLazyFoo& b) {
   using ::std::swap;
@@ -1083,9 +1179,53 @@ std::partial_ordering IndexedFoo::operator<=>([[maybe_unused]] const IndexedFoo&
 }
 
 
+double IndexedFoo::get_serialized_data_size() const {
+  return __fbthrift_field_serialized_data_size;
+}
+
 double& IndexedFoo::set_serialized_data_size(double serialized_data_size_) {
   serialized_data_size_ref() = serialized_data_size_;
   return __fbthrift_field_serialized_data_size;
+}
+
+const ::std::vector<double>& IndexedFoo::get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field1;
+}
+
+::std::vector<double> IndexedFoo::get_field1() && {
+  return static_cast<::std::vector<double>&&>(__fbthrift_field_field1);
+}
+
+const ::std::vector<::std::int32_t>& IndexedFoo::get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field2;
+}
+
+::std::vector<::std::int32_t> IndexedFoo::get_field2() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_field2);
+}
+
+const ::std::vector<double>& IndexedFoo::get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field3;
+}
+
+::std::vector<double> IndexedFoo::get_field3() && {
+  return static_cast<::std::vector<double>&&>(__fbthrift_field_field3);
+}
+
+const ::std::vector<::std::int32_t>& IndexedFoo::get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field4;
+}
+
+::std::vector<::std::int32_t> IndexedFoo::get_field4() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_field4);
+}
+
+const ::std::map<::std::int16_t, ::std::int64_t>& IndexedFoo::get_field_id_to_size() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field_id_to_size;
+}
+
+::std::map<::std::int16_t, ::std::int64_t> IndexedFoo::get_field_id_to_size() && {
+  return static_cast<::std::map<::std::int16_t, ::std::int64_t>&&>(__fbthrift_field_field_id_to_size);
 }
 
 void swap([[maybe_unused]] IndexedFoo& a, [[maybe_unused]] IndexedFoo& b) {
@@ -1193,9 +1333,53 @@ std::partial_ordering OptionalIndexedFoo::operator<=>([[maybe_unused]] const Opt
 }
 
 
+double OptionalIndexedFoo::get_serialized_data_size() const {
+  return __fbthrift_field_serialized_data_size;
+}
+
 double& OptionalIndexedFoo::set_serialized_data_size(double serialized_data_size_) {
   serialized_data_size_ref() = serialized_data_size_;
   return __fbthrift_field_serialized_data_size;
+}
+
+const ::std::vector<double>* OptionalIndexedFoo::get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field1_ref().has_value() ? std::addressof(__fbthrift_field_field1) : nullptr;
+}
+
+::std::vector<double>* OptionalIndexedFoo::get_field1() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field1_ref().has_value() ? std::addressof(__fbthrift_field_field1) : nullptr;
+}
+
+const ::std::vector<::std::int32_t>* OptionalIndexedFoo::get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field2_ref().has_value() ? std::addressof(__fbthrift_field_field2) : nullptr;
+}
+
+::std::vector<::std::int32_t>* OptionalIndexedFoo::get_field2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field2_ref().has_value() ? std::addressof(__fbthrift_field_field2) : nullptr;
+}
+
+const ::std::vector<double>* OptionalIndexedFoo::get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field3_ref().has_value() ? std::addressof(__fbthrift_field_field3) : nullptr;
+}
+
+::std::vector<double>* OptionalIndexedFoo::get_field3() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field3_ref().has_value() ? std::addressof(__fbthrift_field_field3) : nullptr;
+}
+
+const ::std::vector<::std::int32_t>* OptionalIndexedFoo::get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field4_ref().has_value() ? std::addressof(__fbthrift_field_field4) : nullptr;
+}
+
+::std::vector<::std::int32_t>* OptionalIndexedFoo::get_field4() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field4_ref().has_value() ? std::addressof(__fbthrift_field_field4) : nullptr;
+}
+
+const ::std::map<::std::int16_t, ::std::int64_t>& OptionalIndexedFoo::get_field_id_to_size() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field_id_to_size;
+}
+
+::std::map<::std::int16_t, ::std::int64_t> OptionalIndexedFoo::get_field_id_to_size() && {
+  return static_cast<::std::map<::std::int16_t, ::std::int64_t>&&>(__fbthrift_field_field_id_to_size);
 }
 
 void swap([[maybe_unused]] OptionalIndexedFoo& a, [[maybe_unused]] OptionalIndexedFoo& b) {

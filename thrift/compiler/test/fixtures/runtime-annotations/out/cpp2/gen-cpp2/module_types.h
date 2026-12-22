@@ -316,6 +316,11 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "field" } */
+  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
+  ::std::int32_t get_field() const;
+
   /* Glean { "field": "field" } */
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
   ::std::int32_t& set_field(::std::int32_t field_);
@@ -461,6 +466,11 @@ class MyUnion final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "field" } */
+  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
+  ::std::int32_t get_field() const;
+
   /* Glean { "field": "field" } */
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
   ::std::int32_t& set_field(::std::int32_t field_);
@@ -613,6 +623,11 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "field" } */
+  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
+  ::std::int32_t get_field() const;
+
   /* Glean { "field": "field" } */
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
   ::std::int32_t& set_field(::std::int32_t field_);

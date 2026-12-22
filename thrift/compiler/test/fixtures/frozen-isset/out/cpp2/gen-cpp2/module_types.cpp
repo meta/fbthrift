@@ -86,9 +86,21 @@ std::partial_ordering Foo::operator<=>([[maybe_unused]] const Foo& rhs) const {
 }
 
 
+::std::int32_t Foo::get_unqualified() const {
+  return __fbthrift_field_unqualified;
+}
+
 ::std::int32_t& Foo::set_unqualified(::std::int32_t unqualified_) {
   unqualified_ref() = unqualified_;
   return __fbthrift_field_unqualified;
+}
+
+const ::std::int32_t* Foo::get_opt() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_ref().has_value() ? std::addressof(__fbthrift_field_opt) : nullptr;
+}
+
+::std::int32_t* Foo::get_opt() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return opt_ref().has_value() ? std::addressof(__fbthrift_field_opt) : nullptr;
 }
 
 ::std::int32_t& Foo::set_opt(::std::int32_t opt_) {

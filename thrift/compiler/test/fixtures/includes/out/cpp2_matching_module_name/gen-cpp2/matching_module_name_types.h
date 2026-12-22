@@ -144,6 +144,15 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> OtherStructField() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_OtherStructField), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "OtherStructField" } */
+  [[deprecated("Use `FOO.OtherStructField().value()` instead of `FOO.get_OtherStructField()`")]]
+  const ::matching_module_name::OtherStruct& get_OtherStructField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "OtherStructField" } */
+  [[deprecated("Use `FOO.OtherStructField().value()` instead of `FOO.get_OtherStructField()`")]]
+  ::matching_module_name::OtherStruct get_OtherStructField() &&;
+
   /* Glean { "field": "OtherStructField" } */
   template <typename T_MyStruct_OtherStructField_struct_setter = ::matching_module_name::OtherStruct>
   [[deprecated("Use `FOO.OtherStructField() = BAR` instead of `FOO.set_OtherStructField(BAR)`")]]

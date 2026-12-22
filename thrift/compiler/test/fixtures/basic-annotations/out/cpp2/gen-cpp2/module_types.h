@@ -724,9 +724,27 @@ class YourStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> my_union() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_my_union), __isset.at(8), __isset.bit(8)};
   }
+
+  /* Glean { "field": "majorVer" } */
+  [[deprecated("Use `FOO.majorVer().value()` instead of `FOO.get_majorVer()`")]]
+  ::std::int64_t get_majorVer() const;
+
   /* Glean { "field": "majorVer" } */
   [[deprecated("Use `FOO.majorVer() = BAR` instead of `FOO.set_majorVer(BAR)`")]]
   ::std::int64_t& set_majorVer(::std::int64_t majorVer_);
+
+  /* Glean { "field": "abstract" } */
+  [[deprecated("Use `FOO.abstract().value()` instead of `FOO.get_abstract()`")]]
+  const ::std::string& get_abstract() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_abstract;
+  }
+
+  /* Glean { "field": "abstract" } */
+  [[deprecated("Use `FOO.abstract().value()` instead of `FOO.get_abstract()`")]]
+  ::std::string get_abstract() && {
+    return static_cast<::std::string&&>(__fbthrift_field_abstract);
+  }
+
   /* Glean { "field": "abstract" } */
   template <typename T_YourStruct_abstract_struct_setter = ::std::string>
   [[deprecated("Use `FOO.abstract() = BAR` instead of `FOO.set_abstract(BAR)`")]]
@@ -734,6 +752,19 @@ class YourStruct final  {
     abstract_ref() = std::forward<T_YourStruct_abstract_struct_setter>(abstract_);
     return __fbthrift_field_abstract;
   }
+
+  /* Glean { "field": "annotation_with_quote" } */
+  [[deprecated("Use `FOO.annotation_with_quote().value()` instead of `FOO.get_annotation_with_quote()`")]]
+  const ::std::string& get_annotation_with_quote() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_annotation_with_quote;
+  }
+
+  /* Glean { "field": "annotation_with_quote" } */
+  [[deprecated("Use `FOO.annotation_with_quote().value()` instead of `FOO.get_annotation_with_quote()`")]]
+  ::std::string get_annotation_with_quote() && {
+    return static_cast<::std::string&&>(__fbthrift_field_annotation_with_quote);
+  }
+
   /* Glean { "field": "annotation_with_quote" } */
   template <typename T_YourStruct_annotation_with_quote_struct_setter = ::std::string>
   [[deprecated("Use `FOO.annotation_with_quote() = BAR` instead of `FOO.set_annotation_with_quote(BAR)`")]]
@@ -741,6 +772,19 @@ class YourStruct final  {
     annotation_with_quote_ref() = std::forward<T_YourStruct_annotation_with_quote_struct_setter>(annotation_with_quote_);
     return __fbthrift_field_annotation_with_quote;
   }
+
+  /* Glean { "field": "class_" } */
+  [[deprecated("Use `FOO.class_().value()` instead of `FOO.get_class_()`")]]
+  const ::std::string& get_class_() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_class_;
+  }
+
+  /* Glean { "field": "class_" } */
+  [[deprecated("Use `FOO.class_().value()` instead of `FOO.get_class_()`")]]
+  ::std::string get_class_() && {
+    return static_cast<::std::string&&>(__fbthrift_field_class_);
+  }
+
   /* Glean { "field": "class_" } */
   template <typename T_YourStruct_class__struct_setter = ::std::string>
   [[deprecated("Use `FOO.class_() = BAR` instead of `FOO.set_class_(BAR)`")]]
@@ -748,6 +792,19 @@ class YourStruct final  {
     class__ref() = std::forward<T_YourStruct_class__struct_setter>(class__);
     return __fbthrift_field_class_;
   }
+
+  /* Glean { "field": "annotation_with_trailing_comma" } */
+  [[deprecated("Use `FOO.annotation_with_trailing_comma().value()` instead of `FOO.get_annotation_with_trailing_comma()`")]]
+  const ::std::string& get_annotation_with_trailing_comma() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_annotation_with_trailing_comma;
+  }
+
+  /* Glean { "field": "annotation_with_trailing_comma" } */
+  [[deprecated("Use `FOO.annotation_with_trailing_comma().value()` instead of `FOO.get_annotation_with_trailing_comma()`")]]
+  ::std::string get_annotation_with_trailing_comma() && {
+    return static_cast<::std::string&&>(__fbthrift_field_annotation_with_trailing_comma);
+  }
+
   /* Glean { "field": "annotation_with_trailing_comma" } */
   template <typename T_YourStruct_annotation_with_trailing_comma_struct_setter = ::std::string>
   [[deprecated("Use `FOO.annotation_with_trailing_comma() = BAR` instead of `FOO.set_annotation_with_trailing_comma(BAR)`")]]
@@ -755,6 +812,19 @@ class YourStruct final  {
     annotation_with_trailing_comma_ref() = std::forward<T_YourStruct_annotation_with_trailing_comma_struct_setter>(annotation_with_trailing_comma_);
     return __fbthrift_field_annotation_with_trailing_comma;
   }
+
+  /* Glean { "field": "empty_annotations" } */
+  [[deprecated("Use `FOO.empty_annotations().value()` instead of `FOO.get_empty_annotations()`")]]
+  const ::std::string& get_empty_annotations() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_empty_annotations;
+  }
+
+  /* Glean { "field": "empty_annotations" } */
+  [[deprecated("Use `FOO.empty_annotations().value()` instead of `FOO.get_empty_annotations()`")]]
+  ::std::string get_empty_annotations() && {
+    return static_cast<::std::string&&>(__fbthrift_field_empty_annotations);
+  }
+
   /* Glean { "field": "empty_annotations" } */
   template <typename T_YourStruct_empty_annotations_struct_setter = ::std::string>
   [[deprecated("Use `FOO.empty_annotations() = BAR` instead of `FOO.set_empty_annotations(BAR)`")]]
@@ -762,9 +832,23 @@ class YourStruct final  {
     empty_annotations_ref() = std::forward<T_YourStruct_empty_annotations_struct_setter>(empty_annotations_);
     return __fbthrift_field_empty_annotations;
   }
+
+  /* Glean { "field": "my_enum" } */
+  [[deprecated("Use `FOO.my_enum().value()` instead of `FOO.get_my_enum()`")]]
+  ::cpp2::YourEnum get_my_enum() const;
+
   /* Glean { "field": "my_enum" } */
   [[deprecated("Use `FOO.my_enum() = BAR` instead of `FOO.set_my_enum(BAR)`")]]
   ::cpp2::YourEnum& set_my_enum(::cpp2::YourEnum my_enum_);
+
+  /* Glean { "field": "cpp_type_annotation" } */
+  [[deprecated("Use `FOO.cpp_type_annotation().value()` instead of `FOO.get_cpp_type_annotation()`")]]
+  const ::cpp2::list_string_6884& get_cpp_type_annotation() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "cpp_type_annotation" } */
+  [[deprecated("Use `FOO.cpp_type_annotation().value()` instead of `FOO.get_cpp_type_annotation()`")]]
+  ::cpp2::list_string_6884 get_cpp_type_annotation() &&;
+
   /* Glean { "field": "cpp_type_annotation" } */
   template <typename T_YourStruct_cpp_type_annotation_struct_setter = ::cpp2::list_string_6884>
   [[deprecated("Use `FOO.cpp_type_annotation() = BAR` instead of `FOO.set_cpp_type_annotation(BAR)`")]]
@@ -914,6 +998,19 @@ class MyStructNestedAnnotation final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> name() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_name), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_name;
+  }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  ::std::string get_name() && {
+    return static_cast<::std::string&&>(__fbthrift_field_name);
+  }
+
   /* Glean { "field": "name" } */
   template <typename T_MyStructNestedAnnotation_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -1197,9 +1294,27 @@ class SecretStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> password() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_password), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "id" } */
+  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
+  ::std::int64_t get_id() const;
+
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int64_t& set_id(::std::int64_t id_);
+
+  /* Glean { "field": "password" } */
+  [[deprecated("Use `FOO.password().value()` instead of `FOO.get_password()`")]]
+  const ::std::string& get_password() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_password;
+  }
+
+  /* Glean { "field": "password" } */
+  [[deprecated("Use `FOO.password().value()` instead of `FOO.get_password()`")]]
+  ::std::string get_password() && {
+    return static_cast<::std::string&&>(__fbthrift_field_password);
+  }
+
   /* Glean { "field": "password" } */
   template <typename T_SecretStruct_password_struct_setter = ::std::string>
   [[deprecated("Use `FOO.password() = BAR` instead of `FOO.set_password(BAR)`")]]

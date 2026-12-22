@@ -63,21 +63,27 @@ cdef extern from "thrift/compiler/test/fixtures/complex-union/gen-cpp2/module_ty
         bint operator<=(cComplexUnion&)
         bint operator>=(cComplexUnion&)
         cComplexUnion__type getType() const
+        const cint64_t& get_intValue "get_intValue" () const
         __union_field_ref[cint64_t] intValue_ref "intValue_ref" ()
         __union_field_ref[cint64_t] intValue "intValue" ()
         cint64_t& set_intValue "set_intValue" (const cint64_t&)
+        const string& get_stringValue "get_stringValue" () const
         __union_field_ref[string] stringValue_ref "stringValue_ref" ()
         __union_field_ref[string] stringValue "stringValue" ()
         string& set_stringValue "set_stringValue" (const string&)
+        const vector[cint64_t]& get_intListValue "get_intListValue" () const
         __union_field_ref[vector[cint64_t]] intListValue_ref "intListValue_ref" ()
         __union_field_ref[vector[cint64_t]] intListValue "intListValue" ()
         vector[cint64_t]& set_intListValue "set_intListValue" (const vector[cint64_t]&)
+        const vector[string]& get_stringListValue "get_stringListValue" () const
         __union_field_ref[vector[string]] stringListValue_ref "stringListValue_ref" ()
         __union_field_ref[vector[string]] stringListValue "stringListValue" ()
         vector[string]& set_stringListValue "set_stringListValue" (const vector[string]&)
+        const cmap[cint16_t,string]& get_typedefValue "get_typedefValue" () const
         __union_field_ref[cmap[cint16_t,string]] typedefValue_ref "typedefValue_ref" ()
         __union_field_ref[cmap[cint16_t,string]] typedefValue "typedefValue" ()
         cmap[cint16_t,string]& set_typedefValue "set_typedefValue" (const cmap[cint16_t,string]&)
+        const unique_ptr[string]& get_stringRef "get_stringRef" () const
         __union_field_ref[unique_ptr[string]] stringRef_ref "stringRef_ref" ()
         __union_field_ref[unique_ptr[string]] stringRef "stringRef" ()
         unique_ptr[string]& set_stringRef "set_stringRef" (const string&)
@@ -97,9 +103,11 @@ cdef extern from "thrift/compiler/test/fixtures/complex-union/gen-cpp2/module_ty
         bint operator<=(cListUnion&)
         bint operator>=(cListUnion&)
         cListUnion__type getType() const
+        const vector[cint64_t]& get_intListValue "get_intListValue" () const
         __union_field_ref[vector[cint64_t]] intListValue_ref "intListValue_ref" ()
         __union_field_ref[vector[cint64_t]] intListValue "intListValue" ()
         vector[cint64_t]& set_intListValue "set_intListValue" (const vector[cint64_t]&)
+        const vector[string]& get_stringListValue "get_stringListValue" () const
         __union_field_ref[vector[string]] stringListValue_ref "stringListValue_ref" ()
         __union_field_ref[vector[string]] stringListValue "stringListValue" ()
         vector[string]& set_stringListValue "set_stringListValue" (const vector[string]&)
@@ -119,9 +127,11 @@ cdef extern from "thrift/compiler/test/fixtures/complex-union/gen-cpp2/module_ty
         bint operator<=(cDataUnion&)
         bint operator>=(cDataUnion&)
         cDataUnion__type getType() const
+        const string& get_binaryData "get_binaryData" () const
         __union_field_ref[string] binaryData_ref "binaryData_ref" ()
         __union_field_ref[string] binaryData "binaryData" ()
         string& set_binaryData "set_binaryData" (const string&)
+        const string& get_stringData "get_stringData" () const
         __union_field_ref[string] stringData_ref "stringData_ref" ()
         __union_field_ref[string] stringData "stringData" ()
         string& set_stringData "set_stringData" (const string&)
@@ -158,9 +168,11 @@ cdef extern from "thrift/compiler/test/fixtures/complex-union/gen-cpp2/module_ty
         bint operator<=(cValUnion&)
         bint operator>=(cValUnion&)
         cValUnion__type getType() const
+        const cVal& get_v1 "get_v1" () const
         __union_field_ref[cVal] v1_ref "v1_ref" ()
         __union_field_ref[cVal] v1 "v1" ()
         cVal& set_v1 "set_v1" (const cVal&)
+        const cVal& get_v2 "get_v2" () const
         __union_field_ref[cVal] v2_ref "v2_ref" ()
         __union_field_ref[cVal] v2 "v2" ()
         cVal& set_v2 "set_v2" (const cVal&)
@@ -180,9 +192,11 @@ cdef extern from "thrift/compiler/test/fixtures/complex-union/gen-cpp2/module_ty
         bint operator<=(cVirtualComplexUnion&)
         bint operator>=(cVirtualComplexUnion&)
         cVirtualComplexUnion__type getType() const
+        const string& get_thingOne "get_thingOne" () const
         __union_field_ref[string] thingOne_ref "thingOne_ref" ()
         __union_field_ref[string] thingOne "thingOne" ()
         string& set_thingOne "set_thingOne" (const string&)
+        const string& get_thingTwo "get_thingTwo" () const
         __union_field_ref[string] thingTwo_ref "thingTwo_ref" ()
         __union_field_ref[string] thingTwo "thingTwo" ()
         string& set_thingTwo "set_thingTwo" (const string&)
@@ -212,6 +226,7 @@ cdef extern from "thrift/compiler/test/fixtures/complex-union/gen-cpp2/module_ty
         bint operator<=(cNonCopyableUnion&)
         bint operator>=(cNonCopyableUnion&)
         cNonCopyableUnion__type getType() const
+        const cNonCopyableStruct& get_s "get_s" () const
         __union_field_ref[cNonCopyableStruct] s_ref "s_ref" ()
         __union_field_ref[cNonCopyableStruct] s "s" ()
         cNonCopyableStruct& set_s "set_s" (const cNonCopyableStruct&)

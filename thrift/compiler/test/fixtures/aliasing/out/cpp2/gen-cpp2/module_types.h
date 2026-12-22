@@ -192,6 +192,15 @@ class Foo final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> yet_another_foo() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_yet_another_foo), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "other_foo" } */
+  [[deprecated("Use `FOO.other_foo().value()` instead of `FOO.get_other_foo()`")]]
+  const ::facebook::thrift::compiler::test::fixtures::aliasing::other::Foo& get_other_foo() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "other_foo" } */
+  [[deprecated("Use `FOO.other_foo().value()` instead of `FOO.get_other_foo()`")]]
+  ::facebook::thrift::compiler::test::fixtures::aliasing::other::Foo get_other_foo() &&;
+
   /* Glean { "field": "other_foo" } */
   template <typename T_Foo_other_foo_struct_setter = ::facebook::thrift::compiler::test::fixtures::aliasing::other::Foo>
   [[deprecated("Use `FOO.other_foo() = BAR` instead of `FOO.set_other_foo(BAR)`")]]
@@ -199,6 +208,15 @@ class Foo final  {
     other_foo_ref() = std::forward<T_Foo_other_foo_struct_setter>(other_foo_);
     return __fbthrift_field_other_foo;
   }
+
+  /* Glean { "field": "yet_another_foo" } */
+  [[deprecated("Use `FOO.yet_another_foo().value()` instead of `FOO.get_yet_another_foo()`")]]
+  const ::facebook::thrift::compiler::test::fixtures::aliasing::not_module::Foo& get_yet_another_foo() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "yet_another_foo" } */
+  [[deprecated("Use `FOO.yet_another_foo().value()` instead of `FOO.get_yet_another_foo()`")]]
+  ::facebook::thrift::compiler::test::fixtures::aliasing::not_module::Foo get_yet_another_foo() &&;
+
   /* Glean { "field": "yet_another_foo" } */
   template <typename T_Foo_yet_another_foo_struct_setter = ::facebook::thrift::compiler::test::fixtures::aliasing::not_module::Foo>
   [[deprecated("Use `FOO.yet_another_foo() = BAR` instead of `FOO.set_yet_another_foo(BAR)`")]]

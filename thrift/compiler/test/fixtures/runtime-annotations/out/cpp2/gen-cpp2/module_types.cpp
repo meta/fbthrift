@@ -126,6 +126,10 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
+::std::int32_t MyStruct::get_field() const {
+  return __fbthrift_field_field;
+}
+
 ::std::int32_t& MyStruct::set_field(::std::int32_t field_) {
   field_ref() = field_;
   return __fbthrift_field_field;
@@ -168,6 +172,10 @@ std::partial_ordering MyUnion::operator<=>([[maybe_unused]] const MyUnion& rhs) 
   return ::apache::thrift::op::compare<MyUnion>(*this, rhs);
 }
 
+
+::std::int32_t MyUnion::get_field() const {
+  return __fbthrift_field_field;
+}
 
 ::std::int32_t& MyUnion::set_field(::std::int32_t field_) {
   field_ref() = field_;
@@ -233,6 +241,10 @@ std::partial_ordering MyException::operator<=>([[maybe_unused]] const MyExceptio
   return ::apache::thrift::op::compare<MyException>(*this, rhs);
 }
 
+
+::std::int32_t MyException::get_field() const {
+  return __fbthrift_field_field;
+}
 
 ::std::int32_t& MyException::set_field(::std::int32_t field_) {
   field_ref() = field_;

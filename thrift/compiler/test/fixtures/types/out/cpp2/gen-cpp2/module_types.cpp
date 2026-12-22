@@ -369,6 +369,70 @@ std::partial_ordering ContainerStruct::operator<=>([[maybe_unused]] const Contai
 }
 
 
+const ::std::vector<::std::int32_t>& ContainerStruct::get_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldA;
+}
+
+::std::vector<::std::int32_t> ContainerStruct::get_fieldA() && {
+  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_fieldA);
+}
+
+const std::list<::std::int32_t>& ContainerStruct::get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldB;
+}
+
+std::list<::std::int32_t> ContainerStruct::get_fieldB() && {
+  return static_cast<std::list<::std::int32_t>&&>(__fbthrift_field_fieldB);
+}
+
+const std::deque<::std::int32_t>& ContainerStruct::get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldC;
+}
+
+std::deque<::std::int32_t> ContainerStruct::get_fieldC() && {
+  return static_cast<std::deque<::std::int32_t>&&>(__fbthrift_field_fieldC);
+}
+
+const folly::fbvector<::std::int32_t>& ContainerStruct::get_fieldD() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldD;
+}
+
+folly::fbvector<::std::int32_t> ContainerStruct::get_fieldD() && {
+  return static_cast<folly::fbvector<::std::int32_t>&&>(__fbthrift_field_fieldD);
+}
+
+const folly::small_vector<::std::int32_t>& ContainerStruct::get_fieldE() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldE;
+}
+
+folly::small_vector<::std::int32_t> ContainerStruct::get_fieldE() && {
+  return static_cast<folly::small_vector<::std::int32_t>&&>(__fbthrift_field_fieldE);
+}
+
+const ::apache::thrift::fixtures::types::set_i32_7194& ContainerStruct::get_fieldF() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldF;
+}
+
+::apache::thrift::fixtures::types::set_i32_7194 ContainerStruct::get_fieldF() && {
+  return static_cast<::apache::thrift::fixtures::types::set_i32_7194&&>(__fbthrift_field_fieldF);
+}
+
+const folly::sorted_vector_map<::std::int32_t, ::std::string>& ContainerStruct::get_fieldG() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldG;
+}
+
+folly::sorted_vector_map<::std::int32_t, ::std::string> ContainerStruct::get_fieldG() && {
+  return static_cast<folly::sorted_vector_map<::std::int32_t, ::std::string>&&>(__fbthrift_field_fieldG);
+}
+
+const ::apache::thrift::fixtures::types::SomeMap& ContainerStruct::get_fieldH() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldH;
+}
+
+::apache::thrift::fixtures::types::SomeMap ContainerStruct::get_fieldH() && {
+  return static_cast<::apache::thrift::fixtures::types::SomeMap&&>(__fbthrift_field_fieldH);
+}
+
 void swap([[maybe_unused]] ContainerStruct& a, [[maybe_unused]] ContainerStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_fieldA, b.__fbthrift_field_fieldA);
@@ -435,6 +499,14 @@ std::partial_ordering CppTypeStruct::operator<=>([[maybe_unused]] const CppTypeS
 }
 
 
+const std::list<::std::int32_t>& CppTypeStruct::get_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldA;
+}
+
+std::list<::std::int32_t> CppTypeStruct::get_fieldA() && {
+  return static_cast<std::list<::std::int32_t>&&>(__fbthrift_field_fieldA);
+}
+
 void swap([[maybe_unused]] CppTypeStruct& a, [[maybe_unused]] CppTypeStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_fieldA, b.__fbthrift_field_fieldA);
@@ -487,6 +559,10 @@ std::partial_ordering VirtualStruct::operator<=>([[maybe_unused]] const VirtualS
 }
 
 
+::std::int64_t VirtualStruct::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& VirtualStruct::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;
@@ -534,9 +610,17 @@ std::partial_ordering MyStructWithForwardRefEnum::operator<=>([[maybe_unused]] c
 }
 
 
+::apache::thrift::fixtures::types::MyForwardRefEnum MyStructWithForwardRefEnum::get_a() const {
+  return __fbthrift_field_a;
+}
+
 ::apache::thrift::fixtures::types::MyForwardRefEnum& MyStructWithForwardRefEnum::set_a(::apache::thrift::fixtures::types::MyForwardRefEnum a_) {
   a_ref() = a_;
   return __fbthrift_field_a;
+}
+
+::apache::thrift::fixtures::types::MyForwardRefEnum MyStructWithForwardRefEnum::get_b() const {
+  return __fbthrift_field_b;
 }
 
 ::apache::thrift::fixtures::types::MyForwardRefEnum& MyStructWithForwardRefEnum::set_b(::apache::thrift::fixtures::types::MyForwardRefEnum b_) {
@@ -587,9 +671,17 @@ std::partial_ordering TrivialNumeric::operator<=>([[maybe_unused]] const Trivial
 }
 
 
+::std::int32_t TrivialNumeric::get_a() const {
+  return __fbthrift_field_a;
+}
+
 ::std::int32_t& TrivialNumeric::set_a(::std::int32_t a_) {
   a_ref() = a_;
   return __fbthrift_field_a;
+}
+
+bool TrivialNumeric::get_b() const {
+  return __fbthrift_field_b;
 }
 
 bool& TrivialNumeric::set_b(bool b_) {
@@ -640,9 +732,21 @@ std::partial_ordering TrivialNestedWithDefault::operator<=>([[maybe_unused]] con
 }
 
 
+::std::int32_t TrivialNestedWithDefault::get_z() const {
+  return __fbthrift_field_z;
+}
+
 ::std::int32_t& TrivialNestedWithDefault::set_z(::std::int32_t z_) {
   z_ref() = z_;
   return __fbthrift_field_z;
+}
+
+const ::apache::thrift::fixtures::types::TrivialNumeric& TrivialNestedWithDefault::get_n() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_n;
+}
+
+::apache::thrift::fixtures::types::TrivialNumeric TrivialNestedWithDefault::get_n() && {
+  return static_cast<::apache::thrift::fixtures::types::TrivialNumeric&&>(__fbthrift_field_n);
 }
 
 void swap([[maybe_unused]] TrivialNestedWithDefault& a, [[maybe_unused]] TrivialNestedWithDefault& b) {
@@ -719,6 +823,14 @@ std::partial_ordering ComplexString::operator<=>([[maybe_unused]] const ComplexS
 }
 
 
+const ::std::map<::std::string, ::std::int32_t>& ComplexString::get_b() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_b;
+}
+
+::std::map<::std::string, ::std::int32_t> ComplexString::get_b() && {
+  return static_cast<::std::map<::std::string, ::std::int32_t>&&>(__fbthrift_field_b);
+}
+
 void swap([[maybe_unused]] ComplexString& a, [[maybe_unused]] ComplexString& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_a, b.__fbthrift_field_a);
@@ -788,6 +900,14 @@ std::partial_ordering ComplexNestedWithDefault::operator<=>([[maybe_unused]] con
   return ::apache::thrift::op::compare<ComplexNestedWithDefault>(*this, rhs);
 }
 
+
+const ::apache::thrift::fixtures::types::ComplexString& ComplexNestedWithDefault::get_n() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_n;
+}
+
+::apache::thrift::fixtures::types::ComplexString ComplexNestedWithDefault::get_n() && {
+  return static_cast<::apache::thrift::fixtures::types::ComplexString&&>(__fbthrift_field_n);
+}
 
 void swap([[maybe_unused]] ComplexNestedWithDefault& a, [[maybe_unused]] ComplexNestedWithDefault& b) {
   using ::std::swap;
@@ -868,9 +988,17 @@ std::partial_ordering MinPadding::operator<=>([[maybe_unused]] const MinPadding&
 }
 
 
+::std::int8_t MinPadding::get_small() const {
+  return __fbthrift_field_small;
+}
+
 ::std::int8_t& MinPadding::set_small(::std::int8_t small_) {
   small_ref() = small_;
   return __fbthrift_field_small;
+}
+
+::std::int64_t MinPadding::get_big() const {
+  return __fbthrift_field_big;
 }
 
 ::std::int64_t& MinPadding::set_big(::std::int64_t big_) {
@@ -878,14 +1006,26 @@ std::partial_ordering MinPadding::operator<=>([[maybe_unused]] const MinPadding&
   return __fbthrift_field_big;
 }
 
+::std::int16_t MinPadding::get_medium() const {
+  return __fbthrift_field_medium;
+}
+
 ::std::int16_t& MinPadding::set_medium(::std::int16_t medium_) {
   medium_ref() = medium_;
   return __fbthrift_field_medium;
 }
 
+::std::int32_t MinPadding::get_biggish() const {
+  return __fbthrift_field_biggish;
+}
+
 ::std::int32_t& MinPadding::set_biggish(::std::int32_t biggish_) {
   biggish_ref() = biggish_;
   return __fbthrift_field_biggish;
+}
+
+::std::int8_t MinPadding::get_tiny() const {
+  return __fbthrift_field_tiny;
 }
 
 ::std::int8_t& MinPadding::set_tiny(::std::int8_t tiny_) {
@@ -1082,14 +1222,30 @@ bool MyStruct::__fbthrift_is_empty() const {
 
 
 
+::std::int64_t MyStruct::get_MyIntField() const {
+  return __fbthrift_field_MyIntField;
+}
+
 ::std::int64_t& MyStruct::set_MyIntField(::std::int64_t MyIntField_) {
   MyIntField_ref() = MyIntField_;
   return __fbthrift_field_MyIntField;
 }
 
+::std::int64_t MyStruct::get_majorVer() const {
+  return __fbthrift_field_majorVer;
+}
+
 ::std::int64_t& MyStruct::set_majorVer(::std::int64_t majorVer_) {
   majorVer_ref() = majorVer_;
   return __fbthrift_field_majorVer;
+}
+
+const ::apache::thrift::fixtures::types::MyDataItem& MyStruct::get_data() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_data;
+}
+
+::apache::thrift::fixtures::types::MyDataItem MyStruct::get_data() && {
+  return static_cast<::apache::thrift::fixtures::types::MyDataItem&&>(__fbthrift_field_data);
 }
 
 void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
@@ -1163,6 +1319,10 @@ std::partial_ordering Renamed::operator<=>([[maybe_unused]] const Renamed& rhs) 
 }
 
 
+::std::int64_t Renamed::get_bar() const {
+  return __fbthrift_field_bar;
+}
+
 ::std::int64_t& Renamed::set_bar(::std::int64_t bar_) {
   bar_ref() = bar_;
   return __fbthrift_field_bar;
@@ -1234,6 +1394,14 @@ std::partial_ordering AnnotatedTypes::operator<=>([[maybe_unused]] const Annotat
   return ::apache::thrift::op::compare<AnnotatedTypes>(*this, rhs);
 }
 
+
+const ::apache::thrift::fixtures::types::SomeListOfTypeMap_2468& AnnotatedTypes::get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_list_field;
+}
+
+::apache::thrift::fixtures::types::SomeListOfTypeMap_2468 AnnotatedTypes::get_list_field() && {
+  return static_cast<::apache::thrift::fixtures::types::SomeListOfTypeMap_2468&&>(__fbthrift_field_list_field);
+}
 
 void swap([[maybe_unused]] AnnotatedTypes& a, [[maybe_unused]] AnnotatedTypes& b) {
   using ::std::swap;
@@ -1321,6 +1489,14 @@ std::partial_ordering ForwardUsageRoot::operator<=>([[maybe_unused]] const Forwa
   return ::apache::thrift::op::compare<ForwardUsageRoot>(*this, rhs);
 }
 
+
+const ::apache::thrift::fixtures::types::ForwardUsageStruct* ForwardUsageRoot::get_ForwardUsageStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return ForwardUsageStruct_ref().has_value() ? std::addressof(__fbthrift_field_ForwardUsageStruct) : nullptr;
+}
+
+::apache::thrift::fixtures::types::ForwardUsageStruct* ForwardUsageRoot::get_ForwardUsageStruct() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return ForwardUsageStruct_ref().has_value() ? std::addressof(__fbthrift_field_ForwardUsageStruct) : nullptr;
+}
 
 void swap([[maybe_unused]] ForwardUsageRoot& a, [[maybe_unused]] ForwardUsageRoot& b) {
   using ::std::swap;
@@ -1547,6 +1723,14 @@ std::partial_ordering IncompleteMap::operator<=>([[maybe_unused]] const Incomple
 }
 
 
+const ::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>* IncompleteMap::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
+::std::map<::std::int32_t, ::apache::thrift::fixtures::types::IncompleteMapDep>* IncompleteMap::get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
 void swap([[maybe_unused]] IncompleteMap& a, [[maybe_unused]] IncompleteMap& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_field, b.__fbthrift_field_field);
@@ -1646,6 +1830,14 @@ std::partial_ordering CompleteMap::operator<=>([[maybe_unused]] const CompleteMa
   return ::apache::thrift::op::compare<CompleteMap>(*this, rhs);
 }
 
+
+const std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>* CompleteMap::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
+std::unordered_map<::std::int32_t, ::apache::thrift::fixtures::types::CompleteMapDep>* CompleteMap::get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
 
 void swap([[maybe_unused]] CompleteMap& a, [[maybe_unused]] CompleteMap& b) {
   using ::std::swap;
@@ -1747,6 +1939,14 @@ std::partial_ordering IncompleteList::operator<=>([[maybe_unused]] const Incompl
 }
 
 
+const ::std::list<::apache::thrift::fixtures::types::IncompleteListDep>* IncompleteList::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
+::std::list<::apache::thrift::fixtures::types::IncompleteListDep>* IncompleteList::get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
 void swap([[maybe_unused]] IncompleteList& a, [[maybe_unused]] IncompleteList& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_field, b.__fbthrift_field_field);
@@ -1846,6 +2046,14 @@ std::partial_ordering CompleteList::operator<=>([[maybe_unused]] const CompleteL
   return ::apache::thrift::op::compare<CompleteList>(*this, rhs);
 }
 
+
+const folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>* CompleteList::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
+folly::small_vector<::apache::thrift::fixtures::types::CompleteListDep>* CompleteList::get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
 
 void swap([[maybe_unused]] CompleteList& a, [[maybe_unused]] CompleteList& b) {
   using ::std::swap;
@@ -1947,6 +2155,14 @@ std::partial_ordering AdaptedList::operator<=>([[maybe_unused]] const AdaptedLis
 }
 
 
+const ::std::vector<::apache::thrift::fixtures::types::AdaptedListDep>* AdaptedList::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
+::std::vector<::apache::thrift::fixtures::types::AdaptedListDep>* AdaptedList::get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
 void swap([[maybe_unused]] AdaptedList& a, [[maybe_unused]] AdaptedList& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_field, b.__fbthrift_field_field);
@@ -2005,6 +2221,14 @@ std::partial_ordering AdaptedListDep::operator<=>([[maybe_unused]] const Adapted
   return ::apache::thrift::op::compare<AdaptedListDep>(*this, rhs);
 }
 
+
+const ::apache::thrift::fixtures::types::AdaptedList& AdaptedListDep::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_field;
+}
+
+::apache::thrift::fixtures::types::AdaptedList AdaptedListDep::get_field() && {
+  return static_cast<::apache::thrift::fixtures::types::AdaptedList&&>(__fbthrift_field_field);
+}
 
 void swap([[maybe_unused]] AdaptedListDep& a, [[maybe_unused]] AdaptedListDep& b) {
   using ::std::swap;
@@ -2076,6 +2300,14 @@ std::partial_ordering DependentAdaptedList::operator<=>([[maybe_unused]] const D
   return ::apache::thrift::op::compare<DependentAdaptedList>(*this, rhs);
 }
 
+
+const ::std::vector<::apache::thrift::fixtures::types::DependentAdaptedListDep>* DependentAdaptedList::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
+
+::std::vector<::apache::thrift::fixtures::types::DependentAdaptedListDep>* DependentAdaptedList::get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
+}
 
 void swap([[maybe_unused]] DependentAdaptedList& a, [[maybe_unused]] DependentAdaptedList& b) {
   using ::std::swap;
@@ -2333,6 +2565,34 @@ std::partial_ordering AllocatorAware::operator<=>([[maybe_unused]] const Allocat
 }
 
 
+const ::apache::thrift::fixtures::types::list_i32_9187& AllocatorAware::get_aa_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_aa_list;
+}
+
+::apache::thrift::fixtures::types::list_i32_9187 AllocatorAware::get_aa_list() && {
+  return static_cast<::apache::thrift::fixtures::types::list_i32_9187&&>(__fbthrift_field_aa_list);
+}
+
+const ::apache::thrift::fixtures::types::set_i32_7070& AllocatorAware::get_aa_set() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_aa_set;
+}
+
+::apache::thrift::fixtures::types::set_i32_7070 AllocatorAware::get_aa_set() && {
+  return static_cast<::apache::thrift::fixtures::types::set_i32_7070&&>(__fbthrift_field_aa_set);
+}
+
+const ::apache::thrift::fixtures::types::map_i32_i32_9565& AllocatorAware::get_aa_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_aa_map;
+}
+
+::apache::thrift::fixtures::types::map_i32_i32_9565 AllocatorAware::get_aa_map() && {
+  return static_cast<::apache::thrift::fixtures::types::map_i32_i32_9565&&>(__fbthrift_field_aa_map);
+}
+
+::std::int32_t AllocatorAware::get_not_a_container() const {
+  return __fbthrift_field_not_a_container;
+}
+
 ::std::int32_t& AllocatorAware::set_not_a_container(::std::int32_t not_a_container_) {
   not_a_container_ref() = not_a_container_;
   return __fbthrift_field_not_a_container;
@@ -2455,6 +2715,10 @@ std::partial_ordering AllocatorAware2::operator<=>([[maybe_unused]] const Alloca
 }
 
 
+::std::int32_t AllocatorAware2::get_not_a_container() const {
+  return __fbthrift_field_not_a_container;
+}
+
 ::std::int32_t& AllocatorAware2::set_not_a_container(::std::int32_t not_a_container_) {
   not_a_container_ref() = not_a_container_;
   return __fbthrift_field_not_a_container;
@@ -2528,14 +2792,26 @@ std::partial_ordering TypedefStruct::operator<=>([[maybe_unused]] const TypedefS
 }
 
 
+::std::int32_t TypedefStruct::get_i32_field() const {
+  return __fbthrift_field_i32_field;
+}
+
 ::std::int32_t& TypedefStruct::set_i32_field(::std::int32_t i32_field_) {
   i32_field_ref() = i32_field_;
   return __fbthrift_field_i32_field;
 }
 
+::apache::thrift::fixtures::types::IntTypedef TypedefStruct::get_IntTypedef_field() const {
+  return __fbthrift_field_IntTypedef_field;
+}
+
 ::apache::thrift::fixtures::types::IntTypedef& TypedefStruct::set_IntTypedef_field(::apache::thrift::fixtures::types::IntTypedef IntTypedef_field_) {
   IntTypedef_field_ref() = IntTypedef_field_;
   return __fbthrift_field_IntTypedef_field;
+}
+
+::apache::thrift::fixtures::types::UintTypedef TypedefStruct::get_UintTypedef_field() const {
+  return __fbthrift_field_UintTypedef_field;
 }
 
 ::apache::thrift::fixtures::types::UintTypedef& TypedefStruct::set_UintTypedef_field(::apache::thrift::fixtures::types::UintTypedef UintTypedef_field_) {
@@ -2582,6 +2858,10 @@ std::partial_ordering StructWithDoubleUnderscores::operator<=>([[maybe_unused]] 
   return ::apache::thrift::op::compare<StructWithDoubleUnderscores>(*this, rhs);
 }
 
+
+::std::int32_t StructWithDoubleUnderscores::get___field() const {
+  return __fbthrift_field___field;
+}
 
 ::std::int32_t& StructWithDoubleUnderscores::set___field(::std::int32_t __field_) {
   __field_ref() = __field_;

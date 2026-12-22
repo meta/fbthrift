@@ -478,6 +478,15 @@ class Foo final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field4() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field4), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  const ::std::vector<double>& get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::vector<double> get_field1() &&;
+
   /* Glean { "field": "field1" } */
   template <typename T_Foo_field1_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
@@ -485,6 +494,15 @@ class Foo final  {
     field1_ref() = std::forward<T_Foo_field1_struct_setter>(field1_);
     return __fbthrift_field_field1;
   }
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  const ::std::vector<::std::int32_t>& get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::vector<::std::int32_t> get_field2() &&;
+
   /* Glean { "field": "field2" } */
   template <typename T_Foo_field2_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -492,6 +510,15 @@ class Foo final  {
     field2_ref() = std::forward<T_Foo_field2_struct_setter>(field2_);
     return __fbthrift_field_field2;
   }
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  const ::std::vector<double>& get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  ::std::vector<double> get_field3() &&;
+
   /* Glean { "field": "field3" } */
   template <typename T_Foo_field3_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field3() = BAR` instead of `FOO.set_field3(BAR)`")]]
@@ -499,6 +526,15 @@ class Foo final  {
     field3_ref() = std::forward<T_Foo_field3_struct_setter>(field3_);
     return __fbthrift_field_field3;
   }
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  const ::std::vector<::std::int32_t>& get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  ::std::vector<::std::int32_t> get_field4() &&;
+
   /* Glean { "field": "field4" } */
   template <typename T_Foo_field4_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field4() = BAR` instead of `FOO.set_field4(BAR)`")]]
@@ -757,6 +793,15 @@ class LazyFoo final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field4() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_read_field_field4()), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  const ::std::vector<double>& get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::vector<double> get_field1() &&;
+
   /* Glean { "field": "field1" } */
   template <typename T_LazyFoo_field1_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
@@ -764,6 +809,15 @@ class LazyFoo final  {
     field1_ref() = std::forward<T_LazyFoo_field1_struct_setter>(field1_);
     return __fbthrift_field_field1;
   }
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  const ::std::vector<::std::int32_t>& get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::vector<::std::int32_t> get_field2() &&;
+
   /* Glean { "field": "field2" } */
   template <typename T_LazyFoo_field2_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -1100,6 +1154,17 @@ class OptionalFoo final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field4() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field4), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  const ::std::vector<double>* get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::vector<double>* get_field1() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<double>* get_field1() && = delete;
+
   /* Glean { "field": "field1" } */
   template <typename T_OptionalFoo_field1_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
@@ -1107,6 +1172,17 @@ class OptionalFoo final  {
     field1_ref() = std::forward<T_OptionalFoo_field1_struct_setter>(field1_);
     return __fbthrift_field_field1;
   }
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  const ::std::vector<::std::int32_t>* get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::vector<::std::int32_t>* get_field2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int32_t>* get_field2() && = delete;
+
   /* Glean { "field": "field2" } */
   template <typename T_OptionalFoo_field2_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -1114,6 +1190,17 @@ class OptionalFoo final  {
     field2_ref() = std::forward<T_OptionalFoo_field2_struct_setter>(field2_);
     return __fbthrift_field_field2;
   }
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  const ::std::vector<double>* get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  ::std::vector<double>* get_field3() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<double>* get_field3() && = delete;
+
   /* Glean { "field": "field3" } */
   template <typename T_OptionalFoo_field3_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field3() = BAR` instead of `FOO.set_field3(BAR)`")]]
@@ -1121,6 +1208,17 @@ class OptionalFoo final  {
     field3_ref() = std::forward<T_OptionalFoo_field3_struct_setter>(field3_);
     return __fbthrift_field_field3;
   }
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  const ::std::vector<::std::int32_t>* get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  ::std::vector<::std::int32_t>* get_field4() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int32_t>* get_field4() && = delete;
+
   /* Glean { "field": "field4" } */
   template <typename T_OptionalFoo_field4_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field4() = BAR` instead of `FOO.set_field4(BAR)`")]]
@@ -1379,6 +1477,17 @@ class OptionalLazyFoo final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> field4() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_read_field_field4()), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  const ::std::vector<double>* get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::vector<double>* get_field1() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<double>* get_field1() && = delete;
+
   /* Glean { "field": "field1" } */
   template <typename T_OptionalLazyFoo_field1_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
@@ -1386,6 +1495,17 @@ class OptionalLazyFoo final  {
     field1_ref() = std::forward<T_OptionalLazyFoo_field1_struct_setter>(field1_);
     return __fbthrift_field_field1;
   }
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  const ::std::vector<::std::int32_t>* get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::vector<::std::int32_t>* get_field2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int32_t>* get_field2() && = delete;
+
   /* Glean { "field": "field2" } */
   template <typename T_OptionalLazyFoo_field2_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -2823,9 +2943,23 @@ class IndexedFoo final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field_id_to_size() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field_id_to_size), __isset.at(5), __isset.bit(5)};
   }
+
+  /* Glean { "field": "serialized_data_size" } */
+  [[deprecated("Use `FOO.serialized_data_size().value()` instead of `FOO.get_serialized_data_size()`")]]
+  double get_serialized_data_size() const;
+
   /* Glean { "field": "serialized_data_size" } */
   [[deprecated("Use `FOO.serialized_data_size() = BAR` instead of `FOO.set_serialized_data_size(BAR)`")]]
   double& set_serialized_data_size(double serialized_data_size_);
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  const ::std::vector<double>& get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::vector<double> get_field1() &&;
+
   /* Glean { "field": "field1" } */
   template <typename T_IndexedFoo_field1_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
@@ -2833,6 +2967,15 @@ class IndexedFoo final  {
     field1_ref() = std::forward<T_IndexedFoo_field1_struct_setter>(field1_);
     return __fbthrift_field_field1;
   }
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  const ::std::vector<::std::int32_t>& get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::vector<::std::int32_t> get_field2() &&;
+
   /* Glean { "field": "field2" } */
   template <typename T_IndexedFoo_field2_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -2840,6 +2983,15 @@ class IndexedFoo final  {
     field2_ref() = std::forward<T_IndexedFoo_field2_struct_setter>(field2_);
     return __fbthrift_field_field2;
   }
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  const ::std::vector<double>& get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  ::std::vector<double> get_field3() &&;
+
   /* Glean { "field": "field3" } */
   template <typename T_IndexedFoo_field3_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field3() = BAR` instead of `FOO.set_field3(BAR)`")]]
@@ -2847,6 +2999,15 @@ class IndexedFoo final  {
     field3_ref() = std::forward<T_IndexedFoo_field3_struct_setter>(field3_);
     return __fbthrift_field_field3;
   }
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  const ::std::vector<::std::int32_t>& get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  ::std::vector<::std::int32_t> get_field4() &&;
+
   /* Glean { "field": "field4" } */
   template <typename T_IndexedFoo_field4_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field4() = BAR` instead of `FOO.set_field4(BAR)`")]]
@@ -2854,6 +3015,15 @@ class IndexedFoo final  {
     field4_ref() = std::forward<T_IndexedFoo_field4_struct_setter>(field4_);
     return __fbthrift_field_field4;
   }
+
+  /* Glean { "field": "field_id_to_size" } */
+  [[deprecated("Use `FOO.field_id_to_size().value()` instead of `FOO.get_field_id_to_size()`")]]
+  const ::std::map<::std::int16_t, ::std::int64_t>& get_field_id_to_size() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field_id_to_size" } */
+  [[deprecated("Use `FOO.field_id_to_size().value()` instead of `FOO.get_field_id_to_size()`")]]
+  ::std::map<::std::int16_t, ::std::int64_t> get_field_id_to_size() &&;
+
   /* Glean { "field": "field_id_to_size" } */
   template <typename T_IndexedFoo_field_id_to_size_struct_setter = ::std::map<::std::int16_t, ::std::int64_t>>
   [[deprecated("Use `FOO.field_id_to_size() = BAR` instead of `FOO.set_field_id_to_size(BAR)`")]]
@@ -3192,9 +3362,25 @@ class OptionalIndexedFoo final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field_id_to_size() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field_id_to_size), __isset.at(5), __isset.bit(5)};
   }
+
+  /* Glean { "field": "serialized_data_size" } */
+  [[deprecated("Use `FOO.serialized_data_size().value()` instead of `FOO.get_serialized_data_size()`")]]
+  double get_serialized_data_size() const;
+
   /* Glean { "field": "serialized_data_size" } */
   [[deprecated("Use `FOO.serialized_data_size() = BAR` instead of `FOO.set_serialized_data_size(BAR)`")]]
   double& set_serialized_data_size(double serialized_data_size_);
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  const ::std::vector<double>* get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::vector<double>* get_field1() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<double>* get_field1() && = delete;
+
   /* Glean { "field": "field1" } */
   template <typename T_OptionalIndexedFoo_field1_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
@@ -3202,6 +3388,17 @@ class OptionalIndexedFoo final  {
     field1_ref() = std::forward<T_OptionalIndexedFoo_field1_struct_setter>(field1_);
     return __fbthrift_field_field1;
   }
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  const ::std::vector<::std::int32_t>* get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::vector<::std::int32_t>* get_field2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int32_t>* get_field2() && = delete;
+
   /* Glean { "field": "field2" } */
   template <typename T_OptionalIndexedFoo_field2_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -3209,6 +3406,17 @@ class OptionalIndexedFoo final  {
     field2_ref() = std::forward<T_OptionalIndexedFoo_field2_struct_setter>(field2_);
     return __fbthrift_field_field2;
   }
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  const ::std::vector<double>* get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  ::std::vector<double>* get_field3() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<double>* get_field3() && = delete;
+
   /* Glean { "field": "field3" } */
   template <typename T_OptionalIndexedFoo_field3_struct_setter = ::std::vector<double>>
   [[deprecated("Use `FOO.field3() = BAR` instead of `FOO.set_field3(BAR)`")]]
@@ -3216,6 +3424,17 @@ class OptionalIndexedFoo final  {
     field3_ref() = std::forward<T_OptionalIndexedFoo_field3_struct_setter>(field3_);
     return __fbthrift_field_field3;
   }
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  const ::std::vector<::std::int32_t>* get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  ::std::vector<::std::int32_t>* get_field4() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::vector<::std::int32_t>* get_field4() && = delete;
+
   /* Glean { "field": "field4" } */
   template <typename T_OptionalIndexedFoo_field4_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.field4() = BAR` instead of `FOO.set_field4(BAR)`")]]
@@ -3223,6 +3442,15 @@ class OptionalIndexedFoo final  {
     field4_ref() = std::forward<T_OptionalIndexedFoo_field4_struct_setter>(field4_);
     return __fbthrift_field_field4;
   }
+
+  /* Glean { "field": "field_id_to_size" } */
+  [[deprecated("Use `FOO.field_id_to_size().value()` instead of `FOO.get_field_id_to_size()`")]]
+  const ::std::map<::std::int16_t, ::std::int64_t>& get_field_id_to_size() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field_id_to_size" } */
+  [[deprecated("Use `FOO.field_id_to_size().value()` instead of `FOO.get_field_id_to_size()`")]]
+  ::std::map<::std::int16_t, ::std::int64_t> get_field_id_to_size() &&;
+
   /* Glean { "field": "field_id_to_size" } */
   template <typename T_OptionalIndexedFoo_field_id_to_size_struct_setter = ::std::map<::std::int16_t, ::std::int64_t>>
   [[deprecated("Use `FOO.field_id_to_size() = BAR` instead of `FOO.set_field_id_to_size(BAR)`")]]

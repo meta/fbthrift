@@ -122,6 +122,10 @@ std::partial_ordering CppRenamed::operator<=>([[maybe_unused]] const CppRenamed&
 }
 
 
+::std::int32_t CppRenamed::get_cpp_field() const {
+  return __fbthrift_field_cpp_field;
+}
+
 ::std::int32_t& CppRenamed::set_cpp_field(::std::int32_t cpp_field_) {
   cpp_field_ref() = cpp_field_;
   return __fbthrift_field_cpp_field;
@@ -223,6 +227,10 @@ std::partial_ordering Undocumented::operator<=>([[maybe_unused]] const Undocumen
   return ::apache::thrift::op::compare<Undocumented>(*this, rhs);
 }
 
+
+::std::int32_t Undocumented::get_plain() const {
+  return __fbthrift_field_plain;
+}
 
 ::std::int32_t& Undocumented::set_plain(::std::int32_t plain_) {
   plain_ref() = plain_;

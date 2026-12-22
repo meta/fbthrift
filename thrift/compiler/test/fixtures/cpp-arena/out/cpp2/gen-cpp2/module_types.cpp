@@ -268,9 +268,37 @@ bool Fields::operator==([[maybe_unused]] const Fields& rhs) const {
 }
 
 
+const ::apache::thrift::pmr::Rebind<::std::map<::std::string, ::std::set<::std::int32_t>>>::type& Fields::get_groups() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_groups;
+}
+
+::apache::thrift::pmr::Rebind<::std::map<::std::string, ::std::set<::std::int32_t>>>::type Fields::get_groups() && {
+  return static_cast<::apache::thrift::pmr::Rebind<::std::map<::std::string, ::std::set<::std::int32_t>>>::type&&>(__fbthrift_field_groups);
+}
+
+const ::apache::thrift::pmr::Rebind<::std::vector<::test::fixtures::cpp_arena::Inner>>::type& Fields::get_inners() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_inners;
+}
+
+::apache::thrift::pmr::Rebind<::std::vector<::test::fixtures::cpp_arena::Inner>>::type Fields::get_inners() && {
+  return static_cast<::apache::thrift::pmr::Rebind<::std::vector<::test::fixtures::cpp_arena::Inner>>::type&&>(__fbthrift_field_inners);
+}
+
+::std::int64_t Fields::get_id() const {
+  return __fbthrift_field_id;
+}
+
 ::std::int64_t& Fields::set_id(::std::int64_t id_) {
   id_ref() = id_;
   return __fbthrift_field_id;
+}
+
+const ::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type& Fields::get_custom() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_custom;
+}
+
+::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type Fields::get_custom() && {
+  return static_cast<::apache::thrift::pmr::Rebind<std::unordered_map<::std::string, ::std::string>>::type&&>(__fbthrift_field_custom);
 }
 
 void swap([[maybe_unused]] Fields& a, [[maybe_unused]] Fields& b) {
@@ -406,6 +434,18 @@ std::partial_ordering WholeStruct::operator<=>([[maybe_unused]] const WholeStruc
 }
 
 
+const ::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type& WholeStruct::get_names() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_names;
+}
+
+::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type WholeStruct::get_names() && {
+  return static_cast<::apache::thrift::pmr::Rebind<::std::vector<::std::string>>::type&&>(__fbthrift_field_names);
+}
+
+::std::int64_t WholeStruct::get_id() const {
+  return __fbthrift_field_id;
+}
+
 ::std::int64_t& WholeStruct::set_id(::std::int64_t id_) {
   id_ref() = id_;
   return __fbthrift_field_id;
@@ -464,6 +504,14 @@ std::partial_ordering HoldsWholeStruct::operator<=>([[maybe_unused]] const Holds
   return ::apache::thrift::op::compare<HoldsWholeStruct>(*this, rhs);
 }
 
+
+const ::test::fixtures::cpp_arena::WholeStruct& HoldsWholeStruct::get_whole() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_whole;
+}
+
+::test::fixtures::cpp_arena::WholeStruct HoldsWholeStruct::get_whole() && {
+  return static_cast<::test::fixtures::cpp_arena::WholeStruct&&>(__fbthrift_field_whole);
+}
 
 void swap([[maybe_unused]] HoldsWholeStruct& a, [[maybe_unused]] HoldsWholeStruct& b) {
   using ::std::swap;
@@ -582,6 +630,22 @@ std::partial_ordering ArenaMember::operator<=>([[maybe_unused]] const ArenaMembe
   return ::apache::thrift::op::compare<ArenaMember>(*this, rhs);
 }
 
+
+const ::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type& ArenaMember::get_arena() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_arena;
+}
+
+::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type ArenaMember::get_arena() && {
+  return static_cast<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type&&>(__fbthrift_field_arena);
+}
+
+const ::test::fixtures::cpp_arena::WholeStruct& ArenaMember::get_plain() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_plain;
+}
+
+::test::fixtures::cpp_arena::WholeStruct ArenaMember::get_plain() && {
+  return static_cast<::test::fixtures::cpp_arena::WholeStruct&&>(__fbthrift_field_plain);
+}
 
 void swap([[maybe_unused]] ArenaMember& a, [[maybe_unused]] ArenaMember& b) {
   using ::std::swap;

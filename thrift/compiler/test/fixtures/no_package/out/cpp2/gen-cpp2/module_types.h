@@ -773,9 +773,27 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> no_hack_codegen_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_no_hack_codegen_field), __isset.at(8), __isset.bit(8)};
   }
+
+  /* Glean { "field": "MyIntField" } */
+  [[deprecated("Use `FOO.MyIntField().value()` instead of `FOO.get_MyIntField()`")]]
+  ::std::int64_t get_MyIntField() const;
+
   /* Glean { "field": "MyIntField" } */
   [[deprecated("Use `FOO.MyIntField() = BAR` instead of `FOO.set_MyIntField(BAR)`")]]
   ::std::int64_t& set_MyIntField(::std::int64_t MyIntField_);
+
+  /* Glean { "field": "MyStringField" } */
+  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
+  const ::std::string& get_MyStringField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_MyStringField;
+  }
+
+  /* Glean { "field": "MyStringField" } */
+  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
+  ::std::string get_MyStringField() && {
+    return static_cast<::std::string&&>(__fbthrift_field_MyStringField);
+  }
+
   /* Glean { "field": "MyStringField" } */
   template <typename T_MyStruct_MyStringField_struct_setter = ::std::string>
   [[deprecated("Use `FOO.MyStringField() = BAR` instead of `FOO.set_MyStringField(BAR)`")]]
@@ -783,6 +801,15 @@ class MyStruct final  {
     MyStringField_ref() = std::forward<T_MyStruct_MyStringField_struct_setter>(MyStringField_);
     return __fbthrift_field_MyStringField;
   }
+
+  /* Glean { "field": "MyDataField" } */
+  [[deprecated("Use `FOO.MyDataField().value()` instead of `FOO.get_MyDataField()`")]]
+  const ::cpp2::MyDataItemAlias& get_MyDataField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "MyDataField" } */
+  [[deprecated("Use `FOO.MyDataField().value()` instead of `FOO.get_MyDataField()`")]]
+  ::cpp2::MyDataItemAlias get_MyDataField() &&;
+
   /* Glean { "field": "MyDataField" } */
   template <typename T_MyStruct_MyDataField_struct_setter = ::cpp2::MyDataItemAlias>
   [[deprecated("Use `FOO.MyDataField() = BAR` instead of `FOO.set_MyDataField(BAR)`")]]
@@ -790,18 +817,47 @@ class MyStruct final  {
     MyDataField_ref() = std::forward<T_MyStruct_MyDataField_struct_setter>(MyDataField_);
     return __fbthrift_field_MyDataField;
   }
+
+  /* Glean { "field": "myEnum" } */
+  [[deprecated("Use `FOO.myEnum().value()` instead of `FOO.get_myEnum()`")]]
+  ::cpp2::MyEnum get_myEnum() const;
+
   /* Glean { "field": "myEnum" } */
   [[deprecated("Use `FOO.myEnum() = BAR` instead of `FOO.set_myEnum(BAR)`")]]
   ::cpp2::MyEnum& set_myEnum(::cpp2::MyEnum myEnum_);
+
+  /* Glean { "field": "oneway" } */
+  [[deprecated("Use `FOO.oneway().value()` instead of `FOO.get_oneway()`")]]
+  bool get_oneway() const;
+
   /* Glean { "field": "oneway" } */
   [[deprecated("Use `FOO.oneway() = BAR` instead of `FOO.set_oneway(BAR)`")]]
   bool& set_oneway(bool oneway_);
+
+  /* Glean { "field": "readonly" } */
+  [[deprecated("Use `FOO.readonly().value()` instead of `FOO.get_readonly()`")]]
+  bool get_readonly() const;
+
   /* Glean { "field": "readonly" } */
   [[deprecated("Use `FOO.readonly() = BAR` instead of `FOO.set_readonly(BAR)`")]]
   bool& set_readonly(bool readonly_);
+
+  /* Glean { "field": "idempotent" } */
+  [[deprecated("Use `FOO.idempotent().value()` instead of `FOO.get_idempotent()`")]]
+  bool get_idempotent() const;
+
   /* Glean { "field": "idempotent" } */
   [[deprecated("Use `FOO.idempotent() = BAR` instead of `FOO.set_idempotent(BAR)`")]]
   bool& set_idempotent(bool idempotent_);
+
+  /* Glean { "field": "floatSet" } */
+  [[deprecated("Use `FOO.floatSet().value()` instead of `FOO.get_floatSet()`")]]
+  const ::std::set<float>& get_floatSet() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "floatSet" } */
+  [[deprecated("Use `FOO.floatSet().value()` instead of `FOO.get_floatSet()`")]]
+  ::std::set<float> get_floatSet() &&;
+
   /* Glean { "field": "floatSet" } */
   template <typename T_MyStruct_floatSet_struct_setter = ::std::set<float>>
   [[deprecated("Use `FOO.floatSet() = BAR` instead of `FOO.set_floatSet(BAR)`")]]
@@ -809,6 +865,19 @@ class MyStruct final  {
     floatSet_ref() = std::forward<T_MyStruct_floatSet_struct_setter>(floatSet_);
     return __fbthrift_field_floatSet;
   }
+
+  /* Glean { "field": "no_hack_codegen_field" } */
+  [[deprecated("Use `FOO.no_hack_codegen_field().value()` instead of `FOO.get_no_hack_codegen_field()`")]]
+  const ::std::string& get_no_hack_codegen_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_no_hack_codegen_field;
+  }
+
+  /* Glean { "field": "no_hack_codegen_field" } */
+  [[deprecated("Use `FOO.no_hack_codegen_field().value()` instead of `FOO.get_no_hack_codegen_field()`")]]
+  ::std::string get_no_hack_codegen_field() && {
+    return static_cast<::std::string&&>(__fbthrift_field_no_hack_codegen_field);
+  }
+
   /* Glean { "field": "no_hack_codegen_field" } */
   template <typename T_MyStruct_no_hack_codegen_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.no_hack_codegen_field() = BAR` instead of `FOO.set_no_hack_codegen_field(BAR)`")]]
@@ -1027,6 +1096,15 @@ class Containers final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> StringToI64Map() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_StringToI64Map), __isset.at(2), __isset.bit(2)};
   }
+
+  /* Glean { "field": "I32List" } */
+  [[deprecated("Use `FOO.I32List().value()` instead of `FOO.get_I32List()`")]]
+  const ::std::vector<::std::int32_t>& get_I32List() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "I32List" } */
+  [[deprecated("Use `FOO.I32List().value()` instead of `FOO.get_I32List()`")]]
+  ::std::vector<::std::int32_t> get_I32List() &&;
+
   /* Glean { "field": "I32List" } */
   template <typename T_Containers_I32List_struct_setter = ::std::vector<::std::int32_t>>
   [[deprecated("Use `FOO.I32List() = BAR` instead of `FOO.set_I32List(BAR)`")]]
@@ -1034,6 +1112,15 @@ class Containers final  {
     I32List_ref() = std::forward<T_Containers_I32List_struct_setter>(I32List_);
     return __fbthrift_field_I32List;
   }
+
+  /* Glean { "field": "StringSet" } */
+  [[deprecated("Use `FOO.StringSet().value()` instead of `FOO.get_StringSet()`")]]
+  const ::std::set<::std::string>& get_StringSet() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "StringSet" } */
+  [[deprecated("Use `FOO.StringSet().value()` instead of `FOO.get_StringSet()`")]]
+  ::std::set<::std::string> get_StringSet() &&;
+
   /* Glean { "field": "StringSet" } */
   template <typename T_Containers_StringSet_struct_setter = ::std::set<::std::string>>
   [[deprecated("Use `FOO.StringSet() = BAR` instead of `FOO.set_StringSet(BAR)`")]]
@@ -1041,6 +1128,15 @@ class Containers final  {
     StringSet_ref() = std::forward<T_Containers_StringSet_struct_setter>(StringSet_);
     return __fbthrift_field_StringSet;
   }
+
+  /* Glean { "field": "StringToI64Map" } */
+  [[deprecated("Use `FOO.StringToI64Map().value()` instead of `FOO.get_StringToI64Map()`")]]
+  const ::std::map<::std::string, ::std::int64_t>& get_StringToI64Map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "StringToI64Map" } */
+  [[deprecated("Use `FOO.StringToI64Map().value()` instead of `FOO.get_StringToI64Map()`")]]
+  ::std::map<::std::string, ::std::int64_t> get_StringToI64Map() &&;
+
   /* Glean { "field": "StringToI64Map" } */
   template <typename T_Containers_StringToI64Map_struct_setter = ::std::map<::std::string, ::std::int64_t>>
   [[deprecated("Use `FOO.StringToI64Map() = BAR` instead of `FOO.set_StringToI64Map(BAR)`")]]
@@ -1256,6 +1352,42 @@ class MyUnion final  {
     __fbthrift_clear();
     ::new (std::addressof(value_.floatSet)) ::std::set<float>(std::forward<T>(t)...);
     fbthrift_type_ = folly::to_underlying(Type::floatSet);
+    return value_.floatSet;
+  }
+
+  /* Glean { "field": "myEnum" } */
+  [[deprecated("Use `FOO.myEnum().value()` instead of `FOO.get_myEnum()`")]]
+  ::cpp2::MyEnumAlias const& get_myEnum() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::myEnum) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.myEnum;
+  }
+
+  /* Glean { "field": "myStruct" } */
+  [[deprecated("Use `FOO.myStruct().value()` instead of `FOO.get_myStruct()`")]]
+  ::cpp2::MyStruct const& get_myStruct() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::myStruct) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.myStruct;
+  }
+
+  /* Glean { "field": "myDataItem" } */
+  [[deprecated("Use `FOO.myDataItem().value()` instead of `FOO.get_myDataItem()`")]]
+  ::cpp2::MyDataItem const& get_myDataItem() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::myDataItem) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.myDataItem;
+  }
+
+  /* Glean { "field": "floatSet" } */
+  [[deprecated("Use `FOO.floatSet().value()` instead of `FOO.get_floatSet()`")]]
+  ::std::set<float> const& get_floatSet() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::floatSet) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
     return value_.floatSet;
   }
 
@@ -1692,9 +1824,27 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> myUnion() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_myUnion), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "MyIntField" } */
+  [[deprecated("Use `FOO.MyIntField().value()` instead of `FOO.get_MyIntField()`")]]
+  ::std::int64_t get_MyIntField() const;
+
   /* Glean { "field": "MyIntField" } */
   [[deprecated("Use `FOO.MyIntField() = BAR` instead of `FOO.set_MyIntField(BAR)`")]]
   ::std::int64_t& set_MyIntField(::std::int64_t MyIntField_);
+
+  /* Glean { "field": "MyStringField" } */
+  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
+  const ::std::string& get_MyStringField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_MyStringField;
+  }
+
+  /* Glean { "field": "MyStringField" } */
+  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
+  ::std::string get_MyStringField() && {
+    return static_cast<::std::string&&>(__fbthrift_field_MyStringField);
+  }
+
   /* Glean { "field": "MyStringField" } */
   template <typename T_MyException_MyStringField_struct_setter = ::std::string>
   [[deprecated("Use `FOO.MyStringField() = BAR` instead of `FOO.set_MyStringField(BAR)`")]]
@@ -1702,6 +1852,15 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
     MyStringField_ref() = std::forward<T_MyException_MyStringField_struct_setter>(MyStringField_);
     return __fbthrift_field_MyStringField;
   }
+
+  /* Glean { "field": "myStruct" } */
+  [[deprecated("Use `FOO.myStruct().value()` instead of `FOO.get_myStruct()`")]]
+  const ::cpp2::MyStruct& get_myStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "myStruct" } */
+  [[deprecated("Use `FOO.myStruct().value()` instead of `FOO.get_myStruct()`")]]
+  ::cpp2::MyStruct get_myStruct() &&;
+
   /* Glean { "field": "myStruct" } */
   template <typename T_MyException_myStruct_struct_setter = ::cpp2::MyStruct>
   [[deprecated("Use `FOO.myStruct() = BAR` instead of `FOO.set_myStruct(BAR)`")]]
@@ -1709,6 +1868,15 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
     myStruct_ref() = std::forward<T_MyException_myStruct_struct_setter>(myStruct_);
     return __fbthrift_field_myStruct;
   }
+
+  /* Glean { "field": "myUnion" } */
+  [[deprecated("Use `FOO.myUnion().value()` instead of `FOO.get_myUnion()`")]]
+  const ::cpp2::MyUnion& get_myUnion() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "myUnion" } */
+  [[deprecated("Use `FOO.myUnion().value()` instead of `FOO.get_myUnion()`")]]
+  ::cpp2::MyUnion get_myUnion() &&;
+
   /* Glean { "field": "myUnion" } */
   template <typename T_MyException_myUnion_struct_setter = ::cpp2::MyUnion>
   [[deprecated("Use `FOO.myUnion() = BAR` instead of `FOO.set_myUnion(BAR)`")]]
@@ -1978,9 +2146,27 @@ class FOLLY_EXPORT MyExceptionWithMessage : public virtual apache::thrift::TExce
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> myUnion() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_myUnion), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "MyIntField" } */
+  [[deprecated("Use `FOO.MyIntField().value()` instead of `FOO.get_MyIntField()`")]]
+  ::std::int64_t get_MyIntField() const;
+
   /* Glean { "field": "MyIntField" } */
   [[deprecated("Use `FOO.MyIntField() = BAR` instead of `FOO.set_MyIntField(BAR)`")]]
   ::std::int64_t& set_MyIntField(::std::int64_t MyIntField_);
+
+  /* Glean { "field": "MyStringField" } */
+  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
+  const ::std::string& get_MyStringField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_MyStringField;
+  }
+
+  /* Glean { "field": "MyStringField" } */
+  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
+  ::std::string get_MyStringField() && {
+    return static_cast<::std::string&&>(__fbthrift_field_MyStringField);
+  }
+
   /* Glean { "field": "MyStringField" } */
   template <typename T_MyExceptionWithMessage_MyStringField_struct_setter = ::std::string>
   [[deprecated("Use `FOO.MyStringField() = BAR` instead of `FOO.set_MyStringField(BAR)`")]]
@@ -1988,6 +2174,15 @@ class FOLLY_EXPORT MyExceptionWithMessage : public virtual apache::thrift::TExce
     MyStringField_ref() = std::forward<T_MyExceptionWithMessage_MyStringField_struct_setter>(MyStringField_);
     return __fbthrift_field_MyStringField;
   }
+
+  /* Glean { "field": "myStruct" } */
+  [[deprecated("Use `FOO.myStruct().value()` instead of `FOO.get_myStruct()`")]]
+  const ::cpp2::MyStruct& get_myStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "myStruct" } */
+  [[deprecated("Use `FOO.myStruct().value()` instead of `FOO.get_myStruct()`")]]
+  ::cpp2::MyStruct get_myStruct() &&;
+
   /* Glean { "field": "myStruct" } */
   template <typename T_MyExceptionWithMessage_myStruct_struct_setter = ::cpp2::MyStruct>
   [[deprecated("Use `FOO.myStruct() = BAR` instead of `FOO.set_myStruct(BAR)`")]]
@@ -1995,6 +2190,15 @@ class FOLLY_EXPORT MyExceptionWithMessage : public virtual apache::thrift::TExce
     myStruct_ref() = std::forward<T_MyExceptionWithMessage_myStruct_struct_setter>(myStruct_);
     return __fbthrift_field_myStruct;
   }
+
+  /* Glean { "field": "myUnion" } */
+  [[deprecated("Use `FOO.myUnion().value()` instead of `FOO.get_myUnion()`")]]
+  const ::cpp2::MyUnion& get_myUnion() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "myUnion" } */
+  [[deprecated("Use `FOO.myUnion().value()` instead of `FOO.get_myUnion()`")]]
+  ::cpp2::MyUnion get_myUnion() &&;
+
   /* Glean { "field": "myUnion" } */
   template <typename T_MyExceptionWithMessage_myUnion_struct_setter = ::cpp2::MyUnion>
   [[deprecated("Use `FOO.myUnion() = BAR` instead of `FOO.set_myUnion(BAR)`")]]
@@ -2136,6 +2340,11 @@ class ReservedKeyword final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> reserved_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_reserved_field), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "reserved_field" } */
+  [[deprecated("Use `FOO.reserved_field().value()` instead of `FOO.get_reserved_field()`")]]
+  ::std::int32_t get_reserved_field() const;
+
   /* Glean { "field": "reserved_field" } */
   [[deprecated("Use `FOO.reserved_field() = BAR` instead of `FOO.set_reserved_field(BAR)`")]]
   ::std::int32_t& set_reserved_field(::std::int32_t reserved_field_);
@@ -2244,6 +2453,15 @@ class UnionToBeRenamed final  {
     return value_.reserved_field;
   }
 
+
+  /* Glean { "field": "reserved_field" } */
+  [[deprecated("Use `FOO.reserved_field().value()` instead of `FOO.get_reserved_field()`")]]
+  ::std::int32_t const& get_reserved_field() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::reserved_field) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.reserved_field;
+  }
 
   ::std::int32_t& mutable_reserved_field() {
     assert(getType() == Type::reserved_field);

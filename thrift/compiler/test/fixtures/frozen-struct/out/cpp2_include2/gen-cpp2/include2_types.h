@@ -190,9 +190,27 @@ class IncludedB final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> strField() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_strField), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "i32Field" } */
+  [[deprecated("Use `FOO.i32Field().value()` instead of `FOO.get_i32Field()`")]]
+  ::std::int32_t get_i32Field() const;
+
   /* Glean { "field": "i32Field" } */
   [[deprecated("Use `FOO.i32Field() = BAR` instead of `FOO.set_i32Field(BAR)`")]]
   ::std::int32_t& set_i32Field(::std::int32_t i32Field_);
+
+  /* Glean { "field": "strField" } */
+  [[deprecated("Use `FOO.strField().value()` instead of `FOO.get_strField()`")]]
+  const ::std::string& get_strField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_strField;
+  }
+
+  /* Glean { "field": "strField" } */
+  [[deprecated("Use `FOO.strField().value()` instead of `FOO.get_strField()`")]]
+  ::std::string get_strField() && {
+    return static_cast<::std::string&&>(__fbthrift_field_strField);
+  }
+
   /* Glean { "field": "strField" } */
   template <typename T_IncludedB_strField_struct_setter = ::std::string>
   [[deprecated("Use `FOO.strField() = BAR` instead of `FOO.set_strField(BAR)`")]]

@@ -356,6 +356,19 @@ class SerializedStruct final  {
   FOLLY_ERASE ::apache::thrift::required_field_ref<fbthrift_T&&> rs() && {
     return ::apache::thrift::required_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_rs)};
   }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  const ::std::string& get_s() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_s;
+  }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  ::std::string get_s() && {
+    return static_cast<::std::string&&>(__fbthrift_field_s);
+  }
+
   /* Glean { "field": "s" } */
   template <typename T_SerializedStruct_s_struct_setter = ::std::string>
   [[deprecated("Use `FOO.s() = BAR` instead of `FOO.set_s(BAR)`")]]
@@ -363,9 +376,25 @@ class SerializedStruct final  {
     s_ref() = std::forward<T_SerializedStruct_s_struct_setter>(s_);
     return __fbthrift_field_s;
   }
+
+  /* Glean { "field": "i" } */
+  [[deprecated("Use `FOO.i().value()` instead of `FOO.get_i()`")]]
+  ::std::int32_t get_i() const;
+
   /* Glean { "field": "i" } */
   [[deprecated("Use `FOO.i() = BAR` instead of `FOO.set_i(BAR)`")]]
   ::std::int32_t& set_i(::std::int32_t i_);
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  const ::std::string* get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  ::std::string* get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_os() && = delete;
+
   /* Glean { "field": "os" } */
   template <typename T_SerializedStruct_os_struct_setter = ::std::string>
   [[deprecated("Use `FOO.os() = BAR` instead of `FOO.set_os(BAR)`")]]
@@ -373,6 +402,19 @@ class SerializedStruct final  {
     os_ref() = std::forward<T_SerializedStruct_os_struct_setter>(os_);
     return __fbthrift_field_os;
   }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  const ::std::string& get_rs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_rs;
+  }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  ::std::string get_rs() && {
+    return static_cast<::std::string&&>(__fbthrift_field_rs);
+  }
+
   /* Glean { "field": "rs" } */
   template <typename T_SerializedStruct_rs_struct_setter = ::std::string>
   [[deprecated("Use `FOO.rs() = BAR` instead of `FOO.set_rs(BAR)`")]]
@@ -524,6 +566,24 @@ class SerializedUnion final  {
     return value_.i;
   }
 
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  ::std::string const& get_s() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::s) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.s;
+  }
+
+  /* Glean { "field": "i" } */
+  [[deprecated("Use `FOO.i().value()` instead of `FOO.get_i()`")]]
+  ::std::int32_t const& get_i() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::i) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.i;
+  }
 
   ::std::string& mutable_s() {
     assert(getType() == Type::s);
@@ -833,6 +893,19 @@ class FOLLY_EXPORT SerializedError : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::required_field_ref<fbthrift_T&&> rs() && {
     return ::apache::thrift::required_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_rs)};
   }
+
+  /* Glean { "field": "msg" } */
+  [[deprecated("Use `FOO.msg().value()` instead of `FOO.get_msg()`")]]
+  const ::std::string& get_msg() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_msg;
+  }
+
+  /* Glean { "field": "msg" } */
+  [[deprecated("Use `FOO.msg().value()` instead of `FOO.get_msg()`")]]
+  ::std::string get_msg() && {
+    return static_cast<::std::string&&>(__fbthrift_field_msg);
+  }
+
   /* Glean { "field": "msg" } */
   template <typename T_SerializedError_msg_struct_setter = ::std::string>
   [[deprecated("Use `FOO.msg() = BAR` instead of `FOO.set_msg(BAR)`")]]
@@ -840,6 +913,17 @@ class FOLLY_EXPORT SerializedError : public virtual apache::thrift::TException {
     msg_ref() = std::forward<T_SerializedError_msg_struct_setter>(msg_);
     return __fbthrift_field_msg;
   }
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  const ::std::string* get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  ::std::string* get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_os() && = delete;
+
   /* Glean { "field": "os" } */
   template <typename T_SerializedError_os_struct_setter = ::std::string>
   [[deprecated("Use `FOO.os() = BAR` instead of `FOO.set_os(BAR)`")]]
@@ -847,6 +931,19 @@ class FOLLY_EXPORT SerializedError : public virtual apache::thrift::TException {
     os_ref() = std::forward<T_SerializedError_os_struct_setter>(os_);
     return __fbthrift_field_os;
   }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  const ::std::string& get_rs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_rs;
+  }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  ::std::string get_rs() && {
+    return static_cast<::std::string&&>(__fbthrift_field_rs);
+  }
+
   /* Glean { "field": "rs" } */
   template <typename T_SerializedError_rs_struct_setter = ::std::string>
   [[deprecated("Use `FOO.rs() = BAR` instead of `FOO.set_rs(BAR)`")]]
@@ -1110,6 +1207,19 @@ class MarshalStruct final  {
   FOLLY_ERASE ::apache::thrift::required_field_ref<fbthrift_T&&> rs() && {
     return ::apache::thrift::required_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_rs)};
   }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  const ::std::string& get_s() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_s;
+  }
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  ::std::string get_s() && {
+    return static_cast<::std::string&&>(__fbthrift_field_s);
+  }
+
   /* Glean { "field": "s" } */
   template <typename T_MarshalStruct_s_struct_setter = ::std::string>
   [[deprecated("Use `FOO.s() = BAR` instead of `FOO.set_s(BAR)`")]]
@@ -1117,9 +1227,25 @@ class MarshalStruct final  {
     s_ref() = std::forward<T_MarshalStruct_s_struct_setter>(s_);
     return __fbthrift_field_s;
   }
+
+  /* Glean { "field": "i" } */
+  [[deprecated("Use `FOO.i().value()` instead of `FOO.get_i()`")]]
+  ::std::int32_t get_i() const;
+
   /* Glean { "field": "i" } */
   [[deprecated("Use `FOO.i() = BAR` instead of `FOO.set_i(BAR)`")]]
   ::std::int32_t& set_i(::std::int32_t i_);
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  const ::std::string* get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  ::std::string* get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_os() && = delete;
+
   /* Glean { "field": "os" } */
   template <typename T_MarshalStruct_os_struct_setter = ::std::string>
   [[deprecated("Use `FOO.os() = BAR` instead of `FOO.set_os(BAR)`")]]
@@ -1127,6 +1253,19 @@ class MarshalStruct final  {
     os_ref() = std::forward<T_MarshalStruct_os_struct_setter>(os_);
     return __fbthrift_field_os;
   }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  const ::std::string& get_rs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_rs;
+  }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  ::std::string get_rs() && {
+    return static_cast<::std::string&&>(__fbthrift_field_rs);
+  }
+
   /* Glean { "field": "rs" } */
   template <typename T_MarshalStruct_rs_struct_setter = ::std::string>
   [[deprecated("Use `FOO.rs() = BAR` instead of `FOO.set_rs(BAR)`")]]
@@ -1278,6 +1417,24 @@ class MarshalUnion final  {
     return value_.i;
   }
 
+
+  /* Glean { "field": "s" } */
+  [[deprecated("Use `FOO.s().value()` instead of `FOO.get_s()`")]]
+  ::std::string const& get_s() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::s) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.s;
+  }
+
+  /* Glean { "field": "i" } */
+  [[deprecated("Use `FOO.i().value()` instead of `FOO.get_i()`")]]
+  ::std::int32_t const& get_i() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::i) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.i;
+  }
 
   ::std::string& mutable_s() {
     assert(getType() == Type::s);
@@ -1587,6 +1744,19 @@ class FOLLY_EXPORT MarshalError : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::required_field_ref<fbthrift_T&&> rs() && {
     return ::apache::thrift::required_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_rs)};
   }
+
+  /* Glean { "field": "msg" } */
+  [[deprecated("Use `FOO.msg().value()` instead of `FOO.get_msg()`")]]
+  const ::std::string& get_msg() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_msg;
+  }
+
+  /* Glean { "field": "msg" } */
+  [[deprecated("Use `FOO.msg().value()` instead of `FOO.get_msg()`")]]
+  ::std::string get_msg() && {
+    return static_cast<::std::string&&>(__fbthrift_field_msg);
+  }
+
   /* Glean { "field": "msg" } */
   template <typename T_MarshalError_msg_struct_setter = ::std::string>
   [[deprecated("Use `FOO.msg() = BAR` instead of `FOO.set_msg(BAR)`")]]
@@ -1594,6 +1764,17 @@ class FOLLY_EXPORT MarshalError : public virtual apache::thrift::TException {
     msg_ref() = std::forward<T_MarshalError_msg_struct_setter>(msg_);
     return __fbthrift_field_msg;
   }
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  const ::std::string* get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "os" } */
+  [[deprecated("Use `FOO.os().value()` instead of `FOO.get_os()`")]]
+  ::std::string* get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_os() && = delete;
+
   /* Glean { "field": "os" } */
   template <typename T_MarshalError_os_struct_setter = ::std::string>
   [[deprecated("Use `FOO.os() = BAR` instead of `FOO.set_os(BAR)`")]]
@@ -1601,6 +1782,19 @@ class FOLLY_EXPORT MarshalError : public virtual apache::thrift::TException {
     os_ref() = std::forward<T_MarshalError_os_struct_setter>(os_);
     return __fbthrift_field_os;
   }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  const ::std::string& get_rs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_rs;
+  }
+
+  /* Glean { "field": "rs" } */
+  [[deprecated("Use `FOO.rs().value()` instead of `FOO.get_rs()`")]]
+  ::std::string get_rs() && {
+    return static_cast<::std::string&&>(__fbthrift_field_rs);
+  }
+
   /* Glean { "field": "rs" } */
   template <typename T_MarshalError_rs_struct_setter = ::std::string>
   [[deprecated("Use `FOO.rs() = BAR` instead of `FOO.set_rs(BAR)`")]]

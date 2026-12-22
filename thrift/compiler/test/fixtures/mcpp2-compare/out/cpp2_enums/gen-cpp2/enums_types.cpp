@@ -193,6 +193,10 @@ std::partial_ordering SomeStruct::operator<=>([[maybe_unused]] const SomeStruct&
 }
 
 
+::std::int32_t SomeStruct::get_fieldA() const {
+  return __fbthrift_field_fieldA;
+}
+
 ::std::int32_t& SomeStruct::set_fieldA(::std::int32_t fieldA_) {
   fieldA_ref() = fieldA_;
   return __fbthrift_field_fieldA;

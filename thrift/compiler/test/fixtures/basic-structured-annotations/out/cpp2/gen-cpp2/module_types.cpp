@@ -154,6 +154,10 @@ std::partial_ordering structured_annotation_inline::operator<=>([[maybe_unused]]
 }
 
 
+::std::int64_t structured_annotation_inline::get_count() const {
+  return __fbthrift_field_count;
+}
+
 ::std::int64_t& structured_annotation_inline::set_count(::std::int64_t count_) {
   count_ref() = count_;
   return __fbthrift_field_count;
@@ -310,6 +314,14 @@ std::partial_ordering structured_annotation_recursive::operator<=>([[maybe_unuse
 }
 
 
+const ::test::fixtures::basic_structured_annotations::structured_annotation_forward& structured_annotation_recursive::get_forward() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_forward;
+}
+
+::test::fixtures::basic_structured_annotations::structured_annotation_forward structured_annotation_recursive::get_forward() && {
+  return static_cast<::test::fixtures::basic_structured_annotations::structured_annotation_forward&&>(__fbthrift_field_forward);
+}
+
 void swap([[maybe_unused]] structured_annotation_recursive& a, [[maybe_unused]] structured_annotation_recursive& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_name, b.__fbthrift_field_name);
@@ -361,6 +373,10 @@ std::partial_ordering structured_annotation_forward::operator<=>([[maybe_unused]
   return ::apache::thrift::op::compare<structured_annotation_forward>(*this, rhs);
 }
 
+
+::std::int64_t structured_annotation_forward::get_count() const {
+  return __fbthrift_field_count;
+}
 
 ::std::int64_t& structured_annotation_forward::set_count(::std::int64_t count_) {
   count_ref() = count_;
@@ -433,6 +449,14 @@ std::partial_ordering structured_annotation_nested::operator<=>([[maybe_unused]]
   return ::apache::thrift::op::compare<structured_annotation_nested>(*this, rhs);
 }
 
+
+const ::test::fixtures::basic_structured_annotations::structured_annotation_with_default& structured_annotation_nested::get_nest() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_nest;
+}
+
+::test::fixtures::basic_structured_annotations::structured_annotation_with_default structured_annotation_nested::get_nest() && {
+  return static_cast<::test::fixtures::basic_structured_annotations::structured_annotation_with_default&&>(__fbthrift_field_nest);
+}
 
 void swap([[maybe_unused]] structured_annotation_nested& a, [[maybe_unused]] structured_annotation_nested& b) {
   using ::std::swap;
@@ -526,9 +550,17 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
+::std::int64_t MyStruct::get_annotated_field() const {
+  return __fbthrift_field_annotated_field;
+}
+
 ::std::int64_t& MyStruct::set_annotated_field(::std::int64_t annotated_field_) {
   annotated_field_ref() = annotated_field_;
   return __fbthrift_field_annotated_field;
+}
+
+::std::int64_t MyStruct::get_annotated_nested() const {
+  return __fbthrift_field_annotated_nested;
 }
 
 ::std::int64_t& MyStruct::set_annotated_nested(::std::int64_t annotated_nested_) {

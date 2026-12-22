@@ -98,6 +98,10 @@ std::partial_ordering Child::operator<=>([[maybe_unused]] const Child& rhs) cons
 }
 
 
+::std::int32_t Child::get_value() const {
+  return __fbthrift_field_value;
+}
+
 ::std::int32_t& Child::set_value(::std::int32_t value_) {
   value_ref() = value_;
   return __fbthrift_field_value;

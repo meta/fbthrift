@@ -274,6 +274,11 @@ class Foo final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "field" } */
+  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
+  ::std::int32_t get_field() const;
+
   /* Glean { "field": "field" } */
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
   ::std::int32_t& set_field(::std::int32_t field_);
@@ -413,6 +418,15 @@ class Bar final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> list_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_list_field), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  const ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>& get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo> get_list_field() &&;
+
   /* Glean { "field": "list_field" } */
   template <typename T_Bar_list_field_struct_setter = ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>
   [[deprecated("Use `FOO.list_field() = BAR` instead of `FOO.set_list_field(BAR)`")]]
@@ -592,6 +606,15 @@ class Baz final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> nested_list_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_nested_list_field), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  const ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>& get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo> get_list_field() &&;
+
   /* Glean { "field": "list_field" } */
   template <typename T_Baz_list_field_struct_setter = ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>
   [[deprecated("Use `FOO.list_field() = BAR` instead of `FOO.set_list_field(BAR)`")]]
@@ -599,6 +622,15 @@ class Baz final  {
     list_field_ref() = std::forward<T_Baz_list_field_struct_setter>(list_field_);
     return __fbthrift_field_list_field;
   }
+
+  /* Glean { "field": "nested_list_field" } */
+  [[deprecated("Use `FOO.nested_list_field().value()` instead of `FOO.get_nested_list_field()`")]]
+  const ::std::vector<::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>& get_nested_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "nested_list_field" } */
+  [[deprecated("Use `FOO.nested_list_field().value()` instead of `FOO.get_nested_list_field()`")]]
+  ::std::vector<::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>> get_nested_list_field() &&;
+
   /* Glean { "field": "nested_list_field" } */
   template <typename T_Baz_nested_list_field_struct_setter = ::std::vector<::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>>
   [[deprecated("Use `FOO.nested_list_field() = BAR` instead of `FOO.set_nested_list_field(BAR)`")]]
@@ -1205,12 +1237,31 @@ class OpEncodeStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> adapted_list_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_adapted_list_field), __isset.at(10), __isset.bit(10)};
   }
+
+  /* Glean { "field": "int_field" } */
+  [[deprecated("Use `FOO.int_field().value()` instead of `FOO.get_int_field()`")]]
+  ::std::int32_t get_int_field() const;
+
   /* Glean { "field": "int_field" } */
   [[deprecated("Use `FOO.int_field() = BAR` instead of `FOO.set_int_field(BAR)`")]]
   ::std::int32_t& set_int_field(::std::int32_t int_field_);
+
+  /* Glean { "field": "enum_field" } */
+  [[deprecated("Use `FOO.enum_field().value()` instead of `FOO.get_enum_field()`")]]
+  ::facebook::thrift::test::fixtures::encode::Enum get_enum_field() const;
+
   /* Glean { "field": "enum_field" } */
   [[deprecated("Use `FOO.enum_field() = BAR` instead of `FOO.set_enum_field(BAR)`")]]
   ::facebook::thrift::test::fixtures::encode::Enum& set_enum_field(::facebook::thrift::test::fixtures::encode::Enum enum_field_);
+
+  /* Glean { "field": "foo_field" } */
+  [[deprecated("Use `FOO.foo_field().value()` instead of `FOO.get_foo_field()`")]]
+  const ::facebook::thrift::test::fixtures::encode::Foo& get_foo_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "foo_field" } */
+  [[deprecated("Use `FOO.foo_field().value()` instead of `FOO.get_foo_field()`")]]
+  ::facebook::thrift::test::fixtures::encode::Foo get_foo_field() &&;
+
   /* Glean { "field": "foo_field" } */
   template <typename T_OpEncodeStruct_foo_field_struct_setter = ::facebook::thrift::test::fixtures::encode::Foo>
   [[deprecated("Use `FOO.foo_field() = BAR` instead of `FOO.set_foo_field(BAR)`")]]
@@ -1218,6 +1269,15 @@ class OpEncodeStruct final  {
     foo_field_ref() = std::forward<T_OpEncodeStruct_foo_field_struct_setter>(foo_field_);
     return __fbthrift_field_foo_field;
   }
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  const ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>& get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_field" } */
+  [[deprecated("Use `FOO.list_field().value()` instead of `FOO.get_list_field()`")]]
+  ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo> get_list_field() &&;
+
   /* Glean { "field": "list_field" } */
   template <typename T_OpEncodeStruct_list_field_struct_setter = ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>
   [[deprecated("Use `FOO.list_field() = BAR` instead of `FOO.set_list_field(BAR)`")]]
@@ -1225,6 +1285,15 @@ class OpEncodeStruct final  {
     list_field_ref() = std::forward<T_OpEncodeStruct_list_field_struct_setter>(list_field_);
     return __fbthrift_field_list_field;
   }
+
+  /* Glean { "field": "list_cpp_type_field" } */
+  [[deprecated("Use `FOO.list_cpp_type_field().value()` instead of `FOO.get_list_cpp_type_field()`")]]
+  const ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>& get_list_cpp_type_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "list_cpp_type_field" } */
+  [[deprecated("Use `FOO.list_cpp_type_field().value()` instead of `FOO.get_list_cpp_type_field()`")]]
+  ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo> get_list_cpp_type_field() &&;
+
   /* Glean { "field": "list_cpp_type_field" } */
   template <typename T_OpEncodeStruct_list_cpp_type_field_struct_setter = ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>
   [[deprecated("Use `FOO.list_cpp_type_field() = BAR` instead of `FOO.set_list_cpp_type_field(BAR)`")]]
@@ -1232,6 +1301,15 @@ class OpEncodeStruct final  {
     list_cpp_type_field_ref() = std::forward<T_OpEncodeStruct_list_cpp_type_field_struct_setter>(list_cpp_type_field_);
     return __fbthrift_field_list_cpp_type_field;
   }
+
+  /* Glean { "field": "set_field" } */
+  [[deprecated("Use `FOO.set_field().value()` instead of `FOO.get_set_field()`")]]
+  const ::std::set<::facebook::thrift::test::fixtures::encode::AdaptedFoo>& get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "set_field" } */
+  [[deprecated("Use `FOO.set_field().value()` instead of `FOO.get_set_field()`")]]
+  ::std::set<::facebook::thrift::test::fixtures::encode::AdaptedFoo> get_set_field() &&;
+
   /* Glean { "field": "set_field" } */
   template <typename T_OpEncodeStruct_set_field_struct_setter = ::std::set<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>
   [[deprecated("Use `FOO.set_field() = BAR` instead of `FOO.set_set_field(BAR)`")]]
@@ -1239,6 +1317,15 @@ class OpEncodeStruct final  {
     set_field_ref() = std::forward<T_OpEncodeStruct_set_field_struct_setter>(set_field_);
     return __fbthrift_field_set_field;
   }
+
+  /* Glean { "field": "map_field" } */
+  [[deprecated("Use `FOO.map_field().value()` instead of `FOO.get_map_field()`")]]
+  const ::std::map<::facebook::thrift::test::fixtures::encode::AdaptedFoo, ::facebook::thrift::test::fixtures::encode::AdaptedFoo>& get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "map_field" } */
+  [[deprecated("Use `FOO.map_field().value()` instead of `FOO.get_map_field()`")]]
+  ::std::map<::facebook::thrift::test::fixtures::encode::AdaptedFoo, ::facebook::thrift::test::fixtures::encode::AdaptedFoo> get_map_field() &&;
+
   /* Glean { "field": "map_field" } */
   template <typename T_OpEncodeStruct_map_field_struct_setter = ::std::map<::facebook::thrift::test::fixtures::encode::AdaptedFoo, ::facebook::thrift::test::fixtures::encode::AdaptedFoo>>
   [[deprecated("Use `FOO.map_field() = BAR` instead of `FOO.set_map_field(BAR)`")]]
@@ -1246,6 +1333,15 @@ class OpEncodeStruct final  {
     map_field_ref() = std::forward<T_OpEncodeStruct_map_field_struct_setter>(map_field_);
     return __fbthrift_field_map_field;
   }
+
+  /* Glean { "field": "nested_field" } */
+  [[deprecated("Use `FOO.nested_field().value()` instead of `FOO.get_nested_field()`")]]
+  const ::std::map<::std::int32_t, ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>& get_nested_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "nested_field" } */
+  [[deprecated("Use `FOO.nested_field().value()` instead of `FOO.get_nested_field()`")]]
+  ::std::map<::std::int32_t, ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>> get_nested_field() &&;
+
   /* Glean { "field": "nested_field" } */
   template <typename T_OpEncodeStruct_nested_field_struct_setter = ::std::map<::std::int32_t, ::std::vector<::facebook::thrift::test::fixtures::encode::AdaptedFoo>>>
   [[deprecated("Use `FOO.nested_field() = BAR` instead of `FOO.set_nested_field(BAR)`")]]
@@ -1253,6 +1349,15 @@ class OpEncodeStruct final  {
     nested_field_ref() = std::forward<T_OpEncodeStruct_nested_field_struct_setter>(nested_field_);
     return __fbthrift_field_nested_field;
   }
+
+  /* Glean { "field": "bar_field" } */
+  [[deprecated("Use `FOO.bar_field().value()` instead of `FOO.get_bar_field()`")]]
+  const ::facebook::thrift::test::fixtures::encode::Bar& get_bar_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "bar_field" } */
+  [[deprecated("Use `FOO.bar_field().value()` instead of `FOO.get_bar_field()`")]]
+  ::facebook::thrift::test::fixtures::encode::Bar get_bar_field() &&;
+
   /* Glean { "field": "bar_field" } */
   template <typename T_OpEncodeStruct_bar_field_struct_setter = ::facebook::thrift::test::fixtures::encode::Bar>
   [[deprecated("Use `FOO.bar_field() = BAR` instead of `FOO.set_bar_field(BAR)`")]]

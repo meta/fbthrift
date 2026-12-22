@@ -419,9 +419,27 @@ class structured_annotation_inline final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> name() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_name), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "count" } */
+  [[deprecated("Use `FOO.count().value()` instead of `FOO.get_count()`")]]
+  ::std::int64_t get_count() const;
+
   /* Glean { "field": "count" } */
   [[deprecated("Use `FOO.count() = BAR` instead of `FOO.set_count(BAR)`")]]
   ::std::int64_t& set_count(::std::int64_t count_);
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_name;
+  }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  ::std::string get_name() && {
+    return static_cast<::std::string&&>(__fbthrift_field_name);
+  }
+
   /* Glean { "field": "name" } */
   template <typename T_structured_annotation_inline_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -561,6 +579,19 @@ class structured_annotation_with_default final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> name() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_name), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_name;
+  }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  ::std::string get_name() && {
+    return static_cast<::std::string&&>(__fbthrift_field_name);
+  }
+
   /* Glean { "field": "name" } */
   template <typename T_structured_annotation_with_default_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -699,6 +730,11 @@ class structured_annotation_forward final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> count() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_count), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "count" } */
+  [[deprecated("Use `FOO.count().value()` instead of `FOO.get_count()`")]]
+  ::std::int64_t get_count() const;
+
   /* Glean { "field": "count" } */
   [[deprecated("Use `FOO.count() = BAR` instead of `FOO.set_count(BAR)`")]]
   ::std::int64_t& set_count(::std::int64_t count_);
@@ -917,6 +953,19 @@ class structured_annotation_recursive final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> forward() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_forward), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_name;
+  }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  ::std::string get_name() && {
+    return static_cast<::std::string&&>(__fbthrift_field_name);
+  }
+
   /* Glean { "field": "name" } */
   template <typename T_structured_annotation_recursive_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -924,6 +973,15 @@ class structured_annotation_recursive final  {
     name_ref() = std::forward<T_structured_annotation_recursive_name_struct_setter>(name_);
     return __fbthrift_field_name;
   }
+
+  /* Glean { "field": "forward" } */
+  [[deprecated("Use `FOO.forward().value()` instead of `FOO.get_forward()`")]]
+  const ::test::fixtures::basic_structured_annotations::structured_annotation_forward& get_forward() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "forward" } */
+  [[deprecated("Use `FOO.forward().value()` instead of `FOO.get_forward()`")]]
+  ::test::fixtures::basic_structured_annotations::structured_annotation_forward get_forward() &&;
+
   /* Glean { "field": "forward" } */
   template <typename T_structured_annotation_recursive_forward_struct_setter = ::test::fixtures::basic_structured_annotations::structured_annotation_forward>
   [[deprecated("Use `FOO.forward() = BAR` instead of `FOO.set_forward(BAR)`")]]
@@ -1103,6 +1161,19 @@ class structured_annotation_nested final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> nest() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_nest), __isset.at(1), __isset.bit(1)};
   }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_name;
+  }
+
+  /* Glean { "field": "name" } */
+  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
+  ::std::string get_name() && {
+    return static_cast<::std::string&&>(__fbthrift_field_name);
+  }
+
   /* Glean { "field": "name" } */
   template <typename T_structured_annotation_nested_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -1110,6 +1181,15 @@ class structured_annotation_nested final  {
     name_ref() = std::forward<T_structured_annotation_nested_name_struct_setter>(name_);
     return __fbthrift_field_name;
   }
+
+  /* Glean { "field": "nest" } */
+  [[deprecated("Use `FOO.nest().value()` instead of `FOO.get_nest()`")]]
+  const ::test::fixtures::basic_structured_annotations::structured_annotation_with_default& get_nest() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "nest" } */
+  [[deprecated("Use `FOO.nest().value()` instead of `FOO.get_nest()`")]]
+  ::test::fixtures::basic_structured_annotations::structured_annotation_with_default get_nest() &&;
+
   /* Glean { "field": "nest" } */
   template <typename T_structured_annotation_nested_nest_struct_setter = ::test::fixtures::basic_structured_annotations::structured_annotation_with_default>
   [[deprecated("Use `FOO.nest() = BAR` instead of `FOO.set_nest(BAR)`")]]
@@ -1380,9 +1460,27 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> annotated_nested() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_annotated_nested), __isset.at(3), __isset.bit(3)};
   }
+
+  /* Glean { "field": "annotated_field" } */
+  [[deprecated("Use `FOO.annotated_field().value()` instead of `FOO.get_annotated_field()`")]]
+  ::std::int64_t get_annotated_field() const;
+
   /* Glean { "field": "annotated_field" } */
   [[deprecated("Use `FOO.annotated_field() = BAR` instead of `FOO.set_annotated_field(BAR)`")]]
   ::std::int64_t& set_annotated_field(::std::int64_t annotated_field_);
+
+  /* Glean { "field": "annotated_type" } */
+  [[deprecated("Use `FOO.annotated_type().value()` instead of `FOO.get_annotated_type()`")]]
+  const ::test::fixtures::basic_structured_annotations::annotated_inline_string& get_annotated_type() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_annotated_type;
+  }
+
+  /* Glean { "field": "annotated_type" } */
+  [[deprecated("Use `FOO.annotated_type().value()` instead of `FOO.get_annotated_type()`")]]
+  ::test::fixtures::basic_structured_annotations::annotated_inline_string get_annotated_type() && {
+    return static_cast<::test::fixtures::basic_structured_annotations::annotated_inline_string&&>(__fbthrift_field_annotated_type);
+  }
+
   /* Glean { "field": "annotated_type" } */
   template <typename T_MyStruct_annotated_type_struct_setter = ::test::fixtures::basic_structured_annotations::annotated_inline_string>
   [[deprecated("Use `FOO.annotated_type() = BAR` instead of `FOO.set_annotated_type(BAR)`")]]
@@ -1390,6 +1488,19 @@ class MyStruct final  {
     annotated_type_ref() = std::forward<T_MyStruct_annotated_type_struct_setter>(annotated_type_);
     return __fbthrift_field_annotated_type;
   }
+
+  /* Glean { "field": "annotated_recursive" } */
+  [[deprecated("Use `FOO.annotated_recursive().value()` instead of `FOO.get_annotated_recursive()`")]]
+  const ::std::string& get_annotated_recursive() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_annotated_recursive;
+  }
+
+  /* Glean { "field": "annotated_recursive" } */
+  [[deprecated("Use `FOO.annotated_recursive().value()` instead of `FOO.get_annotated_recursive()`")]]
+  ::std::string get_annotated_recursive() && {
+    return static_cast<::std::string&&>(__fbthrift_field_annotated_recursive);
+  }
+
   /* Glean { "field": "annotated_recursive" } */
   template <typename T_MyStruct_annotated_recursive_struct_setter = ::std::string>
   [[deprecated("Use `FOO.annotated_recursive() = BAR` instead of `FOO.set_annotated_recursive(BAR)`")]]
@@ -1397,6 +1508,11 @@ class MyStruct final  {
     annotated_recursive_ref() = std::forward<T_MyStruct_annotated_recursive_struct_setter>(annotated_recursive_);
     return __fbthrift_field_annotated_recursive;
   }
+
+  /* Glean { "field": "annotated_nested" } */
+  [[deprecated("Use `FOO.annotated_nested().value()` instead of `FOO.get_annotated_nested()`")]]
+  ::std::int64_t get_annotated_nested() const;
+
   /* Glean { "field": "annotated_nested" } */
   [[deprecated("Use `FOO.annotated_nested() = BAR` instead of `FOO.set_annotated_nested(BAR)`")]]
   ::std::int64_t& set_annotated_nested(::std::int64_t annotated_nested_);
@@ -1538,6 +1654,19 @@ class FOLLY_EXPORT MyException : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> context() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_context), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "context" } */
+  [[deprecated("Use `FOO.context().value()` instead of `FOO.get_context()`")]]
+  const ::std::string& get_context() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_context;
+  }
+
+  /* Glean { "field": "context" } */
+  [[deprecated("Use `FOO.context().value()` instead of `FOO.get_context()`")]]
+  ::std::string get_context() && {
+    return static_cast<::std::string&&>(__fbthrift_field_context);
+  }
+
   /* Glean { "field": "context" } */
   template <typename T_MyException_context_struct_setter = ::std::string>
   [[deprecated("Use `FOO.context() = BAR` instead of `FOO.set_context(BAR)`")]]
@@ -1693,6 +1822,24 @@ class MyUnion final  {
     return value_.second;
   }
 
+
+  /* Glean { "field": "first" } */
+  [[deprecated("Use `FOO.first().value()` instead of `FOO.get_first()`")]]
+  ::test::fixtures::basic_structured_annotations::annotated_inline_string const& get_first() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::first) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.first;
+  }
+
+  /* Glean { "field": "second" } */
+  [[deprecated("Use `FOO.second().value()` instead of `FOO.get_second()`")]]
+  ::test::fixtures::basic_structured_annotations::annotated_inline_i64 const& get_second() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    if (getType() != Type::second) {
+      ::apache::thrift::detail::throw_on_bad_union_field_access();
+    }
+    return value_.second;
+  }
 
   ::test::fixtures::basic_structured_annotations::annotated_inline_string& mutable_first() {
     assert(getType() == Type::first);

@@ -64,6 +64,10 @@ std::partial_ordering SimpleStruct::operator<=>([[maybe_unused]] const SimpleStr
 }
 
 
+::std::int32_t SimpleStruct::get_field() const {
+  return __fbthrift_field_field;
+}
+
 ::std::int32_t& SimpleStruct::set_field(::std::int32_t field_) {
   field_ref() = field_;
   return __fbthrift_field_field;
@@ -106,6 +110,14 @@ std::partial_ordering ComplexStruct::operator<=>([[maybe_unused]] const ComplexS
   return ::apache::thrift::op::compare<ComplexStruct>(*this, rhs);
 }
 
+
+const ::cpp2_struct_footprint::SimpleStruct& ComplexStruct::get_nested() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_nested;
+}
+
+::cpp2_struct_footprint::SimpleStruct ComplexStruct::get_nested() && {
+  return static_cast<::cpp2_struct_footprint::SimpleStruct&&>(__fbthrift_field_nested);
+}
 
 void swap([[maybe_unused]] ComplexStruct& a, [[maybe_unused]] ComplexStruct& b) {
   using ::std::swap;

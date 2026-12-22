@@ -573,6 +573,10 @@ std::partial_ordering SinkException2::operator<=>([[maybe_unused]] const SinkExc
 }
 
 
+::std::int64_t SinkException2::get_reason() const {
+  return __fbthrift_field_reason;
+}
+
 ::std::int64_t& SinkException2::set_reason(::std::int64_t reason_) {
   reason_ref() = reason_;
   return __fbthrift_field_reason;

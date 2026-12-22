@@ -83,9 +83,17 @@ std::partial_ordering SmallStruct::operator<=>([[maybe_unused]] const SmallStruc
 }
 
 
+bool SmallStruct::get_small_A() const {
+  return __fbthrift_field_small_A;
+}
+
 bool& SmallStruct::set_small_A(bool small_A_) {
   small_A_ref() = small_A_;
   return __fbthrift_field_small_A;
+}
+
+::std::int32_t SmallStruct::get_small_B() const {
+  return __fbthrift_field_small_B;
 }
 
 ::std::int32_t& SmallStruct::set_small_B(::std::int32_t small_B_) {
@@ -363,14 +371,98 @@ std::partial_ordering containerStruct::operator<=>([[maybe_unused]] const contai
 }
 
 
+bool containerStruct::get_fieldA() const {
+  return __fbthrift_field_fieldA;
+}
+
 bool& containerStruct::set_fieldA(bool fieldA_) {
   fieldA_ref() = fieldA_;
   return __fbthrift_field_fieldA;
 }
 
+const ::std::map<::std::string, bool>& containerStruct::get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldB;
+}
+
+::std::map<::std::string, bool> containerStruct::get_fieldB() && {
+  return static_cast<::std::map<::std::string, bool>&&>(__fbthrift_field_fieldB);
+}
+
+const ::std::set<::std::int32_t>& containerStruct::get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldC;
+}
+
+::std::set<::std::int32_t> containerStruct::get_fieldC() && {
+  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_fieldC);
+}
+
+const ::std::vector<::std::vector<::std::vector<::std::int32_t>>>& containerStruct::get_fieldF() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldF;
+}
+
+::std::vector<::std::vector<::std::vector<::std::int32_t>>> containerStruct::get_fieldF() && {
+  return static_cast<::std::vector<::std::vector<::std::vector<::std::int32_t>>>&&>(__fbthrift_field_fieldF);
+}
+
+const ::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>>& containerStruct::get_fieldG() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldG;
+}
+
+::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>> containerStruct::get_fieldG() && {
+  return static_cast<::std::map<::std::string, ::std::map<::std::string, ::std::map<::std::string, ::std::int32_t>>>&&>(__fbthrift_field_fieldG);
+}
+
+const ::std::vector<::std::set<::std::int32_t>>& containerStruct::get_fieldH() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldH;
+}
+
+::std::vector<::std::set<::std::int32_t>> containerStruct::get_fieldH() && {
+  return static_cast<::std::vector<::std::set<::std::int32_t>>&&>(__fbthrift_field_fieldH);
+}
+
+bool containerStruct::get_fieldI() const {
+  return __fbthrift_field_fieldI;
+}
+
 bool& containerStruct::set_fieldI(bool fieldI_) {
   fieldI_ref() = fieldI_;
   return __fbthrift_field_fieldI;
+}
+
+const ::std::map<::std::string, ::std::vector<::std::int32_t>>& containerStruct::get_fieldJ() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldJ;
+}
+
+::std::map<::std::string, ::std::vector<::std::int32_t>> containerStruct::get_fieldJ() && {
+  return static_cast<::std::map<::std::string, ::std::vector<::std::int32_t>>&&>(__fbthrift_field_fieldJ);
+}
+
+const ::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>>& containerStruct::get_fieldK() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldK;
+}
+
+::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>> containerStruct::get_fieldK() && {
+  return static_cast<::std::vector<::std::vector<::std::vector<::std::vector<::std::int32_t>>>>&&>(__fbthrift_field_fieldK);
+}
+
+const ::std::set<::std::set<::std::set<bool>>>& containerStruct::get_fieldL() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldL;
+}
+
+::std::set<::std::set<::std::set<bool>>> containerStruct::get_fieldL() && {
+  return static_cast<::std::set<::std::set<::std::set<bool>>>&&>(__fbthrift_field_fieldL);
+}
+
+const ::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>>& containerStruct::get_fieldM() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return __fbthrift_field_fieldM;
+}
+
+::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>> containerStruct::get_fieldM() && {
+  return static_cast<::std::map<::std::set<::std::vector<::std::int32_t>>, ::std::map<::std::vector<::std::set<::std::string>>, ::std::string>>&&>(__fbthrift_field_fieldM);
+}
+
+::cpp2::MyEnumA containerStruct::get_fieldQ() const {
+  return __fbthrift_field_fieldQ;
 }
 
 ::cpp2::MyEnumA& containerStruct::set_fieldQ(::cpp2::MyEnumA fieldQ_) {

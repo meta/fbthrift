@@ -180,6 +180,19 @@ class Mixin1 final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field1() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field1), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  const ::std::string& get_field1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_field1;
+  }
+
+  /* Glean { "field": "field1" } */
+  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
+  ::std::string get_field1() && {
+    return static_cast<::std::string&&>(__fbthrift_field_field1);
+  }
+
   /* Glean { "field": "field1" } */
   template <typename T_Mixin1_field1_struct_setter = ::std::string>
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
@@ -370,6 +383,15 @@ class Mixin2 final  {
   FOLLY_ERASE auto field1_ref() &&      { return std::move(*this).field1(); }
   [[deprecated("field1_ref() is deprecated, use field1() instead.")]]
   FOLLY_ERASE auto field1_ref() const&& { return std::move(*this).field1(); }
+
+  /* Glean { "field": "m1" } */
+  [[deprecated("Use `FOO.m1().value()` instead of `FOO.get_m1()`")]]
+  const ::cpp2::Mixin1& get_m1() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "m1" } */
+  [[deprecated("Use `FOO.m1().value()` instead of `FOO.get_m1()`")]]
+  ::cpp2::Mixin1 get_m1() &&;
+
   /* Glean { "field": "m1" } */
   template <typename T_Mixin2_m1_struct_setter = ::cpp2::Mixin1>
   [[deprecated("Use `FOO.m1() = BAR` instead of `FOO.set_m1(BAR)`")]]
@@ -377,6 +399,17 @@ class Mixin2 final  {
     m1_ref() = std::forward<T_Mixin2_m1_struct_setter>(m1_);
     return __fbthrift_field_m1;
   }
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  const ::std::string* get_field2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "field2" } */
+  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
+  ::std::string* get_field2() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  ::std::string* get_field2() && = delete;
+
   /* Glean { "field": "field2" } */
   template <typename T_Mixin2_field2_struct_setter = ::std::string>
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
@@ -515,6 +548,19 @@ class Mixin3Base final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field3() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field3), __isset.at(0), __isset.bit(0)};
   }
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  const ::std::string& get_field3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_field3;
+  }
+
+  /* Glean { "field": "field3" } */
+  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
+  ::std::string get_field3() && {
+    return static_cast<::std::string&&>(__fbthrift_field_field3);
+  }
+
   /* Glean { "field": "field3" } */
   template <typename T_Mixin3Base_field3_struct_setter = ::std::string>
   [[deprecated("Use `FOO.field3() = BAR` instead of `FOO.set_field3(BAR)`")]]
@@ -781,6 +827,19 @@ class Foo final  {
   FOLLY_ERASE auto field3_ref() &&      { return std::move(*this).field3(); }
   [[deprecated("field3_ref() is deprecated, use field3() instead.")]]
   FOLLY_ERASE auto field3_ref() const&& { return std::move(*this).field3(); }
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  const ::std::string& get_field4() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+    return __fbthrift_field_field4;
+  }
+
+  /* Glean { "field": "field4" } */
+  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
+  ::std::string get_field4() && {
+    return static_cast<::std::string&&>(__fbthrift_field_field4);
+  }
+
   /* Glean { "field": "field4" } */
   template <typename T_Foo_field4_struct_setter = ::std::string>
   [[deprecated("Use `FOO.field4() = BAR` instead of `FOO.set_field4(BAR)`")]]
@@ -788,6 +847,15 @@ class Foo final  {
     field4_ref() = std::forward<T_Foo_field4_struct_setter>(field4_);
     return __fbthrift_field_field4;
   }
+
+  /* Glean { "field": "m2" } */
+  [[deprecated("Use `FOO.m2().value()` instead of `FOO.get_m2()`")]]
+  const ::cpp2::Mixin2& get_m2() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "m2" } */
+  [[deprecated("Use `FOO.m2().value()` instead of `FOO.get_m2()`")]]
+  ::cpp2::Mixin2 get_m2() &&;
+
   /* Glean { "field": "m2" } */
   template <typename T_Foo_m2_struct_setter = ::cpp2::Mixin2>
   [[deprecated("Use `FOO.m2() = BAR` instead of `FOO.set_m2(BAR)`")]]
@@ -795,6 +863,15 @@ class Foo final  {
     m2_ref() = std::forward<T_Foo_m2_struct_setter>(m2_);
     return __fbthrift_field_m2;
   }
+
+  /* Glean { "field": "m3" } */
+  [[deprecated("Use `FOO.m3().value()` instead of `FOO.get_m3()`")]]
+  const ::cpp2::Mixin3& get_m3() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
+
+  /* Glean { "field": "m3" } */
+  [[deprecated("Use `FOO.m3().value()` instead of `FOO.get_m3()`")]]
+  ::cpp2::Mixin3 get_m3() &&;
+
   /* Glean { "field": "m3" } */
   template <typename T_Foo_m3_struct_setter = ::cpp2::Mixin3>
   [[deprecated("Use `FOO.m3() = BAR` instead of `FOO.set_m3(BAR)`")]]

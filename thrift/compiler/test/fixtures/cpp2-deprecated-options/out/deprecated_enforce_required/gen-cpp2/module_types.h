@@ -142,6 +142,11 @@ class Foo final  {
   FOLLY_ERASE ::apache::thrift::required_field_ref<fbthrift_T&&> bar() && {
     return ::apache::thrift::required_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_bar)};
   }
+
+  /* Glean { "field": "bar" } */
+  [[deprecated("Use `FOO.bar().value()` instead of `FOO.get_bar()`")]]
+  ::std::int32_t get_bar() const;
+
   /* Glean { "field": "bar" } */
   [[deprecated("Use `FOO.bar() = BAR` instead of `FOO.set_bar(BAR)`")]]
   ::std::int32_t& set_bar(::std::int32_t bar_);

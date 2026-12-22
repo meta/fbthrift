@@ -104,9 +104,29 @@ std::partial_ordering User::operator<=>([[maybe_unused]] const User& rhs) const 
 }
 
 
+::std::int64_t User::get_id() const {
+  return __fbthrift_field_id;
+}
+
 ::std::int64_t& User::set_id(::std::int64_t id_) {
   id_ref() = id_;
   return __fbthrift_field_id;
+}
+
+const ::std::string* User::get_email() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return email_ref().has_value() ? std::addressof(__fbthrift_field_email) : nullptr;
+}
+
+::std::string* User::get_email() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return email_ref().has_value() ? std::addressof(__fbthrift_field_email) : nullptr;
+}
+
+const ::std::string* User::get_email_address() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return email_address_ref().has_value() ? std::addressof(__fbthrift_field_email_address) : nullptr;
+}
+
+::std::string* User::get_email_address() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
+  return email_address_ref().has_value() ? std::addressof(__fbthrift_field_email_address) : nullptr;
 }
 
 void swap([[maybe_unused]] User& a, [[maybe_unused]] User& b) {
