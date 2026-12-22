@@ -28,6 +28,24 @@ module thrift.type_system;
 // @oss-disable: <<Oncalls('thrift')>>
 internal abstract final class ThriftTypeDefinitionValidator {
 
+  /**
+   * `$definition`, which must be set and not empty.
+   */
+  public static function expectDefinition(
+    ?facebook\thrift\type_system\SerializableTypeDefinition $definition,
+  )[]: facebook\thrift\type_system\SerializableTypeDefinition {
+    if (
+      $definition is null ||
+      $definition->getType() ===
+        facebook\thrift\type_system\SerializableTypeDefinitionEnum::_EMPTY_
+    ) {
+      throw new ThriftInvalidTypeException(
+        'Invalid SerializableTypeDefinition::Type: __EMPTY__',
+      );
+    }
+    return $definition;
+  }
+
   public static function validateDefinition(
     string $uri,
     facebook\thrift\type_system\SerializableTypeDefinition $definition,

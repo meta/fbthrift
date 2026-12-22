@@ -55,15 +55,10 @@ final class ThriftTypeSystemBuilder {
     ?facebook\thrift\type_system\SerializableThriftSourceInfo $source_info =
       null,
   )[write_props]: this {
-    if (
-      $definition->getType() ===
-        facebook\thrift\type_system\SerializableTypeDefinitionEnum::_EMPTY_
-    ) {
-      throw new ThriftInvalidTypeException(
-        'Invalid SerializableTypeDefinition::Type: __EMPTY__',
-      );
-    }
-    ThriftTypeDefinitionValidator::validateDefinition($uri, $definition);
+    ThriftTypeDefinitionValidator::validateDefinition(
+      $uri,
+      ThriftTypeDefinitionValidator::expectDefinition($definition),
+    );
     if (C\contains_key($this->entries, $uri)) {
       throw new ThriftInvalidTypeException(
         "Duplicate definition for Uri '".$uri."'",

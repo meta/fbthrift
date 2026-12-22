@@ -25,6 +25,7 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 |---|---|---|
 | `ThriftTypeSystem` | `TypeSystem` | Abstract: primitives, containers, lookup by URI. |
 | `ThriftSerializedTypeSystem` | `SerializableTypeSystem` read through `TypeSystemBuilder` | Types from a `SerializableTypeSystem`: another schema version, an artifact, a conformance request. |
+| `ThriftAccumulatingTypeSystem` | `AccumulatingTypeSystem` | A type system that grows batch by batch with flat lookups; a repeated URI is dropped when its digest matches, and otherwise throws or is dropped, as `$resolution` says. |
 | `ThriftTypeSystemHasher` | `TypeSystemHasher` | SHA-256 digests of type systems, types, definitions and type ids, equal to C++'s; full or structural (`ThriftTypeSystemDigestMode`). |
 | `ThriftTypeSystemBuilder` | `TypeSystemBuilder` | Types defined in code, for tests. Produces entries. |
 | `ThriftTypeDefinitionHelper` | `TypeSystemBuilder::DefinitionHelper` | Builds definitions for `addType`: fields, structs, unions, enums, opaque aliases, source info. |
@@ -60,7 +61,7 @@ ThriftTypeSystem
   getUserDefinedTypeBySourceIdentifier(ThriftSourceIdentifier), getSourceIdentifierForUserDefinedType(type)
   getUserDefinedTypesAtLocation(string $location): dict<name, ThriftUserDefinedTypeRef>
 
-ThriftSerializedTypeSystem extends ThriftTypeSystem
+ThriftSerializedTypeSystem extends ThriftEntryTypeSystem
   static fromStruct(SerializableTypeSystem), fromBytes(string $compact)
   toSerializable(): SerializableTypeSystem              own types only, sorted by URI
 
@@ -70,6 +71,11 @@ ThriftTypeSystemBuilder
   toSerializable(): SerializableTypeSystem, build(): ThriftSerializedTypeSystem
   buildLayeredOn(ThriftTypeSystem $base)               adds to the base; URI and source conflicts throw
   static buildPrunedFrom(ThriftTypeSystem, vec<string> $roots, named include_source_info = true)
+
+ThriftAccumulatingTypeSystem(named digest_mode = FULL, named resolution = ERROR, named ?ThriftTypeSystem base = null) extends ThriftEntryTypeSystem
+  addTypes(SerializableTypeSystem), addType(uri, entry), addTypesFrom(ThriftTypeSystem), addTypeFrom(ThriftTypeSystem, type)
+  size(), isEmpty()
+  a conflict throws ThriftTypeSystemMergeConflictException, whose uri() names the URI
 
 ThriftTypeSystemHasher(ThriftTypeSystemDigestMode $mode = FULL)
   digestTypeSystem(ThriftTypeSystem), digestSerializableTypeSystem(SerializableTypeSystem)
