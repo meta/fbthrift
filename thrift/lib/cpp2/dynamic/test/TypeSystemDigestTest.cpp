@@ -1348,3 +1348,73 @@ TEST(TypeSystemDigestTest, StructuralModeStillDistinguishesStructure) {
   TypeSystemHasher structural{DigestMode::Structural};
   EXPECT_NE(structural(i32), structural(i64));
 }
+
+// --- Known collisions --- //
+//
+// Field-set and list records, enum values and type system entries are written
+// without a count, so these different schemas share a digest. Delimiting them
+// changes every digest: it needs a kTypeSystemDigestVersion bump, the same
+// change in the Rust, Python and Hack hashers, and a migration of stored
+// digests. These tests then flip to EXPECT_NE.
+
+TEST(TypeSystemDigestTest, KnownCollisionNestedFieldSetAbsorbsNextField) {
+  auto annotated = [](SerializableRecord value) {
+    return def::Struct(
+        {}, /*isSealed=*/false, AnnotationsMap{{"meta.com/Note", value}});
+  };
+  // {1: {2: "x"}} and {1: {}, 2: "x"}
+  auto nested = annotated(
+      SerializableRecord::FieldSet{
+          {FieldId{1},
+           SerializableRecord::FieldSet{
+               {FieldId{2}, SerializableRecord::Text{"x"}}}}});
+  auto flat = annotated(
+      SerializableRecord::FieldSet{
+          {FieldId{1}, SerializableRecord::FieldSet{}},
+          {FieldId{2}, SerializableRecord::Text{"x"}}});
+  EXPECT_EQ(TypeSystemHasher{}(nested), TypeSystemHasher{}(flat));
+}
+
+TEST(TypeSystemDigestTest, KnownCollisionNestedListAbsorbsNextElement) {
+  auto annotated = [](SerializableRecord value) {
+    return def::Struct(
+        {}, /*isSealed=*/false, AnnotationsMap{{"meta.com/Note", value}});
+  };
+  // [["a"], "b"] and [["a", "b"]]
+  auto split = annotated(
+      SerializableRecord::List{
+          SerializableRecord::List{SerializableRecord::Text{"a"}},
+          SerializableRecord::Text{"b"}});
+  auto joined = annotated(
+      SerializableRecord::List{SerializableRecord::List{
+          SerializableRecord::Text{"a"}, SerializableRecord::Text{"b"}}});
+  EXPECT_EQ(TypeSystemHasher{}(split), TypeSystemHasher{}(joined));
+}
+
+TEST(TypeSystemDigestTest, KnownCollisionStructuralEnumRunsIntoNextEntry) {
+  // Without annotation bytes, enum A's middle value reads as entry B: its
+  // URI, then the enum kind, then B's value.
+  const auto enumKind =
+      static_cast<std::int32_t>(SerializableTypeDefinition::Type::enumDef);
+  auto twoEnums = [&] {
+    TypeSystemBuilder builder;
+    builder.addType("meta.com/test/A", def::Enum({{"lo", enumKind - 1}}));
+    builder.addType("meta.com/test/B", def::Enum({{"hi", enumKind + 1}}));
+    return std::move(builder).build();
+  };
+  auto oneEnum = [&] {
+    TypeSystemBuilder builder;
+    builder.addType(
+        "meta.com/test/A",
+        def::Enum(
+            {{"lo", enumKind - 1},
+             {"meta.com/test/B", enumKind},
+             {"hi", enumKind + 1}}));
+    return std::move(builder).build();
+  };
+
+  TypeSystemHasher structural{DigestMode::Structural};
+  EXPECT_EQ(structural(*twoEnums()), structural(*oneEnum()));
+  // The full digest's annotation counts keep them apart.
+  EXPECT_NE(TypeSystemHasher{}(*twoEnums()), TypeSystemHasher{}(*oneEnum()));
+}
