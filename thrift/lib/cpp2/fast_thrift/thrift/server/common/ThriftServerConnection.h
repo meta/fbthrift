@@ -194,9 +194,13 @@ struct ThriftServerConnection {
     });
   }
 
-  // Move-only. User-defined dtor below would otherwise suppress implicit
-  // moves, breaking factory paths that move-construct (e.g.,
-  // TypeErasedBox::take<T>).
+  // Move-only: the user-defined destructor below would otherwise suppress the
+  // implicit moves that factory paths use (e.g., TypeErasedBox::take<T>).
+  //
+  // Move-assign only onto a connection that holds no pipeline. The defaulted
+  // assignment replaces tail, thriftAllocator, extensionStates and
+  // thriftTransportAdapter before thriftPipeline. So the old pipeline would
+  // end after the adapters that it calls and the state that its handlers use.
   ThriftServerConnection() = default;
   ThriftServerConnection(ThriftServerConnection&&) noexcept = default;
   ThriftServerConnection& operator=(ThriftServerConnection&&) noexcept =
@@ -204,15 +208,18 @@ struct ThriftServerConnection {
   ThriftServerConnection(const ThriftServerConnection&) = delete;
   ThriftServerConnection& operator=(const ThriftServerConnection&) = delete;
 
-  // Explicit ordered teardown. Two correctness constraints:
+  // Explicit ordered teardown.
   //
-  //   1. Pipeline-dtor walks handler nodes and may fire callbacks on the
-  //      tail adapter (raw pointer). So the tail must still be alive when
-  //      thriftPipeline destroys.
-  //   2. The tail adapter holds a DestructorGuard on thriftPipeline (set
-  //      in setPipeline). If we let the adapter's own dtor release that
-  //      guard, the pipeline's deferred destroy fires synchronously
-  //      inside ~adapter -> UAF on the partially-destroyed tail.
+  //   1. Closing the pipeline walks handler nodes and may fire callbacks on
+  //      the tail adapter (raw pointer). So the tail must still be alive when
+  //      thriftPipeline closes.
+  //   2. The head holds a guard on thriftPipeline, and so does a SimpleTail
+  //      or CompositeTail adapter (each set in setPipeline). The
+  //      ApplicationPipelineTail adapter holds none. Step 1 releases every
+  //      guard that the adapters hold. Step 3 then frees the pipeline at
+  //      once, unless another guard still holds it or, for a static pipeline
+  //      only, a fused dispatch is open on this thread. Such a delayed free
+  //      runs no hook, because the pipeline is already closed.
   //
   // Every step is explicit — do NOT rely on member declaration order.
   // Each Ptr/visit is null-tolerant so a moved-from instance's dtor is a
@@ -229,13 +236,10 @@ struct ThriftServerConnection {
         thriftPipeline->close();
       }
     }
-    // 1. Release every DG on thriftPipeline so the pipeline is fully
-    //    ungated for step 3. Both the head (thriftTransportAdapter) and
-    //    the tail adapter took a DG in setPipeline; if either still holds
-    //    one when its dtor runs, the pipeline's deferred destroy fires
-    //    synchronously inside ~adapter and walks the already-freed peer.
-    //    Monostate is legitimate (moved-from / explicitly cleared); skip
-    //    silently rather than DCHECK like the public-API visitTail.
+    // 1. Release the guards that the adapters hold on thriftPipeline
+    //    (constraint 2). Monostate is legitimate (moved-from / explicitly
+    //    cleared); skip silently rather than DCHECK like the public-API
+    //    visitTail.
     std::visit(
         [](auto& t) {
           using T = std::decay_t<decltype(t)>;
@@ -252,8 +256,11 @@ struct ThriftServerConnection {
     // 2. Drop intrusive_ptr early so any pipeline-handler co-owning it
     //    sees a single ref and releases cleanly during step 3.
     connContext.reset();
-    // 3. Destroy the thrift pipeline. Both head and tail are still
-    //    alive, so any handler-removed callback into them is safe.
+    // 3. Close the thrift pipeline, then destroy it. Both head and tail are
+    //    still alive, so any handler-removed callback into them is safe.
+    if (thriftPipeline) {
+      thriftPipeline->close();
+    }
     thriftPipeline.reset();
     // 4. Destroy the tail adapter(s). monostate is the empty state;
     //    assigning it explicitly destroys the active tail.

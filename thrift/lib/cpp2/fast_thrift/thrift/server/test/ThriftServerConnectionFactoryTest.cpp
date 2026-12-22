@@ -39,8 +39,11 @@
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineSpec.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/detail/ErasedStaticHandler.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/FrameType.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/read/FrameParser.h>
 #include <thrift/lib/cpp2/fast_thrift/frame/write/FrameHeaders.h>
@@ -667,6 +670,28 @@ TEST(ThriftServerConnectionFactoryTest, RepliesFromApplicationPerConnection) {
   EXPECT_EQ(closeCalls, 1);
 }
 
+TEST(
+    ThriftServerConnectionFactoryTest,
+    DestroyedBeforeStartGivesApplicationNoInactiveHook) {
+  folly::EventBase eventBase;
+  ApplicationObservation application;
+  ThriftServerConnectionFactoryConfig config;
+  config.applicationPipelineFactory = [&](auto domain) {
+    return buildRecordingApplication(std::move(domain), application);
+  };
+  ThriftServerConnectionFactory factory(std::move(config));
+
+  {
+    auto connection = factory.getConnection(
+        makeTransport(eventBase),
+        folly::SocketAddress("127.0.0.1", 1234),
+        nullptr);
+  }
+
+  EXPECT_THAT(application.activations, Eq(0));
+  EXPECT_THAT(application.deactivations, Eq(0));
+}
+
 TEST(ThriftServerConnectionFactoryTest, ClosesApplicationConnectionOnce) {
   folly::EventBase eventBase;
   ApplicationObservation application;
@@ -876,6 +901,36 @@ TEST(
   EXPECT_EQ(counts.handlerDestroyed, 1);
   EXPECT_EQ(counts.transportDisconnected, 1);
   EXPECT_EQ(counts.transportDestroyed, 1);
+}
+
+TEST(ThriftServerConnectionTest, DestructorClosesPipelineThatAGuardHolds) {
+  folly::EventBase eventBase;
+  channel_pipeline::test::StaticMockHeadHandler head;
+  channel_pipeline::test::StaticMockTailHandler tail;
+  channel_pipeline::test::TestAllocator allocator;
+  channel_pipeline::PipelineGuard guard;
+  {
+    ThriftServerConnection connection;
+    connection.thriftPipeline =
+        channel_pipeline::StaticPipelineBuilder<
+            channel_pipeline::test::StaticMockHeadHandler,
+            channel_pipeline::test::StaticMockTailHandler,
+            channel_pipeline::test::TestAllocator>(
+            channel_pipeline::EvbExecutionDomain{eventBase})
+            .setHead(&head)
+            .setTail(&tail)
+            .setAllocator(&allocator)
+            .build();
+    guard = connection.thriftPipeline.ref().guard();
+  }
+
+  // A guard delays only the delete, not the teardown.
+  EXPECT_THAT(tail.handlerRemovedCount(), Eq(1));
+
+  guard.reset();
+
+  // The delete that the guard delayed runs no hook again.
+  EXPECT_THAT(tail.handlerRemovedCount(), Eq(1));
 }
 
 // Both rocket pipelines build their fragmenter from this alias.

@@ -237,6 +237,7 @@ class ConnectionTLSHandler {
     // onRead(), onPipelineActive() and onPipelineInactive() must not run after
     // this call. The closed outer pipeline refuses them at its entry points,
     // but not when another handler calls them through its own context.
+    innerPipeline_->close();
     innerPipeline_.reset();
   }
 

@@ -40,6 +40,24 @@ class ProducerPipeline {
       StreamSink sink,
       Compose&& compose);
 
+  ProducerPipeline(ProducerPipeline&&) noexcept = default;
+
+  // Closes the pipeline that this object holds before it takes the other one.
+  ProducerPipeline& operator=(ProducerPipeline&& other) noexcept {
+    if (this != &other) {
+      closePipeline();
+      pipeline_ = std::move(other.pipeline_);
+    }
+    return *this;
+  }
+
+  // Closes the sub-pipeline now. Its handlerRemoved() hooks run in this call,
+  // also inside a fused dispatch or while a guard holds the pipeline. Only the
+  // free of its memory waits for that dispatch or guard to end.
+  //
+  // A moved-from object holds no pipeline, and its destructor does nothing.
+  ~ProducerPipeline() { closePipeline(); }
+
   channel_pipeline::Result fireRead(
       channel_pipeline::TypeErasedBox&& msg) noexcept {
     return pipeline_->fireRead(std::move(msg));
@@ -48,6 +66,12 @@ class ProducerPipeline {
  private:
   explicit ProducerPipeline(channel_pipeline::PipelineOwner pipeline) noexcept
       : pipeline_(std::move(pipeline)) {}
+
+  void closePipeline() noexcept {
+    if (pipeline_) {
+      pipeline_->close();
+    }
+  }
 
   channel_pipeline::PipelineOwner pipeline_;
 };

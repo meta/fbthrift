@@ -92,6 +92,7 @@ void ConnectionHandler::stopInstallingOnEvb() {
   }
   pipeline_->deactivate();
   listener_.resetPipeline();
+  pipeline_->close();
   pipeline_.reset();
 }
 

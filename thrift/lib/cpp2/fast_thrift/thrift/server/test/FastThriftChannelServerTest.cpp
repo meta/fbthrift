@@ -24,9 +24,14 @@
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/async/AsyncSocket.h>
 #include <folly/io/async/ScopedEventBaseThread.h>
+#include <folly/portability/GMock.h>
 #include <folly/synchronization/Baton.h>
 #include <thrift/lib/cpp2/Flags.h>
 #include <thrift/lib/cpp2/async/RocketClientChannel.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/StaticPipelineBuilder.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/test/MockAdapters.h>
 #include <thrift/lib/cpp2/fast_thrift/security/FizzServerCertConfig.h>
 #include <thrift/lib/cpp2/fast_thrift/security/test/TestCert.h>
 // Peek into FastThriftServerT::thriftConnections_ for the lifecycle
@@ -502,5 +507,43 @@ TEST_F(FastThriftChannelServerTlsTest, PlaintextClientFailsToConnect) {
 
   evb->runInEventBaseThreadAndWait([&] { client.reset(); });
 }
+
+namespace {
+
+using namespace testing;
+
+TEST(
+    ThriftServerChannelConnectionTest,
+    DestructorClosesPipelineThatAGuardHolds) {
+  folly::EventBase eventBase;
+  channel_pipeline::test::StaticMockHeadHandler head;
+  channel_pipeline::test::StaticMockTailHandler tail;
+  channel_pipeline::test::TestAllocator allocator;
+  channel_pipeline::PipelineGuard guard;
+  {
+    ThriftServerChannelConnection connection;
+    connection.thriftPipeline =
+        channel_pipeline::StaticPipelineBuilder<
+            channel_pipeline::test::StaticMockHeadHandler,
+            channel_pipeline::test::StaticMockTailHandler,
+            channel_pipeline::test::TestAllocator>(
+            channel_pipeline::EvbExecutionDomain{eventBase})
+            .setHead(&head)
+            .setTail(&tail)
+            .setAllocator(&allocator)
+            .build();
+    guard = connection.thriftPipeline.ref().guard();
+  }
+
+  // A guard delays only the delete, not the teardown.
+  EXPECT_THAT(tail.handlerRemovedCount(), Eq(1));
+
+  guard.reset();
+
+  // The delete that the guard delayed runs no hook again.
+  EXPECT_THAT(tail.handlerRemovedCount(), Eq(1));
+}
+
+} // namespace
 
 } // namespace apache::thrift::fast_thrift::thrift::server::test

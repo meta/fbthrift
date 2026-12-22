@@ -169,12 +169,30 @@ struct ThriftServerChannelConnection {
   ThriftServerChannelConnection() = default;
   ThriftServerChannelConnection(ThriftServerChannelConnection&&) noexcept =
       default;
+
+  // Move-assign only onto a connection that holds no thrift pipeline. The
+  // defaulted assignment replaces serverChannel and transportAdapter before
+  // thriftPipeline, and it releases the old pipeline without close(). So the
+  // old pipeline would end after the head and the tail that it calls.
   ThriftServerChannelConnection& operator=(
       ThriftServerChannelConnection&&) noexcept = default;
   ThriftServerChannelConnection(const ThriftServerChannelConnection&) = delete;
   ThriftServerChannelConnection& operator=(
       const ThriftServerChannelConnection&) = delete;
-  ~ThriftServerChannelConnection() = default;
+
+  /**
+   * Closes the thrift pipeline while the head and the tail are still alive,
+   * so its teardown hooks run here and not during member destruction.
+   *
+   * The transport adapter that buildConnection() sets up still holds a guard
+   * on the pipeline here. So the pipeline and its handlers are freed later,
+   * inside ~ThriftServerTransportAdapter(), when it releases that guard.
+   */
+  ~ThriftServerChannelConnection() {
+    if (thriftPipeline) {
+      thriftPipeline->close();
+    }
+  }
 
   // Connection concept: begin reading. May synchronously drain pre-received
   // bytes (e.g. the post-StopTLS handoff buffer) and dispatch the first

@@ -21,6 +21,7 @@
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
 #include <folly/io/async/Request.h>
+#include <folly/portability/GMock.h>
 #include <thrift/lib/cpp/TApplicationException.h>
 #include <thrift/lib/cpp2/async/AsyncProcessor.h>
 #include <thrift/lib/cpp2/async/RpcTypes.h>
@@ -51,6 +52,7 @@ using MockTransportHandler =
 using apache::thrift::fast_thrift::channel_pipeline::test::TestAllocator;
 using server::test::inertStaticEndpointContext;
 using server::test::WriteCaptureHandler;
+using namespace testing;
 
 HANDLER_TAG(test_handler);
 HANDLER_TAG(request_context);
@@ -968,6 +970,23 @@ TEST_F(ThriftServerChannelTest, SendErrorWrappedConnectionClosingSendsNothing) {
       inertStaticEndpointContext(), erase_and_box(std::move(request)));
 
   EXPECT_EQ(writeCount, 0) << "Connection closing should not write anything";
+}
+
+TEST_F(ThriftServerChannelTest, DestructorClosesOwnedPipelineThatAGuardHolds) {
+  PipelineOwner pipeline =
+      buildPipelineWithHandler([](TypeErasedBox&&) { return Result::Success; });
+  channel_pipeline::PipelineGuard guard = pipeline.ref().guard();
+  channel_->setPipeline(std::move(pipeline));
+
+  channel_.reset();
+
+  // A guard delays only the delete, not the teardown.
+  EXPECT_THAT(mockTransport_.handlerRemovedCount(), Eq(1));
+
+  guard.reset();
+
+  // The delete that the guard delayed runs no hook again.
+  EXPECT_THAT(mockTransport_.handlerRemovedCount(), Eq(1));
 }
 
 } // namespace apache::thrift::fast_thrift::thrift

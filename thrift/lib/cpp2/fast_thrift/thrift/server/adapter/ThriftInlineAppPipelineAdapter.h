@@ -84,6 +84,7 @@ class ThriftInlineAppPipelineAdapter {
     resetPipeline();
     if (auto application = std::move(application_)) {
       application->deactivate();
+      application->close();
     }
   }
   void onPipelineActive() noexcept { application_->activate(); }

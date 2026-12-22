@@ -52,6 +52,10 @@ class ThriftServerChannel {
  public:
   explicit ThriftServerChannel(
       std::shared_ptr<apache::thrift::AsyncProcessorFactory> processorFactory);
+
+  // Fires the close callback, then closes the owned pipeline, if there is
+  // one: its hooks run here, also while a guard holds it. Only the free of
+  // its memory waits for that guard to end.
   ~ThriftServerChannel();
 
   ThriftServerChannel(const ThriftServerChannel&) = delete;
@@ -64,8 +68,11 @@ class ThriftServerChannel {
   // channel from its tracking set.
   void setCloseCallback(std::function<void()> cb);
 
-  // Set the pipeline (takes ownership) - must be called before processing
-  // requests
+  // Sets the pipeline and takes ownership of it. Call it before the channel
+  // processes requests.
+  //
+  // If the channel already owns a pipeline, this call closes that pipeline
+  // first: its hooks run here, also while a guard holds it.
   void setPipeline(channel_pipeline::PipelineOwner pipeline);
 
   template <
@@ -76,8 +83,10 @@ class ThriftServerChannel {
     setPipeline(channel_pipeline::PipelineOwner(std::move(pipeline)));
   }
 
-  // Set the pipeline (non-owning) - for use when the pipeline is owned
-  // externally (e.g., by ConnectionHandler)
+  // Sets the pipeline without taking ownership of it.
+  //
+  // If the channel owns a pipeline, this call closes and releases that
+  // pipeline first: its hooks run here, also while a guard holds it.
   void setPipelineRef(channel_pipeline::PipelineRef pipeline);
 
   template <channel_pipeline::PipelineRefTarget<
@@ -126,6 +135,9 @@ class ThriftServerChannel {
       uint32_t streamId,
       apache::thrift::ResponseRpcErrorCode errorCode,
       const std::string& errorMessage);
+
+  // Closes the owned pipeline, if there is one, and releases it.
+  void resetOwnedPipeline() noexcept;
 
   std::shared_ptr<apache::thrift::AsyncProcessorFactory> processorFactory_;
   std::unique_ptr<apache::thrift::AsyncProcessor> processor_;

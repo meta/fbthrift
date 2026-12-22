@@ -19,6 +19,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <thread>
@@ -36,6 +37,9 @@
 
 namespace apache::thrift::fast_thrift::thrift {
 namespace {
+
+using namespace testing;
+
 namespace cp = channel_pipeline;
 HANDLER_TAG(application);
 HANDLER_TAG(forwarding);
@@ -265,14 +269,16 @@ TEST_F(
 }
 
 TEST_F(
-    ThriftInlineAppPipelineAdapterTest,
-    DestructionDeactivatesGuardedApplication) {
+    ThriftInlineAppPipelineAdapterTest, DestructionClosesGuardedApplication) {
   auto guard = application_.guard();
   pipeline_.reset();
+
   EXPECT_EQ(observation_.inactive, 1);
-  EXPECT_EQ(observation_.removed, 0);
+  EXPECT_THAT(observation_.removed, Eq(1));
+
+  // The delete that the guard delayed runs no hook again.
   guard.reset();
-  EXPECT_EQ(observation_.removed, 1);
+  EXPECT_THAT(observation_.removed, Eq(1));
 }
 
 TEST_F(ThriftInlineAppPipelineAdapterTest, InlineReplyReturnsDownstreamResult) {

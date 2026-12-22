@@ -255,6 +255,7 @@ ThriftServerChannel::~ThriftServerChannel() {
   if (cb) {
     cb();
   }
+  resetOwnedPipeline();
 }
 
 void ThriftServerChannel::setCloseCallback(std::function<void()> cb) {
@@ -265,6 +266,7 @@ void ThriftServerChannel::setPipeline(
     channel_pipeline::PipelineOwner pipeline) {
   pipelineAlive_->store(false);
   pipeline_ = pipeline.get();
+  resetOwnedPipeline();
   ownedPipeline_ = std::move(pipeline);
   pipelineAlive_->store(true);
 }
@@ -272,9 +274,16 @@ void ThriftServerChannel::setPipeline(
 void ThriftServerChannel::setPipelineRef(
     channel_pipeline::PipelineRef pipeline) {
   pipelineAlive_->store(false);
-  ownedPipeline_.reset();
+  resetOwnedPipeline();
   pipeline_ = pipeline;
   pipelineAlive_->store(true);
+}
+
+void ThriftServerChannel::resetOwnedPipeline() noexcept {
+  if (ownedPipeline_) {
+    ownedPipeline_->close();
+  }
+  ownedPipeline_.reset();
 }
 
 void ThriftServerChannel::setWorker(

@@ -31,16 +31,19 @@
 
 #include <folly/ExceptionWrapper.h>
 #include <folly/io/async/EventBase.h>
+#include <folly/portability/GMock.h>
 
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/Common.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/EvbExecutionDomain.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/HandlerTag.h>
+#include <thrift/lib/cpp2/fast_thrift/channel_pipeline/PipelineRef.h>
 #include <thrift/lib/cpp2/fast_thrift/channel_pipeline/TypeErasedBox.h>
 #include <thrift/lib/cpp2/fast_thrift/thrift/stream/common/Messages.h>
 
 namespace apache::thrift::fast_thrift::thrift::stream {
 
 namespace cp = channel_pipeline;
+using namespace testing;
 
 namespace {
 
@@ -113,6 +116,37 @@ StreamSink recorderSink(SinkRecorder& recorder) {
 }
 
 HANDLER_TAG(producer);
+HANDLER_TAG(removal_counter);
+
+// Counts the calls of handlerRemoved().
+class RemovalCounter {
+ public:
+  explicit RemovalCounter(int* removals) noexcept : removals_(removals) {}
+
+  template <typename Context>
+  void handlerAdded(Context& /*ctx*/) noexcept {}
+  template <typename Context>
+  void handlerRemoved(Context& /*ctx*/) noexcept {
+    ++*removals_;
+  }
+  template <typename Context>
+  void onPipelineActive(Context& /*ctx*/) noexcept {}
+  template <typename Context>
+  void onPipelineInactive(Context& /*ctx*/) noexcept {}
+  template <typename Context>
+  void onReadReady(Context& /*ctx*/) noexcept {}
+  template <typename Context>
+  void onException(Context& ctx, folly::exception_wrapper&& e) noexcept {
+    ctx.fireException(std::move(e));
+  }
+  template <typename Context>
+  cp::Result onRead(Context& ctx, cp::TypeErasedBox&& msg) noexcept {
+    return ctx.fireRead(std::move(msg));
+  }
+
+ private:
+  int* removals_;
+};
 
 // Builds a producing-end sub-pipeline with a FiniteProducer composed in,
 // exactly as the framework would: construct the Builder with the executor and
@@ -124,6 +158,19 @@ ProducerPipeline makeProducerPipeline(
         return std::move(builder)
             .template addNextDuplexTemplate<FiniteProducer>(
                 producer_tag, total);
+      });
+}
+
+// Builds a producing-end sub-pipeline whose one handler counts its
+// handlerRemoved() calls in `removals`.
+ProducerPipeline makeRemovalCountingPipeline(
+    folly::EventBase& evb, SinkRecorder& recorder, int* removals) {
+  return ProducerPipeline::build(
+      cp::EvbExecutionDomain{evb},
+      recorderSink(recorder),
+      [removals](auto builder) {
+        return std::move(builder).template addNextInbound<RemovalCounter>(
+            removal_counter_tag, removals);
       });
 }
 
@@ -159,6 +206,45 @@ TEST(ProducerPipelineTest, DemandBoundsProducerOutput) {
   ASSERT_EQ(recorder.msgs.size(), 2u);
   EXPECT_TRUE(recorder.msgs[0].payload.is<Payload>());
   EXPECT_TRUE(recorder.msgs[1].payload.is<Payload>());
+}
+
+TEST(ProducerPipelineTest, DestructorClosesPipelineInsideFusedDispatch) {
+  folly::EventBase evb;
+  SinkRecorder recorder;
+  int removals = 0;
+  {
+    // An open fused dispatch defers the delete of a static pipeline on this
+    // thread to the end of the dispatch.
+    const cp::FusedDispatchScope dispatch;
+    {
+      const ProducerPipeline pipeline =
+          makeRemovalCountingPipeline(evb, recorder, &removals);
+    }
+    EXPECT_THAT(removals, Eq(1));
+  }
+
+  // The delete that the dispatch delayed runs no hook again.
+  EXPECT_THAT(removals, Eq(1));
+}
+
+TEST(ProducerPipelineTest, MoveAssignmentClosesTheHeldPipelineOnce) {
+  folly::EventBase evb;
+  SinkRecorder recorder;
+  int heldRemovals = 0;
+  int otherRemovals = 0;
+  {
+    // An open fused dispatch defers the delete of a static pipeline on this
+    // thread to the end of the dispatch.
+    const cp::FusedDispatchScope dispatch;
+    ProducerPipeline pipeline =
+        makeRemovalCountingPipeline(evb, recorder, &heldRemovals);
+    pipeline = makeRemovalCountingPipeline(evb, recorder, &otherRemovals);
+    EXPECT_THAT(heldRemovals, Eq(1));
+    EXPECT_THAT(otherRemovals, Eq(0));
+  }
+
+  EXPECT_THAT(heldRemovals, Eq(1));
+  EXPECT_THAT(otherRemovals, Eq(1));
 }
 
 } // namespace apache::thrift::fast_thrift::thrift::stream
