@@ -284,6 +284,24 @@ final class ThriftTypeDefinitionValidatorTest extends WWWTest {
           facebook\thrift\type_system\SerializableRecord::withDefaultValues(),
         'message' => 'SerializedRecord cannot be empty',
       ),
+      'NaN in a field set in a map value' => shape(
+        'record' => $fields(dict[
+          1 => $map(vec[tuple($i32(1), $fields(dict[2 => $f64(Math\NAN)]))]),
+        ]),
+        'message' => 'NaN is not a valid Thrift datum',
+      ),
+      'empty record in a list in a field set' => shape(
+        'record' => $fields(dict[
+          1 => facebook\thrift\type_system\SerializableRecord::fromShape(
+            shape(
+              'listDatum' => vec[
+                facebook\thrift\type_system\SerializableRecord::withDefaultValues(),
+              ],
+            ),
+          ),
+        ]),
+        'message' => 'SerializedRecord cannot be empty',
+      ),
     ];
   }
 

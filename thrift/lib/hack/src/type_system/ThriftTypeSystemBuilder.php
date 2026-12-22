@@ -105,7 +105,7 @@ final class ThriftTypeSystemBuilder {
     ThriftTypeSystem $base,
   )[write_props]: ThriftSerializedTypeSystem {
     foreach ($this->entries as $uri => $entry) {
-      if ($base->getUserDefinedType($uri) is nonnull) {
+      if ($base->getDefinitionEntry($uri) is nonnull) {
         throw new ThriftInvalidTypeException(
           "Type '".
           $uri.

@@ -41,13 +41,103 @@ final abstract class ThriftSerializableRecordValidator {
   public static function validate(
     facebook\thrift\type_system\SerializableRecord $record,
   )[]: void {
-    self::recordKey($record);
+    switch ($record->getType()) {
+      case facebook\thrift\type_system\SerializableRecordEnum::float32Datum:
+        self::floatKey(
+          ThriftFloatText::toBinary32($record->getx_float32Datum()),
+        );
+        return;
+      case facebook\thrift\type_system\SerializableRecordEnum::float64Datum:
+        self::floatKey($record->getx_float64Datum());
+        return;
+      case facebook\thrift\type_system\SerializableRecordEnum::textDatum:
+        self::textKey($record->getx_textDatum());
+        return;
+      case facebook\thrift\type_system\SerializableRecordEnum::fieldSetDatum:
+        foreach ($record->getx_fieldSetDatum() as $value) {
+          self::validate($value);
+        }
+        return;
+      case facebook\thrift\type_system\SerializableRecordEnum::listDatum:
+        foreach ($record->getx_listDatum() as $element) {
+          self::validate($element);
+        }
+        return;
+      // Only set elements and map keys need keys, to find repeats.
+      case facebook\thrift\type_system\SerializableRecordEnum::setDatum:
+        self::setKeys($record->getx_setDatum());
+        return;
+      case facebook\thrift\type_system\SerializableRecordEnum::mapDatum:
+        self::mapKeys(
+          $record->getx_mapDatum(),
+          $value ==> {
+            self::validate($value);
+            return '';
+          },
+        );
+        return;
+      case facebook\thrift\type_system\SerializableRecordEnum::_EMPTY_:
+        throw
+          new ThriftInvalidRecordException('SerializedRecord cannot be empty');
+      case facebook\thrift\type_system\SerializableRecordEnum::boolDatum:
+      case facebook\thrift\type_system\SerializableRecordEnum::int8Datum:
+      case facebook\thrift\type_system\SerializableRecordEnum::int16Datum:
+      case facebook\thrift\type_system\SerializableRecordEnum::int32Datum:
+      case facebook\thrift\type_system\SerializableRecordEnum::int64Datum:
+      case facebook\thrift\type_system\SerializableRecordEnum::byteArrayDatum:
+        return;
+    }
+  }
+
+  /**
+   * The keys of a set's elements. Throws on a repeat.
+   */
+  private static function setKeys(
+    vec<facebook\thrift\type_system\SerializableRecord> $elements,
+  )[]: keyset<string> {
+    $keys = keyset[];
+    foreach ($elements as $element) {
+      $key = self::recordKey($element);
+      if (C\contains_key($keys, $key)) {
+        throw new ThriftInvalidRecordException('Duplicate element in setDatum');
+      }
+      $keys[] = $key;
+    }
+    return $keys;
+  }
+
+  /**
+   * `$value_key` of each value by its key's key. Checks an entry's key and
+   * value before looking the key up, as C++ does; throws on a repeated key.
+   */
+  private static function mapKeys(
+    vec<facebook\thrift\type_system\SerializableRecordMapEntry> $entries,
+    (function(
+      facebook\thrift\type_system\SerializableRecord,
+    )[]: string) $value_key,
+  )[]: dict<string, string> {
+    $by_key = dict[];
+    foreach ($entries as $entry) {
+      $key = self::recordKey(
+        $entry->key ??
+          facebook\thrift\type_system\SerializableRecord::withDefaultValues(),
+      );
+      $value = $value_key(
+        $entry->value ??
+          facebook\thrift\type_system\SerializableRecord::withDefaultValues(),
+      );
+      if (C\contains_key($by_key, $key)) {
+        throw new ThriftInvalidRecordException('Duplicate element in mapDatum');
+      }
+      $by_key[$key] = $value;
+    }
+    return $by_key;
   }
 
   /**
    * A string equal for two records exactly when they hold the same datum:
    * same kind and value, sets and maps in any order at every depth.
-   * Throws as `validate` does.
+   * Throws as `validate` does. Built only for set elements and map keys.
    */
   private static function recordKey(
     facebook\thrift\type_system\SerializableRecord $record,
@@ -91,35 +181,15 @@ final abstract class ThriftSerializableRecordValidator {
             Vec\map($record->getx_listDatum(), $e ==> self::recordKey($e)),
           );
       case facebook\thrift\type_system\SerializableRecordEnum::setDatum:
-        $elements = keyset[];
-        foreach ($record->getx_setDatum() as $element) {
-          $element_key = self::recordKey($element);
-          if (C\contains_key($elements, $element_key)) {
-            throw
-              new ThriftInvalidRecordException('Duplicate element in setDatum');
-          }
-          $elements[] = $element_key;
-        }
-        return $key.self::frames(Vec\sort(vec($elements)));
+        return $key.
+          self::frames(Vec\sort(vec(self::setKeys($record->getx_setDatum()))));
       case facebook\thrift\type_system\SerializableRecordEnum::mapDatum:
-        $entries = dict[];
-        foreach ($record->getx_mapDatum() as $entry) {
-          $entry_key = self::recordKey(
-            $entry->key ??
-              facebook\thrift\type_system\SerializableRecord::withDefaultValues(),
-          );
-          $value_key = self::recordKey(
-            $entry->value ??
-              facebook\thrift\type_system\SerializableRecord::withDefaultValues(),
-          );
-          if (C\contains_key($entries, $entry_key)) {
-            throw
-              new ThriftInvalidRecordException('Duplicate element in mapDatum');
-          }
-          $entries[$entry_key] = $value_key;
-        }
         $pieces = vec[];
-        foreach (Dict\sort_by_key($entries) as $entry_key => $value_key) {
+        foreach (
+          Dict\sort_by_key(
+            self::mapKeys($record->getx_mapDatum(), $v ==> self::recordKey($v)),
+          ) as $entry_key => $value_key
+        ) {
           $pieces[] = $entry_key;
           $pieces[] = $value_key;
         }
