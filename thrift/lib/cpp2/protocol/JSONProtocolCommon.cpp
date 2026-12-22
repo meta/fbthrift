@@ -19,7 +19,6 @@
 #include <string_view>
 #include <type_traits>
 
-#include <iterator>
 #include <fmt/core.h>
 #include <fmt/format.h>
 
@@ -30,10 +29,6 @@ namespace {
 
 class WrappedIOBufQueueAppender {
  public:
-  // Required by std::back_insert_iterator so that fmt::format_to can treat
-  // this as an output iterator over chars.
-  using value_type = char;
-
   explicit WrappedIOBufQueueAppender(folly::io::QueueAppender& out)
       : out_(out) {}
 
@@ -111,7 +106,9 @@ uint32_t JSONProtocolWriterCommon::writeJSONDoubleInternal(float flt) {
   if (isMapKey()) {
     folly::toAppend('"', &appender);
   }
-  fmt::format_to(std::back_inserter(appender), "{}", flt);
+  fmt::memory_buffer buf;
+  fmt::format_to(fmt::appender(buf), "{}", flt);
+  appender.append(buf.data(), buf.size());
   if (isMapKey()) {
     folly::toAppend('"', &appender);
   }
