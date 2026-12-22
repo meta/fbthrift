@@ -20,11 +20,6 @@
 final class ThriftContextPropStateTest extends WWWTest {
   use ClassLevelTest;
 
-  <<__Override>>
-  public async function beforeEach(): Awaitable<void> {
-    clear_class_memoization(nameof ThriftContextPropState);
-  }
-
   public static function dataProviderForInvalidUserIds(): dict<string, (int)> {
     return dict[
       'zero user id' => tuple(0),
@@ -858,41 +853,10 @@ final class ThriftContextPropStateTest extends WWWTest {
     expect($tcps->getExperimentIds())->toBeEmpty();
   }
 
-  public static function provideInitFromHeadersExperimentIdCases(): dict<
-    string,
-    shape('experiment' => bool, 'knob' => bool, 'expected' => vec<int>),
-  > {
-    return dict[
-      'control, knob on' => shape(
-        'experiment' => false,
-        'knob' => true,
-        'expected' => vec[1, 2, 3],
-      ),
-      'control, knob off' =>
-        shape('experiment' => false, 'knob' => false, 'expected' => vec[]),
-      'experiment, knob on' =>
-        shape('experiment' => true, 'knob' => true, 'expected' => vec[1, 2, 3]),
-      'experiment, knob off' => shape(
-        'experiment' => true,
-        'knob' => false,
-        'expected' => vec[1, 2, 3],
-      ),
-    ];
-  }
-
-  <<DataProvider('provideInitFromHeadersExperimentIdCases')>>
-  public function testInitFromHeadersExperimentIds(
-    bool $experiment,
-    bool $knob,
-    vec<int> $expected,
-  )[defaults]: void {
-    MockIsItFaster::set(
-      'matrix_pre_thrift_cps_experiment_id_knob_constant',
-      $experiment,
-    );
+  public function testInitFromHeadersIngestsIdsWithKnobOff()[defaults]: void {
     MockJustKnobs::setBool(
       'lumos/experimentation:enable_www_experiment_id_api',
-      $knob,
+      false,
     );
     $tfm = ThriftFrameworkMetadata::withDefaultValues();
     $tfm->experiment_ids = vec[1, 2, 3];
@@ -905,7 +869,7 @@ final class ThriftContextPropStateTest extends WWWTest {
     ThriftContextPropState::initFromHeaders();
 
     expect(ThriftContextPropState::get()->getExperimentIds())->toEqual(
-      $expected,
+      vec[1, 2, 3],
     );
   }
 

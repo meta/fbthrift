@@ -53,21 +53,7 @@ final class ThriftContextPropState {
    */
   public static function initFromHeaders()[defaults]: void {
     $tfm = HTTPHeaders::get()->getHeader(HTTPRequestHeader::THRIFT_FMHK);
-    if (self::shouldIngestExperimentIdsWithoutKnob()) {
-      self::initFromString($tfm, false);
-      return;
-    }
-    $skip_experiment_id_ingestion =
-      !JustKnobs::eval('lumos/experimentation:enable_www_experiment_id_api');
-    self::initFromString($tfm, $skip_experiment_id_ingestion);
-  }
-
-  <<__Memoize(#MakeICInaccessible)>>
-  private static function shouldIngestExperimentIdsWithoutKnob(): bool {
-    return IsItFaster::shouldExperiment(
-      'matrix_pre_thrift_cps_experiment_id_knob_constant',
-      OncallShortName\professional_mode,
-    );
+    self::initFromString($tfm, false);
   }
 
   /**
