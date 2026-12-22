@@ -27,7 +27,9 @@ module thrift.path;
  *                     2: map<i32, string> counts; }
  *   struct Root { 1: Inner1 a; }  struct Inner1 { 1: Inner2 b; }
  *   struct Inner2 { 1: i32 c; }
- *   IntList: opaque alias of list<i32>
+ *   struct boolRecord { 1: i32 value; }  (bool.example/thrift/test/boolRecord)
+ *   IntList, IntSet, IntMap: opaque aliases of list<i32>, set<i32>,
+ *                            map<i32, string>
  *   Id: opaque alias of i64
  */
 <<Oncalls('thrift')>>
@@ -37,7 +39,10 @@ final class ThriftPathTestFixture {
   const string ROOT = 'meta.com/thrift/test/Root';
   const string INNER1 = 'meta.com/thrift/test/Inner1';
   const string INNER2 = 'meta.com/thrift/test/Inner2';
+  const string BOOL_PREFIX = 'bool.example/thrift/test/boolRecord';
   const string LIST_ALIAS = 'meta.com/thrift/test/IntList';
+  const string SET_ALIAS = 'meta.com/thrift/test/IntSet';
+  const string MAP_ALIAS = 'meta.com/thrift/test/IntMap';
   const string ID = 'meta.com/thrift/test/Id';
 
   public static function typeSystem(): ThriftSerializedTypeSystem {
@@ -103,14 +108,32 @@ final class ThriftPathTestFixture {
         ]),
       )
       ->addType(
+        self::BOOL_PREFIX,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(1, 'value', ThriftTypeIds::i32()),
+        ]),
+      )
+      ->addType(
         self::LIST_ALIAS,
         ThriftTypeDefinitionHelper::opaqueAlias(
           ThriftTypeIds::list(ThriftTypeIds::i32()),
         ),
       )
       ->addType(
+        self::SET_ALIAS,
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::set(ThriftTypeIds::i32()),
+        ),
+      )
+      ->addType(
         self::ID,
         ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::i64()),
+      )
+      ->addType(
+        self::MAP_ALIAS,
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::map(ThriftTypeIds::i32(), ThriftTypeIds::string()),
+        ),
       )
       ->build();
   }

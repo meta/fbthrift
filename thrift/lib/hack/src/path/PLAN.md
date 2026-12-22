@@ -59,7 +59,7 @@ Each commit typechecks and passes tests on its own.
 |---|---|---|---|
 | 1 | Builder and `ThriftPath` | Nodes, every `enter*`, the six component classes (each node's step), keys converted to dynamic values (container keys through the bridge, opaque alias keys from their targets' values), `currentType`, exception; `path()`, root type, target type computed from the steps, components. | Ported C++ builder and path tests. |
 | 2 | `toString` | Root and `any` names, step fragments, keys written with `writeTo` into `TSimpleJSONProtocol::cppCompatible`. | Ported formatting tests. |
-| 3 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; keys read with `ThriftDynamicValue::readFrom` from the current offset; `any` names and container type names resolved through the type system. | Ported parse tests. |
+| 3 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; the string read once from one `TMemoryBuffer`, keys with `ThriftDynamicValue::readFrom` through one `TSimpleJSONProtocol` on it; `any` names and container type names resolved through the type system. | Ported parse tests. |
 | 4 | Docs | Thrift docs page for Hack paths. | |
 
 ## Phase 2: traversal
@@ -75,7 +75,8 @@ First consumer, after phase 1: a Thrift value differ that reports the path of ev
 - **Types without a URI** have no `ThriftTypeRef`, as in C++, so paths can't pass through them. Such types are common in www; they need a package.
 - **Generated types wait for the codegen rollout** (type system phase 2). Phase 1 ships over built and serialized types.
 - **Set and map keys with several entries** have no cross-language string (C++ hash order). Conformance covers keys with at most one entry.
-- **SimpleJSON reader on C++ output.** Unverified that the reader accepts raw non-UTF-8 bytes, unpadded base64 and every C++ float form; the dynamic values SimpleJSON commits cover it, checked by the 0b cases.
+- **List indexes above 2^63 - 1** parse in C++ (`size_t`) but not in Hack, whose ints are signed 64-bit. Hack reports them as invalid.
+- **Key literal errors.** Hack reports every key literal that doesn't parse as `Invalid serialized value literal`; C++ words a value of the wrong kind as `Invalid value literal for expected type`. The detail in parentheses is the Hack exception message, where C++ puts `folly::exceptionStr`, which starts with the exception class.
 - **Negative list indexes** throw `ThriftInvalidPathAccessException`; C++ takes a `size_t`, so it has no such case.
 - **Hack conformance server deployment.** Unverified how the Hack `ConformanceService` tier picks up handler changes. If it serves deployed code, Hack cases move off the nonconforming list only after a push.
 - **Conformance review.** Phase 0 changes the shared conformance IDL and every server's handler (stubs); the Thrift conformance owners review it.

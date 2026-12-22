@@ -2,7 +2,7 @@
 
 A **Thrift Path** names a value nested inside a Thrift value: a root type followed by steps, each a field access, list element, set element, map key, map value, or `any` unwrap. A path selects zero or one values.
 
-This is a port of the C++ `Path` and `PathBuilder` ([C++ docs](https://www.internalfb.com/intern/staticdocs/thrift/docs/fb/languages/cpp/generic-data-manipulation/#path-pathh), `thrift/lib/cpp2/dynamic/Path.h`). Behavior and strings match C++ exactly. The execution plan and status are in [PLAN.md](PLAN.md); the wider direction is in the [dynamic Thrift for Hack strategy](https://docs.google.com/document/d/1deWU6OHRbkusQYb8orYldxBdx_GEGk2z0e8BQr1yMfk/edit).
+This is a port of the C++ `Path` and `PathBuilder` ([C++ docs](https://www.internalfb.com/intern/staticdocs/thrift/docs/fb/languages/cpp/generic-data-manipulation/#path-pathh), `thrift/lib/cpp2/dynamic/Path.h`). Behavior and strings match C++, except for the differences listed under Risks in PLAN.md. The execution plan and status are in [PLAN.md](PLAN.md); the wider direction is in the [dynamic Thrift for Hack strategy](https://docs.google.com/document/d/1deWU6OHRbkusQYb8orYldxBdx_GEGk2z0e8BQr1yMfk/edit).
 
 ## Usage
 

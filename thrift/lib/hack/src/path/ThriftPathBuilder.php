@@ -42,6 +42,30 @@ final class ThriftPathBuilder {
   }
 
   /**
+   * A builder holding the path a string names, as C++
+   * `PathBuilder::fromString` reads it. The string may start with a type
+   * name; `$root_type` governs the steps even if that name is another type.
+   * `any` steps name their types, which are looked up in `$type_system`.
+   *
+   * Throws `ThriftInvalidPathAccessException` if the string does not fit
+   * `$root_type`, `ThriftInvalidTypeException` if a type is unknown.
+   */
+  public static function fromString(
+    ThriftTypeSystem $type_system,
+    ThriftTypeRef $root_type,
+    string $path,
+  )[write_props]: ThriftPathBuilder {
+    $parser = new ThriftPathParser($path, $type_system);
+    $builder = self::forType($root_type);
+    $parser->skipTypeName();
+    while (!$parser->isDone()) {
+      list($component, $type) = $parser->parseNext($builder->currentType);
+      $builder = $builder->push($component, $type);
+    }
+    return $builder;
+  }
+
+  /**
    * The type at the end of the path.
    */
   public function currentType()[]: ThriftTypeRef {
