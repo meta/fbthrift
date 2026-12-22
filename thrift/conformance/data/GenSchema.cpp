@@ -47,8 +47,10 @@ TestSuite createSchemaSuite() {
        {"Color",
         "Everything",
         "Failure",
+        "NestedAnnotations",
         "Note",
         "Point",
+        "RecordDefaults",
         "Renamed",
         "RenamedKind",
         "Shape"}) {

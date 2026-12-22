@@ -36,6 +36,9 @@ struct Note {
   1: string text;
   2: i32 level;
   3: list<string> tags;
+  4: optional Point origin;
+  5: optional Shape shape;
+  6: optional map<string, Point> points;
 }
 
 @Note{text = "color", level = 1}
@@ -89,6 +92,28 @@ struct Everything {
   20: list<Everything> children;
   21: any.Any anyField;
   22: map<Color, list<Point>> nested;
+}
+
+// Custom defaults in the record shapes a digest writes without a count, a
+// nested list and a field set inside a field set, and a map, whose entries a
+// digest orders by key digest. Each language's digest must match C++'s
+// bytes for them, collisions included.
+struct RecordDefaults {
+  1: list<list<i32>> nestedList = [[1], [2, 3]];
+  2: Shape nestedStruct = Shape{square = Point{x = 1, y = 2}};
+  3: map<string, i64> twoEntries = {"a": 1, "b": 2};
+}
+
+// Struct, union and map-of-struct values inside an annotation. `origin`
+// leaves `y` unset.
+@Note{
+  text = "nested",
+  origin = Point{x = 1},
+  shape = Shape{square = Point{x = 2, y = 3}},
+  points = {"p": Point{x = 4, y = 5}},
+}
+struct NestedAnnotations {
+  1: i32 value;
 }
 
 // Renamed in each language that generates code for it. Entries keep the IDL

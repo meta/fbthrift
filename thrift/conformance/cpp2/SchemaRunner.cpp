@@ -44,8 +44,10 @@ SchemaResponse runSchemaRequest(const SchemaRequest& request) {
       fixture::Color,
       fixture::Everything,
       fixture::Failure,
+      fixture::NestedAnnotations,
       fixture::Note,
       fixture::Point,
+      fixture::RecordDefaults,
       fixture::Shape>();
   auto builder = type_system::SerializableTypeSystemBuilder::withoutSourceInfo(
       SchemaRegistry::get());
