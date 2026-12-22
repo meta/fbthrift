@@ -57,17 +57,16 @@ Each commit typechecks and passes tests on its own.
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
-| 1 | Builder: steps and checks | Nodes, every `enter*`, keys converted to dynamic values, `currentType`, exception. | Ported C++ builder tests; benchmark (below). |
-| 2 | Builder: `toString` | Root and `any` names, step fragments, keys through `ThriftDynamicCodec` and `TSimpleJSONProtocol` with C++ switches. | Ported formatting tests; Hack `path` handler; printing conformance cases pass. |
-| 3 | `ThriftPath` and components | `path()`, the six component classes, root and target type, iteration. | Ported path tests (basics, all components, target type, inspection, export). |
-| 4 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; keys read with `ThriftDynamicCodec` from the current offset (bytes consumed = buffer length − `available()`); `any` names and container type names resolved through the type system. | Ported parse tests; all conformance cases pass. |
-| 5 | Docs | Thrift docs page for Hack paths. | |
+| 1 | Builder and `ThriftPath` | Nodes, every `enter*`, the six component classes (each node's step), keys converted to dynamic values (container keys through the bridge, opaque alias keys from their targets' values), `currentType`, exception; `path()`, root type, target type computed from the steps, components. | Ported C++ builder and path tests. |
+| 2 | `toString` | Root and `any` names, step fragments, keys through `ThriftDynamicCodec` and `TSimpleJSONProtocol` with C++ switches. | Ported formatting tests. |
+| 3 | `fromString` | `fromString(ThriftTypeSystem, ThriftTypeRef, string)`, as in C++: parser over the string guided by the current type; keys read with `ThriftDynamicCodec` from the current offset (bytes consumed = buffer length − `available()`); `any` names and container type names resolved through the type system. | Ported parse tests; all conformance cases pass. |
+| 4 | Docs | Thrift docs page for Hack paths. | |
 
 ## Phase 2: traversal
 
 | # | Commit | Contents |
 |---|---|---|
-| 6 | `traverse` | `ThriftPath::traverse` over `IThriftDynamicValue`; generated objects through the bridge. Ported traversal tests from `DynamicValueTest.cpp`. |
+| 5 | `traverse` | `ThriftPath::traverse` over `IThriftDynamicValue`; generated objects through the bridge. Ported traversal tests from `DynamicValueTest.cpp`. |
 
 First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks.
 
@@ -77,6 +76,7 @@ First consumer, after phase 1: a Thrift value differ that reports the path of ev
 - **Generated types wait for the codegen rollout** (type system phase 2). Phase 1 ships over built and serialized types.
 - **Set and map keys with several entries** have no cross-language string (C++ hash order). Conformance covers keys with at most one entry.
 - **SimpleJSON reader on C++ output.** Unverified that the reader accepts raw non-UTF-8 bytes, unpadded base64 and every C++ float form; the dynamic values SimpleJSON commits cover it, checked by the 0b cases.
+- **Negative list indexes** throw `ThriftInvalidPathAccessException`; C++ takes a `size_t`, so it has no such case.
 - **Hack conformance server deployment.** Unverified how the Hack `ConformanceService` tier picks up handler changes. If it serves deployed code, Hack cases move off the nonconforming list only after a push.
 - **Conformance review.** Phase 0 changes the shared conformance IDL and every server's handler (stubs); the Thrift conformance owners review it.
 
@@ -90,7 +90,7 @@ First consumer, after phase 1: a Thrift value differ that reports the path of ev
 - Positional stack that overwrites `[depth]`: 1.5× slower, and the depth has to be threaded through the walk.
 - Copied `vec` of steps per node: no prefix sharing, and slower as depth grows (59 vs 48 ns at depth 10).
 - Eager string per step: every key would be encoded even if never printed, and the structure is lost.
-- Node plus a separate step object: two allocations per step; 1.7× slower.
+- Step data stored in the node, components built in `path()`: one allocation per step while entering, but every use of a path goes through `path()`, which would then allocate the components anyway.
 - Steps as builder subclasses: a finished path's steps would carry `enter*` methods.
 
 **Types and names**: see the type system plan and the strategy's Appendix B.
@@ -116,10 +116,10 @@ Scope tracking, measured with `phps --force-standalone-jit`, best of 5 interleav
 | Strategy | depth 6 | depth 10 | depth 6, printed at 1% of leaves |
 |---|---|---|---|
 | no tracking (baseline) | 28 | 33 | n/a |
-| **immutable node (chosen)** | **43** | **48** | 67 |
+| **immutable node (chosen; measured with step data in the node)** | **43** | **48** | 67 |
 | copied `vec` per step | 50 | 59 | 65 |
 | positional `Vector` stack | 65 | 71 | 82 |
 | `Vector` stack + `finally` (C++ shape) | 73 | 79 | 93 |
 | closure-scoped push/pop | 163 | 170 | 182 |
 
-Commit 1 adds: 5-step build ×1M and `toString`, against the same baseline.
+A later commit records the shipped builder's cost: a 5-step build ×1M and `toString`, against the same baseline.

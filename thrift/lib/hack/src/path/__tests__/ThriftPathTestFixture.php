@@ -1,0 +1,125 @@
+<?hh
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+module thrift.path;
+
+/**
+ * The types of C++ `PathTest`:
+ *
+ *   struct UserProfile { 1: string name; 2: list<i32> scores;
+ *                        3: set<i32> tags; 4: optional any metadata; }
+ *   struct MyStruct { 1: map<string, UserProfile> users;
+ *                     2: map<i32, string> counts; }
+ *   struct Root { 1: Inner1 a; }  struct Inner1 { 1: Inner2 b; }
+ *   struct Inner2 { 1: i32 c; }
+ *   IntList: opaque alias of list<i32>
+ *   Id: opaque alias of i64
+ */
+<<Oncalls('thrift')>>
+final class ThriftPathTestFixture {
+  const string USER_PROFILE = 'meta.com/thrift/test/UserProfile';
+  const string MY_STRUCT = 'meta.com/thrift/test/MyStruct';
+  const string ROOT = 'meta.com/thrift/test/Root';
+  const string INNER1 = 'meta.com/thrift/test/Inner1';
+  const string INNER2 = 'meta.com/thrift/test/Inner2';
+  const string LIST_ALIAS = 'meta.com/thrift/test/IntList';
+  const string ID = 'meta.com/thrift/test/Id';
+
+  public static function typeSystem(): ThriftSerializedTypeSystem {
+    $field = (
+      int $id,
+      string $name,
+      facebook\thrift\type_system\TypeId $type,
+    ) ==> ThriftTypeDefinitionHelper::field(
+      id=$id,
+      name=$name,
+      presence=facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
+      type_id=$type,
+    );
+    return (new ThriftTypeSystemBuilder())
+      ->addType(
+        self::USER_PROFILE,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(1, 'name', ThriftTypeIds::string()),
+          $field(2, 'scores', ThriftTypeIds::list(ThriftTypeIds::i32())),
+          $field(3, 'tags', ThriftTypeIds::set(ThriftTypeIds::i32())),
+          ThriftTypeDefinitionHelper::field(
+            id=4,
+            name='metadata',
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::any(),
+          ),
+        ]),
+      )
+      ->addType(
+        self::MY_STRUCT,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(
+            1,
+            'users',
+            ThriftTypeIds::map(
+              ThriftTypeIds::string(),
+              ThriftTypeIds::uri(self::USER_PROFILE),
+            ),
+          ),
+          $field(
+            2,
+            'counts',
+            ThriftTypeIds::map(ThriftTypeIds::i32(), ThriftTypeIds::string()),
+          ),
+        ]),
+      )
+      ->addType(
+        self::ROOT,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(1, 'a', ThriftTypeIds::uri(self::INNER1)),
+        ]),
+      )
+      ->addType(
+        self::INNER1,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(1, 'b', ThriftTypeIds::uri(self::INNER2)),
+        ]),
+      )
+      ->addType(
+        self::INNER2,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(1, 'c', ThriftTypeIds::i32()),
+        ]),
+      )
+      ->addType(
+        self::LIST_ALIAS,
+        ThriftTypeDefinitionHelper::opaqueAlias(
+          ThriftTypeIds::list(ThriftTypeIds::i32()),
+        ),
+      )
+      ->addType(
+        self::ID,
+        ThriftTypeDefinitionHelper::opaqueAlias(ThriftTypeIds::i64()),
+      )
+      ->build();
+  }
+
+  public static function type(string $uri): ThriftUserDefinedTypeRef {
+    return self::typeSystem()->userDefined($uri);
+  }
+
+  public static function myStruct(): ThriftPathBuilder {
+    return ThriftPathBuilder::forType(self::type(self::MY_STRUCT));
+  }
+}

@@ -47,7 +47,7 @@ map<string, list<set<i64>>>["key"][3]{-1}
 |---|---|---|
 | `ThriftTypeSystem`, `ThriftTypeRef` | From the type system (prerequisite); the C++ `TypeSystem` and `TypeRef`. | 1 |
 | `IThriftDynamicValue` (`writeTo`, `readFrom`), `ThriftDynamicBridge` | From dynamic values (prerequisite); keys and their printing. | 1 |
-| `ThriftPathBuilder` | Immutable node: parent, step kind, step data, type after the step. Prints itself. | 1 |
+| `ThriftPathBuilder` | Immutable node: parent, the step's component, type after the step. | 1 |
 | `ThriftInvalidPathAccessException` | Invalid step or key; C++ wording. | 1 |
 | `ThriftPath`, `ThriftPathComponent` and one final class per step | Path value with inspectable steps, from `ThriftPathBuilder::path()`. | 1 |
 | `ThriftPathBuilder::fromString(ThriftTypeSystem, ThriftTypeRef, string)` | Parser; signature as in C++. | 1 |
@@ -66,15 +66,15 @@ Every step needs the type at that point, to check the next step and key and to p
 ### Builder
 
 - **A node is a path.** Nodes never change, so keeping one is a snapshot (C++ needs `path()` to copy its mutable builder). There are no scope guards: Hack has no destructors, and the scope is the value itself, so exceptions can't leave a builder broken.
-- **Field steps store the field id.** Names and types are read from the type.
-- **Keys are dynamic values of the key type,** as in C++. Entering a key converts it with `ThriftDynamicBridge`: Hack scalars directly, generated objects and other Hack values through the existing serializer, and an `IThriftDynamicValue` only if its type is identity-equal to the key type. A failed conversion throws `ThriftInvalidPathAccessException` with the C++ message.
-- **Conversion is the snapshot.** The value is copied when entered, so a later change to the caller's object doesn't change the path.
+- **Field steps hold the structured type and the field definition.**
+- **Keys are dynamic values of the key type,** as in C++. Entering a key converts it: Hack scalars directly, generated structs and unions through `ThriftDynamicBridge`, an `AnyStruct` for an `any` key, a `vec`, `keyset` or `dict` through `ThriftDynamicBridge::toDynamicValueOf` for a container key, the value its target takes for an opaque alias key, and an `IThriftDynamicValue` only if its type is identity-equal to the key type. A failed conversion throws `ThriftInvalidPathAccessException` with the C++ message.
+- **Conversion is the snapshot.** A Hack value is converted when entered, so a later change to the caller's object doesn't change the path. An `IThriftDynamicValue` is kept as given: dynamic values are immutable.
 - **Printing** writes each key with `writeTo` into `TSimpleJSONProtocol` with its C++ switches, as C++ does with `serializeValue` and its SimpleJSON writer. `toString()` is memoized per node and extends the parent's string.
-- **Coeffects.** Entering fields, list elements, `any` and type contexts is pure. Key steps and printing are `[write_props]` because the bridge and codec are.
+- **Coeffects.** Entering list elements, `any` and type contexts is pure. Entering a field is `[write_props]`, since its type can be a shared primitive type; key steps and printing are `[write_props]` because the bridge and codec are.
 
 ### Path values and parser
 
-- `path()` builds `ThriftPath` components from the node chain, memoized per node. Components are values; inspect them with `is` checks. Key components hold the `IThriftDynamicValue`, as C++ components hold a `DynamicValue`.
+- `path()` builds `ThriftPath` components from the node chain on each call. Components are values; inspect them with `is` checks. Key components hold the `IThriftDynamicValue`, as C++ components hold a `DynamicValue`.
 - `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type and reads each key with `ThriftDynamicValue::readFrom` through `TSimpleJSONProtocol` from the current offset; the bytes consumed are the buffer length minus `available()`. It builds the same nodes as the builder, so it works for types from any source.
 
 ### Traversal (phase 2)
@@ -86,7 +86,7 @@ Every step needs the type at that point, to check the next step and key and to p
 
 - **Match C++ first.** Strings, error messages and step semantics follow `Path.h`/`Path.cpp`. A new step kind or format change lands in C++ first, then here, with the conformance cases updated.
 - **Keep additions additive.** Later phases add methods and classes; don't change shipped signatures or coeffects.
-- **Keep the entering hot path to one allocation per step** for field, list and `any` steps. Recursive walkers enter a step per level and rarely print. Measured alternatives (mutable `Vector` stack, positional stack, closures) were 1.5–4× slower per step.
+- **Keep entering cheap.** A step allocates its component and one node. Recursive walkers enter a step per level and rarely print. Measured alternatives (mutable `Vector` stack, positional stack, closures) were 1.5–4× slower per step.
 - **Tests.** Builder, path and parse tests are ported from `thrift/lib/cpp2/dynamic/test/PathTest.cpp`, over built types as there. The cross-language test is the Thrift conformance `path` test case: add cases to its generator, which takes the expected output from C++. The SimpleJSON golden table holds C++ output; update it only from C++.
 
 ## Mapping from C++
@@ -94,9 +94,9 @@ Every step needs the type at that point, to check the next step and key and to p
 | C++ | Hack |
 |---|---|
 | `TypeRef` | `ThriftTypeRef` |
-| `FastFieldHandle` | field id |
+| `FastFieldHandle` | field definition |
 | `DynamicValue` key | `IThriftDynamicValue` |
-| `toDynamicValue` in `makeSelector` | `ThriftDynamicBridge::toDynamicValue` |
+| `toDynamicValue` in `makeSelector` | `ThriftPathBuilder::selector`; `ThriftDynamicBridge::toDynamicValue` for structs and unions, `toDynamicValueOf` for containers |
 | `ScopeGuard`, type stack | immutable builder node |
 | `PathBuilder::path()` | `path()`; the node itself is already an immutable snapshot |
 | `std::variant` components | `ThriftPathComponent` subclasses |
