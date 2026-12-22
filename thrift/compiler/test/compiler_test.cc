@@ -3738,13 +3738,14 @@ TEST(CompilerTest, cpp_arena_function) {
       void custom_allocator(1: CustomAllocator s);
         # expected-error@-2: `@cpp.Arena` is not supported on function `custom_allocator`, because parameter `s` has a `cpp.allocator`.
       @cpp.Arena
-      CustomAllocator custom_allocator_return(1: i64 id);
+      CustomAllocator custom_allocator_return(1: string key);
         # expected-error@-2: `@cpp.Arena` is not supported on function `custom_allocator_return`, because its return type has a `cpp.allocator`.
       @cpp.Arena
       list<string> return_only(1: i64 id);
+        # expected-error@-2: `@cpp.Arena` on function `return_only` gives no parameter a PMR type.
       @cpp.Arena
       i32 no_pmr_type(1: i64 id);
-        # expected-error@-2: `@cpp.Arena` on function `no_pmr_type` gives no parameter or return type a PMR type.
+        # expected-error@-2: `@cpp.Arena` on function `no_pmr_type` gives no parameter a PMR type.
       @cpp.Arena
       oneway void one_way(1: string key);
         # expected-error@-2: `@cpp.Arena` is not supported on function `one_way`.

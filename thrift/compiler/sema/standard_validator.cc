@@ -1466,14 +1466,12 @@ void validate_cpp_arena_function(sema_context& ctx, const t_function& node) {
       node.sink_or_stream() != nullptr || node.interaction() ||
       node.has_structured_annotation(kCppProcessInEbThreadUri)) {
     ctx.error("`@cpp.Arena` is not supported on function `{}`.", node.name());
-  } else if (
-      !cpp2::is_arena_return(node) &&
-      std::none_of(params.begin(), params.end(), [&](const t_field& param) {
-        return cpp2::is_arena_param(node, param);
-      })) {
+  } else if (std::none_of(
+                 params.begin(), params.end(), [&](const t_field& param) {
+                   return cpp2::is_arena_param(node, param);
+                 })) {
     ctx.error(
-        "`@cpp.Arena` on function `{}` gives no parameter or return type a "
-        "PMR type.",
+        "`@cpp.Arena` on function `{}` gives no parameter a PMR type.",
         node.name());
   }
   for (const t_field& param : params) {
