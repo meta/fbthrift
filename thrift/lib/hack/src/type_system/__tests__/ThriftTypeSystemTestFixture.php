@@ -43,6 +43,24 @@ final class ThriftTypeSystemTestFixture {
     return self::builder()->toSerializable();
   }
 
+  /**
+   * `$definitions` by URI, without source info.
+   */
+  public static function serializableOf(
+    dict<string, facebook\thrift\type_system\SerializableTypeDefinition>
+      $definitions,
+  ): facebook\thrift\type_system\SerializableTypeSystem {
+    return facebook\thrift\type_system\SerializableTypeSystem::fromShape(shape(
+      'types' => Dict\map(
+        $definitions,
+        $definition ==>
+          facebook\thrift\type_system\SerializableTypeDefinitionEntry::fromShape(
+            shape('definition' => $definition),
+          ),
+      ),
+    ));
+  }
+
   private static function builder(): ThriftTypeSystemBuilder {
     $unqualified = facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED;
     $optional = facebook\thrift\type_system\PresenceQualifier::OPTIONAL;

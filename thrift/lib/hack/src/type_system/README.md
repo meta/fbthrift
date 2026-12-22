@@ -25,6 +25,7 @@ $other->userDefined('meta.com/thrift/test/UserProfile');
 |---|---|---|
 | `ThriftTypeSystem` | `TypeSystem` | Abstract: primitives, containers, lookup by URI. |
 | `ThriftSerializedTypeSystem` | `SerializableTypeSystem` read through `TypeSystemBuilder` | Types from a `SerializableTypeSystem`: another schema version, an artifact, a conformance request. |
+| `ThriftTypeSystemHasher` | `TypeSystemHasher` | SHA-256 digests of type systems, types, definitions and type ids, equal to C++'s; full or structural (`ThriftTypeSystemDigestMode`). |
 | `ThriftTypeSystemBuilder` | `TypeSystemBuilder` | Types defined in code, for tests. Produces entries. |
 | `ThriftTypeDefinitionHelper` | `TypeSystemBuilder::DefinitionHelper` | Builds definitions for `addType`: fields, structs, unions, enums, opaque aliases, source info. |
 | `ThriftTypeIds` | `TypeIds` | Builds the generated `TypeId`s that name field and alias types in definitions. |
@@ -69,6 +70,10 @@ ThriftTypeSystemBuilder
   toSerializable(): SerializableTypeSystem, build(): ThriftSerializedTypeSystem
   buildLayeredOn(ThriftTypeSystem $base)               adds to the base; URI and source conflicts throw
   static buildPrunedFrom(ThriftTypeSystem, vec<string> $roots, named include_source_info = true)
+
+ThriftTypeSystemHasher(ThriftTypeSystemDigestMode $mode = FULL)
+  digestTypeSystem(ThriftTypeSystem), digestSerializableTypeSystem(SerializableTypeSystem)
+  digestTypeByUri(ThriftTypeSystem, string), digestDefinition(SerializableTypeDefinition), digestTypeId(TypeId)
 
 ThriftTypeDefinitionHelper
   static field(named id, name, presence, type_id, custom_default, annotations)
@@ -131,6 +136,7 @@ ThriftEnumValueDefinition
 - **Types without a URI have no `ThriftTypeRef`,** as in C++ and Python: entries are keyed by URI. `forStruct` throws the C++ message for them.
 - **Opaque aliases** come only from the builder and serialized type systems; generated types never have them.
 - **Dependencies.** Decoding entries uses the existing serializers on the generated `SerializableTypeSystem` classes. The type system never depends on the dynamic codec.
+- **Digests** are computed from definitions, never from types, and match C++ `TypeSystemHasher` byte for byte, including where its encoding collides. Field-set and list records, enum values and type system entries are written without a count, so `{1: {2: x}}` and `{1: {}, 2: x}` share a digest, as do `[[a], b]` and `[[a, b]]`; in `STRUCTURAL` mode, where annotations add no bytes, an enum value can read as the next entry's URI and kind. Fixing it changes every digest, which C++, Rust, Python and Hack would have to adopt together under a new digest version, with stored digests (TXL, ZippyDB schema sync, DocDB) migrated; until then Hack matches C++ and `testEncodingCollidesAsCpp` pins the cases.
 
 ## Toward C++ parity
 
