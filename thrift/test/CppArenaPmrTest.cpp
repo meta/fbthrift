@@ -310,6 +310,15 @@ static_assert(
 static_assert(pmr::detail::onResource<
               t::set<t::i32_t>,
               folly::pmr::sorted_vector_set<int>>());
+static_assert(!pmr::detail::onResource<
+              t::map<t::string_t, t::i32_t>,
+              std::pmr::unordered_map<std::pmr::string, int, StatefulHash>>());
+static_assert(pmr::detail::onResource<
+              t::map<t::i32_t, t::i32_t>,
+              folly::pmr::sorted_vector_map<int, int>>());
+static_assert(!pmr::detail::onResource<
+              t::map<t::string_t, t::i32_t>,
+              std::pmr::map<std::string, int>>());
 
 template <class T>
 struct HeapAllocator {

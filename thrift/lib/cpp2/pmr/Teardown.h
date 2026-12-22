@@ -78,14 +78,8 @@ consteval bool fieldAllocatesAllMemoryViaMemoryResource();
 template <class Tag, class T, class... Seen>
 consteval bool onResource();
 
-template <class Tag, class T, class... Seen>
-consteval bool listOnResource();
-
-template <class Tag, class T, class... Seen>
-consteval bool setOnResource();
-
-template <class Tag, class T, class... Seen>
-consteval bool mapOnResource();
+template <class Tag, class T>
+consteval bool containerOnResource();
 
 // A struct nested in itself counts as true: the outer call checks its fields.
 template <class T, class... Seen>
@@ -136,12 +130,13 @@ consteval bool onResource() {
     return false;
   } else if constexpr (type::is_a_v<Tag, type::structured_c>) {
     return structuredOnResource<T, Seen...>();
-  } else if constexpr (type::is_a_v<Tag, type::list_c>) {
-    return listOnResource<Tag, T, Seen...>();
-  } else if constexpr (type::is_a_v<Tag, type::set_c>) {
-    return setOnResource<Tag, T, Seen...>();
   } else if constexpr (type::is_a_v<Tag, type::map_c>) {
-    return mapOnResource<Tag, T, Seen...>();
+    return containerOnResource<Tag, T>() &&
+        onResource<typename Tag::key_tag, typename T::key_type, Seen...>() &&
+        onResource<typename Tag::value_tag, typename T::mapped_type, Seen...>();
+  } else if constexpr (type::is_a_v<Tag, type::container_c>) {
+    return containerOnResource<Tag, T>() &&
+        onResource<typename Tag::value_tag, typename T::value_type, Seen...>();
   } else {
     static_assert(type::is_a_v<Tag, type::string_c>, "Unknown type");
     return kIsAnyOf<T, std::basic_string>;
@@ -165,19 +160,8 @@ consteval bool sortedVectorOnResource(
       std::is_same_v<Container, std::pmr::vector<std::pair<K, V>>>;
 }
 
-template <class Tag, class T, class... Seen>
-consteval bool listOnResource() {
-  if (!onResource<typename Tag::value_tag, typename T::value_type, Seen...>()) {
-    return false;
-  }
-  return kIsAnyOf<T, std::vector, std::deque, std::list, folly::fbvector>;
-}
-
-template <class Tag, class T, class... Seen>
+template <class T>
 consteval bool setOnResource() {
-  if (!onResource<typename Tag::value_tag, typename T::value_type, Seen...>()) {
-    return false;
-  }
   if constexpr (kIsAnyOf<T, std::set, std::multiset>) {
     return std::is_trivially_destructible_v<typename T::key_compare>;
   } else if constexpr (kIsAnyOf<
@@ -197,15 +181,8 @@ consteval bool setOnResource() {
   }
 }
 
-template <class Tag, class T, class... Seen>
+template <class T>
 consteval bool mapOnResource() {
-  if (!onResource<typename Tag::key_tag, typename T::key_type, Seen...>() ||
-      !onResource<
-          typename Tag::value_tag,
-          typename T::mapped_type,
-          Seen...>()) {
-    return false;
-  }
   if constexpr (kIsAnyOf<T, std::map, std::multimap>) {
     return std::is_trivially_destructible_v<typename T::key_compare>;
   } else if constexpr (kIsAnyOf<
@@ -222,6 +199,19 @@ consteval bool mapOnResource() {
     return sortedVectorOnResource(folly::tag<T>);
   } else {
     return false;
+  }
+}
+
+// If true, destroying the list, set or map `T` frees only memory from its
+// allocator, besides destroying its elements.
+template <class Tag, class T>
+consteval bool containerOnResource() {
+  if constexpr (type::is_a_v<Tag, type::list_c>) {
+    return kIsAnyOf<T, std::vector, std::deque, std::list, folly::fbvector>;
+  } else if constexpr (type::is_a_v<Tag, type::set_c>) {
+    return setOnResource<T>();
+  } else {
+    return mapOnResource<T>();
   }
 }
 
