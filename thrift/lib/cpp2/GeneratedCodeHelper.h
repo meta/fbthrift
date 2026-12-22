@@ -1619,14 +1619,16 @@ folly::exception_wrapper decode_stream_exception(folly::exception_wrapper ew) {
         prot.setInput(err.encoded.get());
         result.read(&prot);
 
-        CHECK(!result.getIsSet(0));
-
-        foreach_index<PResult::size::value - 1>([&](auto index) {
-          if (!hijacked && result.getIsSet(index.value + 1)) {
-            auto& fdata = result.template get<index.value + 1>();
-            hijacked = folly::exception_wrapper(std::move(fdata.ref()));
-          }
-        });
+        // The peer writes this payload: one that holds a result is decoded as
+        // a TApplicationException below.
+        if (!result.getIsSet(0)) {
+          foreach_index<PResult::size::value - 1>([&](auto index) {
+            if (!hijacked && result.getIsSet(index.value + 1)) {
+              auto& fdata = result.template get<index.value + 1>();
+              hijacked = folly::exception_wrapper(std::move(fdata.ref()));
+            }
+          });
+        }
 
         if (!hijacked) {
           // Could not decode the error. It may be a TApplicationException
@@ -1639,14 +1641,16 @@ folly::exception_wrapper decode_stream_exception(folly::exception_wrapper ew) {
       [&hijacked](apache::thrift::detail::EncodedStreamError& err) {
         auto& payload = err.encoded;
         decompressStreamPayload(payload);
-        DCHECK_EQ(payload.metadata.payloadMetadata().has_value(), true);
-        DCHECK_EQ(
-            folly::to_underlying(payload.metadata.payloadMetadata()->getType()),
-            folly::to_underlying(PayloadMetadata::Type::exceptionMetadata));
-        auto& exceptionMetadataBase = payload.metadata.payloadMetadata()
-                                          ->exceptionMetadata()
-                                          .as_const()
-                                          .value();
+        auto payloadMetadata = payload.metadata.payloadMetadata();
+        if (!payloadMetadata ||
+            payloadMetadata->getType() !=
+                PayloadMetadata::Type::exceptionMetadata) {
+          hijacked =
+              TApplicationException("Missing payload exception metadata");
+          return;
+        }
+        auto& exceptionMetadataBase =
+            payloadMetadata->exceptionMetadata().as_const().value();
         if (auto exceptionMetadataRef = exceptionMetadataBase.metadata()) {
           if (exceptionMetadataRef->getType() ==
               PayloadExceptionMetadata::Type::declaredException) {
@@ -1656,13 +1660,14 @@ folly::exception_wrapper decode_stream_exception(folly::exception_wrapper ew) {
             result.template get<0>().value = &res;
             prot.setInput(payload.payload.get());
             result.read(&prot);
-            CHECK(!result.getIsSet(0));
-            foreach_index<PResult::size::value - 1>([&](auto index) {
-              if (!hijacked && result.getIsSet(index.value + 1)) {
-                auto& fdata = result.template get<index.value + 1>();
-                hijacked = folly::exception_wrapper(std::move(fdata.ref()));
-              }
-            });
+            if (!result.getIsSet(0)) {
+              foreach_index<PResult::size::value - 1>([&](auto index) {
+                if (!hijacked && result.getIsSet(index.value + 1)) {
+                  auto& fdata = result.template get<index.value + 1>();
+                  hijacked = folly::exception_wrapper(std::move(fdata.ref()));
+                }
+              });
+            }
 
             if (!hijacked) {
               hijacked =
