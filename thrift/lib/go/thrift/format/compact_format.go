@@ -17,6 +17,7 @@
 package format
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -54,7 +55,7 @@ const (
 	COMPACT_FLOAT         = 0x0D
 )
 
-var typeToCompactType = map[types.Type]compactType{
+var typeToCompactType = [256]compactType{
 	types.STOP:   COMPACT_STOP,
 	types.BOOL:   COMPACT_BOOLEAN_TRUE,
 	types.BYTE:   COMPACT_BYTE,
@@ -341,7 +342,11 @@ func (p *compactEncoder) WriteString(value string) error {
 	if err != nil {
 		return types.NewProtocolException(err)
 	}
-	_, err = p.writer.Write([]byte(value))
+	if buffer, ok := p.writer.(*bytes.Buffer); ok {
+		_, err = buffer.WriteString(value)
+	} else {
+		_, err = p.writer.Write([]byte(value))
+	}
 	return err
 }
 
@@ -622,6 +627,9 @@ func (p *compactDecoder) ReadString() (string, error) {
 	if length <= int32(len(p.rBuffer)) {
 		buf = p.rBuffer[0:length]
 	} else {
+		if buffer, ok := p.reader.(*bytes.Buffer); ok {
+			return string(buffer.Next(int(length))), nil
+		}
 		buf = make([]byte, length)
 	}
 	_, err = io.ReadFull(p.reader, buf)

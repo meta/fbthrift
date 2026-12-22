@@ -17,6 +17,7 @@
 package format
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -210,7 +211,11 @@ func (p *binaryEncoder) WriteString(value string) error {
 	if err != nil {
 		return err
 	}
-	_, err = p.writer.Write([]byte(value))
+	if buffer, ok := p.writer.(*bytes.Buffer); ok {
+		_, err = buffer.WriteString(value)
+	} else {
+		_, err = p.writer.Write([]byte(value))
+	}
 	return types.NewProtocolException(err)
 }
 
@@ -474,6 +479,9 @@ func (p *binaryDecoder) readStringBody(size int32) (string, error) {
 	if int(size) <= len(p.buffer) {
 		buf = p.buffer[0:size]
 	} else {
+		if buffer, ok := p.reader.(*bytes.Buffer); ok {
+			return string(buffer.Next(int(size))), nil
+		}
 		buf = make([]byte, size)
 	}
 	_, err := io.ReadFull(p.reader, buf)
