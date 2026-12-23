@@ -565,27 +565,9 @@ class MyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> idempotent() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_idempotent), __isset.at(6), __isset.bit(6)};
   }
-
-  /* Glean { "field": "MyIntField" } */
-  [[deprecated("Use `FOO.MyIntField().value()` instead of `FOO.get_MyIntField()`")]]
-  ::std::int64_t get_MyIntField() const;
-
   /* Glean { "field": "MyIntField" } */
   [[deprecated("Use `FOO.MyIntField() = BAR` instead of `FOO.set_MyIntField(BAR)`")]]
   ::std::int64_t& set_MyIntField(::std::int64_t MyIntField_);
-
-  /* Glean { "field": "MyStringField" } */
-  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
-  const ::std::string& get_MyStringField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_MyStringField;
-  }
-
-  /* Glean { "field": "MyStringField" } */
-  [[deprecated("Use `FOO.MyStringField().value()` instead of `FOO.get_MyStringField()`")]]
-  ::std::string get_MyStringField() && {
-    return static_cast<::std::string&&>(__fbthrift_field_MyStringField);
-  }
-
   /* Glean { "field": "MyStringField" } */
   template <typename T_MyStruct_MyStringField_struct_setter = ::std::string>
   [[deprecated("Use `FOO.MyStringField() = BAR` instead of `FOO.set_MyStringField(BAR)`")]]
@@ -593,15 +575,6 @@ class MyStruct final  {
     MyStringField_ref() = std::forward<T_MyStruct_MyStringField_struct_setter>(MyStringField_);
     return __fbthrift_field_MyStringField;
   }
-
-  /* Glean { "field": "MyDataField" } */
-  [[deprecated("Use `FOO.MyDataField().value()` instead of `FOO.get_MyDataField()`")]]
-  const ::cpp2::MyDataItem& get_MyDataField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "MyDataField" } */
-  [[deprecated("Use `FOO.MyDataField().value()` instead of `FOO.get_MyDataField()`")]]
-  ::cpp2::MyDataItem get_MyDataField() &&;
-
   /* Glean { "field": "MyDataField" } */
   template <typename T_MyStruct_MyDataField_struct_setter = ::cpp2::MyDataItem>
   [[deprecated("Use `FOO.MyDataField() = BAR` instead of `FOO.set_MyDataField(BAR)`")]]
@@ -609,35 +582,15 @@ class MyStruct final  {
     MyDataField_ref() = std::forward<T_MyStruct_MyDataField_struct_setter>(MyDataField_);
     return __fbthrift_field_MyDataField;
   }
-
-  /* Glean { "field": "myEnum" } */
-  [[deprecated("Use `FOO.myEnum().value()` instead of `FOO.get_myEnum()`")]]
-  ::cpp2::MyEnum get_myEnum() const;
-
   /* Glean { "field": "myEnum" } */
   [[deprecated("Use `FOO.myEnum() = BAR` instead of `FOO.set_myEnum(BAR)`")]]
   ::cpp2::MyEnum& set_myEnum(::cpp2::MyEnum myEnum_);
-
-  /* Glean { "field": "oneway" } */
-  [[deprecated("Use `FOO.oneway().value()` instead of `FOO.get_oneway()`")]]
-  bool get_oneway() const;
-
   /* Glean { "field": "oneway" } */
   [[deprecated("Use `FOO.oneway() = BAR` instead of `FOO.set_oneway(BAR)`")]]
   bool& set_oneway(bool oneway_);
-
-  /* Glean { "field": "readonly" } */
-  [[deprecated("Use `FOO.readonly().value()` instead of `FOO.get_readonly()`")]]
-  bool get_readonly() const;
-
   /* Glean { "field": "readonly" } */
   [[deprecated("Use `FOO.readonly() = BAR` instead of `FOO.set_readonly(BAR)`")]]
   bool& set_readonly(bool readonly_);
-
-  /* Glean { "field": "idempotent" } */
-  [[deprecated("Use `FOO.idempotent().value()` instead of `FOO.get_idempotent()`")]]
-  bool get_idempotent() const;
-
   /* Glean { "field": "idempotent" } */
   [[deprecated("Use `FOO.idempotent() = BAR` instead of `FOO.set_idempotent(BAR)`")]]
   bool& set_idempotent(bool idempotent_);
@@ -815,33 +768,6 @@ class MyUnion final  {
     __fbthrift_clear();
     ::new (std::addressof(value_.myDataItem)) ::cpp2::MyDataItem(std::forward<T>(t)...);
     fbthrift_type_ = folly::to_underlying(Type::myDataItem);
-    return value_.myDataItem;
-  }
-
-  /* Glean { "field": "myEnum" } */
-  [[deprecated("Use `FOO.myEnum().value()` instead of `FOO.get_myEnum()`")]]
-  ::cpp2::MyEnum const& get_myEnum() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::myEnum) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.myEnum;
-  }
-
-  /* Glean { "field": "myStruct" } */
-  [[deprecated("Use `FOO.myStruct().value()` instead of `FOO.get_myStruct()`")]]
-  ::cpp2::MyStruct const& get_myStruct() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::myStruct) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.myStruct;
-  }
-
-  /* Glean { "field": "myDataItem" } */
-  [[deprecated("Use `FOO.myDataItem().value()` instead of `FOO.get_myDataItem()`")]]
-  ::cpp2::MyDataItem const& get_myDataItem() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::myDataItem) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
     return value_.myDataItem;
   }
 

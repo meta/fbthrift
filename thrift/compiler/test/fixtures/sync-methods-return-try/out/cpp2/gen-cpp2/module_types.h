@@ -487,19 +487,6 @@ class InitialResponse final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> content() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_content), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  const ::std::string& get_content() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_content;
-  }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  ::std::string get_content() && {
-    return static_cast<::std::string&&>(__fbthrift_field_content);
-  }
-
   /* Glean { "field": "content" } */
   template <typename T_InitialResponse_content_struct_setter = ::std::string>
   [[deprecated("Use `FOO.content() = BAR` instead of `FOO.set_content(BAR)`")]]
@@ -638,19 +625,6 @@ class FinalResponse final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> content() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_content), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  const ::std::string& get_content() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_content;
-  }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  ::std::string get_content() && {
-    return static_cast<::std::string&&>(__fbthrift_field_content);
-  }
-
   /* Glean { "field": "content" } */
   template <typename T_FinalResponse_content_struct_setter = ::std::string>
   [[deprecated("Use `FOO.content() = BAR` instead of `FOO.set_content(BAR)`")]]
@@ -789,19 +763,6 @@ class SinkPayload final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> content() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_content), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  const ::std::string& get_content() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_content;
-  }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  ::std::string get_content() && {
-    return static_cast<::std::string&&>(__fbthrift_field_content);
-  }
-
   /* Glean { "field": "content" } */
   template <typename T_SinkPayload_content_struct_setter = ::std::string>
   [[deprecated("Use `FOO.content() = BAR` instead of `FOO.set_content(BAR)`")]]
@@ -940,19 +901,6 @@ class CompatibleWithKeywordSink final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> sink() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_sink), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "sink" } */
-  [[deprecated("Use `FOO.sink().value()` instead of `FOO.get_sink()`")]]
-  const ::std::string& get_sink() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_sink;
-  }
-
-  /* Glean { "field": "sink" } */
-  [[deprecated("Use `FOO.sink().value()` instead of `FOO.get_sink()`")]]
-  ::std::string get_sink() && {
-    return static_cast<::std::string&&>(__fbthrift_field_sink);
-  }
-
   /* Glean { "field": "sink" } */
   template <typename T_CompatibleWithKeywordSink_sink_struct_setter = ::std::string>
   [[deprecated("Use `FOO.sink() = BAR` instead of `FOO.set_sink(BAR)`")]]
@@ -1097,19 +1045,6 @@ class FOLLY_EXPORT InitialException : public virtual apache::thrift::TException 
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> reason() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_reason), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "reason" } */
-  [[deprecated("Use `FOO.reason().value()` instead of `FOO.get_reason()`")]]
-  const ::std::string& get_reason() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_reason;
-  }
-
-  /* Glean { "field": "reason" } */
-  [[deprecated("Use `FOO.reason().value()` instead of `FOO.get_reason()`")]]
-  ::std::string get_reason() && {
-    return static_cast<::std::string&&>(__fbthrift_field_reason);
-  }
-
   /* Glean { "field": "reason" } */
   template <typename T_InitialException_reason_struct_setter = ::std::string>
   [[deprecated("Use `FOO.reason() = BAR` instead of `FOO.set_reason(BAR)`")]]
@@ -1258,19 +1193,6 @@ class FOLLY_EXPORT SinkException1 : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> reason() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_reason), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "reason" } */
-  [[deprecated("Use `FOO.reason().value()` instead of `FOO.get_reason()`")]]
-  const ::std::string& get_reason() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_reason;
-  }
-
-  /* Glean { "field": "reason" } */
-  [[deprecated("Use `FOO.reason().value()` instead of `FOO.get_reason()`")]]
-  ::std::string get_reason() && {
-    return static_cast<::std::string&&>(__fbthrift_field_reason);
-  }
-
   /* Glean { "field": "reason" } */
   template <typename T_SinkException1_reason_struct_setter = ::std::string>
   [[deprecated("Use `FOO.reason() = BAR` instead of `FOO.set_reason(BAR)`")]]
@@ -1419,11 +1341,6 @@ class FOLLY_EXPORT SinkException2 : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> reason() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_reason), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "reason" } */
-  [[deprecated("Use `FOO.reason().value()` instead of `FOO.get_reason()`")]]
-  ::std::int64_t get_reason() const;
-
   /* Glean { "field": "reason" } */
   [[deprecated("Use `FOO.reason() = BAR` instead of `FOO.set_reason(BAR)`")]]
   ::std::int64_t& set_reason(::std::int64_t reason_);
@@ -1562,19 +1479,6 @@ class StreamItem final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> content() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_content), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  const ::std::string& get_content() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_content;
-  }
-
-  /* Glean { "field": "content" } */
-  [[deprecated("Use `FOO.content().value()` instead of `FOO.get_content()`")]]
-  ::std::string get_content() && {
-    return static_cast<::std::string&&>(__fbthrift_field_content);
-  }
-
   /* Glean { "field": "content" } */
   template <typename T_StreamItem_content_struct_setter = ::std::string>
   [[deprecated("Use `FOO.content() = BAR` instead of `FOO.set_content(BAR)`")]]

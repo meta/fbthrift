@@ -301,17 +301,9 @@ std::partial_ordering SomeStruct::operator<=>([[maybe_unused]] const SomeStruct&
 }
 
 
-::test::fixtures::enums::Metasyntactic SomeStruct::get_reasonable() const {
-  return __fbthrift_field_reasonable;
-}
-
 ::test::fixtures::enums::Metasyntactic& SomeStruct::set_reasonable(::test::fixtures::enums::Metasyntactic reasonable_) {
   reasonable_ref() = reasonable_;
   return __fbthrift_field_reasonable;
-}
-
-::test::fixtures::enums::Metasyntactic SomeStruct::get_fine() const {
-  return __fbthrift_field_fine;
 }
 
 ::test::fixtures::enums::Metasyntactic& SomeStruct::set_fine(::test::fixtures::enums::Metasyntactic fine_) {
@@ -319,21 +311,9 @@ std::partial_ordering SomeStruct::operator<=>([[maybe_unused]] const SomeStruct&
   return __fbthrift_field_fine;
 }
 
-::test::fixtures::enums::Metasyntactic SomeStruct::get_questionable() const {
-  return __fbthrift_field_questionable;
-}
-
 ::test::fixtures::enums::Metasyntactic& SomeStruct::set_questionable(::test::fixtures::enums::Metasyntactic questionable_) {
   questionable_ref() = questionable_;
   return __fbthrift_field_questionable;
-}
-
-const ::std::set<::std::int32_t>& SomeStruct::get_tags() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_tags;
-}
-
-::std::set<::std::int32_t> SomeStruct::get_tags() && {
-  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_tags);
 }
 
 void swap([[maybe_unused]] SomeStruct& a, [[maybe_unused]] SomeStruct& b) {
@@ -389,17 +369,9 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
-::test::fixtures::enums::MyEnum2 MyStruct::get_me2_3() const {
-  return __fbthrift_field_me2_3;
-}
-
 ::test::fixtures::enums::MyEnum2& MyStruct::set_me2_3(::test::fixtures::enums::MyEnum2 me2_3_) {
   me2_3_ref() = me2_3_;
   return __fbthrift_field_me2_3;
-}
-
-::test::fixtures::enums::MyEnum3 MyStruct::get_me3_n3() const {
-  return __fbthrift_field_me3_n3;
 }
 
 ::test::fixtures::enums::MyEnum3& MyStruct::set_me3_n3(::test::fixtures::enums::MyEnum3 me3_n3_) {
@@ -407,17 +379,9 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
   return __fbthrift_field_me3_n3;
 }
 
-::test::fixtures::enums::MyEnum1 MyStruct::get_me1_t1() const {
-  return __fbthrift_field_me1_t1;
-}
-
 ::test::fixtures::enums::MyEnum1& MyStruct::set_me1_t1(::test::fixtures::enums::MyEnum1 me1_t1_) {
   me1_t1_ref() = me1_t1_;
   return __fbthrift_field_me1_t1;
-}
-
-::test::fixtures::enums::MyEnum1 MyStruct::get_me1_t2() const {
-  return __fbthrift_field_me1_t2;
 }
 
 ::test::fixtures::enums::MyEnum1& MyStruct::set_me1_t2(::test::fixtures::enums::MyEnum1 me1_t2_) {

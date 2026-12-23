@@ -218,45 +218,9 @@ std::partial_ordering TrivialTypesStruct::operator<=>([[maybe_unused]] const Tri
 }
 
 
-const ::std::int32_t* TrivialTypesStruct::get_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldA_ref().has_value() ? std::addressof(__fbthrift_field_fieldA) : nullptr;
-}
-
-::std::int32_t* TrivialTypesStruct::get_fieldA() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldA_ref().has_value() ? std::addressof(__fbthrift_field_fieldA) : nullptr;
-}
-
 ::std::int32_t& TrivialTypesStruct::set_fieldA(::std::int32_t fieldA_) {
   fieldA_ref() = fieldA_;
   return __fbthrift_field_fieldA;
-}
-
-const ::std::string* TrivialTypesStruct::get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldB_ref().has_value() ? std::addressof(__fbthrift_field_fieldB) : nullptr;
-}
-
-::std::string* TrivialTypesStruct::get_fieldB() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldB_ref().has_value() ? std::addressof(__fbthrift_field_fieldB) : nullptr;
-}
-
-const ::std::string* TrivialTypesStruct::get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldC_ref().has_value() ? std::addressof(__fbthrift_field_fieldC) : nullptr;
-}
-
-::std::string* TrivialTypesStruct::get_fieldC() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldC_ref().has_value() ? std::addressof(__fbthrift_field_fieldC) : nullptr;
-}
-
-const ::test::fixtures::tablebased::IOBufPtr* TrivialTypesStruct::get_fieldD() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldD_ref().has_value() ? std::addressof(__fbthrift_field_fieldD) : nullptr;
-}
-
-::test::fixtures::tablebased::IOBufPtr* TrivialTypesStruct::get_fieldD() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return fieldD_ref().has_value() ? std::addressof(__fbthrift_field_fieldD) : nullptr;
-}
-
-::test::fixtures::tablebased::ExampleEnum TrivialTypesStruct::get_fieldE() const {
-  return __fbthrift_field_fieldE;
 }
 
 ::test::fixtures::tablebased::ExampleEnum& TrivialTypesStruct::set_fieldE(::test::fixtures::tablebased::ExampleEnum fieldE_) {
@@ -428,70 +392,6 @@ bool ContainerStruct::operator==([[maybe_unused]] const ContainerStruct& rhs) co
   return ::apache::thrift::op::detail::StructEquality{}(*this, rhs);
 }
 
-
-const ::std::vector<::std::int32_t>& ContainerStruct::get_fieldA() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldA;
-}
-
-::std::vector<::std::int32_t> ContainerStruct::get_fieldA() && {
-  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_fieldA);
-}
-
-const std::list<::std::int32_t>& ContainerStruct::get_fieldB() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldB;
-}
-
-std::list<::std::int32_t> ContainerStruct::get_fieldB() && {
-  return static_cast<std::list<::std::int32_t>&&>(__fbthrift_field_fieldB);
-}
-
-const std::deque<::std::int32_t>& ContainerStruct::get_fieldC() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldC;
-}
-
-std::deque<::std::int32_t> ContainerStruct::get_fieldC() && {
-  return static_cast<std::deque<::std::int32_t>&&>(__fbthrift_field_fieldC);
-}
-
-const folly::fbvector<::std::int32_t>& ContainerStruct::get_fieldD() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldD;
-}
-
-folly::fbvector<::std::int32_t> ContainerStruct::get_fieldD() && {
-  return static_cast<folly::fbvector<::std::int32_t>&&>(__fbthrift_field_fieldD);
-}
-
-const folly::small_vector<::std::int32_t>& ContainerStruct::get_fieldE() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldE;
-}
-
-folly::small_vector<::std::int32_t> ContainerStruct::get_fieldE() && {
-  return static_cast<folly::small_vector<::std::int32_t>&&>(__fbthrift_field_fieldE);
-}
-
-const folly::sorted_vector_set<::std::int32_t>& ContainerStruct::get_fieldF() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldF;
-}
-
-folly::sorted_vector_set<::std::int32_t> ContainerStruct::get_fieldF() && {
-  return static_cast<folly::sorted_vector_set<::std::int32_t>&&>(__fbthrift_field_fieldF);
-}
-
-const folly::sorted_vector_map<::std::int32_t, ::std::string>& ContainerStruct::get_fieldG() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldG;
-}
-
-folly::sorted_vector_map<::std::int32_t, ::std::string> ContainerStruct::get_fieldG() && {
-  return static_cast<folly::sorted_vector_map<::std::int32_t, ::std::string>&&>(__fbthrift_field_fieldG);
-}
-
-const ::std::vector<::test::fixtures::tablebased::TrivialTypesStruct>& ContainerStruct::get_fieldH() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fieldH;
-}
-
-::std::vector<::test::fixtures::tablebased::TrivialTypesStruct> ContainerStruct::get_fieldH() && {
-  return static_cast<::std::vector<::test::fixtures::tablebased::TrivialTypesStruct>&&>(__fbthrift_field_fieldH);
-}
 
 void swap([[maybe_unused]] ContainerStruct& a, [[maybe_unused]] ContainerStruct& b) {
   using ::std::swap;

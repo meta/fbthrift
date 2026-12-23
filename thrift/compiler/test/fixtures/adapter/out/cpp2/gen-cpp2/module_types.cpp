@@ -196,10 +196,6 @@ std::partial_ordering MyAnnotation::operator<=>([[maybe_unused]] const MyAnnotat
 }
 
 
-::facebook::thrift::test::fixtures::adapter::Color MyAnnotation::get_color() const {
-  return __fbthrift_field_color;
-}
-
 ::facebook::thrift::test::fixtures::adapter::Color& MyAnnotation::set_color(::facebook::thrift::test::fixtures::adapter::Color color_) {
   color_ref() = color_;
   return __fbthrift_field_color;
@@ -421,38 +417,6 @@ std::partial_ordering Foo::operator<=>([[maybe_unused]] const Foo& rhs) const {
   return ::apache::thrift::op::compare<Foo>(*this, rhs);
 }
 
-
-const ::std::vector<::std::int32_t>& Foo::get_adapted_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_adapted_list;
-}
-
-::std::vector<::std::int32_t> Foo::get_adapted_list() && {
-  return static_cast<::std::vector<::std::int32_t>&&>(__fbthrift_field_adapted_list);
-}
-
-const ::std::set<::std::int32_t>& Foo::get_adapted_set() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_adapted_set;
-}
-
-::std::set<::std::int32_t> Foo::get_adapted_set() && {
-  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_adapted_set);
-}
-
-const ::std::map<::std::string, ::std::int32_t>& Foo::get_adapted_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_adapted_map;
-}
-
-::std::map<::std::string, ::std::int32_t> Foo::get_adapted_map() && {
-  return static_cast<::std::map<::std::string, ::std::int32_t>&&>(__fbthrift_field_adapted_map);
-}
-
-const ::std::vector<::std::vector<::std::map<::std::int32_t, ::std::int32_t>>>& Foo::get_adapted_list_nested() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_adapted_list_nested;
-}
-
-::std::vector<::std::vector<::std::map<::std::int32_t, ::std::int32_t>>> Foo::get_adapted_list_nested() && {
-  return static_cast<::std::vector<::std::vector<::std::map<::std::int32_t, ::std::int32_t>>>&&>(__fbthrift_field_adapted_list_nested);
-}
 
 void swap([[maybe_unused]] Foo& a, [[maybe_unused]] Foo& b) {
   using ::std::swap;
@@ -761,30 +725,6 @@ std::partial_ordering Bar::operator<=>([[maybe_unused]] const Bar& rhs) const {
 }
 
 
-const ::std::vector<::facebook::thrift::test::fixtures::adapter::FooWithAdapter_9317>& Bar::get_structListField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_structListField;
-}
-
-::std::vector<::facebook::thrift::test::fixtures::adapter::FooWithAdapter_9317> Bar::get_structListField() && {
-  return static_cast<::std::vector<::facebook::thrift::test::fixtures::adapter::FooWithAdapter_9317>&&>(__fbthrift_field_structListField);
-}
-
-const ::std::vector<::facebook::thrift::test::fixtures::adapter::FooWithAdapter_9317>* Bar::get_optionalStructListField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optionalStructListField_ref().has_value() ? std::addressof(__fbthrift_field_optionalStructListField) : nullptr;
-}
-
-::std::vector<::facebook::thrift::test::fixtures::adapter::FooWithAdapter_9317>* Bar::get_optionalStructListField() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return optionalStructListField_ref().has_value() ? std::addressof(__fbthrift_field_optionalStructListField) : nullptr;
-}
-
-const ::facebook::thrift::test::fixtures::adapter::ListOfFooTypedef& Bar::get_structListFieldWithTypedef() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_structListFieldWithTypedef;
-}
-
-::facebook::thrift::test::fixtures::adapter::ListOfFooTypedef Bar::get_structListFieldWithTypedef() && {
-  return static_cast<::facebook::thrift::test::fixtures::adapter::ListOfFooTypedef&&>(__fbthrift_field_structListFieldWithTypedef);
-}
-
 void swap([[maybe_unused]] Bar& a, [[maybe_unused]] Bar& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_structField, b.__fbthrift_field_structField);
@@ -867,10 +807,6 @@ std::partial_ordering DirectlyAdapted::operator<=>([[maybe_unused]] const Direct
 }
 
 
-::std::int32_t DirectlyAdapted::get_field() const {
-  return __fbthrift_field_field;
-}
-
 ::std::int32_t& DirectlyAdapted::set_field(::std::int32_t field_) {
   field_ref() = field_;
   return __fbthrift_field_field;
@@ -915,10 +851,6 @@ std::partial_ordering IndependentDirectlyAdapted::operator<=>([[maybe_unused]] c
   return ::apache::thrift::op::compare<IndependentDirectlyAdapted>(*this, rhs);
 }
 
-
-::std::int32_t IndependentDirectlyAdapted::get_field() const {
-  return __fbthrift_field_field;
-}
 
 ::std::int32_t& IndependentDirectlyAdapted::set_field(::std::int32_t field_) {
   field_ref() = field_;
@@ -1359,10 +1291,6 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
   return ::apache::thrift::op::compare<MyStruct>(*this, rhs);
 }
 
-
-::std::int32_t MyStruct::get_field() const {
-  return __fbthrift_field_field;
-}
 
 ::std::int32_t& MyStruct::set_field(::std::int32_t field_) {
   field_ref() = field_;
@@ -1915,14 +1843,6 @@ std::partial_ordering AdaptTemplatedNestedTestStruct::operator<=>([[maybe_unused
 }
 
 
-const ::facebook::thrift::test::fixtures::adapter::AdaptTemplatedTestStruct& AdaptTemplatedNestedTestStruct::get_adaptedStruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_adaptedStruct;
-}
-
-::facebook::thrift::test::fixtures::adapter::AdaptTemplatedTestStruct AdaptTemplatedNestedTestStruct::get_adaptedStruct() && {
-  return static_cast<::facebook::thrift::test::fixtures::adapter::AdaptTemplatedTestStruct&&>(__fbthrift_field_adaptedStruct);
-}
-
 void swap([[maybe_unused]] AdaptTemplatedNestedTestStruct& a, [[maybe_unused]] AdaptTemplatedNestedTestStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_adaptedStruct, b.__fbthrift_field_adaptedStruct);
@@ -2081,10 +2001,6 @@ std::partial_ordering ThriftAdaptedStruct::operator<=>([[maybe_unused]] const Th
 }
 
 
-::std::int64_t ThriftAdaptedStruct::get_data() const {
-  return __fbthrift_field_data;
-}
-
 ::std::int64_t& ThriftAdaptedStruct::set_data(::std::int64_t data_) {
   data_ref() = data_;
   return __fbthrift_field_data;
@@ -2128,10 +2044,6 @@ std::partial_ordering DirectlyAdaptedStruct::operator<=>([[maybe_unused]] const 
   return ::apache::thrift::op::compare<DirectlyAdaptedStruct>(*this, rhs);
 }
 
-
-::std::int64_t DirectlyAdaptedStruct::get_data() const {
-  return __fbthrift_field_data;
-}
 
 ::std::int64_t& DirectlyAdaptedStruct::set_data(::std::int64_t data_) {
   data_ref() = data_;
@@ -2307,14 +2219,6 @@ std::partial_ordering CircularAdaptee::operator<=>([[maybe_unused]] const Circul
   return ::apache::thrift::op::compare<CircularAdaptee>(*this, rhs);
 }
 
-
-const ::facebook::thrift::test::fixtures::adapter::CircularStruct& CircularAdaptee::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_field;
-}
-
-::facebook::thrift::test::fixtures::adapter::CircularStruct CircularAdaptee::get_field() && {
-  return static_cast<::facebook::thrift::test::fixtures::adapter::CircularStruct&&>(__fbthrift_field_field);
-}
 
 void swap([[maybe_unused]] CircularAdaptee& a, [[maybe_unused]] CircularAdaptee& b) {
   using ::std::swap;
@@ -2537,10 +2441,6 @@ std::partial_ordering UnderlyingRenamedStruct::operator<=>([[maybe_unused]] cons
 }
 
 
-::std::int64_t UnderlyingRenamedStruct::get_data() const {
-  return __fbthrift_field_data;
-}
-
 ::std::int64_t& UnderlyingRenamedStruct::set_data(::std::int64_t data_) {
   data_ref() = data_;
   return __fbthrift_field_data;
@@ -2583,10 +2483,6 @@ std::partial_ordering UnderlyingSameNamespaceStruct::operator<=>([[maybe_unused]
   return ::apache::thrift::op::compare<UnderlyingSameNamespaceStruct>(*this, rhs);
 }
 
-
-::std::int64_t UnderlyingSameNamespaceStruct::get_data() const {
-  return __fbthrift_field_data;
-}
 
 ::std::int64_t& UnderlyingSameNamespaceStruct::set_data(::std::int64_t data_) {
   data_ref() = data_;

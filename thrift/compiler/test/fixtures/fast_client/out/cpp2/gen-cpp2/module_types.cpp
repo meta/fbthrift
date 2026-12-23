@@ -116,17 +116,9 @@ std::partial_ordering DataItem::operator<=>([[maybe_unused]] const DataItem& rhs
 }
 
 
-::std::int32_t DataItem::get_id() const {
-  return __fbthrift_field_id;
-}
-
 ::std::int32_t& DataItem::set_id(::std::int32_t id_) {
   id_ref() = id_;
   return __fbthrift_field_id;
-}
-
-double DataItem::get_value() const {
-  return __fbthrift_field_value;
 }
 
 double& DataItem::set_value(double value_) {

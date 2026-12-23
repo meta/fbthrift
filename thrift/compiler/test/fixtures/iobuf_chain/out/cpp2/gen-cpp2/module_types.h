@@ -208,19 +208,6 @@ class Data final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> text() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_text), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "payload" } */
-  [[deprecated("Use `FOO.payload().value()` instead of `FOO.get_payload()`")]]
-  const ::facebook::thrift::test::iobuf_chain::IOBufChainBinary& get_payload() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_payload;
-  }
-
-  /* Glean { "field": "payload" } */
-  [[deprecated("Use `FOO.payload().value()` instead of `FOO.get_payload()`")]]
-  ::facebook::thrift::test::iobuf_chain::IOBufChainBinary get_payload() && {
-    return static_cast<::facebook::thrift::test::iobuf_chain::IOBufChainBinary&&>(__fbthrift_field_payload);
-  }
-
   /* Glean { "field": "payload" } */
   template <typename T_Data_payload_struct_setter = ::facebook::thrift::test::iobuf_chain::IOBufChainBinary>
   [[deprecated("Use `FOO.payload() = BAR` instead of `FOO.set_payload(BAR)`")]]
@@ -228,19 +215,6 @@ class Data final  {
     payload_ref() = std::forward<T_Data_payload_struct_setter>(payload_);
     return __fbthrift_field_payload;
   }
-
-  /* Glean { "field": "text" } */
-  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
-  const ::std::string& get_text() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_text;
-  }
-
-  /* Glean { "field": "text" } */
-  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
-  ::std::string get_text() && {
-    return static_cast<::std::string&&>(__fbthrift_field_text);
-  }
-
   /* Glean { "field": "text" } */
   template <typename T_Data_text_struct_setter = ::std::string>
   [[deprecated("Use `FOO.text() = BAR` instead of `FOO.set_text(BAR)`")]]

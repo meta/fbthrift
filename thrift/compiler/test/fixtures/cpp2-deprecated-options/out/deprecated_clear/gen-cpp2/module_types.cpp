@@ -207,17 +207,9 @@ std::partial_ordering StructWithDefaultStruct::operator<=>([[maybe_unused]] cons
 }
 
 
-bool StructWithDefaultStruct::get_bool_field() const {
-  return __fbthrift_field_bool_field;
-}
-
 bool& StructWithDefaultStruct::set_bool_field(bool bool_field_) {
   bool_field_ref() = bool_field_;
   return __fbthrift_field_bool_field;
-}
-
-::std::int8_t StructWithDefaultStruct::get_byte_field() const {
-  return __fbthrift_field_byte_field;
 }
 
 ::std::int8_t& StructWithDefaultStruct::set_byte_field(::std::int8_t byte_field_) {
@@ -225,17 +217,9 @@ bool& StructWithDefaultStruct::set_bool_field(bool bool_field_) {
   return __fbthrift_field_byte_field;
 }
 
-::std::int16_t StructWithDefaultStruct::get_short_field() const {
-  return __fbthrift_field_short_field;
-}
-
 ::std::int16_t& StructWithDefaultStruct::set_short_field(::std::int16_t short_field_) {
   short_field_ref() = short_field_;
   return __fbthrift_field_short_field;
-}
-
-::std::int32_t StructWithDefaultStruct::get_int_field() const {
-  return __fbthrift_field_int_field;
 }
 
 ::std::int32_t& StructWithDefaultStruct::set_int_field(::std::int32_t int_field_) {
@@ -243,17 +227,9 @@ bool& StructWithDefaultStruct::set_bool_field(bool bool_field_) {
   return __fbthrift_field_int_field;
 }
 
-::std::int64_t StructWithDefaultStruct::get_long_field() const {
-  return __fbthrift_field_long_field;
-}
-
 ::std::int64_t& StructWithDefaultStruct::set_long_field(::std::int64_t long_field_) {
   long_field_ref() = long_field_;
   return __fbthrift_field_long_field;
-}
-
-float StructWithDefaultStruct::get_float_field() const {
-  return __fbthrift_field_float_field;
 }
 
 float& StructWithDefaultStruct::set_float_field(float float_field_) {
@@ -261,46 +237,14 @@ float& StructWithDefaultStruct::set_float_field(float float_field_) {
   return __fbthrift_field_float_field;
 }
 
-double StructWithDefaultStruct::get_double_field() const {
-  return __fbthrift_field_double_field;
-}
-
 double& StructWithDefaultStruct::set_double_field(double double_field_) {
   double_field_ref() = double_field_;
   return __fbthrift_field_double_field;
 }
 
-::apache::thrift::test::MyEnum StructWithDefaultStruct::get_enum_field() const {
-  return __fbthrift_field_enum_field;
-}
-
 ::apache::thrift::test::MyEnum& StructWithDefaultStruct::set_enum_field(::apache::thrift::test::MyEnum enum_field_) {
   enum_field_ref() = enum_field_;
   return __fbthrift_field_enum_field;
-}
-
-const ::std::vector<::std::int16_t>& StructWithDefaultStruct::get_list_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_field;
-}
-
-::std::vector<::std::int16_t> StructWithDefaultStruct::get_list_field() && {
-  return static_cast<::std::vector<::std::int16_t>&&>(__fbthrift_field_list_field);
-}
-
-const ::std::set<::std::int16_t>& StructWithDefaultStruct::get_set_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_set_field;
-}
-
-::std::set<::std::int16_t> StructWithDefaultStruct::get_set_field() && {
-  return static_cast<::std::set<::std::int16_t>&&>(__fbthrift_field_set_field);
-}
-
-const ::std::map<::std::int16_t, ::std::int16_t>& StructWithDefaultStruct::get_map_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_map_field;
-}
-
-::std::map<::std::int16_t, ::std::int16_t> StructWithDefaultStruct::get_map_field() && {
-  return static_cast<::std::map<::std::int16_t, ::std::int16_t>&&>(__fbthrift_field_map_field);
 }
 
 void swap([[maybe_unused]] StructWithDefaultStruct& a, [[maybe_unused]] StructWithDefaultStruct& b) {

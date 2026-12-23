@@ -339,27 +339,9 @@ class DataItem final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> value() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_value), __isset.at(2), __isset.bit(2)};
   }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::int32_t get_id() const;
-
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int32_t& set_id(::std::int32_t id_);
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_name;
-  }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  ::std::string get_name() && {
-    return static_cast<::std::string&&>(__fbthrift_field_name);
-  }
-
   /* Glean { "field": "name" } */
   template <typename T_DataItem_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -367,11 +349,6 @@ class DataItem final  {
     name_ref() = std::forward<T_DataItem_name_struct_setter>(name_);
     return __fbthrift_field_name;
   }
-
-  /* Glean { "field": "value" } */
-  [[deprecated("Use `FOO.value().value()` instead of `FOO.get_value()`")]]
-  double get_value() const;
-
   /* Glean { "field": "value" } */
   [[deprecated("Use `FOO.value() = BAR` instead of `FOO.set_value(BAR)`")]]
   double& set_value(double value_);
@@ -553,27 +530,9 @@ class FOLLY_EXPORT NotFoundException : public virtual apache::thrift::TException
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> message() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_message), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::int32_t get_id() const;
-
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int32_t& set_id(::std::int32_t id_);
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  const ::std::string& get_message() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_message;
-  }
-
-  /* Glean { "field": "message" } */
-  [[deprecated("Use `FOO.message().value()` instead of `FOO.get_message()`")]]
-  ::std::string get_message() && {
-    return static_cast<::std::string&&>(__fbthrift_field_message);
-  }
-
   /* Glean { "field": "message" } */
   template <typename T_NotFoundException_message_struct_setter = ::std::string>
   [[deprecated("Use `FOO.message() = BAR` instead of `FOO.set_message(BAR)`")]]
@@ -763,19 +722,6 @@ class FOLLY_EXPORT PermissionDeniedException : public virtual apache::thrift::TE
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> reason() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_reason), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "user" } */
-  [[deprecated("Use `FOO.user().value()` instead of `FOO.get_user()`")]]
-  const ::std::string& get_user() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_user;
-  }
-
-  /* Glean { "field": "user" } */
-  [[deprecated("Use `FOO.user().value()` instead of `FOO.get_user()`")]]
-  ::std::string get_user() && {
-    return static_cast<::std::string&&>(__fbthrift_field_user);
-  }
-
   /* Glean { "field": "user" } */
   template <typename T_PermissionDeniedException_user_struct_setter = ::std::string>
   [[deprecated("Use `FOO.user() = BAR` instead of `FOO.set_user(BAR)`")]]
@@ -783,19 +729,6 @@ class FOLLY_EXPORT PermissionDeniedException : public virtual apache::thrift::TE
     user_ref() = std::forward<T_PermissionDeniedException_user_struct_setter>(user_);
     return __fbthrift_field_user;
   }
-
-  /* Glean { "field": "reason" } */
-  [[deprecated("Use `FOO.reason().value()` instead of `FOO.get_reason()`")]]
-  const ::std::string& get_reason() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_reason;
-  }
-
-  /* Glean { "field": "reason" } */
-  [[deprecated("Use `FOO.reason().value()` instead of `FOO.get_reason()`")]]
-  ::std::string get_reason() && {
-    return static_cast<::std::string&&>(__fbthrift_field_reason);
-  }
-
   /* Glean { "field": "reason" } */
   template <typename T_PermissionDeniedException_reason_struct_setter = ::std::string>
   [[deprecated("Use `FOO.reason() = BAR` instead of `FOO.set_reason(BAR)`")]]
@@ -1568,131 +1501,51 @@ class LargePayload final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field15() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field15), __isset.at(15), __isset.bit(15)};
   }
-
-  /* Glean { "field": "field0" } */
-  [[deprecated("Use `FOO.field0().value()` instead of `FOO.get_field0()`")]]
-  ::std::int64_t get_field0() const;
-
   /* Glean { "field": "field0" } */
   [[deprecated("Use `FOO.field0() = BAR` instead of `FOO.set_field0(BAR)`")]]
   ::std::int64_t& set_field0(::std::int64_t field0_);
-
-  /* Glean { "field": "field1" } */
-  [[deprecated("Use `FOO.field1().value()` instead of `FOO.get_field1()`")]]
-  ::std::int64_t get_field1() const;
-
   /* Glean { "field": "field1" } */
   [[deprecated("Use `FOO.field1() = BAR` instead of `FOO.set_field1(BAR)`")]]
   ::std::int64_t& set_field1(::std::int64_t field1_);
-
-  /* Glean { "field": "field2" } */
-  [[deprecated("Use `FOO.field2().value()` instead of `FOO.get_field2()`")]]
-  ::std::int64_t get_field2() const;
-
   /* Glean { "field": "field2" } */
   [[deprecated("Use `FOO.field2() = BAR` instead of `FOO.set_field2(BAR)`")]]
   ::std::int64_t& set_field2(::std::int64_t field2_);
-
-  /* Glean { "field": "field3" } */
-  [[deprecated("Use `FOO.field3().value()` instead of `FOO.get_field3()`")]]
-  ::std::int64_t get_field3() const;
-
   /* Glean { "field": "field3" } */
   [[deprecated("Use `FOO.field3() = BAR` instead of `FOO.set_field3(BAR)`")]]
   ::std::int64_t& set_field3(::std::int64_t field3_);
-
-  /* Glean { "field": "field4" } */
-  [[deprecated("Use `FOO.field4().value()` instead of `FOO.get_field4()`")]]
-  ::std::int64_t get_field4() const;
-
   /* Glean { "field": "field4" } */
   [[deprecated("Use `FOO.field4() = BAR` instead of `FOO.set_field4(BAR)`")]]
   ::std::int64_t& set_field4(::std::int64_t field4_);
-
-  /* Glean { "field": "field5" } */
-  [[deprecated("Use `FOO.field5().value()` instead of `FOO.get_field5()`")]]
-  ::std::int64_t get_field5() const;
-
   /* Glean { "field": "field5" } */
   [[deprecated("Use `FOO.field5() = BAR` instead of `FOO.set_field5(BAR)`")]]
   ::std::int64_t& set_field5(::std::int64_t field5_);
-
-  /* Glean { "field": "field6" } */
-  [[deprecated("Use `FOO.field6().value()` instead of `FOO.get_field6()`")]]
-  ::std::int64_t get_field6() const;
-
   /* Glean { "field": "field6" } */
   [[deprecated("Use `FOO.field6() = BAR` instead of `FOO.set_field6(BAR)`")]]
   ::std::int64_t& set_field6(::std::int64_t field6_);
-
-  /* Glean { "field": "field7" } */
-  [[deprecated("Use `FOO.field7().value()` instead of `FOO.get_field7()`")]]
-  ::std::int64_t get_field7() const;
-
   /* Glean { "field": "field7" } */
   [[deprecated("Use `FOO.field7() = BAR` instead of `FOO.set_field7(BAR)`")]]
   ::std::int64_t& set_field7(::std::int64_t field7_);
-
-  /* Glean { "field": "field8" } */
-  [[deprecated("Use `FOO.field8().value()` instead of `FOO.get_field8()`")]]
-  ::std::int64_t get_field8() const;
-
   /* Glean { "field": "field8" } */
   [[deprecated("Use `FOO.field8() = BAR` instead of `FOO.set_field8(BAR)`")]]
   ::std::int64_t& set_field8(::std::int64_t field8_);
-
-  /* Glean { "field": "field9" } */
-  [[deprecated("Use `FOO.field9().value()` instead of `FOO.get_field9()`")]]
-  ::std::int64_t get_field9() const;
-
   /* Glean { "field": "field9" } */
   [[deprecated("Use `FOO.field9() = BAR` instead of `FOO.set_field9(BAR)`")]]
   ::std::int64_t& set_field9(::std::int64_t field9_);
-
-  /* Glean { "field": "field10" } */
-  [[deprecated("Use `FOO.field10().value()` instead of `FOO.get_field10()`")]]
-  ::std::int64_t get_field10() const;
-
   /* Glean { "field": "field10" } */
   [[deprecated("Use `FOO.field10() = BAR` instead of `FOO.set_field10(BAR)`")]]
   ::std::int64_t& set_field10(::std::int64_t field10_);
-
-  /* Glean { "field": "field11" } */
-  [[deprecated("Use `FOO.field11().value()` instead of `FOO.get_field11()`")]]
-  ::std::int64_t get_field11() const;
-
   /* Glean { "field": "field11" } */
   [[deprecated("Use `FOO.field11() = BAR` instead of `FOO.set_field11(BAR)`")]]
   ::std::int64_t& set_field11(::std::int64_t field11_);
-
-  /* Glean { "field": "field12" } */
-  [[deprecated("Use `FOO.field12().value()` instead of `FOO.get_field12()`")]]
-  ::std::int64_t get_field12() const;
-
   /* Glean { "field": "field12" } */
   [[deprecated("Use `FOO.field12() = BAR` instead of `FOO.set_field12(BAR)`")]]
   ::std::int64_t& set_field12(::std::int64_t field12_);
-
-  /* Glean { "field": "field13" } */
-  [[deprecated("Use `FOO.field13().value()` instead of `FOO.get_field13()`")]]
-  ::std::int64_t get_field13() const;
-
   /* Glean { "field": "field13" } */
   [[deprecated("Use `FOO.field13() = BAR` instead of `FOO.set_field13(BAR)`")]]
   ::std::int64_t& set_field13(::std::int64_t field13_);
-
-  /* Glean { "field": "field14" } */
-  [[deprecated("Use `FOO.field14().value()` instead of `FOO.get_field14()`")]]
-  ::std::int64_t get_field14() const;
-
   /* Glean { "field": "field14" } */
   [[deprecated("Use `FOO.field14() = BAR` instead of `FOO.set_field14(BAR)`")]]
   ::std::int64_t& set_field14(::std::int64_t field14_);
-
-  /* Glean { "field": "field15" } */
-  [[deprecated("Use `FOO.field15().value()` instead of `FOO.get_field15()`")]]
-  ::std::int64_t get_field15() const;
-
   /* Glean { "field": "field15" } */
   [[deprecated("Use `FOO.field15() = BAR` instead of `FOO.set_field15(BAR)`")]]
   ::std::int64_t& set_field15(::std::int64_t field15_);

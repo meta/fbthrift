@@ -145,45 +145,9 @@ std::partial_ordering ModuleA::operator<=>([[maybe_unused]] const ModuleA& rhs) 
 }
 
 
-::std::int32_t ModuleA::get_i32Field() const {
-  return __fbthrift_field_i32Field;
-}
-
 ::std::int32_t& ModuleA::set_i32Field(::std::int32_t i32Field_) {
   i32Field_ref() = i32Field_;
   return __fbthrift_field_i32Field;
-}
-
-const ::std::vector<::std::int16_t>& ModuleA::get_listField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_listField;
-}
-
-::std::vector<::std::int16_t> ModuleA::get_listField() && {
-  return static_cast<::std::vector<::std::int16_t>&&>(__fbthrift_field_listField);
-}
-
-const ::std::map<::std::string, ::std::int32_t>& ModuleA::get_mapField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_mapField;
-}
-
-::std::map<::std::string, ::std::int32_t> ModuleA::get_mapField() && {
-  return static_cast<::std::map<::std::string, ::std::int32_t>&&>(__fbthrift_field_mapField);
-}
-
-const ::some::ns::IncludedA& ModuleA::get_inclAField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_inclAField;
-}
-
-::some::ns::IncludedA ModuleA::get_inclAField() && {
-  return static_cast<::some::ns::IncludedA&&>(__fbthrift_field_inclAField);
-}
-
-const ::some::ns::IncludedB& ModuleA::get_inclBField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_inclBField;
-}
-
-::some::ns::IncludedB ModuleA::get_inclBField() && {
-  return static_cast<::some::ns::IncludedB&&>(__fbthrift_field_inclBField);
 }
 
 void swap([[maybe_unused]] ModuleA& a, [[maybe_unused]] ModuleA& b) {
@@ -245,17 +209,9 @@ std::partial_ordering ModuleB::operator<=>([[maybe_unused]] const ModuleB& rhs) 
 }
 
 
-::std::int32_t ModuleB::get_i32Field() const {
-  return __fbthrift_field_i32Field;
-}
-
 ::std::int32_t& ModuleB::set_i32Field(::std::int32_t i32Field_) {
   i32Field_ref() = i32Field_;
   return __fbthrift_field_i32Field;
-}
-
-::some::ns::EnumB ModuleB::get_inclEnumB() const {
-  return __fbthrift_field_inclEnumB;
 }
 
 ::some::ns::EnumB& ModuleB::set_inclEnumB(::some::ns::EnumB inclEnumB_) {
@@ -302,10 +258,6 @@ std::partial_ordering DirectlyAdapted::operator<=>([[maybe_unused]] const Direct
   return ::apache::thrift::op::compare<DirectlyAdapted>(*this, rhs);
 }
 
-
-::std::int32_t DirectlyAdapted::get_field() const {
-  return __fbthrift_field_field;
-}
 
 ::std::int32_t& DirectlyAdapted::set_field(::std::int32_t field_) {
   field_ref() = field_;

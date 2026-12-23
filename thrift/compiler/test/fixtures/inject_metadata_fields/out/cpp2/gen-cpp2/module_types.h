@@ -199,19 +199,6 @@ class Fields final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> injected_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_injected_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  const ::std::string& get_injected_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_injected_field;
-  }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  ::std::string get_injected_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_injected_field);
-  }
-
   /* Glean { "field": "injected_field" } */
   template <typename T_Fields_injected_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.injected_field() = BAR` instead of `FOO.set_injected_field(BAR)`")]]
@@ -350,19 +337,6 @@ class FieldsInjectedToEmptyStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> injected_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_injected_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  const ::std::string& get_injected_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_injected_field;
-  }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  ::std::string get_injected_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_injected_field);
-  }
-
   /* Glean { "field": "injected_field" } */
   template <typename T_FieldsInjectedToEmptyStruct_injected_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.injected_field() = BAR` instead of `FOO.set_injected_field(BAR)`")]]
@@ -541,19 +515,6 @@ class FieldsInjectedToStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> injected_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_injected_field), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "string_field" } */
-  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
-  const ::std::string& get_string_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_string_field;
-  }
-
-  /* Glean { "field": "string_field" } */
-  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
-  ::std::string get_string_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_string_field);
-  }
-
   /* Glean { "field": "string_field" } */
   template <typename T_FieldsInjectedToStruct_string_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.string_field() = BAR` instead of `FOO.set_string_field(BAR)`")]]
@@ -561,19 +522,6 @@ class FieldsInjectedToStruct final  {
     string_field_ref() = std::forward<T_FieldsInjectedToStruct_string_field_struct_setter>(string_field_);
     return __fbthrift_field_string_field;
   }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  const ::std::string& get_injected_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_injected_field;
-  }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  ::std::string get_injected_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_injected_field);
-  }
-
   /* Glean { "field": "injected_field" } */
   template <typename T_FieldsInjectedToStruct_injected_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.injected_field() = BAR` instead of `FOO.set_injected_field(BAR)`")]]
@@ -832,19 +780,6 @@ class FieldsInjectedWithIncludedStruct final  {
   FOLLY_ERASE ::apache::thrift::optional_boxed_field_ref<fbthrift_T&&> injected_unstructured_annotation_field() && {
     return ::apache::thrift::optional_boxed_field_ref<fbthrift_T&&>{static_cast<fbthrift_T&&>(this->__fbthrift_field_injected_unstructured_annotation_field)};
   }
-
-  /* Glean { "field": "string_field" } */
-  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
-  const ::std::string& get_string_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_string_field;
-  }
-
-  /* Glean { "field": "string_field" } */
-  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
-  ::std::string get_string_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_string_field);
-  }
-
   /* Glean { "field": "string_field" } */
   template <typename T_FieldsInjectedWithIncludedStruct_string_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.string_field() = BAR` instead of `FOO.set_string_field(BAR)`")]]
@@ -852,19 +787,6 @@ class FieldsInjectedWithIncludedStruct final  {
     string_field_ref() = std::forward<T_FieldsInjectedWithIncludedStruct_string_field_struct_setter>(string_field_);
     return __fbthrift_field_string_field;
   }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  const ::std::string& get_injected_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_injected_field;
-  }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  ::std::string get_injected_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_injected_field);
-  }
-
   /* Glean { "field": "injected_field" } */
   template <typename T_FieldsInjectedWithIncludedStruct_injected_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.injected_field() = BAR` instead of `FOO.set_injected_field(BAR)`")]]
@@ -1043,19 +965,6 @@ class FieldsInjectedWithFieldsWithIncludedStruct final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> injected_field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_injected_field), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "string_field" } */
-  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
-  const ::std::string& get_string_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_string_field;
-  }
-
-  /* Glean { "field": "string_field" } */
-  [[deprecated("Use `FOO.string_field().value()` instead of `FOO.get_string_field()`")]]
-  ::std::string get_string_field() && {
-    return static_cast<::std::string&&>(__fbthrift_field_string_field);
-  }
-
   /* Glean { "field": "string_field" } */
   template <typename T_FieldsInjectedWithFieldsWithIncludedStruct_string_field_struct_setter = ::std::string>
   [[deprecated("Use `FOO.string_field() = BAR` instead of `FOO.set_string_field(BAR)`")]]
@@ -1063,15 +972,6 @@ class FieldsInjectedWithFieldsWithIncludedStruct final  {
     string_field_ref() = std::forward<T_FieldsInjectedWithFieldsWithIncludedStruct_string_field_struct_setter>(string_field_);
     return __fbthrift_field_string_field;
   }
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  const ::cpp2::InjectedField& get_injected_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "injected_field" } */
-  [[deprecated("Use `FOO.injected_field().value()` instead of `FOO.get_injected_field()`")]]
-  ::cpp2::InjectedField get_injected_field() &&;
-
   /* Glean { "field": "injected_field" } */
   template <typename T_FieldsInjectedWithFieldsWithIncludedStruct_injected_field_struct_setter = ::cpp2::InjectedField>
   [[deprecated("Use `FOO.injected_field() = BAR` instead of `FOO.set_injected_field(BAR)`")]]

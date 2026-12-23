@@ -159,19 +159,6 @@ class Request final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> id() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_id), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  const ::std::string& get_id() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_id;
-  }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::string get_id() && {
-    return static_cast<::std::string&&>(__fbthrift_field_id);
-  }
-
   /* Glean { "field": "id" } */
   template <typename T_Request_id_struct_setter = ::std::string>
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
@@ -313,19 +300,6 @@ class AdaptedRequest final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> id() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_id), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  const ::std::string& get_id() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_id;
-  }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::string get_id() && {
-    return static_cast<::std::string&&>(__fbthrift_field_id);
-  }
-
   /* Glean { "field": "id" } */
   template <typename T_AdaptedRequest_id_struct_setter = ::std::string>
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
@@ -467,19 +441,6 @@ class Response final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> text() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_text), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "text" } */
-  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
-  const ::std::string& get_text() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_text;
-  }
-
-  /* Glean { "field": "text" } */
-  [[deprecated("Use `FOO.text().value()` instead of `FOO.get_text()`")]]
-  ::std::string get_text() && {
-    return static_cast<::std::string&&>(__fbthrift_field_text);
-  }
-
   /* Glean { "field": "text" } */
   template <typename T_Response_text_struct_setter = ::std::string>
   [[deprecated("Use `FOO.text() = BAR` instead of `FOO.set_text(BAR)`")]]

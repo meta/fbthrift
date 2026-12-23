@@ -469,27 +469,9 @@ class ModuleA final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> inclBField() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_inclBField), __isset.at(5), __isset.bit(5)};
   }
-
-  /* Glean { "field": "i32Field" } */
-  [[deprecated("Use `FOO.i32Field().value()` instead of `FOO.get_i32Field()`")]]
-  ::std::int32_t get_i32Field() const;
-
   /* Glean { "field": "i32Field" } */
   [[deprecated("Use `FOO.i32Field() = BAR` instead of `FOO.set_i32Field(BAR)`")]]
   ::std::int32_t& set_i32Field(::std::int32_t i32Field_);
-
-  /* Glean { "field": "strField" } */
-  [[deprecated("Use `FOO.strField().value()` instead of `FOO.get_strField()`")]]
-  const ::std::string& get_strField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_strField;
-  }
-
-  /* Glean { "field": "strField" } */
-  [[deprecated("Use `FOO.strField().value()` instead of `FOO.get_strField()`")]]
-  ::std::string get_strField() && {
-    return static_cast<::std::string&&>(__fbthrift_field_strField);
-  }
-
   /* Glean { "field": "strField" } */
   template <typename T_ModuleA_strField_struct_setter = ::std::string>
   [[deprecated("Use `FOO.strField() = BAR` instead of `FOO.set_strField(BAR)`")]]
@@ -497,15 +479,6 @@ class ModuleA final  {
     strField_ref() = std::forward<T_ModuleA_strField_struct_setter>(strField_);
     return __fbthrift_field_strField;
   }
-
-  /* Glean { "field": "listField" } */
-  [[deprecated("Use `FOO.listField().value()` instead of `FOO.get_listField()`")]]
-  const ::std::vector<::std::int16_t>& get_listField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "listField" } */
-  [[deprecated("Use `FOO.listField().value()` instead of `FOO.get_listField()`")]]
-  ::std::vector<::std::int16_t> get_listField() &&;
-
   /* Glean { "field": "listField" } */
   template <typename T_ModuleA_listField_struct_setter = ::std::vector<::std::int16_t>>
   [[deprecated("Use `FOO.listField() = BAR` instead of `FOO.set_listField(BAR)`")]]
@@ -513,15 +486,6 @@ class ModuleA final  {
     listField_ref() = std::forward<T_ModuleA_listField_struct_setter>(listField_);
     return __fbthrift_field_listField;
   }
-
-  /* Glean { "field": "mapField" } */
-  [[deprecated("Use `FOO.mapField().value()` instead of `FOO.get_mapField()`")]]
-  const ::std::map<::std::string, ::std::int32_t>& get_mapField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "mapField" } */
-  [[deprecated("Use `FOO.mapField().value()` instead of `FOO.get_mapField()`")]]
-  ::std::map<::std::string, ::std::int32_t> get_mapField() &&;
-
   /* Glean { "field": "mapField" } */
   template <typename T_ModuleA_mapField_struct_setter = ::std::map<::std::string, ::std::int32_t>>
   [[deprecated("Use `FOO.mapField() = BAR` instead of `FOO.set_mapField(BAR)`")]]
@@ -529,15 +493,6 @@ class ModuleA final  {
     mapField_ref() = std::forward<T_ModuleA_mapField_struct_setter>(mapField_);
     return __fbthrift_field_mapField;
   }
-
-  /* Glean { "field": "inclAField" } */
-  [[deprecated("Use `FOO.inclAField().value()` instead of `FOO.get_inclAField()`")]]
-  const ::some::ns::IncludedA& get_inclAField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "inclAField" } */
-  [[deprecated("Use `FOO.inclAField().value()` instead of `FOO.get_inclAField()`")]]
-  ::some::ns::IncludedA get_inclAField() &&;
-
   /* Glean { "field": "inclAField" } */
   template <typename T_ModuleA_inclAField_struct_setter = ::some::ns::IncludedA>
   [[deprecated("Use `FOO.inclAField() = BAR` instead of `FOO.set_inclAField(BAR)`")]]
@@ -545,15 +500,6 @@ class ModuleA final  {
     inclAField_ref() = std::forward<T_ModuleA_inclAField_struct_setter>(inclAField_);
     return __fbthrift_field_inclAField;
   }
-
-  /* Glean { "field": "inclBField" } */
-  [[deprecated("Use `FOO.inclBField().value()` instead of `FOO.get_inclBField()`")]]
-  const ::some::ns::IncludedB& get_inclBField() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "inclBField" } */
-  [[deprecated("Use `FOO.inclBField().value()` instead of `FOO.get_inclBField()`")]]
-  ::some::ns::IncludedB get_inclBField() &&;
-
   /* Glean { "field": "inclBField" } */
   template <typename T_ModuleA_inclBField_struct_setter = ::some::ns::IncludedB>
   [[deprecated("Use `FOO.inclBField() = BAR` instead of `FOO.set_inclBField(BAR)`")]]
@@ -733,19 +679,9 @@ class ModuleB final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> inclEnumB() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_inclEnumB), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "i32Field" } */
-  [[deprecated("Use `FOO.i32Field().value()` instead of `FOO.get_i32Field()`")]]
-  ::std::int32_t get_i32Field() const;
-
   /* Glean { "field": "i32Field" } */
   [[deprecated("Use `FOO.i32Field() = BAR` instead of `FOO.set_i32Field(BAR)`")]]
   ::std::int32_t& set_i32Field(::std::int32_t i32Field_);
-
-  /* Glean { "field": "inclEnumB" } */
-  [[deprecated("Use `FOO.inclEnumB().value()` instead of `FOO.get_inclEnumB()`")]]
-  ::some::ns::EnumB get_inclEnumB() const;
-
   /* Glean { "field": "inclEnumB" } */
   [[deprecated("Use `FOO.inclEnumB() = BAR` instead of `FOO.set_inclEnumB(BAR)`")]]
   ::some::ns::EnumB& set_inclEnumB(::some::ns::EnumB inclEnumB_);
@@ -882,11 +818,6 @@ class DirectlyAdapted final  {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> field() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_field), __isset.at(0), __isset.bit(0)};
   }
-
-  /* Glean { "field": "field" } */
-  [[deprecated("Use `FOO.field().value()` instead of `FOO.get_field()`")]]
-  ::std::int32_t get_field() const;
-
   /* Glean { "field": "field" } */
   [[deprecated("Use `FOO.field() = BAR` instead of `FOO.set_field(BAR)`")]]
   ::std::int32_t& set_field(::std::int32_t field_);

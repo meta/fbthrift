@@ -380,27 +380,9 @@ class User final  {
   FOLLY_ERASE ::apache::thrift::optional_field_ref<fbthrift_T&&> email_address() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_email_address), __isset.at(4), __isset.bit(4)};
   }
-
-  /* Glean { "field": "id" } */
-  [[deprecated("Use `FOO.id().value()` instead of `FOO.get_id()`")]]
-  ::std::int64_t get_id() const;
-
   /* Glean { "field": "id" } */
   [[deprecated("Use `FOO.id() = BAR` instead of `FOO.set_id(BAR)`")]]
   ::std::int64_t& set_id(::std::int64_t id_);
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_name;
-  }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  ::std::string get_name() && {
-    return static_cast<::std::string&&>(__fbthrift_field_name);
-  }
-
   /* Glean { "field": "name" } */
   template <typename T_User_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -408,19 +390,6 @@ class User final  {
     name_ref() = std::forward<T_User_name_struct_setter>(name_);
     return __fbthrift_field_name;
   }
-
-  /* Glean { "field": "full_name" } */
-  [[deprecated("Use `FOO.full_name().value()` instead of `FOO.get_full_name()`")]]
-  const ::std::string& get_full_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_full_name;
-  }
-
-  /* Glean { "field": "full_name" } */
-  [[deprecated("Use `FOO.full_name().value()` instead of `FOO.get_full_name()`")]]
-  ::std::string get_full_name() && {
-    return static_cast<::std::string&&>(__fbthrift_field_full_name);
-  }
-
   /* Glean { "field": "full_name" } */
   template <typename T_User_full_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.full_name() = BAR` instead of `FOO.set_full_name(BAR)`")]]
@@ -428,17 +397,6 @@ class User final  {
     full_name_ref() = std::forward<T_User_full_name_struct_setter>(full_name_);
     return __fbthrift_field_full_name;
   }
-
-  /* Glean { "field": "email" } */
-  [[deprecated("Use `FOO.email().value()` instead of `FOO.get_email()`")]]
-  const ::std::string* get_email() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "email" } */
-  [[deprecated("Use `FOO.email().value()` instead of `FOO.get_email()`")]]
-  ::std::string* get_email() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::string* get_email() && = delete;
-
   /* Glean { "field": "email" } */
   template <typename T_User_email_struct_setter = ::std::string>
   [[deprecated("Use `FOO.email() = BAR` instead of `FOO.set_email(BAR)`")]]
@@ -446,17 +404,6 @@ class User final  {
     email_ref() = std::forward<T_User_email_struct_setter>(email_);
     return __fbthrift_field_email;
   }
-
-  /* Glean { "field": "email_address" } */
-  [[deprecated("Use `FOO.email_address().value()` instead of `FOO.get_email_address()`")]]
-  const ::std::string* get_email_address() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  /* Glean { "field": "email_address" } */
-  [[deprecated("Use `FOO.email_address().value()` instead of `FOO.get_email_address()`")]]
-  ::std::string* get_email_address() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]];
-
-  ::std::string* get_email_address() && = delete;
-
   /* Glean { "field": "email_address" } */
   template <typename T_User_email_address_struct_setter = ::std::string>
   [[deprecated("Use `FOO.email_address() = BAR` instead of `FOO.set_email_address(BAR)`")]]
@@ -626,33 +573,6 @@ class ExampleUnion final  {
     return value_.doubleValue;
   }
 
-
-  /* Glean { "field": "stringValue" } */
-  [[deprecated("Use `FOO.stringValue().value()` instead of `FOO.get_stringValue()`")]]
-  ::std::string const& get_stringValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::stringValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.stringValue;
-  }
-
-  /* Glean { "field": "intValue" } */
-  [[deprecated("Use `FOO.intValue().value()` instead of `FOO.get_intValue()`")]]
-  ::std::int32_t const& get_intValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::intValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.intValue;
-  }
-
-  /* Glean { "field": "doubleValue" } */
-  [[deprecated("Use `FOO.doubleValue().value()` instead of `FOO.get_doubleValue()`")]]
-  double const& get_doubleValue() const [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    if (getType() != Type::doubleValue) {
-      ::apache::thrift::detail::throw_on_bad_union_field_access();
-    }
-    return value_.doubleValue;
-  }
 
   ::std::string& mutable_stringValue() {
     assert(getType() == Type::stringValue);

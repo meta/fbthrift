@@ -72,14 +72,6 @@ bool A::operator==([[maybe_unused]] const A& rhs) const {
 }
 
 
-const std::unordered_map<::std::int32_t, ::apache::thrift::test::B>* A::get_some_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return some_map_ref().has_value() ? std::addressof(__fbthrift_field_some_map) : nullptr;
-}
-
-std::unordered_map<::std::int32_t, ::apache::thrift::test::B>* A::get_some_map() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return some_map_ref().has_value() ? std::addressof(__fbthrift_field_some_map) : nullptr;
-}
-
 void swap([[maybe_unused]] A& a, [[maybe_unused]] A& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_some_map, b.__fbthrift_field_some_map);
@@ -128,14 +120,6 @@ std::partial_ordering B::operator<=>([[maybe_unused]] const B& rhs) const {
   return ::apache::thrift::op::compare<B>(*this, rhs);
 }
 
-
-const ::std::int32_t* B::get_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
-}
-
-::std::int32_t* B::get_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return field_ref().has_value() ? std::addressof(__fbthrift_field_field) : nullptr;
-}
 
 ::std::int32_t& B::set_field(::std::int32_t field_) {
   field_ref() = field_;

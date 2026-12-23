@@ -103,21 +103,9 @@ std::partial_ordering SerializedStruct::operator<=>([[maybe_unused]] const Seria
 }
 
 
-::std::int32_t SerializedStruct::get_i() const {
-  return __fbthrift_field_i;
-}
-
 ::std::int32_t& SerializedStruct::set_i(::std::int32_t i_) {
   i_ref() = i_;
   return __fbthrift_field_i;
-}
-
-const ::std::string* SerializedStruct::get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
-}
-
-::std::string* SerializedStruct::get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
 }
 
 void swap([[maybe_unused]] SerializedStruct& a, [[maybe_unused]] SerializedStruct& b) {
@@ -311,14 +299,6 @@ std::partial_ordering SerializedError::operator<=>([[maybe_unused]] const Serial
 }
 
 
-const ::std::string* SerializedError::get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
-}
-
-::std::string* SerializedError::get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
-}
-
 void swap([[maybe_unused]] SerializedError& a, [[maybe_unused]] SerializedError& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_msg, b.__fbthrift_field_msg);
@@ -404,21 +384,9 @@ std::partial_ordering MarshalStruct::operator<=>([[maybe_unused]] const MarshalS
 }
 
 
-::std::int32_t MarshalStruct::get_i() const {
-  return __fbthrift_field_i;
-}
-
 ::std::int32_t& MarshalStruct::set_i(::std::int32_t i_) {
   i_ref() = i_;
   return __fbthrift_field_i;
-}
-
-const ::std::string* MarshalStruct::get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
-}
-
-::std::string* MarshalStruct::get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
 }
 
 void swap([[maybe_unused]] MarshalStruct& a, [[maybe_unused]] MarshalStruct& b) {
@@ -611,14 +579,6 @@ std::partial_ordering MarshalError::operator<=>([[maybe_unused]] const MarshalEr
   return ::apache::thrift::op::compare<MarshalError>(*this, rhs);
 }
 
-
-const ::std::string* MarshalError::get_os() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
-}
-
-::std::string* MarshalError::get_os() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return os_ref().has_value() ? std::addressof(__fbthrift_field_os) : nullptr;
-}
 
 void swap([[maybe_unused]] MarshalError& a, [[maybe_unused]] MarshalError& b) {
   using ::std::swap;

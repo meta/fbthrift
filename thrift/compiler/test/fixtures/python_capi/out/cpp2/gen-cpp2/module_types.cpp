@@ -212,25 +212,9 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
-::std::int64_t MyStruct::get_inty() const {
-  return __fbthrift_field_inty;
-}
-
 ::std::int64_t& MyStruct::set_inty(::std::int64_t inty_) {
   inty_ref() = inty_;
   return __fbthrift_field_inty;
-}
-
-const ::test::fixtures::python_capi::MyDataItem& MyStruct::get_myItemy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_myItemy;
-}
-
-::test::fixtures::python_capi::MyDataItem MyStruct::get_myItemy() && {
-  return static_cast<::test::fixtures::python_capi::MyDataItem&&>(__fbthrift_field_myItemy);
-}
-
-::test::fixtures::python_capi::MyEnum MyStruct::get_myEnumy() const {
-  return __fbthrift_field_myEnumy;
 }
 
 ::test::fixtures::python_capi::MyEnum& MyStruct::set_myEnumy(::test::fixtures::python_capi::MyEnum myEnumy_) {
@@ -238,37 +222,9 @@ const ::test::fixtures::python_capi::MyDataItem& MyStruct::get_myItemy() const& 
   return __fbthrift_field_myEnumy;
 }
 
-bool MyStruct::get_boulet() const {
-  return __fbthrift_field_boulet;
-}
-
 bool& MyStruct::set_boulet(bool boulet_) {
   boulet_ref() = boulet_;
   return __fbthrift_field_boulet;
-}
-
-const ::std::vector<float>& MyStruct::get_floatListy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_floatListy;
-}
-
-::std::vector<float> MyStruct::get_floatListy() && {
-  return static_cast<::std::vector<float>&&>(__fbthrift_field_floatListy);
-}
-
-const ::std::map<::std::string, ::std::string>& MyStruct::get_strMappy() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_strMappy;
-}
-
-::std::map<::std::string, ::std::string> MyStruct::get_strMappy() && {
-  return static_cast<::std::map<::std::string, ::std::string>&&>(__fbthrift_field_strMappy);
-}
-
-const ::std::set<::std::int32_t>& MyStruct::get_intSetty() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_intSetty;
-}
-
-::std::set<::std::int32_t> MyStruct::get_intSetty() && {
-  return static_cast<::std::set<::std::int32_t>&&>(__fbthrift_field_intSetty);
 }
 
 void swap([[maybe_unused]] MyStruct& a, [[maybe_unused]] MyStruct& b) {
@@ -441,10 +397,6 @@ std::partial_ordering DoubledPair::operator<=>([[maybe_unused]] const DoubledPai
   return ::apache::thrift::op::compare<DoubledPair>(*this, rhs);
 }
 
-
-::std::int32_t DoubledPair::get_x() const {
-  return __fbthrift_field_x;
-}
 
 ::std::int32_t& DoubledPair::set_x(::std::int32_t x_) {
   x_ref() = x_;
@@ -788,17 +740,9 @@ std::partial_ordering PrimitiveStruct::operator<=>([[maybe_unused]] const Primit
 }
 
 
-bool PrimitiveStruct::get_booly() const {
-  return __fbthrift_field_booly;
-}
-
 bool& PrimitiveStruct::set_booly(bool booly_) {
   booly_ref() = booly_;
   return __fbthrift_field_booly;
-}
-
-::test::fixtures::python_capi::signed_byte PrimitiveStruct::get_charry() const {
-  return __fbthrift_field_charry;
 }
 
 ::test::fixtures::python_capi::signed_byte& PrimitiveStruct::set_charry(::test::fixtures::python_capi::signed_byte charry_) {
@@ -806,17 +750,9 @@ bool& PrimitiveStruct::set_booly(bool booly_) {
   return __fbthrift_field_charry;
 }
 
-uint16_t PrimitiveStruct::get_shortay() const {
-  return __fbthrift_field_shortay;
-}
-
 uint16_t& PrimitiveStruct::set_shortay(uint16_t shortay_) {
   shortay_ref() = shortay_;
   return __fbthrift_field_shortay;
-}
-
-::std::int32_t PrimitiveStruct::get_inty() const {
-  return __fbthrift_field_inty;
 }
 
 ::std::int32_t& PrimitiveStruct::set_inty(::std::int32_t inty_) {
@@ -824,50 +760,14 @@ uint16_t& PrimitiveStruct::set_shortay(uint16_t shortay_) {
   return __fbthrift_field_inty;
 }
 
-uint64_t PrimitiveStruct::get_longy() const {
-  return __fbthrift_field_longy;
-}
-
 uint64_t& PrimitiveStruct::set_longy(uint64_t longy_) {
   longy_ref() = longy_;
   return __fbthrift_field_longy;
 }
 
-const float* PrimitiveStruct::get_floaty() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return floaty_ref().has_value() ? std::addressof(__fbthrift_field_floaty) : nullptr;
-}
-
-float* PrimitiveStruct::get_floaty() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return floaty_ref().has_value() ? std::addressof(__fbthrift_field_floaty) : nullptr;
-}
-
 float& PrimitiveStruct::set_floaty(float floaty_) {
   floaty_ref() = floaty_;
   return __fbthrift_field_floaty;
-}
-
-const ::test::fixtures::python_capi::MyStruct& PrimitiveStruct::get_patched_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_patched_struct;
-}
-
-::test::fixtures::python_capi::MyStruct PrimitiveStruct::get_patched_struct() && {
-  return static_cast<::test::fixtures::python_capi::MyStruct&&>(__fbthrift_field_patched_struct);
-}
-
-const ::test::fixtures::python_capi::VapidStruct& PrimitiveStruct::get_empty_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_empty_struct;
-}
-
-::test::fixtures::python_capi::VapidStruct PrimitiveStruct::get_empty_struct() && {
-  return static_cast<::test::fixtures::python_capi::VapidStruct&&>(__fbthrift_field_empty_struct);
-}
-
-const ::test::fixtures::python_capi::SomeError& PrimitiveStruct::get_some_error() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_some_error;
-}
-
-::test::fixtures::python_capi::SomeError PrimitiveStruct::get_some_error() && {
-  return static_cast<::test::fixtures::python_capi::SomeError&&>(__fbthrift_field_some_error);
 }
 
 void swap([[maybe_unused]] PrimitiveStruct& a, [[maybe_unused]] PrimitiveStruct& b) {
@@ -999,22 +899,6 @@ std::partial_ordering AdaptedFields::operator<=>([[maybe_unused]] const AdaptedF
 }
 
 
-const ::std::vector<::apache::thrift::type::FieldId>& AdaptedFields::get_list_adapted_int() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_adapted_int;
-}
-
-::std::vector<::apache::thrift::type::FieldId> AdaptedFields::get_list_adapted_int() && {
-  return static_cast<::std::vector<::apache::thrift::type::FieldId>&&>(__fbthrift_field_list_adapted_int);
-}
-
-const ::apache::thrift::type::AnnotationIds& AdaptedFields::get_set_adapted_int() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_set_adapted_int;
-}
-
-::apache::thrift::type::AnnotationIds AdaptedFields::get_set_adapted_int() && {
-  return static_cast<::apache::thrift::type::AnnotationIds&&>(__fbthrift_field_set_adapted_int);
-}
-
 void swap([[maybe_unused]] AdaptedFields& a, [[maybe_unused]] AdaptedFields& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_adapted_int, b.__fbthrift_field_adapted_int);
@@ -1138,70 +1022,6 @@ std::partial_ordering ListStruct::operator<=>([[maybe_unused]] const ListStruct&
 }
 
 
-const ::std::vector<bool>& ListStruct::get_boolz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_boolz;
-}
-
-::std::vector<bool> ListStruct::get_boolz() && {
-  return static_cast<::std::vector<bool>&&>(__fbthrift_field_boolz);
-}
-
-const ::std::vector<::std::int64_t>* ListStruct::get_intz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return intz_ref().has_value() ? std::addressof(__fbthrift_field_intz) : nullptr;
-}
-
-::std::vector<::std::int64_t>* ListStruct::get_intz() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return intz_ref().has_value() ? std::addressof(__fbthrift_field_intz) : nullptr;
-}
-
-const std::deque<::std::string>& ListStruct::get_encoded() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_encoded;
-}
-
-std::deque<::std::string> ListStruct::get_encoded() && {
-  return static_cast<std::deque<::std::string>&&>(__fbthrift_field_encoded);
-}
-
-const std::deque<::test::fixtures::python_capi::uint64>& ListStruct::get_uidz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_uidz;
-}
-
-std::deque<::test::fixtures::python_capi::uint64> ListStruct::get_uidz() && {
-  return static_cast<std::deque<::test::fixtures::python_capi::uint64>&&>(__fbthrift_field_uidz);
-}
-
-const ::std::vector<::std::vector<double>>& ListStruct::get_matrix() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_matrix;
-}
-
-::std::vector<::std::vector<double>> ListStruct::get_matrix() && {
-  return static_cast<::std::vector<::std::vector<double>>&&>(__fbthrift_field_matrix);
-}
-
-const folly::small_vector<::test::fixtures::python_capi::small_vector_uint8>& ListStruct::get_ucharz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_ucharz;
-}
-
-folly::small_vector<::test::fixtures::python_capi::small_vector_uint8> ListStruct::get_ucharz() && {
-  return static_cast<folly::small_vector<::test::fixtures::python_capi::small_vector_uint8>&&>(__fbthrift_field_ucharz);
-}
-
-const folly::fbvector<::test::fixtures::python_capi::fbvector2_uint8>& ListStruct::get_voxels() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_voxels;
-}
-
-folly::fbvector<::test::fixtures::python_capi::fbvector2_uint8> ListStruct::get_voxels() && {
-  return static_cast<folly::fbvector<::test::fixtures::python_capi::fbvector2_uint8>&&>(__fbthrift_field_voxels);
-}
-
-const ::std::vector<::test::fixtures::python_capi::IOBufPtr>& ListStruct::get_buf_ptrs() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_buf_ptrs;
-}
-
-::std::vector<::test::fixtures::python_capi::IOBufPtr> ListStruct::get_buf_ptrs() && {
-  return static_cast<::std::vector<::test::fixtures::python_capi::IOBufPtr>&&>(__fbthrift_field_buf_ptrs);
-}
-
 void swap([[maybe_unused]] ListStruct& a, [[maybe_unused]] ListStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_boolz, b.__fbthrift_field_boolz);
@@ -1315,54 +1135,6 @@ std::partial_ordering SetStruct::operator<=>([[maybe_unused]] const SetStruct& r
   return ::apache::thrift::op::compare<SetStruct>(*this, rhs);
 }
 
-
-const ::std::set<::test::fixtures::python_capi::MyEnum>& SetStruct::get_enumz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_enumz;
-}
-
-::std::set<::test::fixtures::python_capi::MyEnum> SetStruct::get_enumz() && {
-  return static_cast<::std::set<::test::fixtures::python_capi::MyEnum>&&>(__fbthrift_field_enumz);
-}
-
-const ::std::set<::std::int32_t>* SetStruct::get_intz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return intz_ref().has_value() ? std::addressof(__fbthrift_field_intz) : nullptr;
-}
-
-::std::set<::std::int32_t>* SetStruct::get_intz() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return intz_ref().has_value() ? std::addressof(__fbthrift_field_intz) : nullptr;
-}
-
-const std::unordered_set<::std::string>& SetStruct::get_encoded() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_encoded;
-}
-
-std::unordered_set<::std::string> SetStruct::get_encoded() && {
-  return static_cast<std::unordered_set<::std::string>&&>(__fbthrift_field_encoded);
-}
-
-const std::unordered_set<::test::fixtures::python_capi::uint64>& SetStruct::get_uidz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_uidz;
-}
-
-std::unordered_set<::test::fixtures::python_capi::uint64> SetStruct::get_uidz() && {
-  return static_cast<std::unordered_set<::test::fixtures::python_capi::uint64>&&>(__fbthrift_field_uidz);
-}
-
-const folly::F14FastSet<::test::fixtures::python_capi::uint8>& SetStruct::get_charz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_charz;
-}
-
-folly::F14FastSet<::test::fixtures::python_capi::uint8> SetStruct::get_charz() && {
-  return static_cast<folly::F14FastSet<::test::fixtures::python_capi::uint8>&&>(__fbthrift_field_charz);
-}
-
-const ::std::vector<::std::set<::std::int64_t>>& SetStruct::get_setz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_setz;
-}
-
-::std::vector<::std::set<::std::int64_t>> SetStruct::get_setz() && {
-  return static_cast<::std::vector<::std::set<::std::int64_t>>&&>(__fbthrift_field_setz);
-}
 
 void swap([[maybe_unused]] SetStruct& a, [[maybe_unused]] SetStruct& b) {
   using ::std::swap;
@@ -1530,78 +1302,6 @@ std::partial_ordering MapStruct::operator<=>([[maybe_unused]] const MapStruct& r
 }
 
 
-const ::std::map<::test::fixtures::python_capi::MyEnum, ::std::string>& MapStruct::get_enumz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_enumz;
-}
-
-::std::map<::test::fixtures::python_capi::MyEnum, ::std::string> MapStruct::get_enumz() && {
-  return static_cast<::std::map<::test::fixtures::python_capi::MyEnum, ::std::string>&&>(__fbthrift_field_enumz);
-}
-
-const ::std::map<::std::int32_t, ::std::string>* MapStruct::get_intz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return intz_ref().has_value() ? std::addressof(__fbthrift_field_intz) : nullptr;
-}
-
-::std::map<::std::int32_t, ::std::string>* MapStruct::get_intz() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return intz_ref().has_value() ? std::addressof(__fbthrift_field_intz) : nullptr;
-}
-
-const std::unordered_map<::std::string, double>& MapStruct::get_encoded() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_encoded;
-}
-
-std::unordered_map<::std::string, double> MapStruct::get_encoded() && {
-  return static_cast<std::unordered_map<::std::string, double>&&>(__fbthrift_field_encoded);
-}
-
-const std::unordered_map<::test::fixtures::python_capi::uint64, float>& MapStruct::get_flotz() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_flotz;
-}
-
-std::unordered_map<::test::fixtures::python_capi::uint64, float> MapStruct::get_flotz() && {
-  return static_cast<std::unordered_map<::test::fixtures::python_capi::uint64, float>&&>(__fbthrift_field_flotz);
-}
-
-const ::std::vector<::std::map<::std::int32_t, ::std::int64_t>>& MapStruct::get_map_list() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_map_list;
-}
-
-::std::vector<::std::map<::std::int32_t, ::std::int64_t>> MapStruct::get_map_list() && {
-  return static_cast<::std::vector<::std::map<::std::int32_t, ::std::int64_t>>&&>(__fbthrift_field_map_list);
-}
-
-const ::std::map<::std::int32_t, ::std::vector<::std::int64_t>>& MapStruct::get_list_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_list_map;
-}
-
-::std::map<::std::int32_t, ::std::vector<::std::int64_t>> MapStruct::get_list_map() && {
-  return static_cast<::std::map<::std::int32_t, ::std::vector<::std::int64_t>>&&>(__fbthrift_field_list_map);
-}
-
-const folly::F14FastMap<::std::int32_t, ::test::fixtures::python_capi::fbvector_double>& MapStruct::get_fast_list_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_fast_list_map;
-}
-
-folly::F14FastMap<::std::int32_t, ::test::fixtures::python_capi::fbvector_double> MapStruct::get_fast_list_map() && {
-  return static_cast<folly::F14FastMap<::std::int32_t, ::test::fixtures::python_capi::fbvector_double>&&>(__fbthrift_field_fast_list_map);
-}
-
-const ::std::map<::std::string, ::test::fixtures::python_capi::IOBufPtr>& MapStruct::get_buf_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_buf_map;
-}
-
-::std::map<::std::string, ::test::fixtures::python_capi::IOBufPtr> MapStruct::get_buf_map() && {
-  return static_cast<::std::map<::std::string, ::test::fixtures::python_capi::IOBufPtr>&&>(__fbthrift_field_buf_map);
-}
-
-const ::std::map<::test::fixtures::python_capi::ui64, ::std::vector<::test::fixtures::python_capi::ui64>>& MapStruct::get_unsigned_list_map() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_unsigned_list_map;
-}
-
-::std::map<::test::fixtures::python_capi::ui64, ::std::vector<::test::fixtures::python_capi::ui64>> MapStruct::get_unsigned_list_map() && {
-  return static_cast<::std::map<::test::fixtures::python_capi::ui64, ::std::vector<::test::fixtures::python_capi::ui64>>&&>(__fbthrift_field_unsigned_list_map);
-}
-
 void swap([[maybe_unused]] MapStruct& a, [[maybe_unused]] MapStruct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_enumz, b.__fbthrift_field_enumz);
@@ -1749,17 +1449,9 @@ std::partial_ordering ComposeStruct::operator<=>([[maybe_unused]] const ComposeS
 }
 
 
-::test::fixtures::python_capi::MyEnum ComposeStruct::get_enum_() const {
-  return __fbthrift_field_enum_;
-}
-
 ::test::fixtures::python_capi::MyEnum& ComposeStruct::set_enum_(::test::fixtures::python_capi::MyEnum enum__) {
   enum__ref() = enum__;
   return __fbthrift_field_enum_;
-}
-
-::test::fixtures::python_capi::NormalDecentEnum ComposeStruct::get_renamed_() const {
-  return __fbthrift_field_renamed_;
 }
 
 ::test::fixtures::python_capi::NormalDecentEnum& ComposeStruct::set_renamed_(::test::fixtures::python_capi::NormalDecentEnum renamed__) {
@@ -1767,61 +1459,9 @@ std::partial_ordering ComposeStruct::operator<=>([[maybe_unused]] const ComposeS
   return __fbthrift_field_renamed_;
 }
 
-const ::test::fixtures::python_capi::PrimitiveStruct& ComposeStruct::get_primitive() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_primitive;
-}
-
-::test::fixtures::python_capi::PrimitiveStruct ComposeStruct::get_primitive() && {
-  return static_cast<::test::fixtures::python_capi::PrimitiveStruct&&>(__fbthrift_field_primitive);
-}
-
-const ::test::fixtures::python_capi::DepStruct& ComposeStruct::get_xstruct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_xstruct;
-}
-
-::test::fixtures::python_capi::DepStruct ComposeStruct::get_xstruct() && {
-  return static_cast<::test::fixtures::python_capi::DepStruct&&>(__fbthrift_field_xstruct);
-}
-
-::test::fixtures::python_capi::DepEnum ComposeStruct::get_xenum() const {
-  return __fbthrift_field_xenum;
-}
-
 ::test::fixtures::python_capi::DepEnum& ComposeStruct::set_xenum(::test::fixtures::python_capi::DepEnum xenum_) {
   xenum_ref() = xenum_;
   return __fbthrift_field_xenum;
-}
-
-const ::test::fixtures::python_capi::SerializedStruct& ComposeStruct::get_serial_struct() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_serial_struct;
-}
-
-::test::fixtures::python_capi::SerializedStruct ComposeStruct::get_serial_struct() && {
-  return static_cast<::test::fixtures::python_capi::SerializedStruct&&>(__fbthrift_field_serial_struct);
-}
-
-const ::std::vector<::test::fixtures::python_capi::DepStruct>& ComposeStruct::get_friends() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_friends;
-}
-
-::std::vector<::test::fixtures::python_capi::DepStruct> ComposeStruct::get_friends() && {
-  return static_cast<::std::vector<::test::fixtures::python_capi::DepStruct>&&>(__fbthrift_field_friends);
-}
-
-const ::test::fixtures::python_capi::SerializedUnion& ComposeStruct::get_serial_union() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_serial_union;
-}
-
-::test::fixtures::python_capi::SerializedUnion ComposeStruct::get_serial_union() && {
-  return static_cast<::test::fixtures::python_capi::SerializedUnion&&>(__fbthrift_field_serial_union);
-}
-
-const ::test::fixtures::python_capi::SerializedError& ComposeStruct::get_serial_error() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_serial_error;
-}
-
-::test::fixtures::python_capi::SerializedError ComposeStruct::get_serial_error() && {
-  return static_cast<::test::fixtures::python_capi::SerializedError&&>(__fbthrift_field_serial_error);
 }
 
 void swap([[maybe_unused]] ComposeStruct& a, [[maybe_unused]] ComposeStruct& b) {

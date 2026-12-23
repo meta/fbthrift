@@ -168,17 +168,9 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
-::test::fixtures::enumstrict::MyEnum MyStruct::get_myEnum() const {
-  return __fbthrift_field_myEnum;
-}
-
 ::test::fixtures::enumstrict::MyEnum& MyStruct::set_myEnum(::test::fixtures::enumstrict::MyEnum myEnum_) {
   myEnum_ref() = myEnum_;
   return __fbthrift_field_myEnum;
-}
-
-::test::fixtures::enumstrict::MyBigEnum MyStruct::get_myBigEnum() const {
-  return __fbthrift_field_myBigEnum;
 }
 
 ::test::fixtures::enumstrict::MyBigEnum& MyStruct::set_myBigEnum(::test::fixtures::enumstrict::MyBigEnum myBigEnum_) {

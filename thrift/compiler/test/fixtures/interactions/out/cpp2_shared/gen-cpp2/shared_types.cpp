@@ -78,10 +78,6 @@ std::partial_ordering DoSomethingResult::operator<=>([[maybe_unused]] const DoSo
 }
 
 
-::std::int32_t DoSomethingResult::get_i_res() const {
-  return __fbthrift_field_i_res;
-}
-
 ::std::int32_t& DoSomethingResult::set_i_res(::std::int32_t i_res_) {
   i_res_ref() = i_res_;
   return __fbthrift_field_i_res;

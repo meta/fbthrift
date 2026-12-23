@@ -249,19 +249,6 @@ class FOLLY_EXPORT CustomException : public virtual apache::thrift::TException {
   FOLLY_ERASE ::apache::thrift::field_ref<fbthrift_T&&> result() && {
     return {static_cast<fbthrift_T&&>(this->__fbthrift_field_result), __isset.at(1), __isset.bit(1)};
   }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  const ::std::string& get_name() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-    return __fbthrift_field_name;
-  }
-
-  /* Glean { "field": "name" } */
-  [[deprecated("Use `FOO.name().value()` instead of `FOO.get_name()`")]]
-  ::std::string get_name() && {
-    return static_cast<::std::string&&>(__fbthrift_field_name);
-  }
-
   /* Glean { "field": "name" } */
   template <typename T_CustomException_name_struct_setter = ::std::string>
   [[deprecated("Use `FOO.name() = BAR` instead of `FOO.set_name(BAR)`")]]
@@ -269,11 +256,6 @@ class FOLLY_EXPORT CustomException : public virtual apache::thrift::TException {
     name_ref() = std::forward<T_CustomException_name_struct_setter>(name_);
     return __fbthrift_field_name;
   }
-
-  /* Glean { "field": "result" } */
-  [[deprecated("Use `FOO.result().value()` instead of `FOO.get_result()`")]]
-  ::facebook::thrift::test::fixtures::service_schema::Result get_result() const;
-
   /* Glean { "field": "result" } */
   [[deprecated("Use `FOO.result() = BAR` instead of `FOO.set_result(BAR)`")]]
   ::facebook::thrift::test::fixtures::service_schema::Result& set_result(::facebook::thrift::test::fixtures::service_schema::Result result_);

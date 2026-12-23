@@ -58,30 +58,14 @@ std::partial_ordering MyStruct::operator<=>([[maybe_unused]] const MyStruct& rhs
 }
 
 
-::std::int32_t MyStruct::get_def_field() const {
-  return __fbthrift_field_def_field;
-}
-
 ::std::int32_t& MyStruct::set_def_field(::std::int32_t def_field_) {
   def_field_ref() = def_field_;
   return __fbthrift_field_def_field;
 }
 
-const ::std::int32_t* MyStruct::get_opt_field() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_field_ref().has_value() ? std::addressof(__fbthrift_field_opt_field) : nullptr;
-}
-
-::std::int32_t* MyStruct::get_opt_field() & [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return opt_field_ref().has_value() ? std::addressof(__fbthrift_field_opt_field) : nullptr;
-}
-
 ::std::int32_t& MyStruct::set_opt_field(::std::int32_t opt_field_) {
   opt_field_ref() = opt_field_;
   return __fbthrift_field_opt_field;
-}
-
-::std::int32_t MyStruct::get_req_field() const {
-  return __fbthrift_field_req_field;
 }
 
 ::std::int32_t& MyStruct::set_req_field(::std::int32_t req_field_) {

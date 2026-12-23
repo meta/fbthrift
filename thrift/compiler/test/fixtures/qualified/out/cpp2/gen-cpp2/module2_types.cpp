@@ -71,22 +71,6 @@ std::partial_ordering Struct::operator<=>([[maybe_unused]] const Struct& rhs) co
 }
 
 
-const ::module0::Struct& Struct::get_first() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_first;
-}
-
-::module0::Struct Struct::get_first() && {
-  return static_cast<::module0::Struct&&>(__fbthrift_field_first);
-}
-
-const ::module1::Struct& Struct::get_second() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_second;
-}
-
-::module1::Struct Struct::get_second() && {
-  return static_cast<::module1::Struct&&>(__fbthrift_field_second);
-}
-
 void swap([[maybe_unused]] Struct& a, [[maybe_unused]] Struct& b) {
   using ::std::swap;
   ::apache::thrift::detail::swap_field(a.__fbthrift_field_first, b.__fbthrift_field_first);
@@ -158,18 +142,6 @@ std::partial_ordering BigStruct::operator<=>([[maybe_unused]] const BigStruct& r
   return ::apache::thrift::op::compare<BigStruct>(*this, rhs);
 }
 
-
-const ::module2::Struct& BigStruct::get_s() const& [[FOLLY_ATTR_CLANG_LIFETIMEBOUND]] {
-  return __fbthrift_field_s;
-}
-
-::module2::Struct BigStruct::get_s() && {
-  return static_cast<::module2::Struct&&>(__fbthrift_field_s);
-}
-
-::std::int32_t BigStruct::get_id() const {
-  return __fbthrift_field_id;
-}
 
 ::std::int32_t& BigStruct::set_id(::std::int32_t id_) {
   id_ref() = id_;
