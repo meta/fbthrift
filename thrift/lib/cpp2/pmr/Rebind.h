@@ -31,6 +31,7 @@
 #include <vector>
 
 #include <folly/FBString.h>
+#include <folly/Memory.h>
 #include <folly/Traits.h>
 #include <folly/container/F14Map-fwd.h>
 #include <folly/container/F14Set-fwd.h>
@@ -308,5 +309,26 @@ struct Rebind<folly::sorted_vector_map<K, V, C, A, G, Container>> {
       G,
       std::pmr::vector<std::pair<detail::rebind_t<K>, detail::rebind_t<V>>>>;
 };
+
+template <class T>
+using PmrUniquePtr = std::
+    unique_ptr<T, folly::allocator_delete<std::pmr::polymorphic_allocator<T>>>;
+
+namespace detail {
+template <class T, class... Rest>
+std::pmr::polymorphic_allocator<> firstPmrAllocator(
+    const T& first, const Rest&... rest) {
+  if constexpr (requires {
+                  std::pmr::polymorphic_allocator<>(first.get_allocator());
+                }) {
+    return first.get_allocator();
+  } else {
+    static_assert(
+        sizeof...(Rest) > 0,
+        "`@cpp.Arena` needs a parameter with a PMR allocator");
+    return firstPmrAllocator(rest...);
+  }
+}
+} // namespace detail
 
 } // namespace apache::thrift::pmr

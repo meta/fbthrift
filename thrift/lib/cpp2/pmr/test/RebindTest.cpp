@@ -37,6 +37,7 @@
 
 #include <gtest/gtest.h>
 #include <folly/FBString.h>
+#include <folly/Memory.h>
 #include <folly/container/F14Map.h>
 #include <folly/container/F14Set.h>
 #include <folly/container/FBVector.h>
@@ -503,6 +504,29 @@ TEST(RebindTest, FbvectorValuesUseTheVectorResource) {
       std::all_of(values.begin(), values.end(), [&](const auto& strings) {
         return arena.owns(strings.data()) && arena.owns(strings.front().data());
       }));
+}
+
+TEST(PmrUniquePtrTest, ValueIsOnTheAllocatorsResource) {
+  TestArena arena;
+
+  apache::thrift::pmr::PmrUniquePtr<std::pmr::string> text =
+      folly::allocate_unique<std::pmr::string>(
+          std::pmr::polymorphic_allocator<>(arena.resource()), kText);
+
+  EXPECT_TRUE(arena.owns(text.get()));
+  EXPECT_TRUE(arena.owns(text->data()));
+}
+
+TEST(FirstPmrAllocatorTest, TakesTheFirstPmrAllocator) {
+  TestArena arena;
+  std::pmr::string text(arena.resource());
+  std::pmr::string other(std::pmr::null_memory_resource());
+
+  EXPECT_EQ(
+      apache::thrift::pmr::detail::firstPmrAllocator(
+          1, std::string(), text, other)
+          .resource(),
+      arena.resource());
 }
 
 } // namespace
