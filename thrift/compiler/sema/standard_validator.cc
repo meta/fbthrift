@@ -2349,7 +2349,7 @@ void deprecate_annotations(sema_context& ctx, const t_named& node) {
   };
   // Add a replacement to `deprecations` map if a removed unstructured
   // annotation has a structured annotation replacement.
-  std::set<std::string> removed_annotations = {
+  static const std::set<std::string> removed_annotations = {
       "code",
       "cpp.indirection",
       "cpp.ref",
@@ -2380,7 +2380,8 @@ void deprecate_annotations(sema_context& ctx, const t_named& node) {
       "thread",
       "thrift.uri",
   };
-  std::map<std::string, std::string> removed_prefixes = {{"rust.", "rust"}};
+  static const std::map<std::string, std::string> removed_prefixes = {
+      {"rust.", "rust"}};
 
   for (const auto& [k, v] : node.unstructured_annotations()) {
     if (v.src_range.begin == source_location{}) {

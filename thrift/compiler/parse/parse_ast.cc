@@ -384,7 +384,7 @@ class ast_builder : public parser_actions {
       diags_.error(range.begin, "Package already specified.");
     }
     auto package = name.empty() ? t_package(t_package::explicitly_empty_tag{})
-                                : t_package(fmt::to_string(name));
+                                : t_package(std::string(name));
     package.set_src_range(range);
     program_.set_package(std::move(package));
   }
@@ -394,7 +394,7 @@ class ast_builder : public parser_actions {
       std::string_view str,
       const std::optional<std::string_view>& alias,
       source_range str_range) override {
-    std::string include_name = fmt::to_string(str);
+    std::string include_name(str);
     std::optional<std::string> alias_str_opt = alias.has_value()
         ? std::make_optional(std::string{alias.value()})
         : std::nullopt;
@@ -412,19 +412,18 @@ class ast_builder : public parser_actions {
   }
 
   void on_cpp_include(source_range, std::string_view str) override {
-    program_.add_language_include("cpp", fmt::to_string(str));
+    program_.add_language_include("cpp", std::string(str));
   }
 
   void on_hs_include(source_range, std::string_view str) override {
-    program_.add_language_include("hs", fmt::to_string(str));
+    program_.add_language_include("hs", std::string(str));
   }
 
   void on_namespace(
       source_range range,
       const identifier& language,
       std::string_view ns) override {
-    program_.set_namespace(
-        fmt::to_string(language.str), fmt::to_string(ns), range);
+    program_.set_namespace(std::string(language.str), std::string(ns), range);
   }
 
   std::optional<comment> on_doctext() override { return pop_doctext(); }
@@ -441,7 +440,7 @@ class ast_builder : public parser_actions {
   std::unique_ptr<t_const> on_structured_annotation(
       source_range range, std::string_view name) override {
     auto const_value = t_const_value::make_map();
-    t_type_ref type = new_type_ref(fmt::to_string(name), range);
+    t_type_ref type = new_type_ref(std::string(name), range);
     const_value->set_type(type);
     return on_structured_annotation(range, std::move(const_value));
   }
@@ -474,7 +473,7 @@ class ast_builder : public parser_actions {
       return nullptr;
     };
     auto service = std::make_unique<t_service>(
-        &program_, fmt::to_string(name.str), find_base_service());
+        &program_, std::string(name.str), find_base_service());
     service->set_name_range(name.range());
     set_attributes(*service, std::move(attrs), range);
     service->set_extends_range(base.range());
@@ -488,7 +487,7 @@ class ast_builder : public parser_actions {
       const identifier& name,
       node_list<t_function> functions) override {
     auto interaction =
-        std::make_unique<t_interaction>(&program_, fmt::to_string(name.str));
+        std::make_unique<t_interaction>(&program_, std::string(name.str));
     interaction->set_name_range(name.range());
     set_attributes(*interaction, std::move(attrs), range);
     interaction->set_functions(std::move(functions));
@@ -542,7 +541,7 @@ class ast_builder : public parser_actions {
     auto function = std::make_unique<t_function>(
         &program_,
         return_type,
-        fmt::to_string(name.str),
+        std::string(name.str),
         nullptr,
         std::move(ret.sink),
         std::move(ret.stream),
@@ -622,7 +621,7 @@ class ast_builder : public parser_actions {
       t_type_ref type,
       const identifier& name) override {
     auto typedef_node =
-        std::make_unique<t_typedef>(&program_, fmt::to_string(name.str), type);
+        std::make_unique<t_typedef>(&program_, std::string(name.str), type);
     typedef_node->set_name_range(name.range());
     set_attributes(*typedef_node, std::move(attrs), range);
     add_definition(std::move(typedef_node));
@@ -634,7 +633,7 @@ class ast_builder : public parser_actions {
       const identifier& name,
       t_field_list fields) override {
     auto struct_node =
-        std::make_unique<t_struct>(&program_, fmt::to_string(name.str));
+        std::make_unique<t_struct>(&program_, std::string(name.str));
     struct_node->set_name_range(name.range());
     set_attributes(*struct_node, std::move(attrs), range);
     set_fields(*struct_node, std::move(fields));
@@ -647,7 +646,7 @@ class ast_builder : public parser_actions {
       const identifier& name,
       t_field_list fields) override {
     auto union_node =
-        std::make_unique<t_union>(&program_, fmt::to_string(name.str));
+        std::make_unique<t_union>(&program_, std::string(name.str));
     union_node->set_name_range(name.range());
     set_attributes(*union_node, std::move(attrs), range);
     set_fields(*union_node, std::move(fields));
@@ -663,7 +662,7 @@ class ast_builder : public parser_actions {
       const identifier& name,
       t_field_list fields) override {
     auto exception =
-        std::make_unique<t_exception>(&program_, fmt::to_string(name.str));
+        std::make_unique<t_exception>(&program_, std::string(name.str));
     exception->set_name_range(name.range());
     set_attributes(*exception, std::move(attrs), range);
     exception->set_safety(safety);
@@ -684,7 +683,7 @@ class ast_builder : public parser_actions {
       std::optional<comment> doc) override {
     auto field = std::make_unique<t_field>(
         type,
-        fmt::to_string(name.str),
+        std::string(name.str),
         narrow_int<t_field_id>(range.begin, id, "field ids"));
     field->set_name_range(name.range());
     field->set_qualifier(qual);
@@ -706,7 +705,7 @@ class ast_builder : public parser_actions {
   }
 
   t_type_ref on_type(source_range range, std::string_view name) override {
-    return new_type_ref(fmt::to_string(name), range);
+    return new_type_ref(std::string(name), range);
   }
 
   void on_enum(
@@ -714,8 +713,7 @@ class ast_builder : public parser_actions {
       std::unique_ptr<attributes> attrs,
       const identifier& name,
       t_enum_value_list values) override {
-    auto enum_node =
-        std::make_unique<t_enum>(&program_, fmt::to_string(name.str));
+    auto enum_node = std::make_unique<t_enum>(&program_, std::string(name.str));
     enum_node->set_name_range(name.range());
     set_attributes(*enum_node, std::move(attrs), range);
     enum_node->set_values(std::move(values));
@@ -740,7 +738,7 @@ class ast_builder : public parser_actions {
       const identifier& name,
       std::optional<int64_t> value,
       std::optional<comment> doc) override {
-    auto enum_value = std::make_unique<t_enum_value>(fmt::to_string(name.str));
+    auto enum_value = std::make_unique<t_enum_value>(std::string(name.str));
     enum_value->set_name_range(name.range());
     enum_value->set_src_range(range);
     set_attributes(*enum_value, std::move(attrs), range);
@@ -759,7 +757,7 @@ class ast_builder : public parser_actions {
       const identifier& name,
       std::unique_ptr<t_const_value> value) override {
     auto constant = std::make_unique<t_const>(
-        &program_, type, fmt::to_string(name.str), std::move(value));
+        &program_, type, std::string(name.str), std::move(value));
     constant->set_name_range(name.range());
     set_attributes(*constant, std::move(attrs), range);
     add_definition(std::move(constant));
@@ -772,7 +770,7 @@ class ast_builder : public parser_actions {
       return program_.find<t_const>(scope::identifier{name, loc});
     };
 
-    auto name_str = fmt::to_string(name.str);
+    auto name_str = std::string(name.str);
     if (const t_const* constant = find_const(name.range(), name_str)) {
       // Copy const_value to perform isolated mutations.
       auto result = constant->value()->clone();
@@ -821,7 +819,7 @@ class ast_builder : public parser_actions {
   std::unique_ptr<t_const_value> on_struct_initializer(
       source_range range, std::string_view name) override {
     auto const_value = t_const_value::make_map();
-    const_value->set_type(new_type_ref(fmt::to_string(name), range));
+    const_value->set_type(new_type_ref(std::string(name), range));
     const_value->set_ref_range(range);
     const_value->set_is_struct_literal(true);
     return const_value;

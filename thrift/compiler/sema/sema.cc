@@ -425,15 +425,18 @@ void maybe_match_const_value_container_kind(
     return;
   }
   const t_type* true_type = type->get_true_type();
-  if (true_type == nullptr) {
+  // Only maps (including struct literals) and lists can need normalization.
+  const auto kind = value->kind();
+  if (true_type == nullptr ||
+      (kind != t_const_value::CV_MAP && kind != t_const_value::CV_LIST)) {
     return;
   }
 
   if (const auto* map = true_type->try_as<t_map>()) {
-    if (value->kind() == t_const_value::CV_LIST && value->is_empty()) {
+    if (kind == t_const_value::CV_LIST && value->is_empty()) {
       // We warn on empty list values for maps, but it is allowed
       value->convert_empty_list_to_map();
-    } else if (value->kind() == t_const_value::CV_MAP) {
+    } else if (kind == t_const_value::CV_MAP) {
       // Potentially non-empty map - handle inner values
       for (auto& elem : value->get_map()) {
         maybe_match_const_value_container_kind(
@@ -443,10 +446,10 @@ void maybe_match_const_value_container_kind(
       }
     }
   } else if (true_type->is<t_container>()) {
-    if (value->kind() == t_const_value::CV_MAP && value->is_empty()) {
+    if (kind == t_const_value::CV_MAP && value->is_empty()) {
       // We warn on empty map values for list targets, but it is allowed
       value->convert_empty_map_to_list();
-    } else if (value->kind() == t_const_value::CV_LIST) {
+    } else if (kind == t_const_value::CV_LIST) {
       // Non-map container - i.e. list or set; handle nested values
       const t_type_ref* elem_type;
       if (const auto* list = true_type->try_as<t_list>()) {
@@ -459,7 +462,7 @@ void maybe_match_const_value_container_kind(
       }
     }
   } else if (const auto* structured = true_type->try_as<t_structured>();
-             structured != nullptr && value->kind() == t_const_value::CV_MAP) {
+             structured != nullptr && kind == t_const_value::CV_MAP) {
     for (auto& elem : value->get_map()) {
       const std::string& field_name =
           elem.first->kind() == t_const_value::CV_IDENTIFIER

@@ -15,11 +15,14 @@
  */
 
 #include <memory>
+#include <string>
+#include <utility>
 #include <thrift/compiler/sema/sema.h>
 
 #include <gtest/gtest.h>
 #include <thrift/compiler/ast/t_field.h>
 #include <thrift/compiler/ast/t_program_bundle.h>
+#include <thrift/compiler/ast/t_typedef.h>
 #include <thrift/compiler/diagnostic.h>
 #include <thrift/compiler/sema/sema_context.h>
 #include <thrift/compiler/test/gen_testing.h>
@@ -196,6 +199,43 @@ TEST_F(SemaTest, empty_const_container_conversion) {
   EXPECT_EQ(list_field.default_value()->kind(), t_const_value::CV_LIST);
   EXPECT_EQ(set_field.default_value()->kind(), t_const_value::CV_LIST);
   EXPECT_EQ(constant_value->kind(), t_const_value::CV_MAP);
+}
+
+TEST_F(SemaTest, normalize_nested_container_in_struct_literal) {
+  t_program* program = root_program();
+  t_map map_type{t_primitive_type::t_i32(), t_primitive_type::t_i32()};
+  t_typedef alias(program, "Alias", map_type);
+  t_list list_type{alias};
+  auto record = std::make_unique<t_struct>(program, "Record");
+  record->create_field(list_type, "items", 1);
+  record->create_field(t_primitive_type::t_i32(), "number", 2);
+
+  auto items = t_const_value::make_list();
+  items->add_list(t_const_value::make_list());
+  auto literal = t_const_value::make_map();
+  literal->set_is_struct_literal();
+  literal->set_type(*record);
+  literal->add_map(
+      std::make_unique<t_const_value>(std::string("items")), std::move(items));
+  literal->add_map(
+      std::make_unique<t_const_value>(std::string("number")),
+      std::make_unique<t_const_value>(42));
+  auto constant =
+      std::make_unique<t_const>(program, *record, "value", std::move(literal));
+  const auto* value = constant->value();
+  program->add_definition(std::move(record));
+  program->add_definition(std::move(constant));
+
+  mutate();
+
+  ASSERT_EQ(value->kind(), t_const_value::CV_MAP);
+  ASSERT_EQ(value->get_map().size(), 2);
+  const auto* list = value->get_map()[0].second;
+  ASSERT_EQ(list->kind(), t_const_value::CV_LIST);
+  ASSERT_EQ(list->get_list().size(), 1);
+  EXPECT_EQ(list->get_list()[0]->kind(), t_const_value::CV_MAP);
+  EXPECT_TRUE(list->get_list()[0]->is_empty());
+  EXPECT_EQ(value->get_map()[1].second->get_integer(), 42);
 }
 
 TEST_F(SemaTest, non_empty_containers_not_converted) {
