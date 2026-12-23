@@ -42,6 +42,15 @@ bool isArenaResourceSlow(const std::pmr::memory_resource& resource) noexcept;
 } // namespace detail
 
 /**
+ * A faster std::pmr::new_delete_resource() under libstdc++; with other standard
+ * libraries it returns std::pmr::new_delete_resource(). Under libstdc++ it
+ * compares unequal to std::pmr::new_delete_resource(), so moving a PMR
+ * container between the two copies its data; thus Thrift doesn't use it by
+ * default and call sites opt in manually.
+ */
+std::pmr::memory_resource* new_delete_resource() noexcept;
+
+/**
  * True for std::pmr::monotonic_buffer_resource (but not classes derived from
  * it, which may override do_deallocate) and for classes derived from
  * ArenaResource.
