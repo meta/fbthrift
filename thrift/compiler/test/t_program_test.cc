@@ -16,7 +16,12 @@
 
 #include <thrift/compiler/ast/t_program.h>
 
+#include <map>
+#include <memory>
+#include <random>
 #include <string>
+#include <string_view>
+#include <tuple>
 #include <vector>
 
 #include <gmock/gmock.h>
@@ -30,6 +35,68 @@
 
 namespace apache::thrift::compiler {
 namespace {
+
+TEST(TProgram, GlobalEnumBindings) {
+  t_program a("a/s.thrift", "a/s.thrift");
+  t_program b("b/s.thrift", "b/s.thrift");
+  t_struct first(&a, "First");
+  t_struct second(&b, "Second");
+  t_struct ordinary(&a, "Ordinary");
+  t_global_scope scope;
+  const auto full = scope::enum_id{{}, "s", "E", "V"};
+  const auto alias = scope::scoped_id{{}, "s", "V"};
+  scope.add_definition(first, "E", "V");
+  scope.add_definition(second, "E", "V");
+  EXPECT_EQ(scope.find(full), &second);
+  EXPECT_EQ(scope.find(alias), &first);
+  scope.add_definition(ordinary, "V");
+  scope.add_definition(first, "F", "V");
+  EXPECT_EQ(scope.find(alias), &ordinary);
+  EXPECT_EQ(scope.find(full), &second);
+  EXPECT_EQ(scope.find<t_const>(alias), nullptr);
+  EXPECT_EQ(scope.find(scope::enum_id{{}, "s", "E", "W"}), nullptr);
+}
+
+TEST(TProgram, GlobalLookupMatchesMap) {
+  t_program a("a/s.thrift", "a/s.thrift");
+  t_program b("b/s.thrift", "b/s.thrift");
+  t_program c("c.thrift", "c.thrift");
+  std::vector<std::string> names;
+  names.reserve(1500);
+  for (int i = 0; i < 1500; ++i) {
+    names.push_back("long_name_" + std::to_string(i));
+  }
+  std::vector<std::unique_ptr<t_struct>> nodes;
+  for (auto* program : {&a, &b, &c}) {
+    for (int i = 0; i < 100; ++i) {
+      nodes.push_back(std::make_unique<t_struct>(program, names[i]));
+    }
+  }
+  using key = std::tuple<std::string_view, std::string_view, std::string_view>;
+  std::map<key, const t_named*> expected;
+  t_global_scope scope;
+  std::mt19937 rng(12368);
+  for (int i = 0; i < 20000; ++i) {
+    auto& node = *nodes[rng() % nodes.size()];
+    const auto& program = node.program()->name();
+    std::string_view name = names[rng() % 300];
+    std::string_view value;
+    if (i % 4 != 0) {
+      value = i % 4 == 1 ? std::string_view("UNKNOWN")
+                         : std::string_view(names[rng() % names.size()]);
+      expected.try_emplace(key{program, value, ""}, &node);
+    }
+    expected[{program, name, value}] = &node;
+    scope.add_definition(node, name, value);
+  }
+  for (const auto& [id, node] : expected) {
+    auto [program, name, value] = id;
+    EXPECT_EQ(scope.find(scope::enum_id{{}, program, name, value}), node);
+    EXPECT_EQ(scope.find(scope::enum_id{{}, "missing", name, value}), nullptr);
+    EXPECT_EQ(
+        scope.find(scope::enum_id{{}, program, name, "missing"}), nullptr);
+  }
+}
 
 TEST(PackageTest, Empty) {
   t_package pkg;

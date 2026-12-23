@@ -18,8 +18,10 @@
 
 #include <map>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include <thrift/compiler/ast/node_list.h>
 #include <thrift/compiler/ast/program_scope.h>
@@ -102,14 +104,6 @@ class t_global_scope {
     }
   };
 
-  struct global_id_hasher {
-    size_t operator()(const global_id& id) const {
-      return std::hash<std::string_view>{}(id.scope) ^
-          std::hash<std::string_view>{}(id.name) ^
-          std::hash<std::string_view>{}(id.value_name);
-    }
-  };
-
   // Returns an existing def, if one is already registered with the same uri, or
   // nullptr.
   const t_named* add_def_by_uri(const t_named& node);
@@ -153,12 +147,8 @@ class t_global_scope {
   template <typename Node = t_named>
   const Node* find(scope::identifier id) const {
     const auto [scope, name, value_name] = id.split();
-    const global_id gid{scope, name, value_name};
-    auto it = all_definitions_.find(gid);
-    if (it == all_definitions_.end()) {
-      return nullptr;
-    }
-    return dynamic_cast<const Node*>(it->second);
+    return dynamic_cast<const Node*>(
+        all_definitions_.find({scope, name, value_name}));
   }
 
   void add_resolution_mismatch(
@@ -184,11 +174,34 @@ class t_global_scope {
   // the all_definitions_ below.
   std::unordered_map<const t_program*, size_t> program_order_;
 
-  // [TEMPORARY] A global list of definitions in order of their instantiation.
-  // This is used to retain the "old" behavior of globally resolving identifiers
-  // in the order they were defined.
-  std::unordered_map<global_id, const t_named*, global_id_hasher>
-      all_definitions_;
+  // [TEMPORARY] The last S.E.V wins. For S.V, the first enum alias wins
+  // unless an ordinary definition exists, in which case the last one wins.
+  class definition_index {
+   public:
+    void add(global_id id, const t_named& node);
+    const t_named* find(global_id id) const;
+
+   private:
+    struct binding {
+      const t_named* node = nullptr;
+      size_t hash = 0;
+      size_t next = 0;
+    };
+    struct entry {
+      global_id id;
+      binding names[2];
+    };
+    // Zero terminates the chain. The two heads index short and full names.
+    struct bucket {
+      size_t head[2] = {};
+    };
+    std::vector<entry> entries_;
+    std::vector<bucket> buckets_;
+
+    size_t lookup(global_id id, size_t hash) const;
+    void grow();
+    static void link(bucket& b, entry& e, size_t pos, bool full);
+  } all_definitions_;
 
   // A map from URIs to definitions.
   std::map<std::string, const t_named*, std::less<>> definitions_by_uri_;

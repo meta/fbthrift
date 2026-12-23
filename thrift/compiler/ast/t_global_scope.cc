@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <functional>
+
 #include <thrift/compiler/ast/scope_identifier.h>
 #include <thrift/compiler/ast/t_const.h>
 #include <thrift/compiler/ast/t_global_scope.h>
@@ -59,14 +61,97 @@ const t_global_scope::ProgramScopes& t_global_scope::program_scopes() const {
 
 void t_global_scope::add_definition(
     const t_named& node, std::string_view name, std::string_view value_name) {
-  if (value_name != "") {
-    // [TEMPORARY] Add global definition for <scope>.<value_name>
-    // NOTE: Enum values can't override existing definitions
-    all_definitions_.try_emplace(
-        global_id{node.program()->name(), value_name, ""}, &node);
-  }
+  all_definitions_.add({node.program()->name(), name, value_name}, node);
+}
 
-  all_definitions_[global_id{node.program()->name(), name, value_name}] = &node;
+namespace {
+
+using global_id = t_global_scope::global_id;
+
+std::string_view leaf(global_id id) {
+  return id.value_name.empty() ? id.name : id.value_name;
+}
+
+size_t combine(size_t seed, std::string_view name) {
+  return seed * 31 + std::hash<std::string_view>{}(name);
+}
+
+size_t short_hash(global_id id) {
+  return combine(std::hash<std::string_view>{}(id.scope), leaf(id));
+}
+
+} // namespace
+
+size_t t_global_scope::definition_index::lookup(
+    global_id id, size_t hash) const {
+  if (buckets_.empty()) {
+    return 0;
+  }
+  const bool full = !id.value_name.empty();
+  size_t pos = buckets_[hash & (buckets_.size() - 1)].head[full];
+  while (pos != 0) {
+    const auto& e = entries_[pos - 1];
+    const auto& b = e.names[full];
+    if (b.hash == hash) {
+      if (full ? e.id == id : e.id.scope == id.scope && leaf(e.id) == id.name) {
+        return pos;
+      }
+    }
+    pos = b.next;
+  }
+  return 0;
+}
+
+const t_named* t_global_scope::definition_index::find(global_id id) const {
+  auto hash = short_hash(id);
+  const bool full = !id.value_name.empty();
+  auto pos = lookup(id, full ? combine(hash, id.name) : hash);
+  return pos == 0 ? nullptr : entries_[pos - 1].names[full].node;
+}
+
+void t_global_scope::definition_index::link(
+    bucket& b, entry& e, size_t pos, bool full) {
+  e.names[full].next = std::exchange(b.head[full], pos);
+}
+
+void t_global_scope::definition_index::grow() {
+  std::vector<bucket> buckets(buckets_.empty() ? 16 : 2 * buckets_.size());
+  for (size_t i = 0; i < entries_.size(); ++i) {
+    auto& e = entries_[i];
+    for (bool full : {false, true}) {
+      const auto& b = e.names[full];
+      if (b.node) {
+        link(buckets[b.hash & (buckets.size() - 1)], e, i + 1, full);
+      }
+    }
+  }
+  buckets_.swap(buckets);
+}
+
+void t_global_scope::definition_index::add(global_id id, const t_named& node) {
+  const bool full = !id.value_name.empty();
+  const size_t hash = short_hash(id);
+  const size_t key_hash = full ? combine(hash, id.name) : hash;
+  if (auto pos = lookup(id, key_hash)) {
+    entries_[pos - 1].names[full].node = &node;
+    return;
+  }
+  const bool bind_short = !full || !lookup({id.scope, id.value_name, {}}, hash);
+  if (entries_.size() == buckets_.size()) {
+    grow();
+  }
+  entries_.push_back(entry{id, {}});
+  auto& e = entries_.back();
+  auto add_binding = [&](bool qualified, size_t h) {
+    e.names[qualified] = {&node, h, 0};
+    link(buckets_[h & (buckets_.size() - 1)], e, entries_.size(), qualified);
+  };
+  if (bind_short) {
+    add_binding(false, hash);
+  }
+  if (full) {
+    add_binding(true, key_hash);
+  }
 }
 
 scope::program_scope::ScopePriority t_global_scope::global_priority(
