@@ -15,9 +15,14 @@
  *
  */
 
+include "thrift/annotation/hack.thrift"
+
+@hack.NamePrefix{prefix = "example_"}
+@hack.LegacyAlwaysIncludeNamePrefixInProcessor
+@hack.LegacyOmitPrefixInNameString
 package "meta.com/thrift/example"
 
-namespace php example
+namespace hack ""
 
 struct RequestStruct {
   1: string text;

@@ -15,9 +15,13 @@
  *
  */
 
+include "thrift/annotation/hack.thrift"
+
+@hack.NamePrefix{prefix = "TSimpleJSONProtocolTest_"}
+@hack.LegacyOmitPrefixInNameString
 package "meta.com/t_simple_json_protocol_test"
 
-namespace php TSimpleJSONProtocolTest
+namespace hack ""
 
 struct StringVal {
   1: string s;
