@@ -16,8 +16,6 @@
  *
  */
 
-use namespace FlibSL\{C, Math, Str, Vec}; // @oss-enable
-
 type TStructFieldAnnotations = shape(
   'field' => dict<string, \IThriftStruct>,
   'type' => dict<string, \IThriftStruct>,
@@ -64,6 +62,15 @@ interface IThriftConstants {
 // @oss-disable: <<Oncalls('thrift')>>
 interface IThriftExceptionMetadata {
   public static function getExceptionMetadata()[]: \tmeta_ThriftException;
+}
+
+/**
+ * A generated type's `SerializableTypeDefinitionEntry`, compact-encoded in
+ * base64, emitted for packages with the `type_definitions` option.
+ */
+// @oss-disable: <<Oncalls('thrift')>>
+interface IThriftTypeDefinition {
+  abstract const string FBTHRIFT_TYPE_DEFINITION;
 }
 
 // @oss-disable: <<Oncalls('thrift')>>
