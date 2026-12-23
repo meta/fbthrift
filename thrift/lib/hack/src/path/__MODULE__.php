@@ -17,8 +17,9 @@
  */
 
 /**
- * Thrift Path for Hack: the counterpart of the C++
- * `thrift/lib/cpp2/dynamic/Path.h`.
+ * Thrift Path, equivalent to C++ `thrift/lib/cpp2/dynamic/Path.h`: names a
+ * value inside a Thrift value with a string that prints and parses as in
+ * C++, except for the differences listed under Risks in PLAN.md.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 new module thrift.path {}

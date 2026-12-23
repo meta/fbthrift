@@ -21,9 +21,12 @@ use namespace FlibSL\Dict; // @oss-enable
 module thrift.type_system;
 
 /**
- * The types of a `SerializableTypeSystem`: the form C++ uses to ship a type
- * system as data, read and checked as the C++ `TypeSystemBuilder` reads it.
- * Optionally layered on a base type system, whose types it adds to.
+ * The types of a `SerializableTypeSystem`, a type system as data: schemas
+ * shipped between processes and languages, and everything
+ * `ThriftTypeSystemBuilder` builds. Definitions are checked when it's
+ * created, except in pruned copies (`fromTrustedEntries`), which trust their
+ * source's entries; types are created on first lookup. Optionally layered
+ * on a base type system, whose types it adds to.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftSerializedTypeSystem extends ThriftEntryTypeSystem {
@@ -55,8 +58,9 @@ final class ThriftSerializedTypeSystem extends ThriftEntryTypeSystem {
   }
 
   /**
-   * From entries that each passed `validateDefinition`: runs the checks C++
-   * makes when it builds a type system.
+   * From entries that each passed `validateDefinition`: runs the checks that
+   * need every definition, such as referenced types being defined, as C++
+   * `TypeSystemImpl::insertDefinitions` does.
    */
   internal static function fromCheckedEntries(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>
@@ -68,8 +72,8 @@ final class ThriftSerializedTypeSystem extends ThriftEntryTypeSystem {
   }
 
   /**
-   * From entries copied out of a type system that already passed every check,
-   * as C++ `buildPrunedFrom` does.
+   * From entries copied out of a type system that already checked them, as
+   * C++ `buildPrunedFrom` does; they aren't checked again.
    */
   internal static function fromTrustedEntries(
     dict<string, facebook\thrift\type_system\SerializableTypeDefinitionEntry>

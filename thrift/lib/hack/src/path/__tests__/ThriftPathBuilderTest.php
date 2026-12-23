@@ -26,7 +26,7 @@ final class ThriftPathBuilderTest extends WWWTest {
   use ClassLevelTest;
 
   /**
-   * Rooted at a generated type, whose package compiles with `type_definitions`;
+   * Rooted at a generated type, whose package carries type definitions;
    * a recursive field leads back to the same type.
    */
   public function testForStruct(): void {

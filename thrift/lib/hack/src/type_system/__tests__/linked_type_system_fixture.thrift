@@ -16,8 +16,8 @@
  */
 
 // Generated types for ThriftLinkedTypeSystem tests: adapted and wrapped fields,
-// a recursive field, and a field whose type's package doesn't compile with
-// `type_definitions`. Compiled with `type_definitions`.
+// a recursive field, and a field whose type's package carries no type
+// definitions. This package carries them.
 
 include "thrift/annotation/hack.thrift"
 

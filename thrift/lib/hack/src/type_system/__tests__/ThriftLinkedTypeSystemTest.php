@@ -20,8 +20,7 @@ module thrift.type_system;
 
 /**
  * Over the classes generated from the conformance fixture and from
- * `linked_type_system_fixture.thrift`, whose packages compile with
- * `type_definitions`.
+ * `linked_type_system_fixture.thrift`, whose packages carry type definitions.
  */
 <<Oncalls('thrift')>>
 final class ThriftLinkedTypeSystemTest extends WWWTest {
@@ -112,8 +111,8 @@ final class ThriftLinkedTypeSystemTest extends WWWTest {
   }
 
   /**
-   * A struct with a field whose type comes from a package without
-   * `type_definitions` is found, but its fields, which resolve together,
+   * A struct with a field whose type comes from a package without type
+   * definitions is found, but its fields, which resolve together,
    * can't be read.
    */
   public function testStructReferringToPackageWithoutDefinitions(): void {

@@ -19,7 +19,8 @@
 module thrift.type_system;
 
 /**
- * Where a user-defined type is defined: an IDL file and the name in it. The
- * Hack counterpart of the C++ `SourceIdentifier`.
+ * Where a user-defined type is defined: an IDL file and the name in it.
+ * Equivalent to C++ `SourceIdentifier`. For tools that start from the IDL
+ * rather than a URI.
  */
 type ThriftSourceIdentifier = shape('location' => string, 'name' => string);

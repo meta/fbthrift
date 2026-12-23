@@ -21,9 +21,9 @@ use namespace FlibSL\{C, Vec}; // @oss-enable
 module thrift.path;
 
 /**
- * A path from a root type to a value inside it: the C++ `Path`. Get one from
- * `ThriftPathBuilder::path()`. It stays as it was when the builder takes
- * more steps.
+ * A path from a root type to a value inside it, equivalent to C++ `Path`.
+ * Get one from `ThriftPathBuilder::path()`. It stays as it was when the
+ * builder takes more steps.
  *
  * Its string form is the root's display name (the last URI segment for
  * user types) followed by one fragment per step:
@@ -138,7 +138,9 @@ final class ThriftPath {
   }
 
   /**
-   * The path as C++ `Path::toString` prints it.
+   * The path's string form, as C++ `Path::toString` prints it, so a path
+   * printed here parses in C++. The README's string format notes the set and
+   * map keys whose strings differ.
    */
   public function toString()[write_props]: string {
     return self::format($this->rootType, $this->components);

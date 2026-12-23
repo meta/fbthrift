@@ -21,9 +21,11 @@ use namespace FlibSL\{C, Regex}; // @oss-enable
 module thrift.type_system;
 
 /**
- * A set of Thrift types: the Hack counterpart of the C++
- * `type_system::TypeSystem`. Primitive and container types belong to every
- * type system.
+ * A set of Thrift types, equivalent to C++ `type_system::TypeSystem`, and the
+ * one place types are looked up by URI. A URI's type is one object, created on
+ * first lookup, so a recursive field's type is the struct itself and each
+ * definition is read once. Primitive and container types belong to every type
+ * system.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 abstract class ThriftTypeSystem {
@@ -118,12 +120,12 @@ abstract class ThriftTypeSystem {
   }
 
   /**
-   * The type an `any` names (the `type` of an `AnyStruct`): the C++
-   * `resolveAnyType`. User-defined types are looked up by URI in this type
-   * system; exceptions and typedefs resolve as the types their URIs name. As
-   * in C++, the name's tag isn't checked against the kind of type the URI
-   * names, so a URI naming an opaque alias resolves to it even though
-   * `toAnyType` rejects that alias.
+   * The type an `any` names (the `type` of an `AnyStruct`), for loading the
+   * value an `any` holds; equivalent to C++ `resolveAnyType`. User-defined
+   * types are looked up by URI in this type system; exceptions and typedefs
+   * resolve as the types their URIs name. As in C++, the name's tag isn't
+   * checked against the kind of type the URI names, so a URI naming an
+   * opaque alias resolves to it even though `toAnyType` rejects that alias.
    *
    * Throws `ThriftInvalidTypeException` for a type C++ `Type::isValid`
    * rejects (an empty name, a container without its parameters, or a struct,
@@ -253,8 +255,9 @@ abstract class ThriftTypeSystem {
   }
 
   /**
-   * The `any` type naming `$type`: the C++ `toAnyType`. User-defined types
-   * are named by URI, and `any` by the URI of the standard `AnyStruct`.
+   * The `any` type naming `$type`, for storing a value in an `any`;
+   * equivalent to C++ `toAnyType`. User-defined types are named by URI, and
+   * `any` by the URI of the standard `AnyStruct`.
    *
    * Throws `ThriftInvalidTypeException` for an opaque alias, as C++ does.
    */

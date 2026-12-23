@@ -19,7 +19,7 @@
 module thrift.path;
 
 /**
- * One step of a path: the C++ `Path::Component`. Inspect with `is`.
+ * One step of a path, equivalent to C++ `Path::Component`. Inspect with `is`.
  */
 <<
   __Sealed(

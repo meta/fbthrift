@@ -16,7 +16,7 @@ $profile->enterField('scores')->enterListElement(0)->toString();
 
 Each `enter*` call checks the step against the schema and returns a new builder; the original is unchanged. A recursive walker passes a child builder to each call and keeps the builder wherever it wants to report a location.
 
-`forStruct<T>()` roots a path at a generated type from `ThriftLinkedTypeSystem`; its package must compile with the `type_definitions` option (type system phase 2). `forType()` takes a `ThriftTypeRef` from any type system.
+`forStruct<T>()` roots a path at a generated type from `ThriftLinkedTypeSystem`; its package must carry type definitions, which only a few Thrift fixtures do for now (type system phase 2). `forType()` takes a `ThriftTypeRef` from any type system.
 
 ## String format
 
@@ -46,7 +46,7 @@ map<string, list<set<i64>>>["key"][3]{-1}
 | Class | Role | Phase |
 |---|---|---|
 | `ThriftTypeSystem`, `ThriftTypeRef` | From the type system (prerequisite); the C++ `TypeSystem` and `TypeRef`. | 1 |
-| `IThriftDynamicValue` (`writeTo`, `readFrom`), `ThriftDynamicBridge` | From dynamic values (prerequisite); keys and their printing. | 1 |
+| `IThriftDynamicValue::writeTo`, `ThriftDynamicValue::readFrom`, `ThriftDynamicBridge` | From dynamic values (prerequisite); keys and their printing. | 1 |
 | `ThriftPathBuilder` | Immutable node: parent, the step's component, type after the step. | 1 |
 | `ThriftInvalidPathAccessException` | Invalid step or key; C++ wording. | 1 |
 | `ThriftPath`, `ThriftPathComponent` and one final class per step | Path value with inspectable steps, from `ThriftPathBuilder::path()`. | 1 |
@@ -69,7 +69,7 @@ Every step needs the type at that point, to check the next step and key and to p
 
 - **A node is a path.** Nodes never change, so keeping one is a snapshot (C++ needs `path()` to copy its mutable builder). There are no scope guards: Hack has no destructors, and the scope is the value itself, so exceptions can't leave a builder broken.
 - **Field steps hold the structured type and the field definition.**
-- **Keys are dynamic values of the key type,** as in C++. Entering a key converts it: Hack scalars directly, generated structs and unions through `ThriftDynamicBridge`, an `AnyStruct` for an `any` key, a `vec`, `keyset` or `dict` through `ThriftDynamicBridge::toDynamicValueOf` for a container key, the value its target takes for an opaque alias key, and an `IThriftDynamicValue` only if its type is identity-equal to the key type. A failed conversion throws `ThriftInvalidPathAccessException` with the C++ message.
+- **Keys are dynamic values of the key type,** as in C++. Entering a key converts it: Hack scalars of the matching kind (`int` for integers and enums, `float` for float and double, `string` for string and binary), an `AnyStruct` for `any`, generated structs and unions through `ThriftDynamicBridge`, a `vec`, `keyset` or `dict` through `ThriftDynamicBridge::toDynamicValueOf` for a container key, the value its target takes for an opaque alias key, and an `IThriftDynamicValue` only if its type is identity-equal to the key type. A failed conversion throws `ThriftInvalidPathAccessException` with the C++ message.
 - **Conversion is the snapshot.** A Hack value is converted when entered, so a later change to the caller's object doesn't change the path. An `IThriftDynamicValue` is kept as given: dynamic values are immutable.
 - **Printing** writes each key with `writeTo` into `TSimpleJSONProtocol` with its C++ switches, as C++ does with `serializeValue` and its SimpleJSON writer. `ThriftPath::toString` and `ThriftPathBuilder::toString` append every step to one buffer; the builder walks its nodes without building a `ThriftPath`.
 - **Coeffects.** Entering list elements, `any` and type contexts is pure. Entering a field is `[write_props]`, since its type can be a shared primitive type; key steps and printing are `[write_props]` because the bridge and codec are.
@@ -84,6 +84,7 @@ Every step needs the type at that point, to check the next step and key and to p
 - `traverse` walks an `IThriftDynamicValue`, as C++ `DynamicConstRef::traverse` does. Callers convert a generated object with `ThriftDynamicBridge::toDynamicValue` first.
 - `traverse` returns `null` when a step finds nothing and throws when a step doesn't fit the value. Traversing into an `any` throws `ThriftInvalidPathAccessException`, where C++ throws `std::runtime_error`.
 - `replace` returns a copy with the value at the path replaced, rebuilding each value along the path and sharing the rest; it covers what C++ assigns through `DynamicRef::traverse`. Beyond C++, its last step may set an unset optional field, activate a union field or add a map key, and it can replace set elements and map keys, which C++ gives no mutable access to.
+- `replace` throws `ThriftInvalidPathAccessException` when the root or replacement has the wrong type, when a step before the last selects nothing, when a list index, set element or map key in the last step is missing, when a new set element or map key equals another one, and for `any` steps.
 
 ## Changing this code
 
@@ -103,6 +104,6 @@ Every step needs the type at that point, to check the next step and key and to p
 | `ScopeGuard`, type stack | immutable builder node |
 | `PathBuilder::path()` | `path()`; the node itself is already an immutable snapshot |
 | `std::variant` components | `ThriftPathComponent` subclasses |
-| `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `writeTo`, `readFrom` |
+| `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `IThriftDynamicValue::writeTo`, `ThriftDynamicValue::readFrom` |
 | `InvalidPathAccessError` | `ThriftInvalidPathAccessException` |
 | `DynamicRef` (mutable) traversal | `ThriftPath::replace`, returning a copy |

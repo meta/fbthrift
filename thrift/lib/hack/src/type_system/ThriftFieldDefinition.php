@@ -16,13 +16,14 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
-
 module thrift.type_system;
 
 /**
- * A field of a struct or union: the Hack counterpart of the C++
- * `type_system::FieldDefinition`.
+ * A field of a struct or union, equivalent to C++
+ * `type_system::FieldDefinition`. Built on first use from the generated
+ * `SerializableFieldDefinition`, with its type resolved to a `ThriftTypeRef`;
+ * an unset identity or presence reads as its default, as in C++, so
+ * accessors aren't nullable.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftFieldDefinition {

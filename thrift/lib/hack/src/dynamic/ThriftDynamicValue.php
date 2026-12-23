@@ -305,7 +305,9 @@ abstract final class ThriftDynamicValue {
    * when it reads them, and `ThriftInvalidValueException` for one that
    * doesn't fit `$type`: a record of another kind or, as in C++ `fromRecord`
    * for unions (`Union.h`), a union record with an unknown field id or more
-   * than one field.
+   * than one field. A field's custom default is converted only when a struct
+   * record leaves the field out, so an invalid one throws only then; C++
+   * converts every custom default whenever it makes a struct.
    */
   public static function fromRecord(
     facebook\thrift\type_system\SerializableRecord $record,

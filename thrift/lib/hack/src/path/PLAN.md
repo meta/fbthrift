@@ -21,7 +21,7 @@ Path phase 1 needs no codegen change: it is tested over built types, as C++ `Pat
 
 ## Scope
 
-Port everything the C++ reference supports. Phase 1 is everything in `Path.h` (the builder, path values, printing and parsing); phase 2 is traversal (`DynamicConstRef::traverse`), replacing the value at a path (what C++ assigns through `DynamicRef::traverse`), and a value differ.
+Port everything the C++ reference supports. Phase 1 is everything in `Path.h` (the builder, path values, printing and parsing); phase 2 is traversal (`DynamicConstRef::traverse`), replacing the value at a path (`replace`, for what C++ assigns through `DynamicRef::traverse`), and a value differ.
 
 | C++ feature | Hack | Phase |
 |---|---|---|
@@ -47,8 +47,9 @@ The cross-language test is a new test case kind in Thrift conformance (`fbcode/t
 | 0c | Harness and C++ server | Harness support for the case kind; `path` in the C++ handler, building its type system from the request; C++ test target. |
 | 0d | Hack target | `path-test-hack` on the existing Hack `ConformanceService` tier, where every case conforms. |
 | 0d-py | Python server | `path` in the Python conformance server with `thrift.python.schema.path`; `path-test-python`. Differences from C++ are listed as nonconforming. |
-| 0e | Type entries | `if/type_system_fixture.thrift` holds every fact an entry records. The `schema` case kind (`ConformanceService.schema`, `gen-schema`) asks a server for the type system of fixture types it links in, without source info, whose locator names the file each language was built from, and compares it with the one C++ `SerializableTypeSystemBuilder` builds. Hack answers from `ThriftLinkedTypeSystem`. |
+| 0e | Type entries | `if/type_system_fixture.thrift` holds most facts an entry records (there is no opaque alias). The `schema` case kind (`ConformanceService.schema`, `gen-schema`) asks a server for the type system of fixture types it links in, without source info, whose locator names the file each language was built from, and compares it with the one C++ `SerializableTypeSystemBuilder` builds. Hack answers from `ThriftLinkedTypeSystem`. |
 | 0f | Traversal cases | `PathRequest.value` carries a value (a compact `SerializableRecord`) to follow the built steps through; `PathResponse.selected` holds the selected value, unset when nothing is selected. A `PathTraverse` test; C++ and Python servers. Before Path phase 2. |
+| 0g | Records and `any` | `PathError::INVALID_RECORD` for key and value records no value can hold (empty, NaN, `-0.0`, text that isn't UTF-8, a repeated set element or map key), as C++ rejects them when it reads them. `PathRequest.storeAs` stores the selected value in an `any` with a standard protocol; the response carries the `AnyStruct` and the value loaded back. Stored values hold at most one set element or map entry. `PathRequest.valueAny` carries the root as a compact `AnyStruct`, so a root can hold an `any` field and cases can select it; a selected `any` leaves `selected` unset. A step into the `any` answers `INVALID_PATH_ACCESS`, as C++ `traverse` rejects it. Wrong-type set elements and map keys answer `INVALID_PATH_ACCESS`. |
 
 Carrying the types in the request lets the Hack handler use `ThriftSerializedTypeSystem` before generated types exist. `path-test-hack` calls the deployed Hack `ConformanceService` tier.
 
@@ -71,20 +72,21 @@ Each commit typechecks and passes tests on its own.
 | 5b | Value differ | `ThriftValueDiffer::diff`: the path of every differing leaf of two values of one type, for test assertions and protocol parity checks. |
 | 6 | `replace` | `ThriftPath::replace`: a copy of a root with the value at the path replaced, for what C++ assigns through `DynamicRef::traverse`. |
 | 7 | Hack `path` handler | `ThriftPathConformanceRunner` answers build, parse and traversal requests. Checked by replaying the generated suite through it with a scratch script, and by `ThriftPathConformanceRunnerTest`. |
+| 8 | Linked roots | `forStruct<T>()`, a builder rooted at a generated type from `ThriftLinkedTypeSystem`; `ThriftValueDiffer::diffStructs` over generated objects. |
 
 First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks. Done: `ThriftValueDiffer::diff` over dynamic values, and `diffStructs` over generated objects through the linked type system.
 
 ## Risks and open questions
 
 - **Types without a URI** have no `ThriftTypeRef`, as in C++, so paths can't pass through them. Such types are common in www; they need a package.
-- **Generated types need `type_definitions`** until codegen emits entries for every package (type system phase 2, TODO T293740874). Paths work over `ThriftLinkedTypeSystem` for packages compiled with it.
+- **Generated types need type definitions**, which only a few Thrift fixtures carry until definitions move to a sandbox cache (TODO T293740874). Paths work over `ThriftLinkedTypeSystem` for those.
 - **Set and map keys with several entries** have no cross-language string (C++ hash order). Conformance covers keys with at most one entry.
 - **List indexes above 2^63 - 1** parse in C++ (`size_t`) but not in Hack, whose ints are signed 64-bit. Hack reports them as invalid.
 - **Key literal errors.** Hack reports every key literal that doesn't parse as `Invalid serialized value literal`; C++ words a value of the wrong kind as `Invalid value literal for expected type`. The detail in parentheses is the Hack exception message, where C++ puts `folly::exceptionStr`, which starts with the exception class.
 - **Negative list indexes** throw `ThriftInvalidPathAccessException`; C++ takes a `size_t`, so it has no such case.
 - **`any` steps in `traverse`** throw `ThriftInvalidPathAccessException`; C++ throws `std::runtime_error`, which isn't an `InvalidPathAccessError`. Both conformance runners answer `INVALID_PATH_ACCESS` for it.
 - **A field step on a value of another struct or union** throws; C++ reads the field by handle.
-- **Hack conformance server deployment.** The tier serves deployed code, so Hack cases move off the nonconforming list only after a push.
+- **Hack conformance server deployment.** The tier serves deployed code, so Hack cases move off the nonconforming list only after a push; before that, the generated suite runs through the Hack runner locally.
 - **Conformance review.** Phase 0 changes the shared conformance IDL and every server's handler (stubs); the Thrift conformance owners review it.
 
 ## Alternatives considered
@@ -114,7 +116,7 @@ First consumer, after phase 1: a Thrift value differ that reports the path of ev
 - Cross-language test last: Hack and C++ could drift while phase 1 lands; with the test first, every commit is checked.
 - Shared fixture `.thrift` with golden constants, read by separate C++ and Hack tests: cheaper, but goldens are copied by hand, it isn't a conformance test, and other languages can't reuse it.
 - Separate `PathConformanceService`: no stubs in other languages, but Hack would need a new XController and SR tier; `patch` set the precedent of one service with stubs.
-- Path equality: C++ has none; add it when a consumer needs it.
+- Path equality: none, as in C++; compare string forms.
 
 ## Benchmarks
 

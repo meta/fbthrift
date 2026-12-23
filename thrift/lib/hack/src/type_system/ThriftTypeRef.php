@@ -16,14 +16,19 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
-
 module thrift.type_system;
 
 /**
- * One Thrift type: the Hack counterpart of the C++ `type_system::TypeRef`.
- * Each kind has its own class. Code that handles several kinds switches on
- * `kind()` and narrows with `asList()` and the like.
+ * One Thrift type, equivalent to C++ `type_system::TypeRef`. A read-only
+ * view of the type's generated definition: references to other types come
+ * back as `ThriftTypeRef`s, missing parts were rejected when the type
+ * system was built (linked types trust their generated
+ * `FBTHRIFT_TYPE_DEFINITION` constants), and nothing can change it, so it
+ * can be shared freely: a user-defined type is one object within its type
+ * system. Compare types with `isEqualIdentityTo`.
+ * Each kind has its own class, so asking a list for its fields fails
+ * typechecking. Code that handles several kinds switches on `kind()` and
+ * narrows with `asList()` and the like.
  */
 <<
   __Sealed(
@@ -92,8 +97,9 @@ abstract class ThriftTypeRef {
   }
 
   /**
-   * The name of the type's C++ `TypeId`: the URI of a user-defined type, the
-   * Thrift name of a primitive, or `list<x>`, `set<x>` and `map<k, v>`.
+   * The type's name, as C++ names its `TypeId`: the URI of a user-defined
+   * type, the Thrift name of a primitive, or `list<x>`, `set<x>` and
+   * `map<k, v>`.
    */
   abstract public function typeName()[]: string;
 
@@ -153,8 +159,12 @@ abstract class ThriftTypeRef {
   }
 
   /**
-   * Whether both refer to the same Thrift type, as C++ compares `TypeId`s:
-   * kind, URI and children. Types from different type systems can be equal.
+   * Whether both name the same Thrift type: same kind, URI and children, as
+   * C++ compares `TypeId`s.
+   * Types from different type systems can be equal, so a value read with a
+   * shipped schema equals one built from linked types, and a layered type
+   * system's types equal its base's. Doesn't check that the definitions
+   * match.
    */
   abstract public function isEqualIdentityTo(ThriftTypeRef $other)[]: bool;
 }

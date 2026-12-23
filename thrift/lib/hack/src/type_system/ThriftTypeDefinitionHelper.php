@@ -16,13 +16,12 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
-
 module thrift.type_system;
 
 /**
- * Definitions for `ThriftTypeSystemBuilder::addType`: the Hack counterpart of
- * the C++ `TypeSystemBuilder::DefinitionHelper`.
+ * Builds the generated definitions `ThriftTypeSystemBuilder::addType` takes,
+ * equivalent to C++ `TypeSystemBuilder::DefinitionHelper`. Fills in what
+ * every definition needs, so code that defines types stays short.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 abstract final class ThriftTypeDefinitionHelper {

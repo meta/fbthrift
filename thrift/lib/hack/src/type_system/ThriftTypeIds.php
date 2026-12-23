@@ -16,13 +16,11 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
-
 module thrift.type_system;
 
 /**
- * Builds the generated `TypeId`s that name types in definitions: the Hack
- * counterpart of the C++ `TypeIds`.
+ * Builds the generated `TypeId`s that name types in definitions, equivalent
+ * to C++ `TypeIds`. The generated union is verbose to build by hand.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 abstract final class ThriftTypeIds {

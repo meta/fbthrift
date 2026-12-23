@@ -16,14 +16,19 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
+use namespace FlibSL\C; // @oss-enable
 
 module thrift.type_system;
 
 /**
- * The checks C++ makes when it reads definitions, with its messages:
- * `validateDefinition` when a definition is added, and the reference checks of
- * `TypeSystemImpl::insertDefinitions` when a type system is built.
+ * Rejects malformed definitions before any type is created, so type
+ * objects can assume complete definitions. Generated
+ * `FBTHRIFT_TYPE_DEFINITION` constants of linked types are trusted and not
+ * checked. `validateDefinition` runs when a
+ * definition is added, `validateReferences` when a type system is built.
+ * Equivalent to C++ `validateDefinition` and the reference checks of
+ * `TypeSystemImpl::insertDefinitions`; messages match C++'s, so a bad schema
+ * fails the same way in both languages.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 internal abstract final class ThriftTypeDefinitionValidator {

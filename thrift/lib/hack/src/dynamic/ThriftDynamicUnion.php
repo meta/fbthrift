@@ -194,6 +194,8 @@ final class ThriftDynamicUnion extends IThriftDynamicStructured {
       $protocol->skip($wire_type ?? TType::VOID);
     }
     $protocol->readFieldEnd();
+    // A second field throws even when the first was unknown and skipped, as
+    // in C++.
     self::readFieldBegin($type, $protocol, inout $wire_type);
     if ($wire_type !== TType::STOP) {
       throw new TProtocolException(

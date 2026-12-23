@@ -16,7 +16,7 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
+use namespace FlibSL\{Dict, Vec}; // @oss-enable
 
 module thrift.type_system;
 
@@ -68,7 +68,6 @@ abstract class ThriftStructuredTypeRef extends ThriftUserDefinedTypeRef {
             "A field of type '".$this->uri."' has an incomplete definition.",
           );
         }
-        // An unset identity or presence reads as its default, as in C++.
         return new ThriftFieldDefinition(
           $field->identity?->id ?? 0,
           $field->identity?->name ?? '',

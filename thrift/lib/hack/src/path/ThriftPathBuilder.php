@@ -21,9 +21,9 @@ use namespace FlibSL\{Str, Vec}; // @oss-enable
 module thrift.path;
 
 /**
- * Builds a path step by step, checking each step against the current type:
- * the C++ `PathBuilder`. Builders are immutable; each `enter*` returns a new
- * one, so keeping a builder keeps a snapshot.
+ * Builds a path step by step, checking each step against the current type.
+ * Equivalent to C++ `PathBuilder`. Builders are immutable; each `enter*`
+ * returns a new one, so keeping a builder keeps a snapshot.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftPathBuilder {
@@ -43,8 +43,8 @@ final class ThriftPathBuilder {
 
   /**
    * A builder rooted at the type of a generated struct, union or exception,
-   * from the request's `ThriftLinkedTypeSystem`. Its package must compile
-   * with the `type_definitions` option.
+   * from the request's `ThriftLinkedTypeSystem`. Its package must carry type
+   * definitions, which only a few Thrift fixtures do for now.
    */
   public static function forStruct<reify T as IThriftStruct>(
   ): ThriftPathBuilder {
@@ -238,8 +238,8 @@ final class ThriftPathBuilder {
   }
 
   /**
-   * The name a path prints for its root: the C++ `typeDisplayName`. User
-   * types print the last segment of their URI.
+   * The name a path prints for its root, equivalent to C++
+   * `typeDisplayName`. User types print the last segment of their URI.
    */
   internal static function displayName(ThriftTypeRef $type)[]: string {
     if ($type is ThriftUserDefinedTypeRef) {
@@ -291,8 +291,7 @@ final class ThriftPathBuilder {
   }
 
   /**
-   * A key or element as a value of `$type`, as C++ `makeSelector` converts
-   * it.
+   * A key or element as a value of `$type`, equivalent to C++ `makeSelector`.
    */
   private static function selector(
     mixed $value,

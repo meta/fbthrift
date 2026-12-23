@@ -66,7 +66,8 @@ interface IThriftExceptionMetadata {
 
 /**
  * A generated type's `SerializableTypeDefinitionEntry`, compact-encoded in
- * base64, emitted for packages with the `type_definitions` option.
+ * base64. Only a few Thrift fixture packages carry it for now
+ * (TODO T293740874).
  */
 // @oss-disable: <<Oncalls('thrift')>>
 interface IThriftTypeDefinition {

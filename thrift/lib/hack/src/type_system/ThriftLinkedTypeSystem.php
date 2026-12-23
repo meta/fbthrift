@@ -19,17 +19,19 @@
 module thrift.type_system;
 
 /**
- * The generated types linked into the request: the Hack counterpart of the
- * C++ `SchemaRegistry`. A URI is found through `ThriftTypeRegistry`, and its
- * type is read from the generated class's `FBTHRIFT_TYPE_DEFINITION` (on
+ * The generated types linked into the request, equivalent to C++
+ * `SchemaRegistry`: code holding a URI or a generated class gets its full type.
+ * A URI is found through `ThriftTypeRegistry`, and its type is read from the
+ * generated class's `FBTHRIFT_TYPE_DEFINITION` (on
  * `<Enum>_TEnumStaticMetadata` for an enum). There is one per request, from
  * `get()`, so each entry is decoded once and every caller shares its types.
  *
- * Types of packages compiled without the `type_definitions` option aren't
- * found. A struct with a field of such a type is found, but reading its
- * fields throws until the other package opts in. Entries carry their source,
- * so `getSourceIdentifierForUserDefinedType` works; lookups by source or
- * location find nothing, since nothing maps an IDL file to its classes.
+ * Only types of packages that carry type definitions, for now a few Thrift
+ * fixtures, are found. A struct with a field of another package's type is
+ * found, but reading its fields throws unless that package carries them too.
+ * Entries carry their source, so `getSourceIdentifierForUserDefinedType` works;
+ * lookups by source or location find nothing until the planned index from IDL
+ * files to their types lands.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftLinkedTypeSystem extends ThriftTypeSystem {
@@ -76,6 +78,8 @@ final class ThriftLinkedTypeSystem extends ThriftTypeSystem {
     return $type;
   }
 
+  // Memoized apart from the entry so every reference to a URI, a struct's
+  // reference to itself included, resolves to the same type object.
   <<__Memoize, __Override>>
   public function getUserDefinedType(
     string $uri,
@@ -115,6 +119,11 @@ final class ThriftLinkedTypeSystem extends ThriftTypeSystem {
     return dict[];
   }
 
+  /**
+   * The entry the generated class for `$uri` carries. Null if no generated
+   * class has the URI or its package carries no type definitions; throws
+   * `ThriftInvalidTypeException` if the class's constant isn't valid base64.
+   */
   <<__Memoize, __Override>>
   internal function getDefinitionEntry(
     string $uri,

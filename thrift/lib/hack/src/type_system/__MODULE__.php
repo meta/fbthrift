@@ -17,8 +17,10 @@
  */
 
 /**
- * The Hack Thrift type system: the counterpart of the C++
- * `thrift/lib/cpp2/dynamic/TypeSystem.h`.
+ * Thrift types as runtime values, equivalent to C++
+ * `thrift/lib/cpp2/dynamic/TypeSystem.h`. For code that works with types
+ * it has no generated class for: schemas shipped as data, and paths and
+ * dynamic values over any type.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 new module thrift.type_system {}

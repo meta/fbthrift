@@ -30,7 +30,8 @@ abstract final class ThriftDynamicBridge {
 
   /**
    * The object's existing serializer writes to a protocol that builds the
-   * value, so adapters and field wrappers apply as when it writes bytes.
+   * value, so adapters, field wrappers and object-key containers
+   * (`ThriftSet`, `ThriftMap`) apply as when it writes bytes.
    *
    * - Fields the serializer skips (null unqualified fields, terse fields at
    *   their default) take their defaults, as C++ holds them.
@@ -82,18 +83,17 @@ abstract final class ThriftDynamicBridge {
 
   /**
    * The generated object a struct or union value describes, as C++
-   * `fromDynamicValue`. The object reads the value through its own
-   * serializer, so adapters and field wrappers apply as when it reads bytes.
-   * As in C++, a struct and a union don't convert to each other, at any
-   * depth, and only an `any` value converts to the class `AnyStruct`. Fields
-   * are matched by id; fields the class doesn't define, or defines with
-   * another wire type, are skipped. Enum values the enum doesn't declare are
-   * lost, since generated enums can't hold them: a field reads as null, and a
-   * list or set element or a map entry is dropped. In a field, an
-   * `AnyStruct` is filled whole from an `any` value, which C++ doesn't do,
-   * or field by field from a struct value, as C++ reads a nested
-   * `AnyStruct`: generated Hack holds an `any` field and a field of the
-   * `AnyStruct` struct type alike.
+   * `fromDynamicValue`. The object reads the value through its own serializer,
+   * so adapters and field wrappers apply as when it reads bytes. As in C++, a
+   * struct and a union don't convert to each other, at any depth, and only an
+   * `any` value converts to the class `AnyStruct`. Fields are matched by id;
+   * fields the class doesn't define, or defines with another wire type, are
+   * skipped (C++ throws for the latter). Enum values the enum doesn't declare
+   * are lost, since generated enums can't hold them: a field reads as null, and
+   * a list or set element or a map entry is dropped. In a field, an `AnyStruct`
+   * is filled whole from an `any` value, which C++ doesn't do, or field by
+   * field from a struct value, as C++ reads a nested `AnyStruct`: generated
+   * Hack holds an `any` field and a field of the `AnyStruct` struct type alike.
    */
   public static function fromDynamicValue<T as IThriftStruct>(
     IThriftDynamicValue $value,

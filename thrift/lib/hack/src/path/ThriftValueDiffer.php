@@ -35,10 +35,14 @@ module thrift.path;
  *   map     the values of keys on both sides; entries on one side only, at
  *           the key's value
  *
- * As in C++, NaN equals nothing, so a NaN leaf, set element or map key
- * always differs. A difference's path selects its value on each side with
- * `ThriftPath::traverse`, except a NaN set element or map key, which no
- * lookup finds.
+ * Differences come in that order: fields in definition order, list indexes
+ * ascending, and for sets and maps the left side's elements and keys before
+ * those only on the right.
+ *
+ * NaN equals nothing (see `IThriftDynamicValue::isEqualTo`), so a NaN leaf,
+ * set element or map key always differs. A difference's path selects its
+ * value on each side with `ThriftPath::traverse`, except a NaN set element or
+ * map key, which no lookup finds.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 abstract final class ThriftValueDiffer {
@@ -70,10 +74,11 @@ abstract final class ThriftValueDiffer {
   }
 
   /**
-   * `diff` of two generated objects of one class, typed by the request's
-   * `ThriftLinkedTypeSystem`; the class's package must compile with
-   * `type_definitions`. Throws `ThriftInvalidValueException` if the classes
-   * differ, `ThriftInvalidTypeException` if the class has no linked type.
+   * `diff` of two objects of the exact same generated class, typed by the
+   * request's `ThriftLinkedTypeSystem`; the class's package must carry type
+   * definitions, which only a few Thrift fixtures do for now. Throws
+   * `ThriftInvalidValueException` if the classes differ, even with matching
+   * fields, and `ThriftInvalidTypeException` if the class has no linked type.
    */
   public static function diffStructs(
     IThriftStruct $left,

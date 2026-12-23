@@ -17,8 +17,9 @@
  */
 
 /**
- * Dynamic Thrift values for Hack: the counterpart of the C++
- * `thrift/lib/cpp2/dynamic/DynamicValue.h`.
+ * Thrift values typed at runtime, equivalent to C++
+ * `thrift/lib/cpp2/dynamic/DynamicValue.h`. For code that reads, writes and
+ * compares values of types it has no generated class for.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 new module thrift.dynamic {}

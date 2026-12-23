@@ -16,14 +16,19 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
+use namespace FlibSL\{C, Dict, Str, Vec}; // @oss-enable
 
 module thrift.type_system;
 
 /**
- * Defines types in code: the Hack counterpart of the C++ `TypeSystemBuilder`.
- * Produces a `SerializableTypeSystem`, so built types behave exactly like
- * types read from data.
+ * Defines types in code, equivalent to C++ `TypeSystemBuilder`. It collects
+ * generated definitions, not type objects: serialized schemas, generated
+ * `FBTHRIFT_TYPE_DEFINITION` constants and this builder all produce
+ * definitions, and one path creates types from them (checking all but
+ * generated `FBTHRIFT_TYPE_DEFINITION` constants, which are trusted), so built types behave exactly like shipped ones.
+ * Definitions name other types by URI, so types can be added in any order
+ * and refer to themselves, and `toSerializable()` returns them as data.
+ * `build()` hands the definitions over without serializing them.
  *
  *   $ts = (new ThriftTypeSystemBuilder())
  *     ->addType(

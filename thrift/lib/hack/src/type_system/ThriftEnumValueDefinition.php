@@ -16,12 +16,11 @@
  *
  */
 
-use namespace FlibSL\{C, Dict, Math, Str, Vec}; // @oss-enable
-
 module thrift.type_system;
 
 /**
- * A value of an enum: the Hack counterpart of the C++ `EnumNode::Value`.
+ * A value of an enum, equivalent to C++ `EnumNode::Value`: a read-only view
+ * of its generated definition.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftEnumValueDefinition {

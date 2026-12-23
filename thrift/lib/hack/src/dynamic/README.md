@@ -42,8 +42,9 @@ $copy = ThriftDynamicValue::readFrom($type, $protocol);
 - **A class per kind.** Values are sealed under `IThriftDynamicValue`: a class per primitive kind (`ThriftDynamicBool`, `ThriftDynamicI32`, …, grouped under `ThriftDynamicPrimitive`) and one per other kind. An operation that starts from a value is a method on its class. One that starts from a type, such as `makeDefault`, looks up the kind's class in `ThriftDynamicData` and calls its static method. Only the map key form looks at the kind: string and enum keys use the alternative form, as C++ `hasAlternativeMapKeyForm` does.
 - **Presence follows C++:** every non-optional field always holds a value, so there is no null unqualified field.
 - **Keys:** sets and maps compare elements and keys as C++ `DatumEqual` does. Integer, enum, string and binary keys are their own `keyset` or `dict` keys; other keys (`bool`, `float`, structs, containers) are found by hash and then equality, since Hack arrays key only on `int` and `string`. `-0.0` equals `0.0`, set and map order is ignored, and a value holding NaN equals nothing. A repeated set element is dropped and a repeated map key replaces the value in place, keeping the first key, as C++ `insert` does.
+- **Equality.** `isEqualTo` compares type identity and data, matching set elements and map keys as above, so two values are equal exactly when C++ `DynamicValue` equality says so.
 - **Immutable.** Building a value copies its input; nothing can change it afterwards.
-- **Updates** return a new value, equivalent to the C++ struct and container mutators: `withField` (struct and union, `setField`), `withoutOptionalField` (struct, `clearOptionalField`), `withoutActiveField` (union, `clear`); `withElement`, `withAppended`, `withPrepended`, `withInsertedAt`, `withExtended` (list, `set`, `push_back`, `push_front`, `insertAtIndex`, `extend`) and `withoutElementAt`, which C++ lacks; `withInserted`, `withoutElement` (set, `insert`, `erase`); `withEntry`, `withoutKey` (map, `insert`, `erase`). Elements and keys are values, as for lookups; field, list element and map values may also be raw Hack data, as for the builders. Each update copies the container, O(n); a builder makes many changes at once. `makeDefault` gives the empty container (C++ `clear`). `ThriftPath::replace` updates a value deep inside a root.
+- **Updates** return a new value, equivalent to the C++ struct and container mutators: `withField` (struct and union, `setField`), `withoutOptionalField` (struct, `clearOptionalField`), `withoutActiveField` (union, `clear`); `withElement`, `withAppended`, `withPrepended`, `withInsertedAt`, `withExtended` (list, `set`, `push_back`, `push_front`, `insertAtIndex`, `extend`) and `withoutElementAt`, which C++ lacks; `withInserted`, `withoutElement` (set, `insert`, `erase`); `withEntry`, `withoutKey` (map, `insert`, `erase`). Elements and keys are values, as for lookups; field, list element and map values may also be raw Hack data, as for the builders. Each update copies the container, O(n); a builder makes many changes at once. `makeDefault` gives the empty container (C++ `clear`); lists have no `slice` or `fill`. `ThriftPath::replace` updates a value deep inside a root.
 - **Ordering.** `compareTo` is a total order on values of one type, equivalent to C++ `stableCompare`: floats put -NaN first and NaN last with `-0.0` equal to `0.0`, structs compare by field id with unset first, unions put empty first and then the larger field id, sets and maps compare their elements and entries sorted. Values equal under `isEqualTo` compare as 0, so protocols that write keys in a stable order write equal sets and maps as the same bytes.
 
 ### Codec
@@ -74,12 +75,12 @@ generated object ──► existing serializer (reads SPEC) ──► value prot
 
 Values are `[write_props]`: they hold types, and a type lookup can return a shared primitive type, which Hack reads with `write_props`. The codec and bridges are `[write_props]` too, as the protocols are. Storing and loading an `any` (`makeAnyOf`, `load`, `loadAs`) are `[zoned_shallow]`, since Hack's compact and binary protocols are.
 
-## Not provided
+## Not supported
 
-Mutable values (`DynamicRef`; updates return new values instead), `protocol::Object` records (`SerializableRecord` conversion is provided) and validation. Each is added with a consumer.
+Mutable values (`DynamicRef`; updates return new values instead) and `protocol::Object` records (`SerializableRecord` conversion is provided). Records of `any` stay unsupported, as in C++: `SerializableRecord` has no `any` datum. An `any`, or a value holding one, can't be a set element or map key, since C++ doesn't hash them either.
 
 ## Changing this code
 
 - **Match C++.** Codec rules follow `Serialization.h`; conversion follows `ValueConversion.h`. Conformance checks codec bytes against C++.
 - **Don't read `SPEC`.** Generated objects cross through the existing serializers.
-- **Tests** run over built and serialized types; bridge tests pair fixture classes with matching types.
+- **Tests** run over built, serialized and linked types; bridge tests take a generated fixture's full type from `ThriftLinkedTypeSystem` where they need one.

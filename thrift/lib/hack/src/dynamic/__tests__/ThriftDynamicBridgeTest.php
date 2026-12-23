@@ -238,16 +238,23 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     apache_thrift_type_AnyStruct $any,
     IThriftDynamicValue $held,
   ): void {
+    $types = ThriftLinkedTypeSystem::get();
     $object = apache_thrift_fixture_Everything::withDefaultValues();
     $object->anyField = $any;
+    // Linked types report terse fields as unqualified, as C++ does, so a
+    // terse field at its default would be written; give it a value.
+    $object->terseField = 't';
 
-    $value = ThriftDynamicBridge::toDynamicValue(self::everything(), $object);
+    $value = ThriftDynamicBridge::toDynamicValue(
+      $types->forStruct<apache_thrift_fixture_Everything>(),
+      $object,
+    );
 
     $field =
       expect($value->asStructured()->getField('anyField'))->toNotBeNull();
     expect(TCompactSerializer::serialize($field->asAny()->anyStruct()))
       ->toEqual(TCompactSerializer::serialize($any));
-    expect($field->asAny()->load(self::fixtureTypes())->isEqualTo($held))
+    expect($field->asAny()->load($types)->isEqualTo($held))
       ->toBeTrue();
     $buffer = new TMemoryBuffer();
     $value->writeTo(new TCompactProtocol($buffer));
@@ -345,9 +352,9 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     'data' => mixed,
     'value' => IThriftDynamicValue,
   )> {
-    $types = self::fixtureTypes();
-    $color = $types->userDefined(self::FIXTURE.'Color')->asEnum();
-    $point = $types->userDefined(self::FIXTURE.'Point')->asStruct();
+    $types = ThriftLinkedTypeSystem::get();
+    $color = $types->forEnum(apache_thrift_fixture_Color::class);
+    $point = $types->forStruct<apache_thrift_fixture_Point>()->asStruct();
     $user_id = ThriftTypeSystemTestFixture::typeSystem()
       ->userDefined(ThriftTypeSystemTestFixture::USER_ID)
       ->asOpaqueAlias();
@@ -470,6 +477,36 @@ final class ThriftDynamicBridgeTest extends WWWTest {
           )],
         ),
       ),
+      'set of structs' => shape(
+        'type' => ThriftTypeSystem::setOf($point),
+        'data' => ThriftSet::forStruct<apache_thrift_fixture_Point>()->add(
+          apache_thrift_fixture_Point::fromShape(shape('x' => 1, 'y' => 2)),
+        ),
+        'value' => ThriftDynamicValue::makeSet(
+          ThriftTypeSystem::setOf($point),
+          vec[ThriftDynamicValue::makeStruct(
+            $point,
+            dict['x' => $i32(1), 'y' => $i32(2)],
+          )],
+        ),
+      ),
+      'map keyed by doubles' => shape(
+        'type' => ThriftTypeSystem::mapOf(
+          ThriftTypeSystem::double(),
+          ThriftTypeSystem::string(),
+        ),
+        'data' => ThriftMap::forFloat<string>()->set(1.5, 'a'),
+        'value' => ThriftDynamicValue::makeMap(
+          ThriftTypeSystem::mapOf(
+            ThriftTypeSystem::double(),
+            ThriftTypeSystem::string(),
+          ),
+          vec[tuple(
+            ThriftDynamicValue::makeDouble(1.5),
+            ThriftDynamicValue::makeString('a'),
+          )],
+        ),
+      ),
       'map of structs' => shape(
         'type' => ThriftTypeSystem::mapOf(ThriftTypeSystem::string(), $point),
         'data' => dict[
@@ -514,7 +551,8 @@ final class ThriftDynamicBridgeTest extends WWWTest {
    * null, and a list element or a map entry holding one is dropped.
    */
   public function testUndeclaredEnumValuesAreDropped(): void {
-    $color = self::fixtureTypes()->userDefined(self::FIXTURE.'Color')->asEnum();
+    $color = ThriftLinkedTypeSystem::get()
+      ->forEnum(apache_thrift_fixture_Color::class);
     $green = ThriftDynamicValue::makeEnum($color, 1);
     $undeclared = ThriftDynamicValue::makeEnum($color, 99);
     expect(ThriftDynamicBridge::fromDynamicValueOf($undeclared))->toBeNull();
@@ -623,7 +661,11 @@ final class ThriftDynamicBridgeTest extends WWWTest {
     $object->anyField = ThriftDynamicValue::makeAnyOf(
       ThriftDynamicValue::makeI32(7),
     )->anyStruct();
-    $value = ThriftDynamicBridge::toDynamicValue(self::everything(), $object);
+    $value = ThriftDynamicBridge::toDynamicValue(
+      ThriftLinkedTypeSystem::get()
+        ->forStruct<apache_thrift_fixture_Everything>(),
+      $object,
+    );
 
     expect(
       TCompactSerializer::serialize(ThriftDynamicBridge::fromDynamicValue(
@@ -701,7 +743,9 @@ final class ThriftDynamicBridgeTest extends WWWTest {
   public function testEmptyUnionConvertsBack(): void {
     $union = ThriftDynamicBridge::fromDynamicValue(
       ThriftDynamicValue::makeDefault(
-        self::fixtureTypes()->userDefined(self::FIXTURE.'Shape')->asUnion(),
+        ThriftLinkedTypeSystem::get()
+          ->forStruct<apache_thrift_fixture_Shape>()
+          ->asUnion(),
       ),
       apache_thrift_fixture_Shape::class,
     );
@@ -718,7 +762,8 @@ final class ThriftDynamicBridgeTest extends WWWTest {
    */
   public function testFromDynamicValueKindsMustMatch(): void {
     $everything = ThriftDynamicBridge::toDynamicValue(
-      self::everything(),
+      ThriftLinkedTypeSystem::get()
+        ->forStruct<apache_thrift_fixture_Everything>(),
       apache_thrift_fixture_Everything::withDefaultValues(),
     );
     self::expectReadRejected(
@@ -764,6 +809,29 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       apache_thrift_fixture_Everything::class,
       "Read union where the value's type is '".self::FIXTURE."Point'",
     );
+  }
+
+  /**
+   * A field wrapper is unwrapped to the IDL type, and restored on the way
+   * back.
+   */
+  public async function testWrappedField(): Awaitable<void> {
+    $holder = LinkedTypeSystemFixture\Holder::withDefaultValues();
+    await $holder->get_wrapped()->genWrap(7);
+
+    $value = ThriftDynamicBridge::toDynamicValue(
+      ThriftLinkedTypeSystem::get()->forStruct<
+        LinkedTypeSystemFixture\Holder,
+      >(),
+      $holder,
+    );
+    $back = ThriftDynamicBridge::fromDynamicValue(
+      $value,
+      LinkedTypeSystemFixture\Holder::class,
+    );
+
+    expect($value->asStructured()->getField('wrapped')?->asI64())->toEqual(7);
+    expect(await $back->get_wrapped()->genUnwrap())->toEqual(7);
   }
 
   /**
@@ -1159,99 +1227,6 @@ final class ThriftDynamicBridgeTest extends WWWTest {
       nameof ThriftInvalidValueException,
       "Wrote string where type '".$user_id."' is expected",
     );
-  }
-
-  /**
-   * The fields and presence of the conformance fixture's `Everything` and the
-   * types it uses (`type_system_fixture.thrift`), without custom defaults or
-   * annotations.
-   */
-  private static function fixtureTypes(): ThriftSerializedTypeSystem {
-    $optional = facebook\thrift\type_system\PresenceQualifier::OPTIONAL;
-    $presences = dict[
-      'circle' => $optional,
-      'square' => $optional,
-      'optionalField' => $optional,
-      'terseField' => facebook\thrift\type_system\PresenceQualifier::TERSE,
-    ];
-    $fields = (vec<(string, facebook\thrift\type_system\TypeId)> $fields) ==>
-      Vec\map_with_key(
-        $fields,
-        ($i, $f) ==> ThriftTypeDefinitionHelper::field(
-          id=$i + 1,
-          name=$f[0],
-          presence=$presences[$f[0]] ??
-          facebook\thrift\type_system\PresenceQualifier::UNQUALIFIED,
-          type_id=$f[1],
-        ),
-      );
-    $color = ThriftTypeIds::uri(self::FIXTURE.'Color');
-    $point = ThriftTypeIds::uri(self::FIXTURE.'Point');
-    return (new ThriftTypeSystemBuilder())
-      ->addType(
-        self::FIXTURE.'Color',
-        ThriftTypeDefinitionHelper::enum(vec[
-          ThriftTypeDefinitionHelper::enumValue('RED', 0),
-          ThriftTypeDefinitionHelper::enumValue('GREEN', 1),
-          ThriftTypeDefinitionHelper::enumValue('BLUE', 2),
-        ]),
-      )
-      ->addType(
-        self::FIXTURE.'Point',
-        ThriftTypeDefinitionHelper::struct($fields(vec[
-          tuple('x', ThriftTypeIds::i32()),
-          tuple('y', ThriftTypeIds::i32()),
-        ])),
-      )
-      ->addType(
-        self::FIXTURE.'Shape',
-        ThriftTypeDefinitionHelper::union($fields(vec[
-          tuple('circle', ThriftTypeIds::i32()),
-          tuple('square', $point),
-        ])),
-      )
-      ->addType(
-        self::FIXTURE.'Everything',
-        ThriftTypeDefinitionHelper::struct($fields(vec[
-          tuple('boolField', ThriftTypeIds::bool()),
-          tuple('byteField', ThriftTypeIds::byte()),
-          tuple('i16Field', ThriftTypeIds::i16()),
-          tuple('i32Field', ThriftTypeIds::i32()),
-          tuple('i64Field', ThriftTypeIds::i64()),
-          tuple('floatField', ThriftTypeIds::float()),
-          tuple('doubleField', ThriftTypeIds::double()),
-          tuple('stringField', ThriftTypeIds::string()),
-          tuple('binaryField', ThriftTypeIds::binary()),
-          tuple('enumField', $color),
-          tuple('listField', ThriftTypeIds::list(ThriftTypeIds::i32())),
-          tuple('setField', ThriftTypeIds::set(ThriftTypeIds::string())),
-          tuple(
-            'mapField',
-            ThriftTypeIds::map(ThriftTypeIds::string(), ThriftTypeIds::i64()),
-          ),
-          tuple('structField', $point),
-          tuple('unionField', ThriftTypeIds::uri(self::FIXTURE.'Shape')),
-          tuple('optionalField', ThriftTypeIds::string()),
-          tuple('terseField', ThriftTypeIds::string()),
-          tuple('requiredField', ThriftTypeIds::i32()),
-          tuple('aliasField', ThriftTypeIds::i64()),
-          tuple(
-            'children',
-            ThriftTypeIds::list(ThriftTypeIds::uri(self::FIXTURE.'Everything')),
-          ),
-          tuple('anyField', ThriftTypeIds::any()),
-          tuple(
-            'nested',
-            ThriftTypeIds::map($color, ThriftTypeIds::list($point)),
-          ),
-        ])),
-      )
-      ->build();
-  }
-
-  private static function everything(): ThriftStructTypeRef {
-    return
-      self::fixtureTypes()->userDefined(self::FIXTURE.'Everything')->asStruct();
   }
 
   /**

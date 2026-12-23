@@ -21,8 +21,9 @@ use namespace FlibSL\{C, Str}; // @oss-enable
 module thrift.path;
 
 /**
- * Reads a path string step by step, guided by the current type: the C++
- * `PathParser`. Errors quote the text not yet read.
+ * Reads a path string step by step, guided by the current type, since a
+ * key's syntax depends on its type. Equivalent to C++ `PathParser`. Errors
+ * quote the text not yet read.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftPathParser {
@@ -319,8 +320,8 @@ final class ThriftPathParser {
   }
 
   /**
-   * A list index as C++ reads it into a `size_t`, or null if it does not
-   * fit. Hack ints stop at 2^63 - 1, below the C++ limit of 2^64 - 1.
+   * A list index, or null if it doesn't fit in a Hack int (2^63 - 1). C++
+   * reads indexes up to 2^64 - 1, so larger ones parse there and not here.
    */
   private static function parseIndex(string $digits)[]: ?int {
     $digits = Str\trim_left($digits, '0');

@@ -20,7 +20,7 @@ module thrift.path;
 
 /**
  * A step that doesn't apply to the current type, or a path string that
- * doesn't parse: the C++ `InvalidPathAccessError`.
+ * doesn't parse. Equivalent to C++ `InvalidPathAccessError`.
  */
 // @oss-disable: <<Oncalls('thrift')>>
 final class ThriftInvalidPathAccessException extends TException {}
