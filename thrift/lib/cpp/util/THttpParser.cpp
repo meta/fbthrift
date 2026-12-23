@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <charconv>
 #include <cstdlib>
 #include <sstream>
 #include <string>
@@ -250,6 +251,30 @@ THttpParser::HttpParseResult THttpParser::parseHeader() {
   }
 }
 
+namespace {
+
+// RFC 9112 7.1 chunk-size is 1*HEXDIG. sscanf("%x") also takes a sign, leading
+// whitespace and an 0x prefix, stops at the first byte it cannot use, and does
+// not report a value too wide for the destination, leaving size at 0 for a line
+// it cannot parse.
+uint32_t parseChunkSize(const char* line) {
+  const char* const end = line + strlen(line);
+  uint32_t size = 0;
+  auto [ptr, ec] = std::from_chars(line, end, size, 16);
+  // Apache and nginx allow whitespace between chunk-size and CRLF.
+  while (ptr != end && (*ptr == ' ' || *ptr == '\t')) {
+    ++ptr;
+  }
+  if (ec != std::errc{} || ptr != end) {
+    throw TTransportException(
+        TTransportException::CORRUPTED_DATA,
+        fmt::format("Invalid HTTP chunk size: \"{}\"", line));
+  }
+  return size;
+}
+
+} // namespace
+
 THttpParser::HttpParseResult THttpParser::parseChunk() {
   char* line = readLine();
   if (line == nullptr) {
@@ -260,8 +285,7 @@ THttpParser::HttpParseResult THttpParser::parseChunk() {
   if (semi != nullptr) {
     *semi = '\0';
   }
-  uint32_t size = 0;
-  sscanf(line, "%x", &size);
+  const uint32_t size = parseChunkSize(line);
   if (size == 0) {
     state_ = THttpParser::HTTP_PARSE_CHUNKFOOTER;
   } else {

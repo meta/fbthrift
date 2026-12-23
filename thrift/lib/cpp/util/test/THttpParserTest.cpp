@@ -72,3 +72,31 @@ TEST_F(THttpClientParserTest, read_encapsulated_status_line) {
   write(parser, "HTTP/1.1 200 OK\r\n");
   SUCCEED() << "did not crash";
 }
+
+TEST_F(THttpClientParserTest, chunk_size_must_be_hex_digits) {
+  const std::string head =
+      "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+  // Signed, whitespace-prefixed, 0x-prefixed, trailing junk, non-numeric, and
+  // 2^32, which does not fit the uint32_t the size is read into.
+  for (const auto* chunkSize :
+       {"-1", "+5", " 5", "0x5", "5junk", "zz", "100000000"}) {
+    apache::thrift::util::THttpClientParser parser;
+    apache::thrift::transport::TMemoryBuffer data;
+    parser.setDataBuffer(&data);
+    EXPECT_THROW(
+        write(parser, head + chunkSize + "\r\nhello\r\n0\r\n\r\n"),
+        apache::thrift::transport::TTransportException)
+        << "chunk-size \"" << chunkSize << "\" was accepted";
+  }
+}
+
+TEST_F(THttpClientParserTest, reads_chunked_body) {
+  apache::thrift::util::THttpClientParser parser;
+  apache::thrift::transport::TMemoryBuffer data;
+  parser.setDataBuffer(&data);
+  write(
+      parser,
+      "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+      "5\r\nhello\r\n3;ext=1\r\n it\r\n0\r\n\r\n");
+  EXPECT_EQ(data.getBufferAsString(), "hello it");
+}

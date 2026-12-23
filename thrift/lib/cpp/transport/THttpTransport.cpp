@@ -16,6 +16,7 @@
 
 #include <thrift/lib/cpp/transport/THttpTransport.h>
 
+#include <charconv>
 #include <cstdint>
 
 namespace apache::thrift::transport {
@@ -119,13 +120,27 @@ void THttpTransport::readChunkedFooters() {
   }
 }
 
+// RFC 9112 7.1 chunk-size is 1*HEXDIG. sscanf("%x") also takes a sign, leading
+// whitespace and an 0x prefix, stops at the first byte it cannot use, and does
+// not report a value too wide for the destination, leaving size at 0 for a line
+// it cannot parse.
 uint32_t THttpTransport::parseChunkSize(char* line) {
   char* semi = strchr(line, ';');
   if (semi != nullptr) {
     *semi = '\0';
   }
+  const char* const end = line + strlen(line);
   uint32_t size = 0;
-  sscanf(line, "%x", &size);
+  auto [ptr, ec] = std::from_chars(line, end, size, 16);
+  // Apache and nginx allow whitespace between chunk-size and CRLF.
+  while (ptr != end && (*ptr == ' ' || *ptr == '\t')) {
+    ++ptr;
+  }
+  if (ec != std::errc{} || ptr != end) {
+    throw TTransportException(
+        TTransportException::CORRUPTED_DATA,
+        std::string("Invalid HTTP chunk size: \"") + line + '"');
+  }
   return size;
 }
 
