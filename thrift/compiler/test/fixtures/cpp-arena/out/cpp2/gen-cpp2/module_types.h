@@ -316,6 +316,7 @@ class Fields final  {
     ::apache::thrift::type::adapted<::apache::thrift::StringTypeAdapter<folly::fbstring>, ::apache::thrift::type::binary_t>
   >;
   void __fbthrift_clear();
+  void __fbthrift_destroy_off_resource_parts();
   bool __fbthrift_is_empty() const;
 
  public:
@@ -712,6 +713,7 @@ class WholeStruct final  {
     ::apache::thrift::type::i64_t
   >;
   void __fbthrift_clear();
+  void __fbthrift_destroy_off_resource_parts();
   bool __fbthrift_is_empty() const;
 
  public:
@@ -1040,6 +1042,7 @@ class ArenaMember final  {
     ::apache::thrift::type::struct_t<::test::fixtures::cpp_arena::WholeStruct>
   >;
   void __fbthrift_clear();
+  void __fbthrift_destroy_off_resource_parts();
   bool __fbthrift_is_empty() const;
 
  public:

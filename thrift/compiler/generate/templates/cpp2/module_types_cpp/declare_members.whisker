@@ -32,11 +32,18 @@
   {{/if struct.is_large?}}
   {{#if struct.cpp_arena_allocator?}}
 {{struct.cpp_underlying_name}}::~{{struct.cpp_underlying_name}}() {
-  const bool onArena = ::apache::thrift::pmr::isArenaResource(get_allocator());
+  if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
+    __fbthrift_destroy_off_resource_parts();
+  } else {
     {{#each struct.fields_in_reverse_layout_order as |field|}}
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<{{struct.cpp_underlying_name}}, ::apache::thrift::field_id<{{field.id}}>>()) {
     ::std::destroy_at(::std::addressof(this->{{field.cpp_storage_name}}));
+    {{/each}}
   }
+}
+
+void {{struct.cpp_underlying_name}}::__fbthrift_destroy_off_resource_parts() {
+    {{#each struct.fields_in_reverse_layout_order as |field|}}
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<{{struct.cpp_underlying_name}}, ::apache::thrift::field_id<{{field.id}}>>(this->{{field.cpp_storage_name}});
     {{/each}}
 }
 

@@ -145,25 +145,25 @@ Fields::Fields() :
 
 
 Fields::~Fields() {
-  const bool onArena = ::apache::thrift::pmr::isArenaResource(get_allocator());
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<6>>()) {
+  if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
+    __fbthrift_destroy_off_resource_parts();
+  } else {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_fbstring));
-  }
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<5>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_custom));
-  }
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<4>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_id));
-  }
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<3>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_inners));
-  }
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<2>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_groups));
-  }
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<Fields, ::apache::thrift::field_id<1>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_name));
   }
+}
+
+void Fields::__fbthrift_destroy_off_resource_parts() {
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<6>>(this->__fbthrift_field_fbstring);
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<5>>(this->__fbthrift_field_custom);
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<4>>(this->__fbthrift_field_id);
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<3>>(this->__fbthrift_field_inners);
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<2>>(this->__fbthrift_field_groups);
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<1>>(this->__fbthrift_field_name);
 }
 
 Fields::Fields(const allocator_type& alloc) noexcept :
@@ -331,13 +331,17 @@ WholeStruct::WholeStruct() :
 
 
 WholeStruct::~WholeStruct() {
-  const bool onArena = ::apache::thrift::pmr::isArenaResource(get_allocator());
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<WholeStruct, ::apache::thrift::field_id<2>>()) {
+  if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
+    __fbthrift_destroy_off_resource_parts();
+  } else {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_id));
-  }
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<WholeStruct, ::apache::thrift::field_id<1>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_names));
   }
+}
+
+void WholeStruct::__fbthrift_destroy_off_resource_parts() {
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeStruct, ::apache::thrift::field_id<2>>(this->__fbthrift_field_id);
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeStruct, ::apache::thrift::field_id<1>>(this->__fbthrift_field_names);
 }
 
 WholeStruct::WholeStruct(const allocator_type& alloc) noexcept :
@@ -508,13 +512,17 @@ ArenaMember& ArenaMember::operator=(const ArenaMember& other) {
 }
 
 ArenaMember::~ArenaMember() {
-  const bool onArena = ::apache::thrift::pmr::isArenaResource(get_allocator());
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<ArenaMember, ::apache::thrift::field_id<2>>()) {
+  if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
+    __fbthrift_destroy_off_resource_parts();
+  } else {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_plain));
-  }
-  if (!onArena || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<ArenaMember, ::apache::thrift::field_id<1>>()) {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_arena));
   }
+}
+
+void ArenaMember::__fbthrift_destroy_off_resource_parts() {
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<ArenaMember, ::apache::thrift::field_id<2>>(this->__fbthrift_field_plain);
+  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<ArenaMember, ::apache::thrift::field_id<1>>(this->__fbthrift_field_arena);
 }
 
 ArenaMember::ArenaMember(const allocator_type& alloc) noexcept :
@@ -627,12 +635,16 @@ void WholeUnion::__fbthrift_destruct() {
     case Type::__EMPTY__:
       break;
     case Type::names:
-      if (!::apache::thrift::pmr::isArenaResource(get_allocator()) || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<WholeUnion, ::apache::thrift::field_id<1>>()) {
+      if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
+        ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeUnion, ::apache::thrift::field_id<1>>(value_.names);
+      } else {
         ::std::destroy_at(::std::addressof(value_.names));
       }
       break;
     case Type::id:
-      if (!::apache::thrift::pmr::isArenaResource(get_allocator()) || !::apache::thrift::pmr::detail::fieldAllocatesAllMemoryViaMemoryResource<WholeUnion, ::apache::thrift::field_id<2>>()) {
+      if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
+        ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeUnion, ::apache::thrift::field_id<2>>(value_.id);
+      } else {
         ::std::destroy_at(::std::addressof(value_.id));
       }
       break;
