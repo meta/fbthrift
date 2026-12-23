@@ -69,6 +69,30 @@ abstract final class ThriftValueDiffer {
     return $differences;
   }
 
+  /**
+   * `diff` of two generated objects of one class, typed by the request's
+   * `ThriftLinkedTypeSystem`; the class's package must compile with
+   * `type_definitions`. Throws `ThriftInvalidValueException` if the classes
+   * differ, `ThriftInvalidTypeException` if the class has no linked type.
+   */
+  public static function diffStructs(
+    IThriftStruct $left,
+    IThriftStruct $right,
+  ): vec<ThriftValueDifference> {
+    $class = Classnames::getx($left);
+    $right_class = Classnames::getx($right);
+    if ($right_class !== $class) {
+      throw new ThriftInvalidValueException(
+        "Can't compare a ".$class.' with a '.$right_class,
+      );
+    }
+    $type = ThriftLinkedTypeSystem::get()->forStructClass($class);
+    return self::diff(
+      ThriftDynamicBridge::toDynamicValue($type, $left),
+      ThriftDynamicBridge::toDynamicValue($type, $right),
+    );
+  }
+
   private static function collect(
     ThriftPathBuilder $at,
     IThriftDynamicValue $left,

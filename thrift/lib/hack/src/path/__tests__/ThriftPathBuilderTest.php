@@ -25,6 +25,19 @@ module thrift.path;
 final class ThriftPathBuilderTest extends WWWTest {
   use ClassLevelTest;
 
+  /**
+   * Rooted at a generated type, whose package compiles with `type_definitions`;
+   * a recursive field leads back to the same type.
+   */
+  public function testForStruct(): void {
+    expect(
+      ThriftPathBuilder::forStruct<LinkedTypeSystemFixture\Holder>()
+        ->enterField('child')
+        ->enterField('adapted')
+        ->toString(),
+    )->toEqual('Holder.child.adapted');
+  }
+
   public function testInvalidFieldAccess(): void {
     $builder = ThriftPathTestFixture::myStruct();
     expect(() ==> $builder->enterField('nonexistent'))->toThrow(

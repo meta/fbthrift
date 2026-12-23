@@ -59,7 +59,7 @@ abstract class ThriftTypeSystem {
    */
   abstract public function getSourceIdentifierForUserDefinedType(
     ThriftUserDefinedTypeRef $type,
-  )[]: ?ThriftSourceIdentifier;
+  )[write_props]: ?ThriftSourceIdentifier;
 
   /**
    * The user-defined types defined at an IDL location, by name.

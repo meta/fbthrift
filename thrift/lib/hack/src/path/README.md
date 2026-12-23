@@ -16,7 +16,7 @@ $profile->enterField('scores')->enterListElement(0)->toString();
 
 Each `enter*` call checks the step against the schema and returns a new builder; the original is unchanged. A recursive walker passes a child builder to each call and keeps the builder wherever it wants to report a location.
 
-`forStruct<T>()` needs generated types in the type system (type system phase 2). Until then, `forType()` takes a `ThriftTypeRef` from a built or serialized type system.
+`forStruct<T>()` roots a path at a generated type from `ThriftLinkedTypeSystem`; its package must compile with the `type_definitions` option (type system phase 2). `forType()` takes a `ThriftTypeRef` from any type system.
 
 ## String format
 

@@ -73,7 +73,7 @@ abstract class ThriftEntryTypeSystem extends ThriftTypeSystem {
   <<__Override>>
   final public function getSourceIdentifierForUserDefinedType(
     ThriftUserDefinedTypeRef $type,
-  )[]: ?ThriftSourceIdentifier {
+  )[write_props]: ?ThriftSourceIdentifier {
     $entry = $this->entries[$type->uri()] ?? null;
     if ($entry is null) {
       return $this->base?->getSourceIdentifierForUserDefinedType($type);

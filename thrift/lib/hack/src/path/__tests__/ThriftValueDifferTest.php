@@ -129,6 +129,34 @@ final class ThriftValueDifferTest extends WWWTest {
     );
   }
 
+  /**
+   * Generated objects, typed by the linked type system.
+   */
+  public function testGeneratedObjects(): void {
+    $point = (int $y) ==>
+      apache_thrift_fixture_Point::fromShape(shape('x' => 1, 'y' => $y));
+
+    expect(
+      Vec\map(
+        ThriftValueDiffer::diffStructs($point(2), $point(3)),
+        $d ==> $d->toString(),
+      ),
+    )->toEqual(vec['Point.y: 2 != 3']);
+    expect(ThriftValueDiffer::diffStructs($point(2), $point(2)))->toEqual(
+      vec[],
+    );
+    expect(
+      () ==> ThriftValueDiffer::diffStructs(
+        $point(2),
+        LinkedTypeSystemFixture\Holder::withDefaultValues(),
+      ),
+    )->toThrow(
+      nameof ThriftInvalidValueException,
+      "Can't compare a apache_thrift_fixture_Point with a ".
+      'LinkedTypeSystemFixture\\Holder',
+    );
+  }
+
   public function testNaNLeafDiffers(): void {
     $nan = self::record(
       'a',

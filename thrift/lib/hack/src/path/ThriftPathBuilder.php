@@ -42,6 +42,16 @@ final class ThriftPathBuilder {
   }
 
   /**
+   * A builder rooted at the type of a generated struct, union or exception,
+   * from the request's `ThriftLinkedTypeSystem`. Its package must compile
+   * with the `type_definitions` option.
+   */
+  public static function forStruct<reify T as IThriftStruct>(
+  ): ThriftPathBuilder {
+    return self::forType(ThriftLinkedTypeSystem::get()->forStruct<T>());
+  }
+
+  /**
    * A builder holding the path a string names, as C++
    * `PathBuilder::fromString` reads it. The string may start with a type
    * name; `$root_type` governs the steps even if that name is another type.

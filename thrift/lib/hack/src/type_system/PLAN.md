@@ -37,14 +37,22 @@ Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 
 |---|---|---|---|
 | 9 | Converter | `ThriftHackTypeDefinition` in the Hack codegen: a type's entry from the SyntaxGraph the codegen already has, with custom defaults and non-standard annotations. `SGSerializableTypeSystemExporter` stays as it is: it refuses both, and other teams pin its bytes. | Entries for `thrift/conformance/if/type_system_fixture.thrift` byte-identical to C++ (the `schema` conformance cases, `gen-schema`). |
 | 10 | Definition constant | Under the `type_definitions` compiler option, codegen emits each type's compact entry, in base64, as `FBTHRIFT_TYPE_DEFINITION` on struct, union and exception classes and on `<Enum>_TEnumStaticMetadata`, which implement `IThriftTypeDefinition`. Types that refer to a type without a URI, or to a struct generated as a trait, get none, so codegen never fails. A type with a field whose type comes from a package without the option still gets one; the linked type system can read its fields once that package opts in. The conformance fixture's package is the first compiled with it. TODO(T293740874): emit for every package, then remove the option. | Both codegen paths emit every fixture entry, each decoding to the converter's bytes, which survive a round trip, hard string and number values included; no entry without the option or for a type that refers to one without a URI; no change to `SPEC` or `ThriftTypeInfo`. |
-| 11 | Linked backing | `ThriftLinkedTypeSystem`: definition lookup on `ThriftTypeRegistry` (URI → class → constant), `forStruct`, `forStructClass`, `forEnum`, `getStructClass`, `getEnumClass`; source-identifier lookups from the entries. | Tests over generated fixtures, including adapted, wrapped and `@hack.Name`-renamed types. |
+| 11 | Linked backing | `ThriftLinkedTypeSystem`, one per request from `get()` so each entry is decoded once: definition lookup on `ThriftTypeRegistry` (URI → class → `FBTHRIFT_TYPE_DEFINITION`), `forStruct`, `forStructClass`, `forEnum`. Decoding an entry needs `write_props`, which definition lookups already allow. Entries carry their source (`file://` path and IDL name); lookups by source or location return nothing, since nothing maps an IDL file to its classes. | Tests over the conformance fixture and a www fixture, both compiled with `type_definitions`: structs, unions, exceptions and enums; adapted, wrapped and recursive fields; a `@hack.Name`-renamed union; a field whose type comes from a package without the option throws when resolved. |
 
 ## Risks
 
 - **Converter fidelity.** The byte-identity check against C++ (the `schema` conformance cases, `gen-schema`) keeps Hack from publishing definitions that differ from C++. C++ writes a node's annotations, and the entries of a set or map in a custom default or annotation value, in hash order. So two or more non-standard annotations on one node, or two or more entries in one such set or map, can't match byte for byte. The converter sorts annotations by URI and keeps set and map entries in the order written.
 - **Rollout.** Emitting for every package regenerates all of www's generated Thrift files and grows each by one constant per type, so it starts behind the `type_definitions` option; nothing in phase 1 or in Thrift Path waits for it.
 - **Types without a URI** are common in www and get no `ThriftTypeRef`, as in C++. They need a package to be used with paths.
-- **First-use cost** of decoding a type's entry: once per class per request, memoized.
+- **First-use cost.** Each type's entry is decoded once per request, on its first lookup. Measured with `phps --force-standalone-jit`, best of 5 rounds:
+
+  | | first lookup | later lookups |
+  |---|---|---|
+  | 5-field struct (255-byte entry) | 22 µs | 58 ns |
+  | conformance `Everything`: custom defaults, annotations (1.1 KB) | 112 µs | 58 ns |
+  | the same types on a serialized type system | | 34 ns |
+
+  Nearly all of the first lookup is the native compact reader building the entry's objects (without it: 60 µs and 236 µs); finding the class takes 5.5 µs. A request touching many rich types pays about 0.1 ms for each. If that shows up in profiles, codegen can emit the entry in a form that needs no decoding.
 
 ## Alternatives considered
 
