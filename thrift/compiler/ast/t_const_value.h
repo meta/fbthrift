@@ -203,9 +203,9 @@ class t_const_value {
   bool is_empty() const {
     switch (kind_) {
       case CV_MAP:
-        return std::get<map_value>(value_).elements.empty();
+        return std::get<map_value>(value_).raw.empty();
       case CV_LIST:
-        return std::get<list_value>(value_).elements.empty();
+        return std::get<list_value>(value_).raw.empty();
       case CV_STRING:
         return std::get<std::string>(value_).empty();
       default:
@@ -255,51 +255,70 @@ class t_const_value {
   std::optional<source_range> src_range_;
 
   struct map_value {
-    // Use a vector of pairs to store the contents of the map so that we
-    // preserve Thrift-file ordering when generating per-language source.
-    std::vector<std::pair<
-        std::unique_ptr<t_const_value>,
-        std::unique_ptr<t_const_value>>>
-        elements;
+    // Preserve Thrift-file ordering when generating per-language source.
     std::vector<std::pair<t_const_value*, t_const_value*>> raw;
 
     void add(
         std::unique_ptr<t_const_value> key,
         std::unique_ptr<t_const_value> val) {
       raw.emplace_back(key.get(), val.get());
-      elements.emplace_back(std::move(key), std::move(val));
+      (void)key.release();
+      (void)val.release();
     }
 
     map_value() = default;
-    map_value(map_value&&) = default;
-    ~map_value() = default;
-    map_value(const map_value& other) {
-      for (auto& elem : other.elements) {
-        add(elem.first->clone(), elem.second->clone());
+    map_value(map_value&& other) noexcept : raw(std::exchange(other.raw, {})) {}
+    ~map_value() noexcept {
+      for (auto& [k, v] : raw) {
+        delete k;
+        delete v;
       }
     }
-    map_value& operator=(map_value&&) = default;
+    map_value(const map_value& other) : map_value() {
+      raw.reserve(other.raw.size());
+      for (const auto& [k, v] : other.raw) {
+        add(k->clone(), v->clone());
+      }
+    }
+    map_value& operator=(map_value&& other) noexcept {
+      if (this != &other) {
+        map_value tmp(std::move(other));
+        raw.swap(tmp.raw);
+      }
+      return *this;
+    }
     map_value& operator=(const map_value&) = delete;
   };
 
   struct list_value {
-    std::vector<std::unique_ptr<t_const_value>> elements;
     std::vector<t_const_value*> raw;
 
     void add(std::unique_ptr<t_const_value> val) {
       raw.push_back(val.get());
-      elements.push_back(std::move(val));
+      (void)val.release();
     }
 
     list_value() = default;
-    list_value(list_value&&) = default;
-    ~list_value() = default;
-    list_value(const list_value& other) {
-      for (auto& elem : other.elements) {
+    list_value(list_value&& other) noexcept
+        : raw(std::exchange(other.raw, {})) {}
+    ~list_value() noexcept {
+      for (auto* elem : raw) {
+        delete elem;
+      }
+    }
+    list_value(const list_value& other) : list_value() {
+      raw.reserve(other.raw.size());
+      for (const auto* elem : other.raw) {
         add(elem->clone());
       }
     }
-    list_value& operator=(list_value&&) = default;
+    list_value& operator=(list_value&& other) noexcept {
+      if (this != &other) {
+        list_value tmp(std::move(other));
+        raw.swap(tmp.raw);
+      }
+      return *this;
+    }
     list_value& operator=(const list_value&) = delete;
   };
 

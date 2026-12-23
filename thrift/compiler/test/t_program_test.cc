@@ -98,6 +98,43 @@ TEST(TProgram, GlobalLookupMatchesMap) {
   }
 }
 
+TEST(TProgram, ConstValueContainers) {
+  auto make = [] {
+    auto map = t_const_value::make_map();
+    for (int i = 0; i < 20; ++i) {
+      auto list = t_const_value::make_list();
+      list->add_list(std::make_unique<t_const_value>(i));
+      list->add_list(
+          std::make_unique<t_const_value>(
+              "a string value long enough to allocate " + std::to_string(i)));
+      map->add_map(std::make_unique<t_const_value>(i), std::move(list));
+    }
+    return map;
+  };
+  auto original = make();
+  auto copy = original->clone();
+  ASSERT_EQ(copy->get_map().size(), 20u);
+  for (int i = 0; i < 20; ++i) {
+    const auto& [key, value] = copy->get_map()[i];
+    EXPECT_NE(key, original->get_map()[i].first);
+    EXPECT_EQ(key->get_integer(), i);
+    ASSERT_EQ(value->get_list().size(), 2u);
+    EXPECT_EQ(value->get_list()[0]->get_integer(), i);
+  }
+  t_const_value moved(std::move(*copy));
+  EXPECT_EQ(moved.get_map().size(), 20u);
+  // Move-assign over a populated container and from an empty one.
+  auto target = make();
+  *target = std::move(moved);
+  EXPECT_EQ(target->get_map().size(), 20u);
+  // Self-move leaves a valid value; its contents are unspecified.
+  auto& self = *target;
+  self = std::move(*target);
+  *target = t_const_value(5);
+  EXPECT_EQ(target->get_integer(), 5);
+  EXPECT_FALSE(original->is_empty());
+}
+
 TEST(PackageTest, Empty) {
   t_package pkg;
   EXPECT_TRUE(pkg.empty());
