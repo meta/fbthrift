@@ -91,16 +91,15 @@ std::shared_ptr<const fizz::CertificateVerifier> resolveClientCertVerifier(
       "set clientAuth=None to disable client cert verification.");
 }
 
-std::vector<fizz::NamedGroup> buildSupportedGroups() {
-  std::vector<fizz::NamedGroup> groups;
+std::vector<std::vector<fizz::NamedGroup>> buildSupportedGroups() {
+  using Group = fizz::NamedGroup;
+  return {
 #if FIZZ_HAVE_OQS && OQS_ENABLE_KEM_ml_kem_768
-  groups.push_back(fizz::NamedGroup::X25519MLKEM768);
-  groups.push_back(fizz::NamedGroup::MLKEM512X25519);
-  groups.push_back(fizz::NamedGroup::X25519MLKEM512_FB);
+      {Group::X25519MLKEM768, Group::MLKEM512X25519, Group::X25519MLKEM512_FB},
 #endif
-  groups.push_back(fizz::NamedGroup::x25519);
-  groups.push_back(fizz::NamedGroup::secp256r1);
-  return groups;
+      {Group::x25519},
+      {Group::secp256r1},
+  };
 }
 
 std::vector<std::vector<fizz::CipherSuite>> buildSupportedCiphers(

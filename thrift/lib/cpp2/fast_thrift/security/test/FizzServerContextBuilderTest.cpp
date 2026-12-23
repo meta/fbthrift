@@ -255,33 +255,20 @@ TEST_F(FizzServerContextBuilderTest, EnableAegisOnPrependsCipher) {
 
 // === Case 8: supported groups ============================================
 
-TEST_F(FizzServerContextBuilderTest, SupportedGroupsIncludeClassical) {
+TEST_F(FizzServerContextBuilderTest, SupportedGroupPreferenceTiers) {
   auto config = baseConfigNoClientAuth();
 
-  auto built = buildTLSParams(config, thriftConfig_);
-  const auto& groups = built.fizzContext->getSupportedGroups();
-  EXPECT_THAT(
-      groups, testing::Contains(testing::Contains(fizz::NamedGroup::x25519)));
-  EXPECT_THAT(
-      groups,
-      testing::Contains(testing::Contains(fizz::NamedGroup::secp256r1)));
-}
-
+  using Group = fizz::NamedGroup;
+  const std::vector<std::vector<Group>> expected{
 #if FIZZ_HAVE_OQS && OQS_ENABLE_KEM_ml_kem_768
-TEST_F(FizzServerContextBuilderTest, SupportedGroupsIncludeMLKEM) {
-  auto config = baseConfigNoClientAuth();
-
-  auto built = buildTLSParams(config, thriftConfig_);
-  const auto& groups = built.fizzContext->getSupportedGroups();
-  EXPECT_THAT(
-      groups,
-      testing::Contains(testing::Contains(fizz::NamedGroup::X25519MLKEM768)));
-  EXPECT_THAT(
-      groups,
-      testing::Contains(
-          testing::Contains(fizz::NamedGroup::X25519MLKEM512_FB)));
-}
+      {Group::X25519MLKEM768, Group::MLKEM512X25519, Group::X25519MLKEM512_FB},
 #endif
+      {Group::x25519},
+      {Group::secp256r1},
+  };
+  auto built = buildTLSParams(config, thriftConfig_);
+  EXPECT_EQ(built.fizzContext->getSupportedGroups(), expected);
+}
 
 // === Cases 9-10: TLS versions and fallback ==============================
 
