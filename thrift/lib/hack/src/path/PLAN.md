@@ -48,9 +48,9 @@ The cross-language test is a new test case kind in Thrift conformance (`fbcode/t
 | 0d | Hack target | `path-test-hack` on the existing Hack `ConformanceService` tier, every case listed as nonconforming. |
 | 0d-py | Python server | `path` in the Python conformance server with `thrift.python.schema.path`; `path-test-python`. Differences from C++ are listed as nonconforming. |
 | 0e | Type entries | `if/type_system_fixture.thrift` holds every fact an entry records; `gen-type-system-entries` writes the compact `SerializableTypeSystem` C++ `SerializableTypeSystemBuilder` builds for it, without source info (its locator names the file C++ was built from). Before type system phase 2: the Hack converter must produce the same bytes. |
-| 0f | Traversal cases | `PathRequest` carries a value (compact bytes) to traverse; the response is the selected value, nothing, or the error kind. Before Path phase 2. |
+| 0f | Traversal cases | `PathRequest.value` carries a value (a compact `SerializableRecord`) to follow the built steps through; `PathResponse.selected` holds the selected value, unset when nothing is selected. A `PathTraverse` test; C++ and Python servers. Before Path phase 2. |
 
-Carrying the types in the request lets the Hack handler use `ThriftSerializedTypeSystem` before generated types exist. The Hack `path` handler comes after the builder, `fromString` and `traverse`. `path-test-hack` calls the deployed tier, so until then the generated suite is replayed through the handler by a local scratch run, and Hack leaves the nonconforming list once the handler is deployed.
+Carrying the types in the request lets the Hack handler use `ThriftSerializedTypeSystem` before generated types exist. `path-test-hack` calls the deployed Hack `ConformanceService` tier, so Hack leaves the nonconforming list once the handler is deployed. Until then the generated suite is replayed through `ThriftPathConformanceRunner` with a scratch script.
 
 ## Phase 1 commits
 
@@ -70,6 +70,7 @@ Each commit typechecks and passes tests on its own.
 | 5 | `traverse` | `ThriftPath::traverse` over `IThriftDynamicValue`; callers convert generated objects with `ThriftDynamicBridge::toDynamicValue`. Ported traversal tests from `DynamicValueTest.cpp`. |
 | 5b | Value differ | `ThriftValueDiffer::diff`: the path of every differing leaf of two values of one type, for test assertions and protocol parity checks. |
 | 6 | `replace` | `ThriftPath::replace`: a copy of a root with the value at the path replaced, for what C++ assigns through `DynamicRef::traverse`. |
+| 7 | Hack `path` handler | `ThriftPathConformanceRunner` answers build, parse and traversal requests. Checked by replaying the generated suite through it with a scratch script, and by `ThriftPathConformanceRunnerTest`. |
 
 First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks. Done: `ThriftValueDiffer::diff` over dynamic values.
 
@@ -81,9 +82,9 @@ First consumer, after phase 1: a Thrift value differ that reports the path of ev
 - **List indexes above 2^63 - 1** parse in C++ (`size_t`) but not in Hack, whose ints are signed 64-bit. Hack reports them as invalid.
 - **Key literal errors.** Hack reports every key literal that doesn't parse as `Invalid serialized value literal`; C++ words a value of the wrong kind as `Invalid value literal for expected type`. The detail in parentheses is the Hack exception message, where C++ puts `folly::exceptionStr`, which starts with the exception class.
 - **Negative list indexes** throw `ThriftInvalidPathAccessException`; C++ takes a `size_t`, so it has no such case.
-- **`any` steps in `traverse`** throw `ThriftInvalidPathAccessException`; C++ throws `std::runtime_error`, which isn't an `InvalidPathAccessError`.
+- **`any` steps in `traverse`** throw `ThriftInvalidPathAccessException`; C++ throws `std::runtime_error`, which isn't an `InvalidPathAccessError`. Both conformance runners answer `INVALID_PATH_ACCESS` for it.
 - **A field step on a value of another struct or union** throws; C++ reads the field by handle.
-- **Hack conformance server deployment.** Unverified how the Hack `ConformanceService` tier picks up handler changes. If it serves deployed code, Hack cases move off the nonconforming list only after a push.
+- **Hack conformance server deployment.** The tier serves deployed code, so Hack cases move off the nonconforming list only after a push.
 - **Conformance review.** Phase 0 changes the shared conformance IDL and every server's handler (stubs); the Thrift conformance owners review it.
 
 ## Alternatives considered
