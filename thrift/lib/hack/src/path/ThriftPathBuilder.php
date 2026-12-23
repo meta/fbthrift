@@ -78,12 +78,10 @@ final class ThriftPathBuilder {
   public function enterField(arraykey $field)[write_props]: ThriftPathBuilder {
     $current = $this->currentType;
     if (!$current is ThriftStructuredTypeRef) {
-      throw new ThriftInvalidPathAccessException(
-        "cannot access field '".
-        (string)$field.
-        "' on non-structured type '".
-        self::displayName($current).
-        "'",
+      throw self::mismatch(
+        "field '".(string)$field."'",
+        'non-structured',
+        $current,
       );
     }
     $definition =
@@ -106,11 +104,7 @@ final class ThriftPathBuilder {
   public function enterListElement(int $index)[]: ThriftPathBuilder {
     $current = $this->currentType;
     if (!$current is ThriftListTypeRef) {
-      throw new ThriftInvalidPathAccessException(
-        "cannot access list element on non-list type '".
-        self::displayName($current).
-        "'",
-      );
+      throw self::mismatch('list element', 'non-list', $current);
     }
     if ($index < 0) {
       throw new ThriftInvalidPathAccessException(
@@ -134,11 +128,7 @@ final class ThriftPathBuilder {
   )[write_props]: ThriftPathBuilder {
     $current = $this->currentType;
     if (!$current is ThriftSetTypeRef) {
-      throw new ThriftInvalidPathAccessException(
-        "cannot access set element on non-set type '".
-        self::displayName($current).
-        "'",
-      );
+      throw self::mismatch('set element', 'non-set', $current);
     }
     $element_type = $current->elementType();
     return $this->push(
@@ -150,11 +140,7 @@ final class ThriftPathBuilder {
   public function enterMapKey(mixed $key)[write_props]: ThriftPathBuilder {
     $current = $this->currentType;
     if (!$current is ThriftMapTypeRef) {
-      throw new ThriftInvalidPathAccessException(
-        "cannot access map key on non-map type '".
-        self::displayName($current).
-        "'",
-      );
+      throw self::mismatch('map key', 'non-map', $current);
     }
     $key_type = $current->keyType();
     return $this->push(
@@ -169,11 +155,7 @@ final class ThriftPathBuilder {
   public function enterMapValue(mixed $key)[write_props]: ThriftPathBuilder {
     $current = $this->currentType;
     if (!$current is ThriftMapTypeRef) {
-      throw new ThriftInvalidPathAccessException(
-        "cannot access map value on non-map type '".
-        self::displayName($current).
-        "'",
-      );
+      throw self::mismatch('map value', 'non-map', $current);
     }
     return $this->push(
       new ThriftPathMapValue(self::selector($key, $current->keyType())),
@@ -187,11 +169,7 @@ final class ThriftPathBuilder {
   public function enterAnyType(ThriftTypeRef $type)[]: ThriftPathBuilder {
     $current = $this->currentType;
     if ($current->kind() !== ThriftTypeRefKind::ANY) {
-      throw new ThriftInvalidPathAccessException(
-        "cannot access any type on non-any type '".
-        self::displayName($current).
-        "'",
-      );
+      throw self::mismatch('any type', 'non-any', $current);
     }
     return $this->push(new ThriftPathAnyType($type), $type);
   }
@@ -273,6 +251,26 @@ final class ThriftPathBuilder {
         '>';
     }
     return $type->typeName();
+  }
+
+  /**
+   * The error for a step on a value or type of the wrong kind, as C++
+   * words it.
+   */
+  internal static function mismatch(
+    string $step,
+    string $expected,
+    ThriftTypeRef $type,
+  )[]: ThriftInvalidPathAccessException {
+    return new ThriftInvalidPathAccessException(
+      'cannot access '.
+      $step.
+      ' on '.
+      $expected.
+      " type '".
+      self::displayName($type).
+      "'",
+    );
   }
 
   private function push(

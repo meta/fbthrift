@@ -44,4 +44,31 @@ final class ThriftPathFieldAccess extends ThriftPathComponent {
   )[write_props]: void {
     $buffer->write('.'.$this->field->name());
   }
+
+  <<__Override>>
+  internal function select(
+    IThriftDynamicValue $value,
+  )[write_props]: ?IThriftDynamicValue {
+    $type = $value->type();
+    if (!$type is ThriftStructuredTypeRef) {
+      throw ThriftPathBuilder::mismatch('field', 'non-structured', $type);
+    }
+    if (!$type->isEqualIdentityTo($this->structuredType)) {
+      throw new ThriftInvalidPathAccessException(
+        "cannot access field '".
+        $this->field->name().
+        "' of '".
+        ThriftPathBuilder::displayName($this->structuredType).
+        "' on type '".
+        ThriftPathBuilder::displayName($type).
+        "'",
+      );
+    }
+    $id = $this->field->id();
+    $structured = $value->asStructured();
+    if ($type is ThriftUnionTypeRef && !$structured->hasFieldById($id)) {
+      return null;
+    }
+    return $structured->getFieldById($id);
+  }
 }

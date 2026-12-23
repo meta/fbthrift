@@ -32,14 +32,13 @@ final class ThriftPathParser {
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_';
 
   private TMemoryBuffer $buffer;
-  private TSimpleJSONProtocol $json;
+  private ?TSimpleJSONProtocol $json = null;
 
   internal function __construct(
     private string $path,
     private ?ThriftTypeSystem $typeSystem,
-  )[write_props] {
+  )[] {
     $this->buffer = new TMemoryBuffer($path);
-    $this->json = TSimpleJSONProtocol::cppCompatible($this->buffer);
   }
 
   internal function isDone()[]: bool {
@@ -77,11 +76,13 @@ final class ThriftPathParser {
       if ($length === 0) {
         throw $this->invalid('list traversal');
       }
-      $index = self::parseIndex($this->buffer->peek($length));
+      $index = self::parseIndex($this->buffer->readAll($length));
       if ($index is null) {
-        throw $this->invalid('list traversal');
+        throw $this->invalid(
+          'list traversal',
+          $length + $this->buffer->available(),
+        );
       }
-      $this->buffer->readAll($length);
       if (!$this->tryConsume(']')) {
         throw $this->invalid('list traversal');
       }
@@ -151,6 +152,7 @@ final class ThriftPathParser {
     $type = ($this->typeSystem as nonnull)->resolveTypeId($id);
     return tuple(new ThriftPathAnyType($type), $type);
   }
+
   private function parseTypeName(
   )[write_props]: facebook\thrift\type_system\TypeId {
     $primitives = dict[
@@ -268,11 +270,13 @@ final class ThriftPathParser {
   private function parseValue(
     ThriftTypeRef $type,
   )[write_props]: IThriftDynamicValue {
+    $json = $this->json ?? TSimpleJSONProtocol::cppCompatible($this->buffer);
+    $this->json = $json;
     $unread = $this->buffer->available();
     try {
       // `readFrom` reads only the literal, so the closing delimiter is left
       // for the caller.
-      return ThriftDynamicValue::readFrom($type, $this->json);
+      return ThriftDynamicValue::readFrom($type, $json);
     } catch (ThriftInvalidTypeException $e) {
       throw $e;
     } catch (TException $e) {

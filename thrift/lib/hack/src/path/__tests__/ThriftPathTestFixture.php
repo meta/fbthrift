@@ -31,6 +31,7 @@ module thrift.path;
  *   IntList, IntSet, IntMap: opaque aliases of list<i32>, set<i32>,
  *                            map<i32, string>
  *   Id: opaque alias of i64
+ *   union Choice { 1: i32 number; 2: string text; }  (traversal tests)
  */
 <<Oncalls('thrift')>>
 final class ThriftPathTestFixture {
@@ -44,6 +45,7 @@ final class ThriftPathTestFixture {
   const string SET_ALIAS = 'meta.com/thrift/test/IntSet';
   const string MAP_ALIAS = 'meta.com/thrift/test/IntMap';
   const string ID = 'meta.com/thrift/test/Id';
+  const string CHOICE = 'meta.com/thrift/test/Choice';
 
   public static function typeSystem(): ThriftSerializedTypeSystem {
     $field = (
@@ -134,6 +136,23 @@ final class ThriftPathTestFixture {
         ThriftTypeDefinitionHelper::opaqueAlias(
           ThriftTypeIds::map(ThriftTypeIds::i32(), ThriftTypeIds::string()),
         ),
+      )
+      ->addType(
+        self::CHOICE,
+        ThriftTypeDefinitionHelper::union(vec[
+          ThriftTypeDefinitionHelper::field(
+            id=1,
+            name='number',
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::i32(),
+          ),
+          ThriftTypeDefinitionHelper::field(
+            id=2,
+            name='text',
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::string(),
+          ),
+        ]),
       )
       ->build();
   }

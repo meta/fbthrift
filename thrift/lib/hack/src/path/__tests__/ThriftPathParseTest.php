@@ -226,6 +226,18 @@ final class ThriftPathParseTest extends WWWTest {
       ),
       shape(
         'root_type' => ThriftTypeSystem::mapOf(
+          ThriftTypeSystem::string(),
+          ThriftTypeSystem::mapOf(
+            ThriftTypeSystem::i32(),
+            ThriftTypeSystem::string(),
+          ),
+        ),
+        'path' => 'map<string, map<i32, string>>["a"]{-7}',
+        'target_type' => 'i32',
+        'step_count' => 2,
+      ),
+      shape(
+        'root_type' => ThriftTypeSystem::mapOf(
           ThriftPathTestFixture::type(ThriftPathTestFixture::ID),
           ThriftTypeSystem::string(),
         ),

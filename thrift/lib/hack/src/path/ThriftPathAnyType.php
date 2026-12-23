@@ -37,4 +37,13 @@ final class ThriftPathAnyType extends ThriftPathComponent {
   )[write_props]: void {
     $buffer->write('['.$this->type->typeName().']');
   }
+
+  <<__Override>>
+  internal function select(
+    IThriftDynamicValue $_value,
+  )[]: ?IThriftDynamicValue {
+    throw new ThriftInvalidPathAccessException(
+      'AnyType traversal is not supported',
+    );
+  }
 }

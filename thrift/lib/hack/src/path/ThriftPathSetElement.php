@@ -26,4 +26,16 @@ final class ThriftPathSetElement extends ThriftPathKeyedComponent {
   public function value()[]: IThriftDynamicValue {
     return $this->selector;
   }
+
+  <<__Override>>
+  internal function select(
+    IThriftDynamicValue $value,
+  )[write_props]: ?IThriftDynamicValue {
+    $type = $value->type();
+    if (!$type is ThriftSetTypeRef) {
+      throw ThriftPathBuilder::mismatch('set element', 'non-set', $type);
+    }
+    $this->checkSelector($type->elementType());
+    return $value->asSet()->find($this->selector);
+  }
 }

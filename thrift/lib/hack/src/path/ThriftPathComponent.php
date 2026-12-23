@@ -39,4 +39,13 @@ abstract class ThriftPathComponent {
     TMemoryBuffer $buffer,
     TSimpleJSONProtocol $json,
   )[write_props]: void;
+
+  /**
+   * What this step selects in `$value`: null when there is nothing there,
+   * and throws `ThriftInvalidPathAccessException` when the step doesn't fit
+   * the value.
+   */
+  abstract internal function select(
+    IThriftDynamicValue $value,
+  )[write_props]: ?IThriftDynamicValue;
 }

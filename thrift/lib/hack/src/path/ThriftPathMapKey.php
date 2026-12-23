@@ -26,4 +26,16 @@ final class ThriftPathMapKey extends ThriftPathKeyedComponent {
   public function key()[]: IThriftDynamicValue {
     return $this->selector;
   }
+
+  <<__Override>>
+  internal function select(
+    IThriftDynamicValue $value,
+  )[write_props]: ?IThriftDynamicValue {
+    $type = $value->type();
+    if (!$type is ThriftMapTypeRef) {
+      throw ThriftPathBuilder::mismatch('map key', 'non-map', $type);
+    }
+    $this->checkSelector($type->keyType());
+    return $value->asMap()->findKey($this->selector);
+  }
 }

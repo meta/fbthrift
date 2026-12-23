@@ -66,7 +66,7 @@ Each commit typechecks and passes tests on its own.
 
 | # | Commit | Contents |
 |---|---|---|
-| 5 | `traverse` | `ThriftPath::traverse` over `IThriftDynamicValue`; generated objects through the bridge. Ported traversal tests from `DynamicValueTest.cpp`. |
+| 5 | `traverse` | `ThriftPath::traverse` over `IThriftDynamicValue`; callers convert generated objects with `ThriftDynamicBridge::toDynamicValue`. Ported traversal tests from `DynamicValueTest.cpp`. |
 
 First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks.
 
@@ -78,6 +78,8 @@ First consumer, after phase 1: a Thrift value differ that reports the path of ev
 - **List indexes above 2^63 - 1** parse in C++ (`size_t`) but not in Hack, whose ints are signed 64-bit. Hack reports them as invalid.
 - **Key literal errors.** Hack reports every key literal that doesn't parse as `Invalid serialized value literal`; C++ words a value of the wrong kind as `Invalid value literal for expected type`. The detail in parentheses is the Hack exception message, where C++ puts `folly::exceptionStr`, which starts with the exception class.
 - **Negative list indexes** throw `ThriftInvalidPathAccessException`; C++ takes a `size_t`, so it has no such case.
+- **`any` steps in `traverse`** throw `ThriftInvalidPathAccessException`; C++ throws `std::runtime_error`, which isn't an `InvalidPathAccessError`.
+- **A field step on a value of another struct or union** throws; C++ reads the field by handle.
 - **Hack conformance server deployment.** Unverified how the Hack `ConformanceService` tier picks up handler changes. If it serves deployed code, Hack cases move off the nonconforming list only after a push.
 - **Conformance review.** Phase 0 changes the shared conformance IDL and every server's handler (stubs); the Thrift conformance owners review it.
 

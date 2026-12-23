@@ -75,12 +75,12 @@ Every step needs the type at that point, to check the next step and key and to p
 ### Path values and parser
 
 - `path()` builds `ThriftPath` components from the node chain on each call. Components are values; inspect them with `is` checks. Key components hold the `IThriftDynamicValue`, as C++ components hold a `DynamicValue`.
-- `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type and reads each key with `ThriftDynamicValue::readFrom` through `TSimpleJSONProtocol` from the current offset; the bytes consumed are the buffer length minus `available()`. It builds the same nodes as the builder, so it works for types from any source.
+- `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type, reading it once from one `TMemoryBuffer`: delimiters, names and indexes with `peek` and `read`, and each key with `ThriftDynamicValue::readFrom` through one `TSimpleJSONProtocol` on the same buffer, created on the first key. It builds the same nodes as the builder, so it works for types from any source.
 
-### Traversal (phase 2)
+### Traversal
 
-- `traverse` walks an `IThriftDynamicValue`, as C++ `DynamicConstRef::traverse` does. A generated object is converted through the bridge first.
-- It returns `null` when a step finds nothing and throws when a step doesn't fit the value. Traversing into an `any` throws, as in C++.
+- `traverse` walks an `IThriftDynamicValue`, as C++ `DynamicConstRef::traverse` does. Callers convert a generated object with `ThriftDynamicBridge::toDynamicValue` first.
+- It returns `null` when a step finds nothing and throws when a step doesn't fit the value. Traversing into an `any` throws `ThriftInvalidPathAccessException`, where C++ throws `std::runtime_error`.
 
 ## Changing this code
 

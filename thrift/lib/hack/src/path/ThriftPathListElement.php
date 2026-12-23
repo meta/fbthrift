@@ -34,4 +34,15 @@ final class ThriftPathListElement extends ThriftPathComponent {
   )[write_props]: void {
     $buffer->write('['.$this->index.']');
   }
+
+  <<__Override>>
+  internal function select(
+    IThriftDynamicValue $value,
+  )[write_props]: ?IThriftDynamicValue {
+    $type = $value->type();
+    if (!$type is ThriftListTypeRef) {
+      throw ThriftPathBuilder::mismatch('list element', 'non-list', $type);
+    }
+    return $value->asList()->get($this->index);
+  }
 }

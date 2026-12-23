@@ -46,4 +46,21 @@ abstract class ThriftPathKeyedComponent extends ThriftPathComponent {
     $this->selector->writeTo($json);
     $buffer->write(static::SUFFIX);
   }
+
+  /**
+   * Throws unless the key is a value of `$expected`, the container's key or
+   * element type.
+   */
+  final protected function checkSelector(ThriftTypeRef $expected)[]: void {
+    $type = $this->selector->type();
+    if (!$type->isEqualIdentityTo($expected)) {
+      throw new ThriftInvalidPathAccessException(
+        "selector type '".
+        ThriftPathBuilder::displayName($type).
+        "' does not match container type '".
+        ThriftPathBuilder::displayName($expected).
+        "'",
+      );
+    }
+  }
 }

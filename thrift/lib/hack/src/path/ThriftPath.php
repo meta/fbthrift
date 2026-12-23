@@ -74,4 +74,30 @@ final class ThriftPath {
     }
     return $buffer->getBuffer();
   }
+
+  /**
+   * The value the path selects inside `$value`: C++
+   * `DynamicConstRef::traverse`. An empty path returns `$value` unchanged;
+   * otherwise each step checks the value it reaches. Null when a step finds
+   * nothing: an unset optional field, an inactive union field, a list index
+   * past the end, or a missing set element or map key. Set-element and
+   * map-key steps return the stored element or key, not the selector. For a
+   * generated object, convert it with `ThriftDynamicBridge::toDynamicValue`
+   * first.
+   *
+   * Throws `ThriftInvalidPathAccessException` when a step does not fit the
+   * value, and for `any` steps, which C++ does not follow either.
+   */
+  public function traverse(
+    IThriftDynamicValue $value,
+  )[write_props]: ?IThriftDynamicValue {
+    $current = $value;
+    foreach ($this->components as $component) {
+      $current = $component->select($current);
+      if ($current is null) {
+        return null;
+      }
+    }
+    return $current;
+  }
 }
