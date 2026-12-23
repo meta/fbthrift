@@ -35,13 +35,13 @@ Phase 1 needs no codegen change; Thrift Path is built and tested on it. Phase 2 
 
 | # | Commit | Contents | Validation |
 |---|---|---|---|
-| 9 | Converter | `SGSerializableTypeSystemExporter` handles custom defaults, or codegen converts directly. | Entries for the conformance fixture types byte-identical to C++ `SerializableTypeSystemBuilder` output. |
+| 9 | Converter | `ThriftHackTypeDefinition` in the Hack codegen: a type's entry from the SyntaxGraph the codegen already has, with custom defaults and non-standard annotations. `SGSerializableTypeSystemExporter` stays as it is: it refuses both, and other teams pin its bytes. | Entries for `thrift/conformance/if/type_system_fixture.thrift` byte-identical to C++ (the `schema` conformance cases, `gen-schema`). |
 | 10 | Definition constant | Codegen emits each type's compact entry on struct, union and exception classes and on `<Enum>_TEnumStaticMetadata`; gated per package for the rollout. | Generated fixtures; no change to `SPEC` or `ThriftTypeInfo`. |
 | 11 | Linked backing | `ThriftLinkedTypeSystem`: definition lookup on `ThriftTypeRegistry` (URI → class → constant), `forStruct`, `forStructClass`, `forEnum`, `getStructClass`, `getEnumClass`; source-identifier lookups from the entries. | Tests over generated fixtures, including adapted, wrapped and `@hack.Name`-renamed types. |
 
 ## Risks
 
-- **Converter fidelity.** The exporter refuses types with custom defaults or non-standard structured annotations today. Commit 8 fixes it; the byte-identity check keeps Hack from publishing definitions that differ from C++.
+- **Converter fidelity.** The byte-identity check against C++ (the `schema` conformance cases, `gen-schema`) keeps Hack from publishing definitions that differ from C++. C++ writes a node's annotations, and the entries of a set or map in a custom default or annotation value, in hash order. So two or more non-standard annotations on one node, or two or more entries in one such set or map, can't match byte for byte. The converter sorts annotations by URI and keeps set and map entries in the order written.
 - **Rollout.** Commit 10 regenerates every package in www and grows each generated file by one constant per type. It is gated per package; nothing in phase 1 or in Thrift Path waits for it.
 - **Types without a URI** are common in www and get no `ThriftTypeRef`, as in C++. They need a package to be used with paths.
 - **First-use cost** of decoding a type's entry: once per class per request, memoized.
