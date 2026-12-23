@@ -105,6 +105,6 @@ apache::thrift::ServiceHandler
 {{#pragma ignore-newlines}}
   {{#each function.params.fields as |param|}}
     {{#let is_smart_ptr=(and (not function.stack_arguments?) param.type.resolves_to_complex_return?)}}
-, {{#if is_smart_ptr}}std::move(args.uarg_{{param.cpp_name}}){{#else}}args.uarg_{{param.cpp_name}}{{/if}}
+, {{#if (not is_smart_ptr)}}args.uarg_{{param.cpp_name}}{{#else if function.const_arguments?}}*args.uarg_{{param.cpp_name}}{{#else}}std::move(args.uarg_{{param.cpp_name}}){{/if}}
   {{/each}}
 {{/let partial}}

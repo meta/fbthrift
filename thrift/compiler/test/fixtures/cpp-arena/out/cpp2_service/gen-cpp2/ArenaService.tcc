@@ -138,7 +138,7 @@ void ArenaServiceAsyncProcessor::executeRequest_process(
   const auto makeExecuteHandler = [&] {
     return [ifacePtr = iface_](auto&& cb, ArgsState args) mutable {
       (void)args;
-      ifacePtr->async_tm_process(std::move(cb), std::move(args.uarg_name), std::move(args.uarg_whole), std::move(args.uarg_inner));
+      ifacePtr->async_tm_process(std::move(cb), *args.uarg_name, *args.uarg_whole, *args.uarg_inner);
     };
   };
 #if FOLLY_HAS_COROUTINES

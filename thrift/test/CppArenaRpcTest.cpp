@@ -34,11 +34,11 @@ class Handler : public apache::thrift::ServiceHandler<ArenaRpc> {
  public:
   void sync_process(
       std::pmr::string& _return,
-      std::unique_ptr<std::pmr::string> key,
-      std::unique_ptr<PmrStrings> keys,
+      const std::pmr::string& key,
+      const PmrStrings& keys,
       std::int64_t id) override {
-    _return = *key;
-    for (const std::pmr::string& k : *keys) {
+    _return = key;
+    for (const std::pmr::string& k : keys) {
       _return += ':';
       _return += k;
     }

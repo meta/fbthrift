@@ -2026,7 +2026,8 @@ class t_mstch_cpp2_generator : public t_whisker_generator {
     // Whether the handler takes the arguments as `const T&` instead of
     // `std::unique_ptr<T>`.
     def.property("const_arguments?", [this](const t_function& function) {
-      return cpp2::is_stack_arguments(compiler_options(), function);
+      return cpp2::is_stack_arguments(compiler_options(), function) ||
+          function.has_structured_annotation(kCppArenaUri);
     });
 
     def.property("event_based?", [this](const t_function& f) {
