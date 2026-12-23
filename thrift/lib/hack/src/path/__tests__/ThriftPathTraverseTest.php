@@ -19,7 +19,8 @@
 module thrift.path;
 
 /**
- * Ported from the traversal tests of C++ `DynamicValueTest`.
+ * Traversal tests ported from C++ `DynamicValueTest`, and tests of
+ * `replace`, which C++ doesn't have.
  */
 <<Oncalls('thrift')>>
 final class ThriftPathTraverseTest extends WWWTest {
@@ -281,6 +282,309 @@ final class ThriftPathTraverseTest extends WWWTest {
         ->traverse($map)
         ?->isEqualTo($one),
     )->toBeTrue();
+  }
+
+  public function testReplaceRebuildsTheValuesAlongThePath(): void {
+    $users = ThriftPathTestFixture::myStruct()->enterField('users');
+    $root_type = ThriftPathTestFixture::type(ThriftPathTestFixture::MY_STRUCT)
+      as ThriftStructTypeRef;
+    $root = ThriftDynamicValue::makeStruct($root_type, dict[
+      'users' => ThriftDynamicValue::makeMap(
+        $users->currentType() as ThriftMapTypeRef,
+        vec[tuple(ThriftDynamicValue::makeString('alice'), self::alice())],
+      ),
+    ]);
+    $replaced = $users->enterMapValue('alice')
+      ->enterField('scores')
+      ->enterListElement(1)
+      ->path()
+      ->replace($root, ThriftDynamicValue::makeI32(25));
+    $expected = ThriftDynamicValue::makeStruct($root_type, dict[
+      'users' => ThriftDynamicValue::makeMap(
+        $users->currentType() as ThriftMapTypeRef,
+        vec[tuple(
+          ThriftDynamicValue::makeString('alice'),
+          self::alice()->asStructured()->withField(
+            'scores',
+            ThriftDynamicValue::makeList(
+              ThriftTypeSystem::listOf(ThriftTypeSystem::i32()),
+              vec[
+                ThriftDynamicValue::makeI32(10),
+                ThriftDynamicValue::makeI32(25),
+              ],
+            ),
+          ),
+        )],
+      ),
+    ]);
+    expect($replaced->isEqualTo($expected))->toBeTrue();
+    expect($root->isEqualTo($expected))->toBeFalse();
+  }
+
+  public function testReplaceSetsWhatTheLastStepLacks(): void {
+    $profile = ThriftPathBuilder::forType(self::profileType());
+    $metadata = ThriftDynamicValue::makeAny(
+      apache_thrift_type_AnyStruct::withDefaultValues(),
+    );
+    expect(
+      $profile->enterField('metadata')
+        ->path()
+        ->replace(self::alice(), $metadata)
+        ->asStructured()
+        ->getField('metadata')
+        ?->isEqualTo($metadata),
+    )->toBeTrue();
+
+    $choice_type = ThriftPathTestFixture::type(ThriftPathTestFixture::CHOICE)
+      as ThriftUnionTypeRef;
+    expect(
+      ThriftPathBuilder::forType($choice_type)
+        ->enterField('text')
+        ->path()
+        ->replace(
+          ThriftDynamicValue::makeDefault($choice_type),
+          ThriftDynamicValue::makeString('hi'),
+        )
+        ->asUnion()
+        ->activeField()
+        ?->name(),
+    )->toEqual('text');
+
+    $map_type =
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
+    $map = ThriftPathBuilder::forType($map_type)
+      ->enterMapValue(1)
+      ->path()
+      ->replace(
+        ThriftDynamicValue::makeDefault($map_type),
+        ThriftDynamicValue::makeI32(10),
+      );
+    expect($map->asMap()->get(ThriftDynamicValue::makeI32(1))?->asI32())
+      ->toEqual(10);
+  }
+
+  public function testReplaceKeepsSetElementAndMapKeyPositions(): void {
+    $int = (int $i) ==> ThriftDynamicValue::makeI32($i);
+    $set_type = ThriftTypeSystem::setOf(ThriftTypeSystem::i32());
+    $set = ThriftPathBuilder::forType($set_type)
+      ->enterSetElement(1)
+      ->path()
+      ->replace(
+        ThriftDynamicValue::makeSet($set_type, vec[$int(1), $int(2)]),
+        $int(3),
+      );
+    expect(Vec\map($set->asSet()->elements(), $e ==> $e->asI32()))->toEqual(
+      vec[3, 2],
+    );
+
+    $map_type =
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
+    $map = ThriftPathBuilder::forType($map_type)
+      ->enterMapKey(1)
+      ->path()
+      ->replace(
+        ThriftDynamicValue::makeMap($map_type, vec[
+          tuple($int(1), $int(10)),
+          tuple($int(2), $int(20)),
+        ]),
+        $int(3),
+      );
+    expect(Vec\map(
+      $map->asMap()->entries(),
+      $e ==> tuple($e[0]->asI32(), $e[1]->asI32()),
+    ))
+      ->toEqual(vec[tuple(3, 10), tuple(2, 20)]);
+  }
+
+  /**
+   * A struct element or key rebuilt by later steps keeps its position, and
+   * can't become equal to another element or key.
+   */
+  public function testReplaceInsideSetElementsAndMapKeys(): void {
+    $inner_type = ThriftPathTestFixture::type(ThriftPathTestFixture::INNER2)
+      as ThriftStructTypeRef;
+    $inner = (int $c) ==> ThriftDynamicValue::makeStruct(
+      $inner_type,
+      dict['c' => ThriftDynamicValue::makeI32($c)],
+    );
+    $c_of = (IThriftDynamicValue $v) ==>
+      ($v->asStruct()->getField('c') as nonnull)->asI32();
+    $set_type = ThriftTypeSystem::setOf($inner_type);
+    $set = ThriftDynamicValue::makeSet($set_type, vec[$inner(1), $inner(2)]);
+    $in_set = ThriftPathBuilder::forType($set_type)
+      ->enterSetElement($inner(1))
+      ->enterField('c')
+      ->path();
+    expect(Vec\map(
+      $in_set->replace($set, ThriftDynamicValue::makeI32(3))
+        ->asSet()
+        ->elements(),
+      $c_of,
+    ))->toEqual(vec[3, 2]);
+    expect(() ==> $in_set->replace($set, ThriftDynamicValue::makeI32(2)))
+      ->toThrow(
+        nameof ThriftInvalidPathAccessException,
+        'replacement set element is already in the set',
+      );
+
+    $map_type = ThriftTypeSystem::mapOf($inner_type, ThriftTypeSystem::i32());
+    $map = ThriftDynamicValue::makeMap($map_type, vec[
+      tuple($inner(1), ThriftDynamicValue::makeI32(10)),
+      tuple($inner(2), ThriftDynamicValue::makeI32(20)),
+    ]);
+    $in_key = ThriftPathBuilder::forType($map_type)
+      ->enterMapKey($inner(1))
+      ->enterField('c')
+      ->path();
+    expect(Vec\map(
+      $in_key->replace($map, ThriftDynamicValue::makeI32(3))
+        ->asMap()
+        ->entries(),
+      $entry ==> tuple($c_of($entry[0]), $entry[1]->asI32()),
+    ))->toEqual(vec[tuple(3, 10), tuple(2, 20)]);
+    expect(() ==> $in_key->replace($map, ThriftDynamicValue::makeI32(2)))
+      ->toThrow(
+        nameof ThriftInvalidPathAccessException,
+        'replacement map key is already in the map',
+      );
+  }
+
+  public function testReplaceAnExistingMapValue(): void {
+    $map_type =
+      ThriftTypeSystem::mapOf(ThriftTypeSystem::i32(), ThriftTypeSystem::i32());
+    $map = ThriftDynamicValue::makeMap($map_type, vec[
+      tuple(ThriftDynamicValue::makeI32(1), ThriftDynamicValue::makeI32(10)),
+      tuple(ThriftDynamicValue::makeI32(2), ThriftDynamicValue::makeI32(20)),
+    ]);
+    $replaced = ThriftPathBuilder::forType($map_type)
+      ->enterMapValue(1)
+      ->path()
+      ->replace($map, ThriftDynamicValue::makeI32(11));
+    expect(
+      Vec\map(
+        $replaced->asMap()->entries(),
+        $entry ==> tuple($entry[0]->asI32(), $entry[1]->asI32()),
+      ),
+    )->toEqual(vec[tuple(1, 11), tuple(2, 20)]);
+  }
+
+  public function testReplaceWithAnEmptyPathReturnsTheReplacement(): void {
+    $replacement = self::alice();
+    expect(
+      ThriftPathBuilder::forType(self::profileType())
+        ->path()
+        ->replace(
+          ThriftDynamicValue::makeDefault(self::profileType()),
+          $replacement,
+        ),
+    )->toEqual($replacement);
+  }
+
+  public static function providerReplaceErrors(): dict<
+    string,
+    shape('replace' => (function(): mixed), 'message' => string),
+  > {
+    $profile = ThriftPathBuilder::forType(self::profileType());
+    $int = ThriftDynamicValue::makeI32(1);
+    return dict[
+      'below an unset optional field' => shape(
+        'replace' => () ==> $profile->enterField('metadata')
+          ->enterAnyType(ThriftTypeSystem::i32())
+          ->path()
+          ->replace(self::alice(), $int),
+        'message' => "nothing to replace at 'UserProfile.metadata'",
+      ),
+      'list index past the end' => shape(
+        'replace' => () ==> $profile->enterField('scores')
+          ->enterListElement(2)
+          ->path()
+          ->replace(self::alice(), $int),
+        'message' => "nothing to replace at 'UserProfile.scores[2]'",
+      ),
+      'missing set element' => shape(
+        'replace' => () ==> $profile->enterField('tags')
+          ->enterSetElement(8)
+          ->path()
+          ->replace(self::alice(), $int),
+        'message' => "nothing to replace at 'UserProfile.tags{8}'",
+      ),
+      'root of the wrong type' => shape(
+        'replace' => () ==> $profile->enterField('name')
+          ->path()
+          ->replace(
+            ThriftDynamicValue::makeDefault(
+              ThriftPathTestFixture::type(ThriftPathTestFixture::MY_STRUCT),
+            ),
+            ThriftDynamicValue::makeString('bob'),
+          ),
+        'message' =>
+          "value type 'MyStruct' does not match root type 'UserProfile'",
+      ),
+      'replacement of the wrong type' => shape(
+        'replace' => () ==> $profile->enterField('name')
+          ->path()
+          ->replace(self::alice(), $int),
+        'message' =>
+          "replacement type 'i32' does not match target type 'string'",
+      ),
+      'missing map key in the last step' => shape(
+        'replace' => () ==> ThriftPathTestFixture::myStruct()
+          ->enterField('counts')
+          ->enterMapKey(9)
+          ->path()
+          ->replace(
+            ThriftDynamicValue::makeDefault(
+              ThriftPathTestFixture::type(ThriftPathTestFixture::MY_STRUCT),
+            ),
+            $int,
+          ),
+        'message' => "nothing to replace at 'MyStruct.counts{9}'",
+      ),
+      'inactive union field before the last step' => shape(
+        'replace' => () ==> ThriftPathBuilder::forType(
+          ThriftPathTestFixture::type(ThriftPathTestFixture::WRAPPER),
+        )
+          ->enterField('numbers')
+          ->enterListElement(0)
+          ->path()
+          ->replace(
+            ThriftDynamicValue::makeUnion(
+              ThriftPathTestFixture::type(ThriftPathTestFixture::WRAPPER)
+                as ThriftUnionTypeRef,
+              'text',
+              ThriftDynamicValue::makeString('t'),
+            ),
+            $int,
+          ),
+        'message' => "nothing to replace at 'Wrapper.numbers'",
+      ),
+      'any step' => shape(
+        'replace' => () ==> ThriftPathBuilder::forType(ThriftTypeSystem::any())
+          ->enterAnyType(ThriftTypeSystem::i32())
+          ->path()
+          ->replace(ThriftDynamicValue::makeAnyOf($int), $int),
+        'message' => 'AnyType traversal is not supported',
+      ),
+      'replacement of a type context type' => shape(
+        'replace' => () ==> $profile
+          ->enterTypeContext(ThriftTypeSystem::string())
+          ->path()
+          ->replace(self::alice(), ThriftDynamicValue::makeString('bob')),
+        'message' =>
+          "replacement type 'string' does not match target type 'UserProfile'",
+      ),
+    ];
+  }
+
+  <<DataProvider('providerReplaceErrors')>>
+  public function testReplaceErrors(
+    (function(): mixed) $replace,
+    string $message,
+  ): void {
+    expect($replace)->toThrow(
+      nameof ThriftInvalidPathAccessException,
+      $message,
+    );
   }
 
   private static function profileType(): ThriftStructTypeRef {

@@ -71,4 +71,17 @@ final class ThriftPathFieldAccess extends ThriftPathComponent {
     }
     return $structured->getFieldById($id);
   }
+
+  <<__Override>>
+  internal function replaceIn(
+    IThriftDynamicValue $value,
+    IThriftDynamicValue $child,
+  )[write_props]: IThriftDynamicValue {
+    return $value->asStructured()->withFieldById($this->field->id(), $child);
+  }
+
+  <<__Override>>
+  internal function replaceAddsAbsent()[]: bool {
+    return true;
+  }
 }

@@ -21,7 +21,7 @@ Path phase 1 needs no codegen change: it is tested over built types, as C++ `Pat
 
 ## Scope
 
-Port everything the C++ reference supports. Phase 1 is everything in `Path.h` (the builder, path values, printing and parsing); phase 2 is traversal (`DynamicConstRef::traverse`).
+Port everything the C++ reference supports. Phase 1 is everything in `Path.h` (the builder, path values, printing and parsing); phase 2 is traversal (`DynamicConstRef::traverse`), replacing the value at a path (what C++ assigns through `DynamicRef::traverse`), and a value differ.
 
 | C++ feature | Hack | Phase |
 |---|---|---|
@@ -32,8 +32,9 @@ Port everything the C++ reference supports. Phase 1 is everything in `Path.h` (t
 | `Path`, components, `path()` | `ThriftPath`, `ThriftPathComponent` subclasses, `path()` | 1 |
 | `PathBuilder::fromString`, `InvalidTypeError` | `ThriftPathBuilder::fromString`, `ThriftInvalidTypeException` | 1 |
 | `DynamicConstRef::traverse` | `ThriftPath::traverse` | 2 |
+| `DynamicRef::traverse` | `ThriftPath::replace` | 2 |
 
-Not ported: mutable traversal (`DynamicRef`) and `any` traversal (unsupported in C++ too). C++ `Path` has no equality, so Hack adds none for now.
+Not ported: `any` traversal (unsupported in C++ too). Mutable traversal (`DynamicRef`) is `replace`, which returns a copy. C++ `Path` has no equality, so Hack adds none for now.
 
 ## Phase 0: conformance test
 
@@ -67,6 +68,8 @@ Each commit typechecks and passes tests on its own.
 | # | Commit | Contents |
 |---|---|---|
 | 5 | `traverse` | `ThriftPath::traverse` over `IThriftDynamicValue`; callers convert generated objects with `ThriftDynamicBridge::toDynamicValue`. Ported traversal tests from `DynamicValueTest.cpp`. |
+| 5b | Value differ | `ThriftValueDiffer::diff`: the path of every differing leaf of two values of one type, for test assertions and protocol parity checks. |
+| 6 | `replace` | `ThriftPath::replace`: a copy of a root with the value at the path replaced, for what C++ assigns through `DynamicRef::traverse`. |
 
 First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks. Done: `ThriftValueDiffer::diff` over dynamic values.
 

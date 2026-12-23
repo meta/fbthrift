@@ -46,4 +46,14 @@ final class ThriftPathAnyType extends ThriftPathComponent {
       'AnyType traversal is not supported',
     );
   }
+
+  <<__Override>>
+  internal function replaceIn(
+    IThriftDynamicValue $_value,
+    IThriftDynamicValue $_child,
+  )[]: IThriftDynamicValue {
+    throw new ThriftInvalidPathAccessException(
+      'AnyType traversal is not supported',
+    );
+  }
 }

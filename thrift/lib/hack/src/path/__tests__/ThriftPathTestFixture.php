@@ -19,7 +19,8 @@
 module thrift.path;
 
 /**
- * The types of C++ `PathTest`, and ones for the traversal and differ tests:
+ * The types of C++ `PathTest`, and ones for the traversal, differ and
+ * replace tests:
  *
  *   struct UserProfile { 1: string name; 2: list<i32> scores;
  *                        3: set<i32> tags; 4: optional any metadata; }
@@ -36,6 +37,7 @@ module thrift.path;
  *   struct Record { 1: string name; 2: list<i32> scores; 3: set<string> tags;
  *                   4: map<string, Point> points; 5: optional i32 rank;
  *                   6: Choice choice; 7: double ratio; }  (differ tests)
+ *   union Wrapper { 1: list<i32> numbers; 2: string text; }  (replace tests)
  */
 <<Oncalls('thrift')>>
 final class ThriftPathTestFixture {
@@ -52,6 +54,7 @@ final class ThriftPathTestFixture {
   const string CHOICE = 'meta.com/thrift/test/Choice';
   const string POINT = 'meta.com/thrift/test/Point';
   const string RECORD = 'meta.com/thrift/test/Record';
+  const string WRAPPER = 'meta.com/thrift/test/Wrapper';
 
   public static function typeSystem(): ThriftSerializedTypeSystem {
     $field = (
@@ -189,6 +192,23 @@ final class ThriftPathTestFixture {
           ),
           $field(6, 'choice', ThriftTypeIds::uri(self::CHOICE)),
           $field(7, 'ratio', ThriftTypeIds::double()),
+        ]),
+      )
+      ->addType(
+        self::WRAPPER,
+        ThriftTypeDefinitionHelper::union(vec[
+          ThriftTypeDefinitionHelper::field(
+            id=1,
+            name='numbers',
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::list(ThriftTypeIds::i32()),
+          ),
+          ThriftTypeDefinitionHelper::field(
+            id=2,
+            name='text',
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::string(),
+          ),
         ]),
       )
       ->build();

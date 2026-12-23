@@ -16,6 +16,8 @@
  *
  */
 
+use namespace FlibSL\Vec; // @oss-enable
+
 module thrift.path;
 
 // @oss-disable: <<Oncalls('thrift')>>
@@ -37,5 +39,25 @@ final class ThriftPathSetElement extends ThriftPathKeyedComponent {
     }
     $this->checkSelector($type->elementType());
     return $value->asSet()->find($this->selector);
+  }
+
+  <<__Override>>
+  internal function replaceIn(
+    IThriftDynamicValue $value,
+    IThriftDynamicValue $child,
+  )[write_props]: IThriftDynamicValue {
+    $set = $value->asSet();
+    if (!$child->isEqualTo($this->selector) && $set->contains($child)) {
+      throw new ThriftInvalidPathAccessException(
+        'replacement set element is already in the set',
+      );
+    }
+    return ThriftDynamicValue::makeSet(
+      $value->type() as ThriftSetTypeRef,
+      Vec\map(
+        $set->elements(),
+        $element ==> $element->isEqualTo($this->selector) ? $child : $element,
+      ),
+    );
   }
 }

@@ -45,4 +45,12 @@ final class ThriftPathListElement extends ThriftPathComponent {
     }
     return $value->asList()->get($this->index);
   }
+
+  <<__Override>>
+  internal function replaceIn(
+    IThriftDynamicValue $value,
+    IThriftDynamicValue $child,
+  )[write_props]: IThriftDynamicValue {
+    return $value->asList()->withElement($this->index, $child);
+  }
 }

@@ -16,6 +16,8 @@
  *
  */
 
+use namespace FlibSL\{C, Vec}; // @oss-enable
+
 module thrift.path;
 
 /**
@@ -63,13 +65,92 @@ final class ThriftPath {
   }
 
   /**
+   * A copy of `$root`, a value of the root type, with the value the path
+   * selects replaced by `$replacement`, a value of the target type. Values
+   * are immutable, so this rebuilds each value along the path and shares the
+   * rest.
+   *
+   * The last step may select something absent: an unset optional field is
+   * set, an inactive union field becomes active, and a missing map key is
+   * added. A set element or map key that is replaced, or rebuilt by later
+   * steps, keeps its position; C++ has no mutable access to either, and this
+   * throws when the new element or key equals another one. Throws
+   * `ThriftInvalidPathAccessException` when either value has the wrong type,
+   * when an earlier step selects nothing, when a list index, set element or
+   * map key in the last step is missing, and for `any` steps.
+   */
+  public function replace(
+    IThriftDynamicValue $root,
+    IThriftDynamicValue $replacement,
+  )[write_props]: IThriftDynamicValue {
+    if (!$root->type()->isEqualIdentityTo($this->rootType)) {
+      throw new ThriftInvalidPathAccessException(
+        "value type '".
+        ThriftPathBuilder::displayName($root->type()).
+        "' does not match root type '".
+        ThriftPathBuilder::displayName($this->rootType).
+        "'",
+      );
+    }
+    $target = $this->targetType();
+    if (!$replacement->type()->isEqualIdentityTo($target)) {
+      throw new ThriftInvalidPathAccessException(
+        "replacement type '".
+        ThriftPathBuilder::displayName($replacement->type()).
+        "' does not match target type '".
+        ThriftPathBuilder::displayName($target).
+        "'",
+      );
+    }
+    return $this->replaceFrom($root, 0, $replacement);
+  }
+
+  private function replaceFrom(
+    IThriftDynamicValue $value,
+    int $depth,
+    IThriftDynamicValue $replacement,
+  )[write_props]: IThriftDynamicValue {
+    if ($depth === C\count($this->components)) {
+      return $replacement;
+    }
+    $component = $this->components[$depth];
+    $child = $component->select($value);
+    if ($child is null) {
+      if (
+        $depth !== C\count($this->components) - 1 ||
+        !$component->replaceAddsAbsent()
+      ) {
+        throw new ThriftInvalidPathAccessException(
+          "nothing to replace at '".
+          self::format(
+            $this->rootType,
+            Vec\take($this->components, $depth + 1),
+          ).
+          "'",
+        );
+      }
+      return $component->replaceIn($value, $replacement);
+    }
+    return $component->replaceIn(
+      $value,
+      $this->replaceFrom($child, $depth + 1, $replacement),
+    );
+  }
+
+  /**
    * The path as C++ `Path::toString` prints it.
    */
   public function toString()[write_props]: string {
-    $buffer =
-      new TMemoryBuffer(ThriftPathBuilder::displayName($this->rootType));
+    return self::format($this->rootType, $this->components);
+  }
+
+  private static function format(
+    ThriftTypeRef $root_type,
+    vec<ThriftPathComponent> $components,
+  )[write_props]: string {
+    $buffer = new TMemoryBuffer(ThriftPathBuilder::displayName($root_type));
     $json = TSimpleJSONProtocol::cppCompatible($buffer);
-    foreach ($this->components as $component) {
+    foreach ($components as $component) {
       $component->format($buffer, $json);
     }
     return $buffer->getBuffer();

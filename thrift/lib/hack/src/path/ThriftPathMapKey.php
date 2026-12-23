@@ -16,6 +16,8 @@
  *
  */
 
+use namespace FlibSL\Vec; // @oss-enable
+
 module thrift.path;
 
 // @oss-disable: <<Oncalls('thrift')>>
@@ -37,5 +39,27 @@ final class ThriftPathMapKey extends ThriftPathKeyedComponent {
     }
     $this->checkSelector($type->keyType());
     return $value->asMap()->findKey($this->selector);
+  }
+
+  <<__Override>>
+  internal function replaceIn(
+    IThriftDynamicValue $value,
+    IThriftDynamicValue $child,
+  )[write_props]: IThriftDynamicValue {
+    $map = $value->asMap();
+    if (!$child->isEqualTo($this->selector) && $map->contains($child)) {
+      throw new ThriftInvalidPathAccessException(
+        'replacement map key is already in the map',
+      );
+    }
+    return ThriftDynamicValue::makeMap(
+      $value->type() as ThriftMapTypeRef,
+      Vec\map(
+        $map->entries(),
+        $entry ==> $entry[0]->isEqualTo($this->selector)
+          ? tuple($child, $entry[1])
+          : $entry,
+      ),
+    );
   }
 }

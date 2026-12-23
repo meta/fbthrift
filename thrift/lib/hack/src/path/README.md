@@ -52,6 +52,7 @@ map<string, list<set<i64>>>["key"][3]{-1}
 | `ThriftPath`, `ThriftPathComponent` and one final class per step | Path value with inspectable steps, from `ThriftPathBuilder::path()`. | 1 |
 | `ThriftPathBuilder::fromString(ThriftTypeSystem, ThriftTypeRef, string)` | Parser; signature as in C++. | 1 |
 | `ThriftPath::traverse` | Follow a path through a value. | 2 |
+| `ThriftPath::replace` | A copy of a value with the value at the path replaced. | 2 |
 | `ThriftValueDiffer`, `ThriftValueDifference` | Every place two values of one type differ, with its path and both sides; for test assertions and protocol parity checks. | First consumer |
 
 ## How it works
@@ -75,13 +76,14 @@ Every step needs the type at that point, to check the next step and key and to p
 
 ### Path values and parser
 
-- `path()` builds `ThriftPath` components from the node chain on each call. Components are values; inspect them with `is` checks. Key components hold the `IThriftDynamicValue`, as C++ components hold a `DynamicValue`.
+- `path()` builds `ThriftPath` components from the node chain on each call. Components are values; inspect them with `is` checks. Each kind prints its step, selects its value and rebuilds it for `replace` through `internal` methods, as each dynamic value class implements its own operations, so `ThriftPath` has no per-kind dispatch. Key components hold the `IThriftDynamicValue`, as C++ components hold a `DynamicValue`.
 - `fromString` takes the type system, as in C++, to resolve the type names in `any` steps. It walks the string guided by the current type, reading it once from one `TMemoryBuffer`: delimiters, names and indexes with `peek` and `read`, and each key with `ThriftDynamicValue::readFrom` through one `TSimpleJSONProtocol` on the same buffer, created on the first key. It builds the same nodes as the builder, so it works for types from any source.
 
 ### Traversal
 
 - `traverse` walks an `IThriftDynamicValue`, as C++ `DynamicConstRef::traverse` does. Callers convert a generated object with `ThriftDynamicBridge::toDynamicValue` first.
-- It returns `null` when a step finds nothing and throws when a step doesn't fit the value. Traversing into an `any` throws `ThriftInvalidPathAccessException`, where C++ throws `std::runtime_error`.
+- `traverse` returns `null` when a step finds nothing and throws when a step doesn't fit the value. Traversing into an `any` throws `ThriftInvalidPathAccessException`, where C++ throws `std::runtime_error`.
+- `replace` returns a copy with the value at the path replaced, rebuilding each value along the path and sharing the rest; it covers what C++ assigns through `DynamicRef::traverse`. Beyond C++, its last step may set an unset optional field, activate a union field or add a map key, and it can replace set elements and map keys, which C++ gives no mutable access to.
 
 ## Changing this code
 
@@ -103,4 +105,4 @@ Every step needs the type at that point, to check the next step and key and to p
 | `std::variant` components | `ThriftPathComponent` subclasses |
 | `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `writeTo`, `readFrom` |
 | `InvalidPathAccessError` | `ThriftInvalidPathAccessException` |
-| `DynamicRef` (mutable) traversal | not provided |
+| `DynamicRef` (mutable) traversal | `ThriftPath::replace`, returning a copy |

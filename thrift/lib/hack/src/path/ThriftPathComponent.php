@@ -48,4 +48,20 @@ abstract class ThriftPathComponent {
   abstract internal function select(
     IThriftDynamicValue $value,
   )[write_props]: ?IThriftDynamicValue;
+
+  /**
+   * `$value` with what this step selects replaced by `$child`.
+   */
+  abstract internal function replaceIn(
+    IThriftDynamicValue $value,
+    IThriftDynamicValue $child,
+  )[write_props]: IThriftDynamicValue;
+
+  /**
+   * Whether `replace` adds what this step selects when it's absent and the
+   * step is the last.
+   */
+  internal function replaceAddsAbsent()[]: bool {
+    return false;
+  }
 }

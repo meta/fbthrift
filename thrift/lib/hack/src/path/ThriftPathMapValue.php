@@ -41,4 +41,17 @@ final class ThriftPathMapValue extends ThriftPathKeyedComponent {
     $this->checkSelector($type->keyType());
     return $value->asMap()->get($this->selector);
   }
+
+  <<__Override>>
+  internal function replaceIn(
+    IThriftDynamicValue $value,
+    IThriftDynamicValue $child,
+  )[write_props]: IThriftDynamicValue {
+    return $value->asMap()->withEntry($this->selector, $child);
+  }
+
+  <<__Override>>
+  internal function replaceAddsAbsent()[]: bool {
+    return true;
+  }
 }
