@@ -284,6 +284,48 @@ final class ThriftPathTraverseTest extends WWWTest {
     )->toBeTrue();
   }
 
+  /**
+   * Map keys of each declared key type select their entry, enum keys given
+   * as an int or as a value.
+   */
+  public function testMapKeysOfDeclaredTypes(): void {
+    $one = ThriftDynamicValue::makeI32(1);
+    $level = (new ThriftTypeSystemBuilder())
+      ->addType(
+        'meta.com/thrift/test/Level',
+        ThriftTypeDefinitionHelper::enum(vec[
+          ThriftTypeDefinitionHelper::enumValue('LOW', 1),
+          ThriftTypeDefinitionHelper::enumValue('HIGH', 2),
+        ]),
+      )
+      ->build()
+      ->userDefined('meta.com/thrift/test/Level')
+      ->asEnum();
+    $high = ThriftDynamicValue::makeEnum($level, 2);
+    $cases = vec[
+      tuple(
+        ThriftTypeSystem::binary(),
+        'alice',
+        ThriftDynamicValue::makeBinary('alice'),
+      ),
+      tuple(ThriftTypeSystem::i64(), 42, ThriftDynamicValue::makeI64(42)),
+      tuple($level, 2, $high),
+      tuple($level, $high, $high),
+    ];
+    foreach ($cases as list($key_type, $key, $stored_key)) {
+      $map_type = ThriftTypeSystem::mapOf($key_type, ThriftTypeSystem::i32());
+      $map =
+        ThriftDynamicValue::makeMap($map_type, vec[tuple($stored_key, $one)]);
+      expect(
+        ThriftPathBuilder::forType($map_type)
+          ->enterMapValue($key)
+          ->path()
+          ->traverse($map)
+          ?->isEqualTo($one),
+      )->toBeTrue();
+    }
+  }
+
   public function testReplaceRebuildsTheValuesAlongThePath(): void {
     $users = ThriftPathTestFixture::myStruct()->enterField('users');
     $root_type = ThriftPathTestFixture::type(ThriftPathTestFixture::MY_STRUCT)

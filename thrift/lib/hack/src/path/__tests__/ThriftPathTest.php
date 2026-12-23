@@ -75,6 +75,22 @@ final class ThriftPathTest extends WWWTest {
       ->toEqual('string');
   }
 
+  /**
+   * Builders are immutable: a path taken earlier doesn't change when its
+   * builder takes more steps.
+   */
+  public function testPathOutlivesLaterSteps(): void {
+    $scores = ThriftPathTestFixture::myStruct()
+      ->enterField('users')
+      ->enterMapValue('alice')
+      ->enterField('scores');
+    $path = $scores->enterListElement(0)->path();
+    $scores->enterListElement(1);
+    expect($path->toString())->toEqual('MyStruct.users["alice"].scores[0]');
+    expect($scores->path()->toString())
+      ->toEqual('MyStruct.users["alice"].scores');
+  }
+
   public function testInspectComponents(): void {
     $my_struct = ThriftPathTestFixture::type(ThriftPathTestFixture::MY_STRUCT);
     $profile = ThriftPathTestFixture::type(ThriftPathTestFixture::USER_PROFILE);
