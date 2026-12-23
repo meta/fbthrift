@@ -1,0 +1,116 @@
+{{!
+
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+}}
+  {{#let export partial emit_newtype |nt|}}
+    pub struct {{nt.ident}}Codec;
+
+    impl ::fbthrift_safe_patch::static_patch::ValueCodecMarker for {{nt.ident}}Codec {
+        type Value = {{nt.rust_path}};
+        const TTYPE: ::fbthrift_safe_patch::TType = <{{nt.inner_codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::TTYPE;
+
+        #[inline]
+        fn encode_value(value: &Self::Value, w: &mut ::fbthrift_safe_patch::CompactWriter) {
+            <{{nt.inner_codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::encode_value(&value.0, w);
+        }
+
+        #[inline]
+        fn decode_value(r: &mut ::fbthrift_safe_patch::CompactReader<'_>) -> ::std::result::Result<Self::Value, ::fbthrift_safe_patch::PatchError> {
+            <{{nt.inner_codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::decode_value(r).map({{nt.rust_path}})
+        }
+
+        #[inline]
+        fn encode_field(value: &Self::Value, field_id: ::std::primitive::i16, w: &mut ::fbthrift_safe_patch::CompactWriter) {
+            <{{nt.inner_codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::encode_field(&value.0, field_id, w);
+        }
+
+        #[inline]
+        fn decode_field(ttype: ::fbthrift_safe_patch::TType, bool_val: ::std::option::Option<::std::primitive::bool>, r: &mut ::fbthrift_safe_patch::CompactReader<'_>) -> ::std::result::Result<Self::Value, ::fbthrift_safe_patch::PatchError> {
+            <{{nt.inner_codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::decode_field(ttype, bool_val, r).map({{nt.rust_path}})
+        }
+    }
+
+    #[derive(::std::fmt::Debug, ::std::clone::Clone, ::std::default::Default)]
+    pub struct {{nt.ident}}Patch(pub {{nt.inner_patch_type}});
+
+    impl ::std::ops::Deref for {{nt.ident}}Patch {
+        type Target = {{nt.inner_patch_type}};
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.0
+        }
+    }
+
+    impl ::std::ops::DerefMut for {{nt.ident}}Patch {
+        #[inline]
+        fn deref_mut(&mut self) -> &mut Self::Target {
+            &mut self.0
+        }
+    }
+
+    impl ::fbthrift_safe_patch::static_patch::StaticFieldPatch for {{nt.ident}}Patch {
+        type Value = {{nt.rust_path}};
+        #[inline]
+        fn is_empty(&self) -> ::std::primitive::bool {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::is_empty(&self.0)
+        }
+        #[inline]
+        fn min_safe_patch_version(&self) -> ::std::primitive::i32 {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::min_safe_patch_version(&self.0)
+        }
+        #[inline]
+        fn assign_value(&mut self, value: &Self::Value) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::assign_value(&mut self.0, &value.0)
+        }
+        #[inline]
+        fn apply_in_place(&self, value: &mut Self::Value) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_in_place(&self.0, &mut value.0)
+        }
+        #[inline]
+        fn merge_from(&mut self, other: &Self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::merge_from(&mut self.0, &other.0)
+        }
+        #[inline]
+        fn encode_compact(&self, w: &mut ::fbthrift_safe_patch::CompactWriter) {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::encode_compact(&self.0, w);
+        }
+        #[inline]
+        fn decode_compact(r: &mut ::fbthrift_safe_patch::CompactReader<'_>) -> ::std::result::Result<Self, ::fbthrift_safe_patch::PatchError> {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::decode_compact(r).map(Self)
+        }
+        #[inline]
+        fn apply_compact_field(
+            prior: ::std::option::Option<&Self>,
+            after: ::std::option::Option<&Self>,
+            field_id: ::std::primitive::i16,
+            ttype: ::fbthrift_safe_patch::TType,
+            bool_val: ::std::option::Option<::std::primitive::bool>,
+            r: &mut ::fbthrift_safe_patch::CompactReader<'_>,
+            w: &mut ::fbthrift_safe_patch::CompactWriter,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            <{{nt.inner_patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_compact_field(
+                prior.map(|p| &p.0),
+                after.map(|p| &p.0),
+                field_id,
+                ttype,
+                bool_val,
+                r,
+                w,
+            )
+        }
+    }
+
+  {{/let partial}}

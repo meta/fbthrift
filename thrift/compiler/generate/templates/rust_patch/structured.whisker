@@ -1,0 +1,1214 @@
+{{!
+
+  Copyright (c) Meta Platforms, Inc. and affiliates.
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+}}
+  {{#let partial emit_apply_sub_arms |s|}}
+    {{#each s.fields as |f|}}
+      {{#if s.is_union?}}
+                    __{{s.ident}}FieldPatch::{{f.variant}}(p) => {
+                        if let {{s.rust_path}}::{{f.rust_field}}(v) = value {
+                            <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_in_place({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}, v)?;
+                        }
+                    }
+      {{#else if f.is_optional?}}
+                    __{{s.ident}}FieldPatch::{{f.variant}}(p) => {
+                        if let ::std::option::Option::Some(v) = &mut value.{{f.rust_field}} {
+                            <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_in_place({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}, v)?;
+                        }
+                    }
+      {{#else}}
+                    __{{s.ident}}FieldPatch::{{f.variant}}(p) => <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_in_place({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}, &mut value.{{f.rust_field}})?,
+      {{/if s.is_union?}}
+    {{/each}}
+  {{/let partial}}
+
+  {{#let export partial emit_structured |s| captures |emit_apply_sub_arms|}}
+    {{#if s.has_fields?}}
+    #[derive(::std::fmt::Debug, ::std::clone::Clone)]
+    enum __{{s.ident}}FieldPatch {
+      {{#each s.fields as |f|}}
+        {{#if f.box_in_enum?}}
+        {{f.variant}}(::std::boxed::Box<{{f.patch_type}}>),
+        {{#else}}
+        {{f.variant}}({{f.patch_type}}),
+        {{/if f.box_in_enum?}}
+      {{/each}}
+    }
+
+    #[derive(::std::fmt::Debug, ::std::clone::Clone)]
+    enum __{{s.ident}}Ensure {
+      {{#each s.fields as |f|}}
+        {{#if f.box_in_enum?}}
+        {{f.variant}}(::std::boxed::Box<{{f.rust_type}}>),
+        {{#else}}
+        {{f.variant}}({{f.rust_type}}),
+        {{/if f.box_in_enum?}}
+      {{/each}}
+    }
+
+      {{#if (not s.is_union?)}}
+    impl __{{s.ident}}Ensure {
+        #[inline]
+        fn empty_like(&self) -> Self {
+            match self {
+        {{#each s.fields as |f|}}
+          {{#if f.box_in_enum?}}
+                Self::{{f.variant}}(_) => Self::{{f.variant}}(::std::boxed::Box::new(::std::default::Default::default())),
+          {{#else}}
+                Self::{{f.variant}}(_) => Self::{{f.variant}}(::std::default::Default::default()),
+          {{/if f.box_in_enum?}}
+        {{/each}}
+            }
+        }
+
+        fn into_assign_patch(&self) -> ::std::result::Result<__{{s.ident}}FieldPatch, ::fbthrift_safe_patch::PatchError> {
+            match self {
+        {{#each s.fields as |f|}}
+                Self::{{f.variant}}(v) => {
+                    let mut p = <{{f.patch_type}} as ::std::default::Default>::default();
+                    <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::assign_value(&mut p, {{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}})?;
+          {{#if f.box_in_enum?}}
+                    ::std::result::Result::Ok(__{{s.ident}}FieldPatch::{{f.variant}}(::std::boxed::Box::new(p)))
+          {{#else}}
+                    ::std::result::Result::Ok(__{{s.ident}}FieldPatch::{{f.variant}}(p))
+          {{/if f.box_in_enum?}}
+                }
+        {{/each}}
+            }
+        }
+    }
+
+      {{/if (not s.is_union?)}}
+    impl __{{s.ident}}FieldPatch {
+        #[inline]
+        fn is_empty(&self) -> ::std::primitive::bool {
+            match self {
+      {{#each s.fields as |f|}}
+                Self::{{f.variant}}(p) => <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::is_empty({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}),
+      {{/each}}
+            }
+        }
+
+        #[inline]
+        fn min_safe_patch_version(&self) -> ::std::primitive::i32 {
+            match self {
+      {{#each s.fields as |f|}}
+                Self::{{f.variant}}(p) => <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::min_safe_patch_version({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}),
+      {{/each}}
+            }
+        }
+
+        #[inline]
+        fn merge_from(&mut self, other: &Self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            match (self, other) {
+      {{#each s.fields as |f|}}
+                (Self::{{f.variant}}(a), Self::{{f.variant}}(b)) => <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::merge_from({{#if f.box_in_enum?}}a.as_mut(), b.as_ref(){{#else}}a, b{{/if}}),
+      {{/each}}
+                _ => ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::IncompatiblePatchKind {
+                    expected: "{{s.ident}}FieldPatch",
+                    actual: "mismatched field variant",
+                }),
+            }
+        }
+
+        #[inline]
+        fn encode_compact(&self, w: &mut ::fbthrift_safe_patch::CompactWriter) {
+            match self {
+      {{#each s.fields as |f|}}
+                Self::{{f.variant}}(p) => <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::encode_compact({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}, w),
+      {{/each}}
+            }
+        }
+
+        #[inline]
+        fn decode_into_map(
+            r: &mut ::fbthrift_safe_patch::CompactReader<'_>,
+            target: &mut ::fbthrift_safe_patch::SmallFieldMap<Self>,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            let inner = r.begin_struct()?;
+            while let ::std::option::Option::Some((pfid, pty, _)) = r.read_field_begin()? {
+                if pty != ::fbthrift_safe_patch::TType::Struct {
+                    return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::FieldTypeMismatch {
+                        op: pfid,
+                        expected: ::fbthrift_safe_patch::TType::Struct,
+                        actual: pty,
+                    });
+                }
+                let sub = match pfid {
+      {{#each s.fields as |f|}}
+                    {{f.fid}} => {
+                        let p = <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::decode_compact(r)?;
+        {{#if f.box_in_enum?}}
+                        Self::{{f.variant}}(::std::boxed::Box::new(p))
+        {{#else}}
+                        Self::{{f.variant}}(p)
+        {{/if f.box_in_enum?}}
+                    }
+      {{/each}}
+                    _ => {
+                        r.skip_value(::fbthrift_safe_patch::TType::Struct)?;
+                        continue;
+                    }
+                };
+                target.insert(pfid, sub);
+            }
+            r.end_struct(inner);
+            ::std::result::Result::Ok(())
+        }
+
+        #[inline(never)]
+        fn decode_into_map_outlined(
+            r: &mut ::fbthrift_safe_patch::CompactReader<'_>,
+            target: &mut ::fbthrift_safe_patch::SmallFieldMap<Self>,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            Self::decode_into_map(r, target)
+        }
+    }
+
+    impl __{{s.ident}}Ensure {
+        #[inline]
+        fn encode_field(&self, fid: ::std::primitive::i16, w: &mut ::fbthrift_safe_patch::CompactWriter) {
+            match self {
+      {{#each s.fields as |f|}}
+                Self::{{f.variant}}(v) => <{{f.codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::encode_field({{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}}, fid, w),
+      {{/each}}
+            }
+        }
+
+        #[inline(never)]
+        fn decode_for_field(
+            fid: ::std::primitive::i16,
+            ttype: ::fbthrift_safe_patch::TType,
+            bool_val: ::std::option::Option<::std::primitive::bool>,
+            r: &mut ::fbthrift_safe_patch::CompactReader<'_>,
+        ) -> ::std::result::Result<::std::option::Option<Self>, ::fbthrift_safe_patch::PatchError> {
+            match fid {
+      {{#each s.fields as |f|}}
+        {{#if f.box_in_enum?}}
+                {{f.fid}} => <{{f.codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::decode_field(ttype, bool_val, r).map(|v| ::std::option::Option::Some(Self::{{f.variant}}(::std::boxed::Box::new(v)))),
+        {{#else}}
+                {{f.fid}} => <{{f.codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::decode_field(ttype, bool_val, r).map(|v| ::std::option::Option::Some(Self::{{f.variant}}(v))),
+        {{/if f.box_in_enum?}}
+      {{/each}}
+                _ => {
+                    if bool_val.is_none() {
+                        r.skip_value(ttype)?;
+                    }
+                    ::std::result::Result::Ok(::std::option::Option::None)
+                }
+            }
+        }
+
+        #[inline]
+        fn encode_with_patch(
+            &self,
+            fid: ::std::primitive::i16,
+            after: ::std::option::Option<&__{{s.ident}}FieldPatch>,
+            w: &mut ::fbthrift_safe_patch::CompactWriter,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            match self {
+      {{#each s.fields as |f|}}
+                Self::{{f.variant}}(v) => {
+                    if let ::std::option::Option::Some(__{{s.ident}}FieldPatch::{{f.variant}}(p)) = after {
+                        let mut val = ({{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}}).clone();
+                        <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_in_place({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}, &mut val)?;
+                        <{{f.codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::encode_field(&val, fid, w);
+                    } else {
+                        <{{f.codec_type}} as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::encode_field({{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}}, fid, w);
+                    }
+                    ::std::result::Result::Ok(())
+                }
+      {{/each}}
+            }
+        }
+    }
+
+    {{/if s.has_fields?}}
+    #[derive(::std::fmt::Debug, ::std::clone::Clone)]
+    pub struct {{s.ident}}Patch {
+        assign: ::std::option::Option<::std::boxed::Box<{{s.rust_path}}>>,
+        clear: ::std::primitive::bool,
+    {{#if s.has_fields?}}
+        remove: ::fbthrift_safe_patch::SmallFieldSet,
+        ensure: ::fbthrift_safe_patch::SmallFieldMap<__{{s.ident}}Ensure>,
+        patch_prior: ::fbthrift_safe_patch::SmallFieldMap<__{{s.ident}}FieldPatch>,
+        patch_after: ::fbthrift_safe_patch::SmallFieldMap<__{{s.ident}}FieldPatch>,
+    {{/if s.has_fields?}}
+    }
+
+    impl ::std::default::Default for {{s.ident}}Patch {
+        #[inline]
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    impl {{s.ident}}Patch {
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                assign: ::std::option::Option::None,
+                clear: false,
+    {{#if s.has_fields?}}
+                remove: ::fbthrift_safe_patch::SmallFieldSet::new(),
+                ensure: ::fbthrift_safe_patch::SmallFieldMap::new(),
+                patch_prior: ::fbthrift_safe_patch::SmallFieldMap::new(),
+                patch_after: ::fbthrift_safe_patch::SmallFieldMap::new(),
+    {{/if s.has_fields?}}
+            }
+        }
+
+        #[inline]
+        pub fn is_empty(&self) -> ::std::primitive::bool {
+    {{#if s.has_fields?}}
+            self.assign.is_none()
+                && !self.clear
+                && self.remove.is_empty()
+                && self.ensure.is_empty()
+                && self.patch_prior.is_empty()
+                && self.patch_after.is_empty()
+    {{#else}}
+            self.assign.is_none() && !self.clear
+    {{/if s.has_fields?}}
+        }
+
+        #[inline]
+        pub fn clear(&mut self) {
+            *self = Self::new();
+            self.clear = true;
+        }
+
+        #[inline]
+        pub fn assign(&mut self, value: &{{s.rust_path}}) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            *self = Self::new();
+            self.assign = ::std::option::Option::Some(::std::boxed::Box::new(value.clone()));
+            ::std::result::Result::Ok(())
+        }
+
+        #[inline]
+        pub fn merge(&mut self, other: &Self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            <{{s.ident}}Patch as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::merge_from(self, other)
+        }
+
+        #[inline]
+        pub fn apply_in_place(&self, value: &mut {{s.rust_path}}) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            <{{s.ident}}Patch as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_in_place(self, value)
+        }
+
+        #[inline]
+        pub fn apply(&self, value: &{{s.rust_path}}) -> ::std::result::Result<{{s.rust_path}}, ::fbthrift_safe_patch::PatchError> {
+            let mut out = value.clone();
+            self.apply_in_place(&mut out)?;
+            ::std::result::Result::Ok(out)
+        }
+
+        #[inline]
+        pub fn to_safe_patch_envelope(&self) -> ::fbthrift_safe_patch::SafePatchEnvelope {
+            let mut w = ::fbthrift_safe_patch::CompactWriter::new();
+            <{{s.ident}}Patch as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::encode_compact(self, &mut w);
+            ::fbthrift_safe_patch::SafePatchEnvelope {
+                version: <{{s.ident}}Patch as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::min_safe_patch_version(self),
+                data: w.into_bytes(),
+            }
+        }
+
+        #[inline]
+        pub fn from_safe_patch_envelope(envelope: &::fbthrift_safe_patch::SafePatchEnvelope) -> ::std::result::Result<Self, ::fbthrift_safe_patch::PatchError> {
+            envelope.validate_header()?;
+            let mut r = ::fbthrift_safe_patch::CompactReader::new(&envelope.data);
+            let parsed = <{{s.ident}}Patch as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::decode_compact(&mut r)?;
+            r.ensure_eof()?;
+            ::std::result::Result::Ok(parsed)
+        }
+
+        #[inline]
+        pub fn identical_content(&self, other: &Self) -> ::std::primitive::bool {
+            self.to_safe_patch_envelope().data == other.to_safe_patch_envelope().data
+        }
+
+    {{#if s.has_safe_patch_struct?}}
+        #[inline]
+        pub fn to_safe_patch(&self) -> {{s.safe_patch_struct_path}} {
+            let env = self.to_safe_patch_envelope();
+            {{s.safe_patch_struct_path}} {
+                version: env.version,
+                data: env.data,
+                ..::std::default::Default::default()
+            }
+        }
+
+        #[inline]
+        pub fn from_safe_patch(patch: &{{s.safe_patch_struct_path}}) -> ::std::result::Result<Self, ::fbthrift_safe_patch::PatchError> {
+            ::fbthrift_safe_patch::static_patch::validate_safe_patch_version(patch.version)?;
+            let mut r = ::fbthrift_safe_patch::CompactReader::new(&patch.data);
+            let parsed = <{{s.ident}}Patch as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::decode_compact(&mut r)?;
+            r.ensure_eof()?;
+            ::std::result::Result::Ok(parsed)
+        }
+
+        #[inline]
+        pub fn apply_safe_patch_to_compact(
+            patch: &{{s.safe_patch_struct_path}},
+            compact: &[::std::primitive::u8],
+        ) -> ::std::result::Result<::std::vec::Vec<::std::primitive::u8>, ::fbthrift_safe_patch::PatchError> {
+            Self::from_safe_patch(patch)?.apply_to_compact(compact)
+        }
+
+        #[inline]
+        pub fn apply_safe_patch_to_binary(
+            patch: &{{s.safe_patch_struct_path}},
+            binary: &[::std::primitive::u8],
+        ) -> ::std::result::Result<::std::vec::Vec<::std::primitive::u8>, ::fbthrift_safe_patch::PatchError> {
+            Self::from_safe_patch(patch)?.apply_to_binary(binary)
+        }
+
+    {{/if s.has_safe_patch_struct?}}
+    {{#if s.has_uri?}}
+        pub fn to_safe_patch_any(&self) -> ::std::result::Result<::fbthrift_safe_patch::ThriftAny, ::fbthrift_safe_patch::PatchError> {
+            ::fbthrift_safe_patch::encode_safe_patch_any_for_uri(<{{s.rust_path}} as ::fbthrift::GetUri>::uri(), &self.to_safe_patch_envelope())
+        }
+
+        pub fn from_safe_patch_any(any: &::fbthrift_safe_patch::ThriftAny) -> ::std::result::Result<Self, ::fbthrift_safe_patch::PatchError> {
+            let env = ::fbthrift_safe_patch::decode_safe_patch_any_for_uri(any, <{{s.rust_path}} as ::fbthrift::GetUri>::uri())?;
+            Self::from_safe_patch_envelope(&env)
+        }
+
+    {{/if s.has_uri?}}
+        pub fn apply_to_compact(&self, compact: &[::std::primitive::u8]) -> ::std::result::Result<::std::vec::Vec<::std::primitive::u8>, ::fbthrift_safe_patch::PatchError> {
+            if let ::std::option::Option::Some(ref assigned) = self.assign {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                return ::std::result::Result::Ok(::fbthrift::compact_protocol::serialize_ref(assigned.as_ref()).to_vec());
+            }
+    {{#if s.has_fields?}}
+            let mut out = ::std::vec::Vec::with_capacity(compact.len() + 32);
+            self.apply_to_compact_into(compact, &mut out)?;
+            ::std::result::Result::Ok(out)
+        }
+
+        pub fn apply_to_compact_into(
+            &self,
+            compact: &[::std::primitive::u8],
+            out: &mut ::std::vec::Vec<::std::primitive::u8>,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            if let ::std::option::Option::Some(ref assigned) = self.assign {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                out.clear();
+                out.extend_from_slice(&::fbthrift::compact_protocol::serialize_ref(assigned.as_ref()));
+                return ::std::result::Result::Ok(());
+            }
+            if self.clear {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                out.clear();
+                let mut w = ::fbthrift_safe_patch::CompactWriter::from_vec(::std::mem::take(out));
+                let saved = w.begin_struct();
+                let res: ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> = (|| {
+                    for (eid, eval) in self.ensure.iter() {
+                        if !self.remove.contains(eid) {
+                            eval.encode_with_patch(eid, self.patch_after.get(eid), &mut w)?;
+                        }
+                    }
+                    w.end_struct(saved);
+                    ::std::result::Result::Ok(())
+                })();
+                *out = w.into_bytes();
+                return res;
+            }
+            let mut ensure_ids_buf = [0_i16; 16];
+            let mut ensure_ids_vec: ::std::vec::Vec<::std::primitive::i16> = ::std::vec::Vec::new();
+            let ensure_ids: &[::std::primitive::i16] = if self.ensure.len() <= 16 {
+                let mut n = 0;
+                for (eid, _) in self.ensure.iter() {
+                    ensure_ids_buf[n] = eid;
+                    n += 1;
+                }
+                &ensure_ids_buf[..n]
+            } else {
+                ensure_ids_vec.extend(self.ensure.iter().map(|(eid, _)| eid));
+                &ensure_ids_vec
+            };
+            let union_ensure_id = if {{#if s.is_union?}}true{{#else}}false{{/if}} { self.ensure.first_key() } else { ::std::option::Option::None };
+            ::fbthrift_safe_patch::static_patch::apply_static_compact_struct_into(
+                compact,
+                {{#if s.is_union?}}true{{#else}}false{{/if}},
+                union_ensure_id,
+                ensure_ids,
+                |fid| self.remove.contains(fid),
+                |fid| self.patch_prior.contains_key(fid) || self.patch_after.contains_key(fid),
+                |fid, ttype, bool_val, r, w| self.apply_compact_field_dispatch(fid, ttype, bool_val, r, w),
+                |eid, w| {
+                    if let ::std::option::Option::Some(eval) = self.ensure.get(eid) {
+                        eval.encode_with_patch(eid, self.patch_after.get(eid), w)?;
+                    }
+                    ::std::result::Result::Ok(())
+                },
+                out,
+            )
+        }
+
+        pub fn apply_to_compact_chunks<'a>(
+            &self,
+            compact: &'a [::std::primitive::u8],
+        ) -> ::std::result::Result<::fbthrift_safe_patch::CompactPatchOutput<'a>, ::fbthrift_safe_patch::PatchError> {
+            if let ::std::option::Option::Some(ref assigned) = self.assign {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                return ::std::result::Result::Ok(::fbthrift_safe_patch::CompactPatchOutput::from_owned(
+                    ::fbthrift::compact_protocol::serialize_ref(assigned.as_ref()).to_vec(),
+                ));
+            }
+            if self.clear {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                let mut w = ::fbthrift_safe_patch::CompactWriter::new();
+                let saved = w.begin_struct();
+                for (eid, eval) in self.ensure.iter() {
+                    if !self.remove.contains(eid) {
+                        eval.encode_with_patch(eid, self.patch_after.get(eid), &mut w)?;
+                    }
+                }
+                w.end_struct(saved);
+                return ::std::result::Result::Ok(::fbthrift_safe_patch::CompactPatchOutput::from_owned(w.into_bytes()));
+            }
+            let mut ensure_ids_buf = [0_i16; 16];
+            let mut ensure_ids_vec: ::std::vec::Vec<::std::primitive::i16> = ::std::vec::Vec::new();
+            let ensure_ids: &[::std::primitive::i16] = if self.ensure.len() <= 16 {
+                let mut n = 0;
+                for (eid, _) in self.ensure.iter() {
+                    ensure_ids_buf[n] = eid;
+                    n += 1;
+                }
+                &ensure_ids_buf[..n]
+            } else {
+                ensure_ids_vec.extend(self.ensure.iter().map(|(eid, _)| eid));
+                &ensure_ids_vec
+            };
+            let union_ensure_id = if {{#if s.is_union?}}true{{#else}}false{{/if}} { self.ensure.first_key() } else { ::std::option::Option::None };
+            ::fbthrift_safe_patch::static_patch::apply_static_compact_struct_chunks(
+                compact,
+                {{#if s.is_union?}}true{{#else}}false{{/if}},
+                union_ensure_id,
+                ensure_ids,
+                |fid| self.remove.contains(fid),
+                |fid| self.patch_prior.contains_key(fid) || self.patch_after.contains_key(fid),
+                |fid, ttype, bool_val, r, w| self.apply_compact_field_dispatch(fid, ttype, bool_val, r, w),
+                |eid, w| {
+                    if let ::std::option::Option::Some(eval) = self.ensure.get(eid) {
+                        eval.encode_with_patch(eid, self.patch_after.get(eid), w)?;
+                    }
+                    ::std::result::Result::Ok(())
+                },
+            )
+        }
+
+        #[inline]
+        fn apply_compact_field_dispatch(
+            &self,
+            fid: ::std::primitive::i16,
+            ttype: ::fbthrift_safe_patch::TType,
+            bool_val: ::std::option::Option<::std::primitive::bool>,
+            r: &mut ::fbthrift_safe_patch::CompactReader<'_>,
+            w: &mut ::fbthrift_safe_patch::CompactWriter,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            match fid {
+      {{#each s.fields as |f|}}
+                {{f.fid}} => {
+                    let prior = match self.patch_prior.get({{f.fid}}) {
+                        ::std::option::Option::Some(__{{s.ident}}FieldPatch::{{f.variant}}(p)) => ::std::option::Option::Some({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}),
+                        _ => ::std::option::Option::None,
+                    };
+                    let after = match self.patch_after.get({{f.fid}}) {
+                        ::std::option::Option::Some(__{{s.ident}}FieldPatch::{{f.variant}}(p)) => ::std::option::Option::Some({{#if f.box_in_enum?}}p.as_ref(){{#else}}p{{/if}}),
+                        _ => ::std::option::Option::None,
+                    };
+                    <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::apply_compact_field(prior, after, {{f.fid}}, ttype, bool_val, r, w)
+                }
+      {{/each}}
+                _ => {
+                    if let ::std::option::Option::Some(b) = bool_val {
+                        w.write_bool_field(fid, b);
+                    } else {
+                        let raw = r.read_raw_value_slice(ttype)?;
+                        w.write_field_header(fid, ttype);
+                        w.write_raw_bytes(raw);
+                    }
+                    ::std::result::Result::Ok(())
+                }
+            }
+        }
+
+    {{#else}}
+            if self.clear {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                return ::std::result::Result::Ok(::std::vec![0]);
+            }
+            ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+            ::std::result::Result::Ok(compact.to_vec())
+        }
+
+        pub fn apply_to_compact_into(
+            &self,
+            compact: &[::std::primitive::u8],
+            out: &mut ::std::vec::Vec<::std::primitive::u8>,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            *out = self.apply_to_compact(compact)?;
+            ::std::result::Result::Ok(())
+        }
+
+        pub fn apply_to_compact_chunks<'a>(
+            &self,
+            compact: &'a [::std::primitive::u8],
+        ) -> ::std::result::Result<::fbthrift_safe_patch::CompactPatchOutput<'a>, ::fbthrift_safe_patch::PatchError> {
+            if let ::std::option::Option::Some(ref assigned) = self.assign {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                return ::std::result::Result::Ok(::fbthrift_safe_patch::CompactPatchOutput::from_owned(
+                    ::fbthrift::compact_protocol::serialize_ref(assigned.as_ref()).to_vec(),
+                ));
+            }
+            if self.clear {
+                ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+                return ::std::result::Result::Ok(::fbthrift_safe_patch::CompactPatchOutput::from_owned(::std::vec![0]));
+            }
+            ::fbthrift_safe_patch::static_patch::validate_compact_struct_eof(compact)?;
+            ::std::result::Result::Ok(::fbthrift_safe_patch::CompactPatchOutput::from_borrowed(compact))
+        }
+
+    {{/if s.has_fields?}}
+        pub fn apply_to_binary(&self, binary: &[::std::primitive::u8]) -> ::std::result::Result<::std::vec::Vec<::std::primitive::u8>, ::fbthrift_safe_patch::PatchError> {
+            let env = self.to_safe_patch_envelope();
+            ::fbthrift_safe_patch::{{s.dynamic_kind}}::from_safe_patch_envelope(&env)?.apply_to_binary(binary)
+        }
+
+    {{#if s.has_fields?}}
+        #[inline]
+        fn ensure_patchable(&mut self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            if let ::std::option::Option::Some(assigned) = self.assign.take() {
+      {{#if s.is_union?}}
+                if let ::std::result::Result::Err(err) = self.unpack_union_assign(assigned.as_ref()) {
+                    self.assign = ::std::option::Option::Some(assigned);
+                    return ::std::result::Result::Err(err);
+                }
+      {{#else}}
+                let mut next_ensure: ::fbthrift_safe_patch::SmallFieldMap<__{{s.ident}}Ensure> = ::fbthrift_safe_patch::SmallFieldMap::new();
+                let mut next_after: ::fbthrift_safe_patch::SmallFieldMap<__{{s.ident}}FieldPatch> = ::fbthrift_safe_patch::SmallFieldMap::new();
+                let unpack = (|| -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+        {{#each s.fields as |f|}}
+          {{#if f.is_optional?}}
+                    if let ::std::option::Option::Some(ref v) = assigned.{{f.rust_field}} {
+                        let mut p = <{{f.patch_type}} as ::std::default::Default>::default();
+                        <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::assign_value(&mut p, v)?;
+            {{#if f.box_in_enum?}}
+                        next_ensure.insert({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::boxed::Box::new(::std::default::Default::default())));
+                        next_after.insert({{f.fid}}, __{{s.ident}}FieldPatch::{{f.variant}}(::std::boxed::Box::new(p)));
+            {{#else}}
+                        next_ensure.insert({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::default::Default::default()));
+                        next_after.insert({{f.fid}}, __{{s.ident}}FieldPatch::{{f.variant}}(p));
+            {{/if f.box_in_enum?}}
+                    }
+          {{#else}}
+                    {
+                        let mut p = <{{f.patch_type}} as ::std::default::Default>::default();
+                        <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::assign_value(&mut p, &assigned.{{f.rust_field}})?;
+            {{#if f.box_in_enum?}}
+                        next_ensure.insert({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::boxed::Box::new(::std::default::Default::default())));
+                        next_after.insert({{f.fid}}, __{{s.ident}}FieldPatch::{{f.variant}}(::std::boxed::Box::new(p)));
+            {{#else}}
+                        next_ensure.insert({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::default::Default::default()));
+                        next_after.insert({{f.fid}}, __{{s.ident}}FieldPatch::{{f.variant}}(p));
+            {{/if f.box_in_enum?}}
+                    }
+          {{/if f.is_optional?}}
+        {{/each}}
+                    ::std::result::Result::Ok(())
+                })();
+                if let ::std::result::Result::Err(err) = unpack {
+                    self.assign = ::std::option::Option::Some(assigned);
+                    return ::std::result::Result::Err(err);
+                }
+                self.clear = true;
+                self.ensure = next_ensure;
+                self.patch_after = next_after;
+      {{/if s.is_union?}}
+            }
+            ::std::result::Result::Ok(())
+        }
+
+        #[inline]
+        fn undo_changes(&mut self, fid: ::std::primitive::i16) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            self.ensure_patchable()?;
+            self.patch_prior.remove(fid);
+            self.patch_after.remove(fid);
+            self.ensure.remove(fid);
+            self.remove.remove(fid);
+            ::std::result::Result::Ok(())
+        }
+
+        #[inline]
+        fn merge_field_patch(
+            &mut self,
+            fid: ::std::primitive::i16,
+            patch: &__{{s.ident}}FieldPatch,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            self.ensure_patchable()?;
+            let target = if self.ensure.contains_key(fid) || self.remove.contains(fid) {
+                &mut self.patch_after
+            } else {
+                &mut self.patch_prior
+            };
+            match target.get_mut(fid) {
+                ::std::option::Option::Some(existing) => existing.merge_from(patch),
+                ::std::option::Option::None => {
+                    if !patch.is_empty() {
+                        target.insert(fid, patch.clone());
+                    }
+                    ::std::result::Result::Ok(())
+                }
+            }
+        }
+
+        #[inline]
+        fn ensure_entry(
+            &mut self,
+            fid: ::std::primitive::i16,
+            val: __{{s.ident}}Ensure,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            self.ensure_patchable()?;
+      {{#if s.is_union?}}
+            if self.ensure.contains_key(fid) {
+                return ::std::result::Result::Ok(());
+            }
+            if self.clear || !self.ensure.is_empty() {
+                self.clear();
+                self.ensure.insert(fid, val);
+                return ::std::result::Result::Ok(());
+            }
+            let mut prior = self.patch_prior.remove(fid);
+            if let ::std::option::Option::Some(after) = self.patch_after.remove(fid) {
+                match prior {
+                    ::std::option::Option::Some(ref mut p) => p.merge_from(&after)?,
+                    ::std::option::Option::None => prior = ::std::option::Option::Some(after),
+                }
+            }
+            *self = Self::new();
+            if let ::std::option::Option::Some(p) = prior {
+                if !p.is_empty() {
+                    self.patch_prior.insert(fid, p);
+                }
+            }
+            self.ensure.insert(fid, val);
+            ::std::result::Result::Ok(())
+      {{#else}}
+            if self.remove.contains(fid) {
+                self.undo_changes(fid)?;
+                self.ensure.insert(fid, val.empty_like());
+                self.patch_after.insert(fid, val.into_assign_patch()?);
+                return ::std::result::Result::Ok(());
+            }
+            if self.ensure.contains_key(fid) {
+                return ::std::result::Result::Ok(());
+            }
+            if let ::std::option::Option::Some(after) = self.patch_after.remove(fid) {
+                match self.patch_prior.get_mut(fid) {
+                    ::std::option::Option::Some(p) => p.merge_from(&after)?,
+                    ::std::option::Option::None => {
+                        self.patch_prior.insert(fid, after);
+                    }
+                }
+            }
+            self.ensure.insert(fid, val);
+            ::std::result::Result::Ok(())
+      {{/if s.is_union?}}
+        }
+
+      {{#each s.fields as |f|}}
+        {{#if f.assign_only?}}
+        #[inline]
+        pub fn patch_{{f.method_suffix}}(&mut self) -> ::std::result::Result<&mut {{f.patch_type}}, ::fbthrift_safe_patch::PatchError> {
+            self.ensure_patchable()?;
+          {{#if f.box_in_enum?}}
+            self.ensure_entry({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::boxed::Box::new(::std::default::Default::default())))?;
+          {{#else}}
+            self.ensure_entry({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::default::Default::default()))?;
+          {{/if f.box_in_enum?}}
+            let target = if self.ensure.contains_key({{f.fid}}) || self.remove.contains({{f.fid}}) {
+                &mut self.patch_after
+            } else {
+                &mut self.patch_prior
+            };
+          {{#if f.box_in_enum?}}
+            match target.get_or_insert_with({{f.fid}}, || __{{s.ident}}FieldPatch::{{f.variant}}(::std::boxed::Box::new(<{{f.patch_type}} as ::std::default::Default>::default()))) {
+                __{{s.ident}}FieldPatch::{{f.variant}}(p) => ::std::result::Result::Ok(p.as_mut()),
+                _ => ::std::unreachable!("field {{f.fid}} must hold variant {{f.variant}}"),
+            }
+          {{#else}}
+            match target.get_or_insert_with({{f.fid}}, || __{{s.ident}}FieldPatch::{{f.variant}}(<{{f.patch_type}} as ::std::default::Default>::default())) {
+                __{{s.ident}}FieldPatch::{{f.variant}}(p) => ::std::result::Result::Ok(p),
+                _ => ::std::unreachable!("field {{f.fid}} must hold variant {{f.variant}}"),
+            }
+          {{/if f.box_in_enum?}}
+        }
+
+          {{#if (not s.is_union?)}}
+        #[inline]
+        pub fn remove_{{f.method_suffix}}(&mut self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            self.undo_changes({{f.fid}})?;
+            self.remove.insert({{f.fid}});
+            ::std::result::Result::Ok(())
+        }
+
+          {{/if (not s.is_union?)}}
+        {{#else if f.accepts_ensure_value?}}
+        #[inline]
+        pub fn if_set_{{f.method_suffix}}(&mut self) -> ::std::result::Result<&mut {{f.patch_type}}, ::fbthrift_safe_patch::PatchError> {
+            self.ensure_patchable()?;
+            let target = if self.ensure.contains_key({{f.fid}}) || self.remove.contains({{f.fid}}) {
+                &mut self.patch_after
+            } else {
+                &mut self.patch_prior
+            };
+          {{#if f.box_in_enum?}}
+            match target.get_or_insert_with({{f.fid}}, || __{{s.ident}}FieldPatch::{{f.variant}}(::std::boxed::Box::new(<{{f.patch_type}} as ::std::default::Default>::default()))) {
+                __{{s.ident}}FieldPatch::{{f.variant}}(p) => ::std::result::Result::Ok(p.as_mut()),
+                _ => ::std::unreachable!("field {{f.fid}} must hold variant {{f.variant}}"),
+            }
+          {{#else}}
+            match target.get_or_insert_with({{f.fid}}, || __{{s.ident}}FieldPatch::{{f.variant}}(<{{f.patch_type}} as ::std::default::Default>::default())) {
+                __{{s.ident}}FieldPatch::{{f.variant}}(p) => ::std::result::Result::Ok(p),
+                _ => ::std::unreachable!("field {{f.fid}} must hold variant {{f.variant}}"),
+            }
+          {{/if f.box_in_enum?}}
+        }
+
+        #[inline]
+        pub fn ensure_{{f.method_suffix}}(&mut self, value: &{{f.rust_type}}) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+          {{#if f.box_in_enum?}}
+            self.ensure_entry({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::boxed::Box::new(value.clone())))
+          {{#else}}
+            self.ensure_entry({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(value.clone()))
+          {{/if f.box_in_enum?}}
+        }
+
+        #[inline]
+        pub fn patch_{{f.method_suffix}}(&mut self) -> ::std::result::Result<&mut {{f.patch_type}}, ::fbthrift_safe_patch::PatchError> {
+            let default_val: {{f.rust_type}} = ::std::default::Default::default();
+            self.ensure_{{f.method_suffix}}(&default_val)?;
+            self.if_set_{{f.method_suffix}}()
+        }
+
+          {{#if (not s.is_union?)}}
+        #[inline]
+        pub fn remove_{{f.method_suffix}}(&mut self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            self.undo_changes({{f.fid}})?;
+            self.remove.insert({{f.fid}});
+            ::std::result::Result::Ok(())
+        }
+
+          {{/if (not s.is_union?)}}
+        {{#else}}
+        #[inline]
+        pub fn ensure_{{f.method_suffix}}(&mut self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+          {{#if f.box_in_enum?}}
+            self.ensure_entry({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::boxed::Box::new(::std::default::Default::default())))
+          {{#else}}
+            self.ensure_entry({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::default::Default::default()))
+          {{/if f.box_in_enum?}}
+        }
+
+        #[inline]
+        pub fn patch_{{f.method_suffix}}(&mut self) -> ::std::result::Result<&mut {{f.patch_type}}, ::fbthrift_safe_patch::PatchError> {
+            self.ensure_{{f.method_suffix}}()?;
+            let target = if self.ensure.contains_key({{f.fid}}) || self.remove.contains({{f.fid}}) {
+                &mut self.patch_after
+            } else {
+                &mut self.patch_prior
+            };
+          {{#if f.box_in_enum?}}
+            match target.get_or_insert_with({{f.fid}}, || __{{s.ident}}FieldPatch::{{f.variant}}(::std::boxed::Box::new(<{{f.patch_type}} as ::std::default::Default>::default()))) {
+                __{{s.ident}}FieldPatch::{{f.variant}}(p) => ::std::result::Result::Ok(p.as_mut()),
+                _ => ::std::unreachable!("field {{f.fid}} must hold variant {{f.variant}}"),
+            }
+          {{#else}}
+            match target.get_or_insert_with({{f.fid}}, || __{{s.ident}}FieldPatch::{{f.variant}}(<{{f.patch_type}} as ::std::default::Default>::default())) {
+                __{{s.ident}}FieldPatch::{{f.variant}}(p) => ::std::result::Result::Ok(p),
+                _ => ::std::unreachable!("field {{f.fid}} must hold variant {{f.variant}}"),
+            }
+          {{/if f.box_in_enum?}}
+        }
+
+        #[inline]
+        pub fn if_set_{{f.method_suffix}}(&mut self) -> ::std::result::Result<&mut {{f.patch_type}}, ::fbthrift_safe_patch::PatchError> {
+            self.patch_{{f.method_suffix}}()
+        }
+
+        #[inline]
+        pub fn remove_{{f.method_suffix}}(&mut self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            self.undo_changes({{f.fid}})?;
+            self.remove.insert({{f.fid}});
+            ::std::result::Result::Ok(())
+        }
+
+        {{/if f.assign_only?}}
+      {{/each}}
+    {{/if s.has_fields?}}
+    }
+
+    {{#if (and s.is_union? s.has_fields?)}}
+    impl {{s.ident}}Patch {
+        #[inline]
+        fn unpack_union_assign(&mut self, assigned: &{{s.rust_path}}) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            match assigned {
+      {{#each s.fields as |f|}}
+                {{s.rust_path}}::{{f.rust_field}}(v) => {
+                    let mut p = <{{f.patch_type}} as ::std::default::Default>::default();
+                    <{{f.patch_type}} as ::fbthrift_safe_patch::static_patch::StaticFieldPatch>::assign_value(&mut p, v)?;
+                    self.clear = true;
+        {{#if f.box_in_enum?}}
+                    self.ensure.insert({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::boxed::Box::new(::std::default::Default::default())));
+                    self.patch_after.insert({{f.fid}}, __{{s.ident}}FieldPatch::{{f.variant}}(::std::boxed::Box::new(p)));
+        {{#else}}
+                    self.ensure.insert({{f.fid}}, __{{s.ident}}Ensure::{{f.variant}}(::std::default::Default::default()));
+                    self.patch_after.insert({{f.fid}}, __{{s.ident}}FieldPatch::{{f.variant}}(p));
+        {{/if f.box_in_enum?}}
+                }
+      {{/each}}
+                _ => {
+                    self.clear = true;
+                }
+            }
+            ::std::result::Result::Ok(())
+        }
+    }
+
+    {{/if (and s.is_union? s.has_fields?)}}
+    impl {{s.ident}}Patch {
+        #[cold]
+        #[inline(never)]
+        fn decode_assign(
+            ttype: ::fbthrift_safe_patch::TType,
+            bool_val: ::std::option::Option<::std::primitive::bool>,
+            r: &mut ::fbthrift_safe_patch::CompactReader<'_>,
+        ) -> ::std::result::Result<::std::boxed::Box<{{s.rust_path}}>, ::fbthrift_safe_patch::PatchError> {
+            <::fbthrift_safe_patch::static_patch::ThriftStructCodec<{{s.rust_path}}> as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::decode_field(ttype, bool_val, r).map(::std::boxed::Box::new)
+        }
+    }
+
+    impl ::fbthrift_safe_patch::static_patch::StaticFieldPatch for {{s.ident}}Patch {
+        type Value = {{s.rust_path}};
+
+        #[inline]
+        fn is_empty(&self) -> ::std::primitive::bool {
+            {{s.ident}}Patch::is_empty(self)
+        }
+
+    {{#if s.has_fields?}}
+        #[inline]
+        fn min_safe_patch_version(&self) -> ::std::primitive::i32 {
+            let mut ver = 1;
+            for (_, p) in self.patch_prior.iter().chain(self.patch_after.iter()) {
+                ver = ver.max(p.min_safe_patch_version());
+            }
+            ver
+        }
+
+    {{/if s.has_fields?}}
+        #[inline]
+        fn assign_value(&mut self, value: &Self::Value) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            self.assign(value)
+        }
+
+        #[inline]
+        fn apply_in_place(&self, value: &mut Self::Value) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            if let ::std::option::Option::Some(ref assigned) = self.assign {
+                value.clone_from(assigned.as_ref());
+                return ::std::result::Result::Ok(());
+            }
+            if self.clear {
+                *value = ::std::default::Default::default();
+            }
+    {{#if s.has_fields?}}
+            if !self.clear {
+                for (_, sub) in self.patch_prior.iter() {
+                    match sub {
+{{#partial emit_apply_sub_arms s=s}}
+                    }
+                }
+            }
+      {{#if (not s.is_union?)}}
+            for &fid in self.remove.as_slice() {
+                match fid {
+        {{#each s.fields as |f|}}
+          {{#if f.is_optional?}}
+                    {{f.fid}} => value.{{f.rust_field}} = ::std::option::Option::None,
+          {{#else}}
+                    {{f.fid}} => value.{{f.rust_field}} = ::std::default::Default::default(),
+          {{/if f.is_optional?}}
+        {{/each}}
+                    _ => {}
+                }
+            }
+      {{/if (not s.is_union?)}}
+            for (fid, eval) in self.ensure.iter() {
+                if self.remove.contains(fid) {
+                    continue;
+                }
+                match eval {
+      {{#each s.fields as |f|}}
+        {{#if s.is_union?}}
+                    __{{s.ident}}Ensure::{{f.variant}}(v) => {
+                        if !::std::matches!(value, {{s.rust_path}}::{{f.rust_field}}(_)) {
+                            *value = {{s.rust_path}}::{{f.rust_field}}(({{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}}).clone());
+                        }
+                    }
+        {{#else if f.is_optional?}}
+                    __{{s.ident}}Ensure::{{f.variant}}(v) => {
+                        value.{{f.rust_field}}.get_or_insert_with(|| ({{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}}).clone());
+                    }
+        {{#else if f.is_terse?}}
+                    __{{s.ident}}Ensure::{{f.variant}}(v) => {
+                        if value.{{f.rust_field}} == <{{f.rust_type}} as ::std::default::Default>::default() {
+                            value.{{f.rust_field}} = ({{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}}).clone();
+                        }
+                    }
+        {{#else}}
+                    __{{s.ident}}Ensure::{{f.variant}}(v) => {
+                        if self.clear {
+                            value.{{f.rust_field}} = ({{#if f.box_in_enum?}}v.as_ref(){{#else}}v{{/if}}).clone();
+                        }
+                    }
+        {{/if s.is_union?}}
+      {{/each}}
+                }
+            }
+            for (fid, sub) in self.patch_after.iter() {
+                if self.clear && !self.ensure.contains_key(fid) {
+                    continue;
+                }
+                match sub {
+{{#partial emit_apply_sub_arms s=s}}
+                }
+            }
+    {{/if s.has_fields?}}
+            ::std::result::Result::Ok(())
+        }
+
+        fn merge_from(&mut self, other: &Self) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            if let ::std::option::Option::Some(ref assigned) = other.assign {
+                return self.assign(assigned.as_ref());
+            }
+            if other.clear {
+                self.clear();
+            }
+    {{#if s.has_fields?}}
+            if !other.clear {
+                for (fid, sub) in other.patch_prior.iter() {
+                    self.merge_field_patch(fid, sub)?;
+                }
+            }
+            for &fid in other.remove.as_slice() {
+                self.undo_changes(fid)?;
+                self.remove.insert(fid);
+            }
+            for (fid, val) in other.ensure.iter() {
+                self.ensure_entry(fid, val.clone())?;
+            }
+            for (fid, sub) in other.patch_after.iter() {
+                self.merge_field_patch(fid, sub)?;
+            }
+    {{/if s.has_fields?}}
+            ::std::result::Result::Ok(())
+        }
+
+        fn encode_compact(&self, w: &mut ::fbthrift_safe_patch::CompactWriter) {
+            let saved = w.begin_struct();
+            if let ::std::option::Option::Some(ref assigned) = self.assign {
+                <::fbthrift_safe_patch::static_patch::ThriftStructCodec<{{s.rust_path}}> as ::fbthrift_safe_patch::static_patch::ValueCodecMarker>::encode_field(
+                    assigned.as_ref(),
+                    ::fbthrift_safe_patch::PatchOp::Assign as ::std::primitive::i16,
+                    w,
+                );
+                w.end_struct(saved);
+                return;
+            }
+            if self.clear {
+                w.write_bool_field(::fbthrift_safe_patch::PatchOp::Clear as ::std::primitive::i16, true);
+            }
+    {{#if s.has_fields?}}
+            if !self.patch_prior.is_empty() && self.patch_prior.iter().any(|(_, p)| !p.is_empty()) {
+                w.write_field_header(::fbthrift_safe_patch::PatchOp::PatchPrior as ::std::primitive::i16, ::fbthrift_safe_patch::TType::Struct);
+                let inner = w.begin_struct();
+                for (fid, p) in self.patch_prior.iter() {
+                    if !p.is_empty() {
+                        w.write_field_header(fid, ::fbthrift_safe_patch::TType::Struct);
+                        p.encode_compact(w);
+                    }
+                }
+                w.end_struct(inner);
+            }
+            if !self.ensure.is_empty() {
+                w.write_field_header(::fbthrift_safe_patch::PatchOp::{{s.ensure_op}} as ::std::primitive::i16, ::fbthrift_safe_patch::TType::Struct);
+                let inner = w.begin_struct();
+                for (fid, val) in self.ensure.iter() {
+                    val.encode_field(fid, w);
+                }
+                w.end_struct(inner);
+            }
+            if !self.patch_after.is_empty() && self.patch_after.iter().any(|(_, p)| !p.is_empty()) {
+                w.write_field_header(::fbthrift_safe_patch::PatchOp::PatchAfter as ::std::primitive::i16, ::fbthrift_safe_patch::TType::Struct);
+                let inner = w.begin_struct();
+                for (fid, p) in self.patch_after.iter() {
+                    if !p.is_empty() {
+                        w.write_field_header(fid, ::fbthrift_safe_patch::TType::Struct);
+                        p.encode_compact(w);
+                    }
+                }
+                w.end_struct(inner);
+            }
+            if !self.remove.is_empty() {
+                w.write_field_header(::fbthrift_safe_patch::PatchOp::Remove as ::std::primitive::i16, ::fbthrift_safe_patch::TType::List);
+                let slice = self.remove.as_slice();
+                w.write_sequence_header(::fbthrift_safe_patch::TType::I16, slice.len());
+                for &fid in slice {
+                    w.write_i16(fid);
+                }
+            }
+    {{/if s.has_fields?}}
+            w.end_struct(saved);
+        }
+
+        #[inline(never)]
+        fn decode_compact(r: &mut ::fbthrift_safe_patch::CompactReader<'_>) -> ::std::result::Result<Self, ::fbthrift_safe_patch::PatchError> {
+            let saved = r.begin_struct()?;
+            let mut patch = Self::new();
+            while let ::std::option::Option::Some((fid, ttype, bool_val)) = r.read_field_begin()? {
+                match fid {
+                    f if f == ::fbthrift_safe_patch::PatchOp::Assign as ::std::primitive::i16 => {
+                        patch.assign = ::std::option::Option::Some(Self::decode_assign(ttype, bool_val, r)?);
+                    }
+                    f if f == ::fbthrift_safe_patch::PatchOp::Clear as ::std::primitive::i16 => {
+                        patch.clear = <::std::primitive::bool as ::fbthrift_safe_patch::static_patch::CompactCodec>::decode_compact_field(ttype, bool_val, r)?;
+                    }
+    {{#if s.has_fields?}}
+                    f if f == ::fbthrift_safe_patch::PatchOp::Remove as ::std::primitive::i16 => {
+                        if ttype != ::fbthrift_safe_patch::TType::List {
+                            return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::FieldTypeMismatch {
+                                op: fid,
+                                expected: ::fbthrift_safe_patch::TType::List,
+                                actual: ttype,
+                            });
+                        }
+                        let (elem_ty, len) = r.read_sequence_header()?;
+                        if len > 0 && elem_ty != ::fbthrift_safe_patch::TType::I16 {
+                            return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::FieldTypeMismatch {
+                                op: fid,
+                                expected: ::fbthrift_safe_patch::TType::I16,
+                                actual: elem_ty,
+                            });
+                        }
+                        for _ in 0..len {
+                            patch.remove.insert(r.read_i16()?);
+                        }
+                    }
+                    f if f == ::fbthrift_safe_patch::PatchOp::{{s.ensure_op}} as ::std::primitive::i16 => {
+                        if ttype != ::fbthrift_safe_patch::TType::Struct {
+                            return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::FieldTypeMismatch {
+                                op: fid,
+                                expected: ::fbthrift_safe_patch::TType::Struct,
+                                actual: ttype,
+                            });
+                        }
+                        let inner = r.begin_struct()?;
+                        while let ::std::option::Option::Some((efid, ety, eb)) = r.read_field_begin()? {
+                            if let ::std::option::Option::Some(ev) = __{{s.ident}}Ensure::decode_for_field(efid, ety, eb, r)? {
+                                patch.ensure.insert(efid, ev);
+                            }
+                        }
+                        r.end_struct(inner);
+                    }
+                    f if f == ::fbthrift_safe_patch::PatchOp::PatchPrior as ::std::primitive::i16 => {
+                        if ttype != ::fbthrift_safe_patch::TType::Struct {
+                            return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::FieldTypeMismatch {
+                                op: fid,
+                                expected: ::fbthrift_safe_patch::TType::Struct,
+                                actual: ttype,
+                            });
+                        }
+                        __{{s.ident}}FieldPatch::decode_into_map(r, &mut patch.patch_prior)?;
+                    }
+                    f if f == ::fbthrift_safe_patch::PatchOp::PatchAfter as ::std::primitive::i16 => {
+                        if ttype != ::fbthrift_safe_patch::TType::Struct {
+                            return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::FieldTypeMismatch {
+                                op: fid,
+                                expected: ::fbthrift_safe_patch::TType::Struct,
+                                actual: ttype,
+                            });
+                        }
+                        __{{s.ident}}FieldPatch::decode_into_map_outlined(r, &mut patch.patch_after)?;
+                    }
+    {{/if s.has_fields?}}
+                    unknown => {
+                        return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::UnknownPatchOp {
+                            patch_kind: "{{s.ident}}Patch",
+                            field_id: unknown,
+                        });
+                    }
+                }
+            }
+            r.end_struct(saved);
+            if let ::std::option::Option::Some(assigned) = patch.assign.take() {
+                patch = Self::new();
+                patch.assign = ::std::option::Option::Some(assigned);
+            }
+            ::std::result::Result::Ok(patch)
+        }
+
+        fn apply_compact_field(
+            prior: ::std::option::Option<&Self>,
+            after: ::std::option::Option<&Self>,
+            field_id: ::std::primitive::i16,
+            ttype: ::fbthrift_safe_patch::TType,
+            _bool_val: ::std::option::Option<::std::primitive::bool>,
+            r: &mut ::fbthrift_safe_patch::CompactReader<'_>,
+            w: &mut ::fbthrift_safe_patch::CompactWriter,
+        ) -> ::std::result::Result<(), ::fbthrift_safe_patch::PatchError> {
+            if ttype != ::fbthrift_safe_patch::TType::Struct {
+                return ::std::result::Result::Err(::fbthrift_safe_patch::PatchError::FieldTypeMismatch {
+                    op: field_id,
+                    expected: ::fbthrift_safe_patch::TType::Struct,
+                    actual: ttype,
+                });
+            }
+            let raw = r.read_raw_struct_slice()?;
+            w.write_field_header(field_id, ::fbthrift_safe_patch::TType::Struct);
+            match (prior, after) {
+                (::std::option::Option::Some(p), ::std::option::Option::Some(a)) => {
+                    let mid = p.apply_to_compact(raw)?;
+                    let final_bytes = a.apply_to_compact(&mid)?;
+                    w.write_raw_bytes(&final_bytes);
+                }
+                (::std::option::Option::Some(p), ::std::option::Option::None) => {
+                    let final_bytes = p.apply_to_compact(raw)?;
+                    w.write_raw_bytes(&final_bytes);
+                }
+                (::std::option::Option::None, ::std::option::Option::Some(a)) => {
+                    let final_bytes = a.apply_to_compact(raw)?;
+                    w.write_raw_bytes(&final_bytes);
+                }
+                (::std::option::Option::None, ::std::option::Option::None) => {
+                    w.write_raw_bytes(raw);
+                }
+            }
+            ::std::result::Result::Ok(())
+        }
+    }
+
+  {{/let partial}}
