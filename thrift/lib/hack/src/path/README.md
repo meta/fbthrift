@@ -54,6 +54,7 @@ map<string, list<set<i64>>>["key"][3]{-1}
 | `ThriftPath::traverse` | Follow a path through a value. | 2 |
 | `ThriftPath::replace` | A copy of a value with the value at the path replaced. | 2 |
 | `ThriftValueDiffer`, `ThriftValueDifference` | Every place two values of one type differ, with its path and both sides; for test assertions and protocol parity checks. | First consumer |
+| `ThriftSchemaValidator`, `ThriftSchemaValidationResult`, `ThriftSchemaValidationResultWithPaths`, `ThriftUnknownFieldInfo`, `ThriftMismatchedFieldInfo` | Whether compact or binary bytes may hold a value of a type, checking wire types without reading the value; with paths, the unknown and mismatched fields found. C++ `validateBlob` and `validateBlobWithPaths`. | Gap port |
 
 ## How it works
 
@@ -107,3 +108,6 @@ Every step needs the type at that point, to check the next step and key and to p
 | `SimpleJSONProtocolWriter` + `serializeValue` | `TSimpleJSONProtocol` (C++ switches) + `IThriftDynamicValue::writeTo`, `ThriftDynamicValue::readFrom` |
 | `InvalidPathAccessError` | `ThriftInvalidPathAccessException` |
 | `DynamicRef` (mutable) traversal | `ThriftPath::replace`, returning a copy |
+| `validateBlob`, `validateBlobWithPaths` (`protocol/SchemaValidator.h`) | `ThriftSchemaValidator::validate`, `validateWithPaths`; compact and binary only, as C++ supports |
+| `ValidationState` (optional pointer) | a nullable `ThriftPathBuilder` argument; the found fields are the validator's own lists |
+| `peekDynamicValue` checkpoint and restore | the element's bytes are skipped and sliced, read for the path, and validated from the slice |
