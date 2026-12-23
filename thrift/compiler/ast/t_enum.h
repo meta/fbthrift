@@ -66,7 +66,7 @@ class t_enum final : public t_type {
   t_enum_value_list values_;
   node_list<t_const> constants_;
   // Sorted (value, position) pairs with the first position for each value.
-  std::vector<std::pair<int32_t, std::size_t>> value_index_;
+  std::vector<std::pair<int32_t, uint32_t>> value_index_;
   // Sorted (name hash, position) pairs.
   std::vector<std::pair<std::size_t, std::size_t>> name_index_;
   int32_t unused_ = default_unused;

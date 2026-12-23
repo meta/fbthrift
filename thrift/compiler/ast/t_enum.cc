@@ -66,7 +66,7 @@ void t_enum::set_values(t_enum_value_list values) {
   for (std::size_t i = 0; i < values_.size(); ++i) {
     const t_enum_value& value = *values_[i];
     constants_.push_back(make_constant(value));
-    value_index_.emplace_back(value.get_value(), i);
+    value_index_.emplace_back(value.get_value(), static_cast<uint32_t>(i));
     name_index_.emplace_back(hash_name(value.name()), i);
   }
   // Pairs order by key, then position, so the first value wins.
@@ -92,7 +92,7 @@ void t_enum::append_value(std::unique_ptr<t_enum_value> enum_value) {
   constants_.push_back(std::move(constant));
   auto itr = find_key(value_index_, value);
   if (itr == value_index_.end() || itr->first != value) {
-    value_index_.emplace(itr, value, position);
+    value_index_.emplace(itr, value, static_cast<uint32_t>(position));
   }
   name_index_.emplace(
       std::upper_bound(
