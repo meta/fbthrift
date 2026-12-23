@@ -19,7 +19,7 @@
 module thrift.path;
 
 /**
- * The types of C++ `PathTest`:
+ * The types of C++ `PathTest`, and ones for the traversal and differ tests:
  *
  *   struct UserProfile { 1: string name; 2: list<i32> scores;
  *                        3: set<i32> tags; 4: optional any metadata; }
@@ -31,7 +31,11 @@ module thrift.path;
  *   IntList, IntSet, IntMap: opaque aliases of list<i32>, set<i32>,
  *                            map<i32, string>
  *   Id: opaque alias of i64
- *   union Choice { 1: i32 number; 2: string text; }  (traversal tests)
+ *   union Choice { 1: i32 number; 2: string text; }  (traversal, differ)
+ *   struct Point { 1: i32 x; 2: i32 y; }            (differ tests)
+ *   struct Record { 1: string name; 2: list<i32> scores; 3: set<string> tags;
+ *                   4: map<string, Point> points; 5: optional i32 rank;
+ *                   6: Choice choice; 7: double ratio; }  (differ tests)
  */
 <<Oncalls('thrift')>>
 final class ThriftPathTestFixture {
@@ -46,6 +50,8 @@ final class ThriftPathTestFixture {
   const string MAP_ALIAS = 'meta.com/thrift/test/IntMap';
   const string ID = 'meta.com/thrift/test/Id';
   const string CHOICE = 'meta.com/thrift/test/Choice';
+  const string POINT = 'meta.com/thrift/test/Point';
+  const string RECORD = 'meta.com/thrift/test/Record';
 
   public static function typeSystem(): ThriftSerializedTypeSystem {
     $field = (
@@ -152,6 +158,37 @@ final class ThriftPathTestFixture {
             presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
             type_id=ThriftTypeIds::string(),
           ),
+        ]),
+      )
+      ->addType(
+        self::POINT,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(1, 'x', ThriftTypeIds::i32()),
+          $field(2, 'y', ThriftTypeIds::i32()),
+        ]),
+      )
+      ->addType(
+        self::RECORD,
+        ThriftTypeDefinitionHelper::struct(vec[
+          $field(1, 'name', ThriftTypeIds::string()),
+          $field(2, 'scores', ThriftTypeIds::list(ThriftTypeIds::i32())),
+          $field(3, 'tags', ThriftTypeIds::set(ThriftTypeIds::string())),
+          $field(
+            4,
+            'points',
+            ThriftTypeIds::map(
+              ThriftTypeIds::string(),
+              ThriftTypeIds::uri(self::POINT),
+            ),
+          ),
+          ThriftTypeDefinitionHelper::field(
+            id=5,
+            name='rank',
+            presence=facebook\thrift\type_system\PresenceQualifier::OPTIONAL,
+            type_id=ThriftTypeIds::i32(),
+          ),
+          $field(6, 'choice', ThriftTypeIds::uri(self::CHOICE)),
+          $field(7, 'ratio', ThriftTypeIds::double()),
         ]),
       )
       ->build();

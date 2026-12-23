@@ -52,6 +52,7 @@ map<string, list<set<i64>>>["key"][3]{-1}
 | `ThriftPath`, `ThriftPathComponent` and one final class per step | Path value with inspectable steps, from `ThriftPathBuilder::path()`. | 1 |
 | `ThriftPathBuilder::fromString(ThriftTypeSystem, ThriftTypeRef, string)` | Parser; signature as in C++. | 1 |
 | `ThriftPath::traverse` | Follow a path through a value. | 2 |
+| `ThriftValueDiffer`, `ThriftValueDifference` | Every place two values of one type differ, with its path and both sides; for test assertions and protocol parity checks. | First consumer |
 
 ## How it works
 

@@ -68,7 +68,7 @@ Each commit typechecks and passes tests on its own.
 |---|---|---|
 | 5 | `traverse` | `ThriftPath::traverse` over `IThriftDynamicValue`; callers convert generated objects with `ThriftDynamicBridge::toDynamicValue`. Ported traversal tests from `DynamicValueTest.cpp`. |
 
-First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks.
+First consumer, after phase 1: a Thrift value differ that reports the path of every differing leaf, for test assertions and protocol parity checks. Done: `ThriftValueDiffer::diff` over dynamic values.
 
 ## Risks and open questions
 
