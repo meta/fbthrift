@@ -47,7 +47,7 @@ The cross-language test is a new test case kind in Thrift conformance (`fbcode/t
 | 0c | Harness and C++ server | Harness support for the case kind; `path` in the C++ handler, building its type system from the request; C++ test target. |
 | 0d | Hack target | `path-test-hack` on the existing Hack `ConformanceService` tier, where every case conforms. |
 | 0d-py | Python server | `path` in the Python conformance server with `thrift.python.schema.path`; `path-test-python`. Differences from C++ are listed as nonconforming. |
-| 0e | Type entries | `if/type_system_fixture.thrift` holds every fact an entry records; `gen-type-system-entries` writes the compact `SerializableTypeSystem` C++ `SerializableTypeSystemBuilder` builds for it, without source info (its locator names the file C++ was built from). Before type system phase 2: the Hack converter must produce the same bytes. |
+| 0e | Type entries | `if/type_system_fixture.thrift` holds every fact an entry records. The `schema` case kind (`ConformanceService.schema`, `gen-schema`) asks a server for the type system of fixture types it links in, without source info, whose locator names the file each language was built from, and compares it with the one C++ `SerializableTypeSystemBuilder` builds. Hack answers from `ThriftLinkedTypeSystem`. |
 | 0f | Traversal cases | `PathRequest.value` carries a value (a compact `SerializableRecord`) to follow the built steps through; `PathResponse.selected` holds the selected value, unset when nothing is selected. A `PathTraverse` test; C++ and Python servers. Before Path phase 2. |
 
 Carrying the types in the request lets the Hack handler use `ThriftSerializedTypeSystem` before generated types exist. `path-test-hack` calls the deployed Hack `ConformanceService` tier.
