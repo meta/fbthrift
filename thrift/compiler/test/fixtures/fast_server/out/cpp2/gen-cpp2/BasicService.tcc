@@ -3141,8 +3141,7 @@ void BasicServiceAppAdapter::process_large_run(
   //       handler takes `std::unique_ptr<T>` — store complex args as
   //       unique_ptr so we can std::move() them at dispatch.
   struct ArgsState {
-    std::unique_ptr<::cpp2::test::LargePayload> uarg_value =
-        std::make_unique<::cpp2::test::LargePayload>();
+    std::unique_ptr<::cpp2::test::LargePayload> uarg_value = std::make_unique<::cpp2::test::LargePayload>();
 
     ::cpp2::test::BasicService_large_pargs pargs() {
       ::cpp2::test::BasicService_large_pargs args;
@@ -3269,8 +3268,7 @@ void BasicServiceAppAdapter::process_buildItem_run(
   //       handler takes `std::unique_ptr<T>` — store complex args as
   //       unique_ptr so we can std::move() them at dispatch.
   struct ArgsState {
-    std::unique_ptr<::cpp2::test::DataItem> uarg_template_ =
-        std::make_unique<::cpp2::test::DataItem>();
+    std::unique_ptr<::cpp2::test::DataItem> uarg_template_ = std::make_unique<::cpp2::test::DataItem>();
     ::std::int32_t uarg_id{0};
 
     ::cpp2::test::BasicService_buildItem_pargs pargs() {
@@ -3527,8 +3525,7 @@ void BasicServiceAppAdapter::process_secureLookup_run(
   //       unique_ptr so we can std::move() them at dispatch.
   struct ArgsState {
     ::std::int32_t uarg_id{0};
-    std::unique_ptr<::std::string> uarg_user =
-        std::make_unique<::std::string>();
+    std::unique_ptr<::std::string> uarg_user = std::make_unique<::std::string>();
 
     ::cpp2::test::BasicService_secureLookup_pargs pargs() {
       ::cpp2::test::BasicService_secureLookup_pargs args;

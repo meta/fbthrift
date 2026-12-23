@@ -103,19 +103,7 @@ void {{service_cpp_name}}AsyncProcessor::executeRequest_{{#if interface.interact
   // so async calls don't accidentally use it
   iface_->setRequestContext(nullptr);
   struct ArgsState {
-      {{#each function.params.fields as |param|}}
-        {{#if (not param.type.resolves_to_complex_return?)}}
-          {{#if param.type.enum?}}
-    {{param.cpp_type}} uarg_{{param.cpp_name}}{static_cast<{{param.cpp_type}}>(0)};
-          {{#else}}
-    {{param.cpp_type}} uarg_{{param.cpp_name}}{0};
-          {{/if param.type.enum?}}
-        {{#else if function.stack_arguments?}}
-    {{param.cpp_type}} uarg_{{param.cpp_name}};
-        {{#else}}
-    std::unique_ptr<{{param.cpp_type}}> uarg_{{param.cpp_name}} = std::make_unique<{{param.cpp_type}}>();
-        {{/if (not param.type.resolves_to_complex_return?)}}
-      {{/each}}
+{{#partial server.args_state_fields function=function}}
     {{service_cpp_name}}_{{#if interface.interaction?}}{{interface.name}}_{{/if}}{{function.cpp_name}}_pargs pargs() {
       {{service_cpp_name}}_{{#if interface.interaction?}}{{interface.name}}_{{/if}}{{function.cpp_name}}_pargs args;
       {{#each (array.enumerate function.params.fields) as |param_index param|}}

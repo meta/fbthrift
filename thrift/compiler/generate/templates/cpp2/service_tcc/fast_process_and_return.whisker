@@ -163,20 +163,7 @@ void {{interface.cpp_name}}AppAdapter::process_{{function.cpp_name}}_run(
   //       handler takes `std::unique_ptr<T>` — store complex args as
   //       unique_ptr so we can std::move() them at dispatch.
   struct ArgsState {
-    {{#each function.params.fields as |param|}}
-      {{#if (not param.type.resolves_to_complex_return?)}}
-        {{#if param.type.enum?}}
-    {{param.cpp_type}} uarg_{{param.cpp_name}}{static_cast<{{param.cpp_type}}>(0)};
-        {{#else}}
-    {{param.cpp_type}} uarg_{{param.cpp_name}}{0};
-        {{/if param.type.enum?}}
-      {{#else if function.stack_arguments?}}
-    {{param.cpp_type}} uarg_{{param.cpp_name}};
-      {{#else}}
-    std::unique_ptr<{{param.cpp_type}}> uarg_{{param.cpp_name}} =
-        std::make_unique<{{param.cpp_type}}>();
-      {{/if (not param.type.resolves_to_complex_return?)}}
-    {{/each}}
+{{#partial server.args_state_fields function=function}}
 
     ::{{interface.cpp_qualified_namespace}}::{{interface.cpp_name}}_{{function.prefixed_name}}_pargs pargs() {
       ::{{interface.cpp_qualified_namespace}}::{{interface.cpp_name}}_{{function.prefixed_name}}_pargs args;
