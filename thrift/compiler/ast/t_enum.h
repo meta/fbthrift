@@ -16,10 +16,11 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
-#include <map>
 #include <memory>
-#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include <thrift/compiler/ast/node_list.h>
 #include <thrift/compiler/ast/t_const.h>
@@ -40,7 +41,9 @@ class t_enum final : public t_type {
   t_enum(const t_program* program, std::string name)
       : t_type(program, std::move(name)) {}
 
+  // Leaves the enum empty if an implicit value overflows.
   void set_values(t_enum_value_list values);
+  // Takes O(n) time to keep the indexes sorted. Use set_values for batches.
   void append_value(std::unique_ptr<t_enum_value> enum_value);
   node_list_view<t_enum_value> values() { return values_; }
   node_list_view<const t_enum_value> values() const { return values_; }
@@ -62,8 +65,10 @@ class t_enum final : public t_type {
  private:
   t_enum_value_list values_;
   node_list<t_const> constants_;
-  std::map<int32_t, const t_enum_value*> value_map_;
-  std::unordered_map<std::string_view, const t_const*> consts_by_name_;
+  // Sorted (value, position) pairs with the first position for each value.
+  std::vector<std::pair<int32_t, std::size_t>> value_index_;
+  // Sorted (name hash, position) pairs.
+  std::vector<std::pair<std::size_t, std::size_t>> name_index_;
   int32_t unused_ = default_unused;
 
   /**
@@ -74,15 +79,7 @@ class t_enum final : public t_type {
    */
   void update_unused(int32_t val);
 
-  void append(
-      std::unique_ptr<t_enum_value> enum_value,
-      std::unique_ptr<t_const> constant) {
-    update_unused(enum_value->get_value());
-    value_map_.emplace(enum_value->get_value(), enum_value.get());
-    consts_by_name_.emplace(enum_value->name(), constant.get());
-    values_.push_back(std::move(enum_value));
-    constants_.push_back(std::move(constant));
-  }
+  std::unique_ptr<t_const> make_constant(const t_enum_value& enum_value) const;
 };
 
 } // namespace apache::thrift::compiler

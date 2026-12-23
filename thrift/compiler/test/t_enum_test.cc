@@ -16,7 +16,12 @@
 
 #include <thrift/compiler/ast/t_enum.h>
 
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <stdexcept>
 #include <string>
+#include <utility>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -74,6 +79,62 @@ TEST(TEnumTest, NameLookupAfterAppend) {
   EXPECT_EQ(def.find_const_by_name("999")->value()->get_integer(), 999);
   EXPECT_EQ(def.find_const_by_name("missing"), nullptr);
   EXPECT_EQ(def.find_value(-1), &def.values().front());
+}
+
+TEST(TEnumTest, FirstNameWins) {
+  t_program program("program.thrift", "program.thrift");
+  t_enum def(&program, "Enum");
+  const std::string embedded("X\0Y", 3);
+  def.append_value(std::make_unique<t_enum_value>("", 1));
+  def.append_value(std::make_unique<t_enum_value>(embedded, 2));
+  const auto* empty = def.find_const_by_name("");
+  const auto* original = def.find_const_by_name(embedded);
+  ASSERT_NE(empty, nullptr);
+  ASSERT_NE(original, nullptr);
+  for (int i = 3; i < 100; ++i) {
+    def.append_value(std::make_unique<t_enum_value>(std::to_string(i), i));
+  }
+  def.append_value(std::make_unique<t_enum_value>("", 100));
+  def.append_value(std::make_unique<t_enum_value>(embedded, 101));
+  EXPECT_EQ(def.find_const_by_name(""), empty);
+  EXPECT_EQ(def.find_const_by_name(embedded), original);
+  EXPECT_EQ(def.find_const_by_name("X"), nullptr);
+  EXPECT_EQ(def.find_value(101), &def.values().back());
+}
+
+TEST(TEnumTest, UnsortedValuesAndAliases) {
+  t_program program("program.thrift", "program.thrift");
+  t_enum def(&program, "Enum");
+  t_enum_value_list values;
+  values.push_back(std::make_unique<t_enum_value>("A", 113));
+  values.push_back(std::make_unique<t_enum_value>("B", 5));
+  values.push_back(std::make_unique<t_enum_value>("C", 113));
+  values.push_back(std::make_unique<t_enum_value>("B", 6));
+  def.set_values(std::move(values));
+  EXPECT_EQ(def.unused(), 114);
+  EXPECT_EQ(def.find_value(113), &def.values()[0]);
+  EXPECT_EQ(def.find_value(5), &def.values()[1]);
+  EXPECT_EQ(def.find_value(6), &def.values()[3]);
+  EXPECT_EQ(def.find_const_by_name("B"), &def.consts()[1]);
+  EXPECT_EQ(def.find_const_by_name("C"), &def.consts()[2]);
+}
+
+TEST(TEnumTest, ImplicitValueOverflow) {
+  t_program program("program.thrift", "program.thrift");
+  t_enum def(&program, "Enum");
+  t_enum_value_list values;
+  values.push_back(std::make_unique<t_enum_value>("MAX", INT32_MAX));
+  values.push_back(std::make_unique<t_enum_value>("NEXT"));
+  EXPECT_THROW(def.set_values(std::move(values)), std::runtime_error);
+  EXPECT_TRUE(def.values().empty());
+  EXPECT_TRUE(def.consts().empty());
+  EXPECT_EQ(def.find_value(INT32_MAX), nullptr);
+  EXPECT_EQ(def.find_const_by_name("MAX"), nullptr);
+  def.append_value(std::make_unique<t_enum_value>("LAST", INT32_MAX));
+  EXPECT_EQ(def.find_value(INT32_MAX), &def.values().front());
+  EXPECT_THROW(
+      def.append_value(std::make_unique<t_enum_value>("NEXT")),
+      std::runtime_error);
 }
 
 TEST(TEnumTest, SetValuesReplacesNameLookup) {
