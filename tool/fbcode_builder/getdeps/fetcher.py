@@ -52,12 +52,39 @@ def _validate_archive_members(names: list[str], dest_dir: str | Path) -> None:
             raise ValueError(f"Blocked path traversal in archive: {name!r}")
 
 
+def _validate_archive_links(
+    members: list[tarfile.TarInfo], dest_dir: str | Path
+) -> None:
+    """Validate tar link targets, which the member-name check does not cover:
+    a link whose own name stays inside dest_dir can still point outside it."""
+    dest = Path(dest_dir).resolve()
+    for member in members:
+        if not (member.issym() or member.islnk()):
+            continue
+        if Path(member.linkname).is_absolute():
+            raise ValueError(
+                f"Blocked absolute link target in archive: {member.name!r} -> "
+                f"{member.linkname!r}"
+            )
+        # tar resolves a symlink against the directory holding it and a hard
+        # link against the extraction root, as tarfile's "data" filter does.
+        base = (dest / member.name).parent if member.issym() else dest
+        try:
+            (base / member.linkname).resolve().relative_to(dest)
+        except ValueError:
+            raise ValueError(
+                f"Blocked link target outside archive root: {member.name!r} -> "
+                f"{member.linkname!r}"
+            )
+
+
 def safe_extractall(
     archive: tarfile.TarFile | zipfile.ZipFile, dest: str | Path
 ) -> None:
     """Safely extract a tar or zip archive with path traversal protection."""
     if isinstance(archive, tarfile.TarFile):
         _validate_archive_members(archive.getnames(), dest)
+        _validate_archive_links(archive.getmembers(), dest)
         try:
             archive.extractall(dest, filter="data")
         except TypeError:
