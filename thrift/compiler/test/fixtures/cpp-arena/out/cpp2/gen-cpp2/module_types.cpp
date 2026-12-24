@@ -146,7 +146,7 @@ Fields::Fields() :
 
 Fields::~Fields() {
   if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
-    __fbthrift_destroy_off_resource_parts();
+    __fbthrift_teardown_on_arena();
   } else {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_fbstring));
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_custom));
@@ -157,7 +157,7 @@ Fields::~Fields() {
   }
 }
 
-void Fields::__fbthrift_destroy_off_resource_parts() {
+void Fields::__fbthrift_teardown_on_arena() {
   ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<6>>(this->__fbthrift_field_fbstring);
   ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<5>>(this->__fbthrift_field_custom);
   ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<4>>(this->__fbthrift_field_id);
@@ -332,14 +332,14 @@ WholeStruct::WholeStruct() :
 
 WholeStruct::~WholeStruct() {
   if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
-    __fbthrift_destroy_off_resource_parts();
+    __fbthrift_teardown_on_arena();
   } else {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_id));
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_names));
   }
 }
 
-void WholeStruct::__fbthrift_destroy_off_resource_parts() {
+void WholeStruct::__fbthrift_teardown_on_arena() {
   ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeStruct, ::apache::thrift::field_id<2>>(this->__fbthrift_field_id);
   ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeStruct, ::apache::thrift::field_id<1>>(this->__fbthrift_field_names);
 }
@@ -513,14 +513,14 @@ ArenaMember& ArenaMember::operator=(const ArenaMember& other) {
 
 ArenaMember::~ArenaMember() {
   if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
-    __fbthrift_destroy_off_resource_parts();
+    __fbthrift_teardown_on_arena();
   } else {
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_plain));
     ::std::destroy_at(::std::addressof(this->__fbthrift_field_arena));
   }
 }
 
-void ArenaMember::__fbthrift_destroy_off_resource_parts() {
+void ArenaMember::__fbthrift_teardown_on_arena() {
   ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<ArenaMember, ::apache::thrift::field_id<2>>(this->__fbthrift_field_plain);
   ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<ArenaMember, ::apache::thrift::field_id<1>>(this->__fbthrift_field_arena);
 }
