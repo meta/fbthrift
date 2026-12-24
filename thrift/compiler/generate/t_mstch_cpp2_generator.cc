@@ -2029,6 +2029,10 @@ class t_mstch_cpp2_generator : public t_whisker_generator {
       return cpp2::is_stack_arguments(compiler_options(), function) ||
           function.has_structured_annotation(kCppArenaUri);
     });
+    def.property("pmr_return?", &cpp2::is_arena_return);
+    def.property("arena?", [](const t_function& function) {
+      return function.has_structured_annotation(kCppArenaUri);
+    });
 
     def.property("event_based?", [this](const t_function& f) {
       const t_interface* parent = context().get_function_parent(&f);

@@ -55,9 +55,14 @@ void ArenaServiceAsyncProcessor::executeRequest_process(
   // so async calls don't accidentally use it
   iface_->setRequestContext(nullptr);
   struct ArgsState {
-    std::unique_ptr<::apache::thrift::pmr::Rebind<::std::string>::type> uarg_name = std::make_unique<::apache::thrift::pmr::Rebind<::std::string>::type>();
-    std::unique_ptr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> uarg_whole = std::make_unique<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type>();
-    std::unique_ptr<::test::fixtures::cpp_arena::Inner> uarg_inner = std::make_unique<::test::fixtures::cpp_arena::Inner>();
+    explicit ArgsState(std::unique_ptr<std::pmr::memory_resource> r)
+        : resource(std::move(r)) {}
+    // Declared first, so the arguments allocated from it are destroyed before
+    // it.
+    std::unique_ptr<std::pmr::memory_resource> resource;
+    apache::thrift::pmr::PmrUniquePtr<::apache::thrift::pmr::Rebind<::std::string>::type> uarg_name = folly::allocate_unique<::apache::thrift::pmr::Rebind<::std::string>::type>(std::pmr::polymorphic_allocator<>(resource.get()));
+    apache::thrift::pmr::PmrUniquePtr<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type> uarg_whole = folly::allocate_unique<::apache::thrift::pmr::Rebind<::test::fixtures::cpp_arena::WholeStruct>::type>(std::pmr::polymorphic_allocator<>(resource.get()));
+    apache::thrift::pmr::PmrUniquePtr<::test::fixtures::cpp_arena::Inner> uarg_inner = folly::allocate_unique<::test::fixtures::cpp_arena::Inner>(std::pmr::polymorphic_allocator<>(resource.get()));
     ArenaService_process_pargs pargs() {
       ArenaService_process_pargs args;
       args.get<0>().value = uarg_name.get();
@@ -73,7 +78,7 @@ void ArenaServiceAsyncProcessor::executeRequest_process(
         std::as_const(*uarg_inner)
       );
     }
-  } args;
+  } args{std::make_unique<std::pmr::monotonic_buffer_resource>()};
 
   auto ctxStack = apache::thrift::ContextStack::create(
       this->getEventHandlersSharedPtr(),

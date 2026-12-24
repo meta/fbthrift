@@ -121,7 +121,7 @@ void {{service_cpp_name}}AsyncProcessor::executeRequest_{{#if interface.interact
       {{/each}}
       );
     }
-  } args;
+  } args{{#if function.arena?}}{std::make_unique<std::pmr::monotonic_buffer_resource>()}{{/if}};
 
   auto ctxStack = apache::thrift::ContextStack::create(
       this->getEventHandlersSharedPtr(),

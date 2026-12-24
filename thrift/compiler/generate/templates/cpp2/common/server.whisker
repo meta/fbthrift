@@ -110,6 +110,13 @@ apache::thrift::ServiceHandler
 {{/let partial}}
 
 {{#let export partial args_state_fields |function|}}
+  {{#if function.arena?}}
+    explicit ArgsState(std::unique_ptr<std::pmr::memory_resource> r)
+        : resource(std::move(r)) {}
+    // Declared first, so the arguments allocated from it are destroyed before
+    // it.
+    std::unique_ptr<std::pmr::memory_resource> resource;
+  {{/if function.arena?}}
   {{#each function.params.fields as |param|}}
     {{#if (not param.type.resolves_to_complex_return?)}}
       {{#if param.type.enum?}}
@@ -117,6 +124,8 @@ apache::thrift::ServiceHandler
       {{#else}}
     {{param.cpp_type}} uarg_{{param.cpp_name}}{0};
       {{/if param.type.enum?}}
+    {{#else if function.arena?}}
+    apache::thrift::pmr::PmrUniquePtr<{{param.cpp_type}}> uarg_{{param.cpp_name}} = folly::allocate_unique<{{param.cpp_type}}>(std::pmr::polymorphic_allocator<>(resource.get()));
     {{#else if function.stack_arguments?}}
     {{param.cpp_type}} uarg_{{param.cpp_name}};
     {{#else}}

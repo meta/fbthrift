@@ -30,29 +30,44 @@ namespace {
 
 using PmrStrings = std::pmr::vector<std::pmr::string>;
 
-class Handler : public apache::thrift::ServiceHandler<ArenaRpc> {
+std::pmr::string joinOnRequestArena(
+    const std::pmr::string& key, const PmrStrings& keys, std::int64_t id) {
+  std::pmr::memory_resource* resource = key.get_allocator().resource();
+  if (dynamic_cast<std::pmr::monotonic_buffer_resource*>(resource) == nullptr ||
+      keys.get_allocator().resource() != resource) {
+    return "not on the request's memory resource";
+  }
+  std::pmr::string result = key;
+  for (const std::pmr::string& k : keys) {
+    result += ':';
+    result += k;
+  }
+  result += ':';
+  result += std::to_string(id);
+  return result;
+}
+
+class SyncHandler : public apache::thrift::ServiceHandler<ArenaRpc> {
  public:
   void sync_process(
       std::pmr::string& _return,
       const std::pmr::string& key,
       const PmrStrings& keys,
       std::int64_t id) override {
-    _return = key;
-    for (const std::pmr::string& k : keys) {
-      _return += ':';
-      _return += k;
-    }
-    _return += ':';
-    _return += std::to_string(id);
+    _return = joinOnRequestArena(key, keys, id);
   }
 };
 
-TEST(CppArenaRpcTest, ParametersAndReturnTypeArePmr) {
-  auto client = makeTestClient(std::make_shared<Handler>());
+std::pmr::string process(std::shared_ptr<ServiceHandler<ArenaRpc>> handler) {
+  auto client = makeTestClient(std::move(handler));
   std::pmr::string result;
   client->sync_process(
       result, std::pmr::string("key"), PmrStrings{"a", "b"}, 7);
-  EXPECT_EQ(result, "key:a:b:7");
+  return result;
+}
+
+TEST(CppArenaRpcTest, SyncHandlerGetsArgumentsOnTheRequestArena) {
+  EXPECT_EQ(process(std::make_shared<SyncHandler>()), "key:a:b:7");
 }
 
 } // namespace
