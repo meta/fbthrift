@@ -17,6 +17,7 @@ from __future__ import absolute_import, division, print_function, unicode_litera
 
 # workaround for a python bug.  see http://bugs.python.org/issue8484
 import hashlib
+import ipaddress
 import logging
 import os
 import socket
@@ -47,6 +48,14 @@ def _detect_legacy_ssl() -> bool:
 
 
 _is_legacy_ssl: bool = _detect_legacy_ssl()
+
+
+def _is_ip_literal(name) -> bool:
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return True
 
 
 def _best_possible_default_version():
@@ -309,13 +318,24 @@ class TSSLSocket(TSocket):
     @staticmethod
     def _matchName(name, pattern):
         """match a DNS name against a pattern. match is not case sensitive.
-        a '*' in the pattern will match any single component of name."""
+        a '*' that is the whole leftmost label of a pattern with at least two
+        labels matches any single component of name, as in RFC 6125 6.4.3. a
+        '*' anywhere else, a sole '*', and a wildcard against an IP literal
+        are compared as literal text, which is what the ssl module does."""
         name_parts = name.split(".")
         pattern_parts = pattern.split(".")
         if len(name_parts) != len(pattern_parts):
             return False
-        for n, p in zip(name_parts, pattern_parts):
-            if p != "*" and (n.lower() != p.lower()):
+        start = 0
+        if (
+            pattern_parts[0] == "*"
+            and len(pattern_parts) > 1
+            and name_parts[0]
+            and not _is_ip_literal(name)
+        ):
+            start = 1
+        for n, p in zip(name_parts[start:], pattern_parts[start:]):
+            if n.lower() != p.lower():
                 return False
         return True
 
