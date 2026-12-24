@@ -169,6 +169,6 @@ public class Utf8Util {
       src.getBytes(0, array, 0, length);
     }
 
-    return new String(array, offset, length);
+    return new String(array, offset, length, StandardCharsets.UTF_8);
   }
 }
