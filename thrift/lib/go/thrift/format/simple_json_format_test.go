@@ -950,3 +950,28 @@ func TestSimpleJSONV2PeekContainers(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestSimpleJSONProtocolIntegerOutOfRange(t *testing.T) {
+	for _, input := range []string{"2147483648", "-2147483649", "4294967296"} {
+		_, err := NewSimpleJSONFormat(bytes.NewBufferString(input)).ReadI32()
+		require.Error(t, err, input)
+	}
+	for _, input := range []string{"32768", "-32769", "65536"} {
+		_, err := NewSimpleJSONFormat(bytes.NewBufferString(input)).ReadI16()
+		require.Error(t, err, input)
+	}
+	for _, input := range []string{"256", "-129"} {
+		_, err := NewSimpleJSONFormat(bytes.NewBufferString(input)).ReadByte()
+		require.Error(t, err, input)
+	}
+	for _, input := range []string{"9223372036854775808", "-9223372036854775809", "1.5", "NaN"} {
+		_, err := NewSimpleJSONFormat(bytes.NewBufferString(input)).ReadI64()
+		require.Error(t, err, input)
+	}
+	v, err := NewSimpleJSONFormat(bytes.NewBufferString("2147483647")).ReadI32()
+	require.NoError(t, err)
+	require.Equal(t, int32(math.MaxInt32), v)
+	v, err = NewSimpleJSONFormat(bytes.NewBufferString("-2147483648")).ReadI32()
+	require.NoError(t, err)
+	require.Equal(t, int32(math.MinInt32), v)
+}

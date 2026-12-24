@@ -510,18 +510,36 @@ func (p *simpleJSONFormat) ReadBool() (bool, error) {
 	return value, p.ParsePostValue()
 }
 
+// readIntegral reads an integer and rejects one outside [low, high]. JSON
+// carries integers as text, so nothing on the wire holds a value to the
+// width of the field it is read into, and converting the parsed i64 down to
+// that width wraps an out-of-range value into range instead of failing.
+func (p *simpleJSONFormat) readIntegral(low int64, high int64, typeName string) (int64, error) {
+	v, _, err := p.ParseI64()
+	if err != nil {
+		return v, err
+	}
+	if v < low || v > high {
+		e := fmt.Errorf("Integer %d is out of range for type %s", v, typeName)
+		return v, types.NewProtocolExceptionWithType(types.INVALID_DATA, e)
+	}
+	return v, nil
+}
+
 func (p *simpleJSONFormat) ReadByte() (byte, error) {
-	v, err := p.ReadI64()
+	// A byte is written unsigned here and signed by the C++ writer, so both
+	// spellings of a thrift byte have to decode.
+	v, err := p.readIntegral(math.MinInt8, math.MaxUint8, "byte")
 	return byte(v), err
 }
 
 func (p *simpleJSONFormat) ReadI16() (int16, error) {
-	v, err := p.ReadI64()
+	v, err := p.readIntegral(math.MinInt16, math.MaxInt16, "i16")
 	return int16(v), err
 }
 
 func (p *simpleJSONFormat) ReadI32() (int32, error) {
-	v, err := p.ReadI64()
+	v, err := p.readIntegral(math.MinInt32, math.MaxInt32, "i32")
 	return int32(v), err
 }
 
@@ -1052,11 +1070,18 @@ func (p *simpleJSONFormat) ParseI64() (int64, bool, error) {
 	} else {
 		num, err := p.readNumeric()
 		isnull = (num == nil)
-		if !isnull {
-			value = num.Int64()
-		}
 		if err != nil {
-			return value, isnull, err
+			return 0, isnull, err
+		}
+		if !isnull {
+			// Numeric drops strconv's error, so a token that does not fit an
+			// i64 reaches here clamped to the nearest limit, and a fractional
+			// one reaches here as 0.
+			value, err = strconv.ParseInt(num.String(), 10, 64)
+			if err != nil {
+				e := fmt.Errorf("Unable to parse %q as an i64", num.String())
+				return 0, isnull, types.NewProtocolExceptionWithType(types.INVALID_DATA, e)
+			}
 		}
 	}
 	return value, isnull, p.ParsePostValue()
