@@ -187,7 +187,12 @@ def get_reflection__{{struct.py_name}}():
                 }}{{#else if (or field.type.float? field.type.double?)}}0.0{{!
                 }}{{#else if field.type.string?}}""{{!
                 }}{{#else if field.type.binary?}}b""{{!
-                }}{{#else if field.type.enum?}}{{#partial python_type_class type=field.type}}(0){{!
+                }}{{#else if field.type.enum?}}{{!
+                    }}{{#if (or field.type.true_type.has_zero_value? field.type.true_type.flags?)}}{{!
+                        }}{{#partial python_type_class type=field.type}}(0){{!
+                    }}{{#else}}{{!
+                        }}_fbthrift_python_types.BadEnum({{#partial python_type_class type=field.type}}, 0){{!
+                    }}{{/if (or field.type.true_type.has_zero_value? field.type.true_type.flags?)}}{{!
                 }}{{#else if field.type.structured?}}{{#partial python_type_class type=field.type}}(){{!
                 }}{{#else if field.type.container?}}{{!
                     }}{{#if field.type.typedef?}}{{!

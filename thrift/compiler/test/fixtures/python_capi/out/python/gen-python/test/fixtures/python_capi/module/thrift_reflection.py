@@ -1216,7 +1216,7 @@ def get_reflection__ComposeStruct():
             type=_fbthrift__test__fixtures__python_capi__module__thrift_types.AnnoyingEnum,
             thrift_type=_ThriftType.ENUM,
             qualifier=_Qualifier.UNQUALIFIED,
-            default=_fbthrift__test__fixtures__python_capi__module__thrift_types.AnnoyingEnum(0),
+            default=_fbthrift_python_types.BadEnum(_fbthrift__test__fixtures__python_capi__module__thrift_types.AnnoyingEnum, 0),
             structured_annotations={
             },
         ),
@@ -1257,7 +1257,7 @@ def get_reflection__ComposeStruct():
             type=_fbthrift__test__fixtures__python_capi__thrift_dep__thrift_types.DepEnum,
             thrift_type=_ThriftType.ENUM,
             qualifier=_Qualifier.UNQUALIFIED,
-            default=_fbthrift__test__fixtures__python_capi__thrift_dep__thrift_types.DepEnum(0),
+            default=_fbthrift_python_types.BadEnum(_fbthrift__test__fixtures__python_capi__thrift_dep__thrift_types.DepEnum, 0),
             structured_annotations={
             },
         ),

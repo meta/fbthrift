@@ -37,11 +37,14 @@ from test_thrift.thrift_types import (
     Messy,
     mixed,
     NestedDefaultStruct,
+    NoSaneDefault,
+    Perm,
     Runtime,
     SetI32,
     SimpleStruct,
     StrI32ListMap,
     StructuredAnnotation,
+    StructWithEnumFields,
 )
 from testing.sub_dependency.thrift_types import Basic as SubDepBasic
 from thrift.python.reflection import inspect, inspectable
@@ -64,6 +67,7 @@ from thrift.python.reflection.types_reflection import (
 )
 from thrift.python.reflection_enums import NumberType, Qualifier, StructType
 from thrift.python.types import (
+    BadEnum,
     List as _fbthrift_List,
     Map as _fbthrift_Map,
     Set as _fbthrift_Set,
@@ -551,6 +555,18 @@ class InspectDefaultsTest(unittest.TestCase):
     def test_enum_default(self) -> None:
         spec = _inspect_struct(File)
         self.assertEqual(_get_field_spec(spec, "type").default, 8)
+
+    def test_intrinsic_flag_default(self) -> None:
+        spec = _inspect_struct(File)
+        self.assertIs(_get_field_spec(spec, "permissions").default, Perm(0))
+
+    def test_intrinsic_enum_defaults(self) -> None:
+        value = StructWithEnumFields(default_bad_enum=NoSaneDefault.ONE)
+        spec = inspect(value)
+        field = _get_field_spec(spec, "default_bad_enum")
+        self.assertIs(field.type, NoSaneDefault)
+        self.assertEqual(field.default, BadEnum(NoSaneDefault, 0))
+        self.assertIs(_get_field_spec(spec, "color").default, Color.red)
 
     def test_struct_default(self) -> None:
         spec = _inspect_struct(Messy)
