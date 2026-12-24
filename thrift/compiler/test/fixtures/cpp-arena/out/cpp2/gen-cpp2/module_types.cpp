@@ -158,12 +158,12 @@ Fields::~Fields() {
 }
 
 void Fields::__fbthrift_teardown_on_arena() {
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<6>>(this->__fbthrift_field_fbstring);
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<5>>(this->__fbthrift_field_custom);
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<4>>(this->__fbthrift_field_id);
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<3>>(this->__fbthrift_field_inners);
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<2>>(this->__fbthrift_field_groups);
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<Fields, ::apache::thrift::field_id<1>>(this->__fbthrift_field_name);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<Fields, ::apache::thrift::field_id<6>>(this->__fbthrift_field_fbstring);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<Fields, ::apache::thrift::field_id<5>>(this->__fbthrift_field_custom);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<Fields, ::apache::thrift::field_id<4>>(this->__fbthrift_field_id);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<Fields, ::apache::thrift::field_id<3>>(this->__fbthrift_field_inners);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<Fields, ::apache::thrift::field_id<2>>(this->__fbthrift_field_groups);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<Fields, ::apache::thrift::field_id<1>>(this->__fbthrift_field_name);
 }
 
 Fields::Fields(const allocator_type& alloc) noexcept :
@@ -340,8 +340,8 @@ WholeStruct::~WholeStruct() {
 }
 
 void WholeStruct::__fbthrift_teardown_on_arena() {
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeStruct, ::apache::thrift::field_id<2>>(this->__fbthrift_field_id);
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeStruct, ::apache::thrift::field_id<1>>(this->__fbthrift_field_names);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<WholeStruct, ::apache::thrift::field_id<2>>(this->__fbthrift_field_id);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<WholeStruct, ::apache::thrift::field_id<1>>(this->__fbthrift_field_names);
 }
 
 WholeStruct::WholeStruct(const allocator_type& alloc) noexcept :
@@ -521,8 +521,8 @@ ArenaMember::~ArenaMember() {
 }
 
 void ArenaMember::__fbthrift_teardown_on_arena() {
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<ArenaMember, ::apache::thrift::field_id<2>>(this->__fbthrift_field_plain);
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<ArenaMember, ::apache::thrift::field_id<1>>(this->__fbthrift_field_arena);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<ArenaMember, ::apache::thrift::field_id<2>>(this->__fbthrift_field_plain);
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<ArenaMember, ::apache::thrift::field_id<1>>(this->__fbthrift_field_arena);
 }
 
 ArenaMember::ArenaMember(const allocator_type& alloc) noexcept :
@@ -636,14 +636,14 @@ void WholeUnion::__fbthrift_destruct() {
       break;
     case Type::names:
       if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
-        ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeUnion, ::apache::thrift::field_id<1>>(value_.names);
+        ::apache::thrift::pmr::detail::teardownFieldOnArena<WholeUnion, ::apache::thrift::field_id<1>>(value_.names);
       } else {
         ::std::destroy_at(::std::addressof(value_.names));
       }
       break;
     case Type::id:
       if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
-        ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<WholeUnion, ::apache::thrift::field_id<2>>(value_.id);
+        ::apache::thrift::pmr::detail::teardownFieldOnArena<WholeUnion, ::apache::thrift::field_id<2>>(value_.id);
       } else {
         ::std::destroy_at(::std::addressof(value_.id));
       }

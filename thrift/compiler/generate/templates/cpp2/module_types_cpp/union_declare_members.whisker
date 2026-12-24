@@ -22,7 +22,7 @@
     case Type::{{field.cpp_name}}:
     {{#if struct.cpp_arena_allocator?}}
       if (::apache::thrift::pmr::isArenaResource(get_allocator())) {
-        ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<{{struct.cpp_underlying_name}}, ::apache::thrift::field_id<{{field.id}}>>(value_.{{field.cpp_name}});
+        ::apache::thrift::pmr::detail::teardownFieldOnArena<{{struct.cpp_underlying_name}}, ::apache::thrift::field_id<{{field.id}}>>(value_.{{field.cpp_name}});
       } else {
         ::std::destroy_at(::std::addressof(value_.{{field.cpp_name}}));
       }

@@ -43,7 +43,7 @@
 
 void {{struct.cpp_underlying_name}}::__fbthrift_teardown_on_arena() {
     {{#each struct.fields_in_reverse_layout_order as |field|}}
-  ::apache::thrift::pmr::detail::destroyFieldOffResourceParts<{{struct.cpp_underlying_name}}, ::apache::thrift::field_id<{{field.id}}>>(this->{{field.cpp_storage_name}});
+  ::apache::thrift::pmr::detail::teardownFieldOnArena<{{struct.cpp_underlying_name}}, ::apache::thrift::field_id<{{field.id}}>>(this->{{field.cpp_storage_name}});
     {{/each}}
 }
 

@@ -232,7 +232,7 @@ void moveAssignField(T& dst, T&& src, bool canSkipDestroyingOldData) {
 // Destroys field `Id` of `T`, on an arena, unless it allocates only from the
 // arena.
 template <class T, class Id, class Field>
-void destroyFieldOffResourceParts(Field& field) {
+void teardownFieldOnArena(Field& field) {
   if constexpr (!fieldAllocatesAllMemoryViaMemoryResource<T, Id>()) {
     std::destroy_at(std::addressof(field));
   }
