@@ -19,12 +19,18 @@
 #include <cstdlib>
 #include <iostream>
 #include <sstream>
+#include <string_view>
 
+#include <thrift/common/detail/string.h>
 #include <thrift/lib/cpp/transport/TSocket.h>
 
 namespace apache::thrift::transport {
 
 using namespace std;
+
+// ASCII case-insensitive comparison, as used for HTTP header names (RFC 2616
+// tokens are ASCII).
+using ::apache::thrift::detail::iequals;
 
 THttpServer::THttpServer(std::shared_ptr<TTransport> transport)
     : THttpTransport(transport) {}
@@ -36,14 +42,14 @@ void THttpServer::parseHeader(char* header) {
   if (colon == nullptr) {
     return;
   }
-  uint32_t sz = colon - header;
+  const std::string_view name(header, colon - header);
   char* value = colon + 1;
 
-  if (strncmp(header, "Transfer-Encoding", sz) == 0) {
+  if (iequals(name, "Transfer-Encoding")) {
     if (strstr(value, "chunked") != nullptr) {
       chunked_ = true;
     }
-  } else if (strncmp(header, "Content-Length", sz) == 0) {
+  } else if (iequals(name, "Content-Length")) {
     chunked_ = false;
     contentLength_ = atoi(value);
   }
