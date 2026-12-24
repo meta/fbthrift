@@ -17,7 +17,6 @@
 // Various value representations for tests.
 
 namespace cpp2 apache.thrift.conformance
-namespace php apache_thrift
 namespace py thrift.conformance.test_value
 namespace py.asyncio thrift_asyncio.conformance.test_value
 namespace py3 thrift.conformance

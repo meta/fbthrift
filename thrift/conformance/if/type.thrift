@@ -15,7 +15,6 @@
  */
 
 namespace cpp2 apache.thrift.conformance
-namespace php apache_thrift
 namespace py thrift.conformance.type
 namespace py.asyncio thrift_asyncio.conformance.type
 namespace py3 thrift.conformance
