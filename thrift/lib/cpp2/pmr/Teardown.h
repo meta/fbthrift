@@ -81,10 +81,17 @@ consteval bool onResource();
 template <class Tag, class T>
 consteval bool containerOnResource();
 
+// A C++ subclass can own state that is not in the generated field metadata.
+template <class T>
+inline constexpr bool kHasGeneratedLayout =
+    requires { requires std::is_same_v<T, typename T::__fbthrift_cpp2_type>; };
+
 // A struct nested in itself counts as true: the outer call checks its fields.
 template <class T, class... Seen>
 consteval bool structuredOnResource() {
-  if constexpr ((std::is_same_v<T, Seen> || ...)) {
+  if constexpr (!kHasGeneratedLayout<T>) {
+    return false;
+  } else if constexpr ((std::is_same_v<T, Seen> || ...)) {
     return true;
   } else {
     bool result = true;

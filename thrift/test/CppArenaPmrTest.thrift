@@ -169,6 +169,11 @@ struct Scalars {
   2: Color color;
 }
 
+@thrift.DeprecatedUnvalidatedAnnotations{items = {"cpp.virtual": "1"}}
+struct VirtualScalar {
+  1: i64 id;
+}
+
 struct ScalarMembers {
   @cpp.Arena
   1: list<Scalars> items;

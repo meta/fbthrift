@@ -265,6 +265,14 @@ static_assert(pmr::allocate_all_memory_via_memory_resource_v<ScalarMembers>);
 static_assert(pmr::allocate_all_memory_via_memory_resource_v<Recursive>);
 static_assert(pmr::allocate_all_memory_via_memory_resource_v<UsesAllocator>);
 static_assert(pmr::allocate_all_memory_via_memory_resource_v<WholeUnion>);
+
+struct DerivedVirtualScalar : VirtualScalar {
+  folly::IOBuf extra;
+};
+static_assert(pmr::allocate_all_memory_via_memory_resource_v<VirtualScalar>);
+static_assert(
+    !pmr::allocate_all_memory_via_memory_resource_v<DerivedVirtualScalar>);
+
 static_assert(!pmr::allocate_all_memory_via_memory_resource_v<Strings>);
 static_assert(!pmr::allocate_all_memory_via_memory_resource_v<StructElements>);
 static_assert(!pmr::allocate_all_memory_via_memory_resource_v<PmrWithoutArena>);
