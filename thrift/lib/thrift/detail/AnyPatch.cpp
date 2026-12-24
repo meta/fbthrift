@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <algorithm>
+
 #include <folly/container/small_vector.h>
 #include <folly/lang/Exception.h>
 #include <thrift/lib/cpp2/patch/detail/PatchBadge.h>
@@ -50,10 +52,37 @@ void throwUnsupportedAnyProtocol(const type::AnyStruct& any) {
       debugStringViaEncode(any.protocol().value())));
 }
 
+namespace {
+bool hasHashPrefix(const type::TypeStruct& type) {
+  const auto& name = *type.name();
+  for (auto uri :
+       {name.enumType(),
+        name.structType(),
+        name.unionType(),
+        name.exceptionType(),
+        name.typedefType()}) {
+    if (uri.has_value() &&
+        uri->getType() == type::TypeUri::Type::typeHashPrefixSha2_256) {
+      return true;
+    }
+  }
+  return std::ranges::any_of(*type.params(), hasHashPrefix);
+}
+
+// A hash prefix key can name the same type as a uri key, but apply runs only
+// one patch per type.
+void throwIfHashPrefixKey(const type::Type& type) {
+  if (hasHashPrefix(type.toThrift())) {
+    throwTypeNotValid(type);
+  }
+}
+} // namespace
+
 auto TypeToPatchMapAdapter::fromThrift(StandardType&& vec) -> AdaptedType {
   AdaptedType map;
   map.reserve(vec.size());
   for (auto& typeToPatchStruct : vec) {
+    throwIfHashPrefixKey(typeToPatchStruct.type().value());
     throwIfInvalidOrUnsupportedAny(*typeToPatchStruct.patch());
     DynamicPatch patch{DynamicPatch::fromPatch(*typeToPatchStruct.patch())};
     auto it = map.emplace(typeToPatchStruct.type().value(), std::move(patch));
@@ -98,6 +127,7 @@ bool TypeToPatchMapAdapter::equal(
 
 bool TypeToPatchMapAdapter::addDynamicPatchToMap(
     AdaptedType& map, const TypeToPatchInternalDoNotUse& typeToPatchStruct) {
+  throwIfHashPrefixKey(typeToPatchStruct.type().value());
   throwIfInvalidOrUnsupportedAny(*typeToPatchStruct.patch());
   DynamicPatch patch{DynamicPatch::fromPatch(*typeToPatchStruct.patch())};
   return map.emplace(typeToPatchStruct.type().value(), std::move(patch)).second;
