@@ -227,9 +227,16 @@ enum NoSaneDefault {
   THREE = 3,
 }
 
+@python.Flags{}
+enum FlagWithNamedZero {
+  NONE = 0,
+  READ = 1,
+}
+
 struct StructWithEnumFields {
   1: NoSaneDefault default_bad_enum;
   2: Color color;
+  3: FlagWithNamedZero flag;
 }
 
 enum EmptyEnum {

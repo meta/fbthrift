@@ -29,6 +29,7 @@ from test_thrift.thrift_types import (
     easy,
     EmptyStruct,
     File,
+    FlagWithNamedZero,
     hard,
     HardError,
     I32List,
@@ -559,6 +560,10 @@ class InspectDefaultsTest(unittest.TestCase):
     def test_intrinsic_flag_default(self) -> None:
         spec = _inspect_struct(File)
         self.assertIs(_get_field_spec(spec, "permissions").default, Perm(0))
+
+    def test_intrinsic_flag_default_with_named_zero(self) -> None:
+        spec = _inspect_struct(StructWithEnumFields)
+        self.assertIs(_get_field_spec(spec, "flag").default, FlagWithNamedZero.NONE)
 
     def test_intrinsic_enum_defaults(self) -> None:
         value = StructWithEnumFields(default_bad_enum=NoSaneDefault.ONE)
