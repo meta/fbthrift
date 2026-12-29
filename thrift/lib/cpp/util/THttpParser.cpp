@@ -436,11 +436,13 @@ void THttpClientParser::appendHeadersToQueue(
     folly::IOBufQueue& queue,
     const folly::F14NodeMap<std::string, std::string>& headersToAppend) {
   for (const auto& headerToAppend : headersToAppend) {
-    if (headerToAppend.first.find(CRLF) != std::string::npos ||
-        headerToAppend.second.find(CRLF) != std::string::npos) {
+    // find_first_of, not find: RFC 9112 2.2 lets a recipient end a field at a
+    // bare LF, so either byte on its own splits the header block.
+    if (headerToAppend.first.find_first_of(CRLF) != std::string::npos ||
+        headerToAppend.second.find_first_of(CRLF) != std::string::npos) {
       throw TTransportException(
           fmt::format(
-              "HTTP Headers cannot contain \\r\\n. Header: {}:{}",
+              "HTTP Headers cannot contain CR or LF. Header: {}:{}",
               folly::cEscape<std::string>(headerToAppend.first),
               folly::cEscape<std::string>(headerToAppend.second)));
     }
