@@ -436,25 +436,55 @@ static string getString(RWPrivateCursor& c, size_t sz) {
 }
 
 /**
+ * Throws unless the cursor is still within the variable length header
+ * section, which ends headerBoundary bytes from the start of the frame.
+ */
+static void checkHeaderBoundary(
+    const RWPrivateCursor& c, size_t headerBoundary) {
+  if (c.getCurrentPosition() > headerBoundary) {
+    throw TTransportException(
+        TTransportException::CORRUPTED_DATA,
+        fmt::format(
+            "Header field at {} extends past the header boundary {}",
+            c.getCurrentPosition(),
+            headerBoundary));
+  }
+}
+
+/**
  * Reads a string from ptr, taking care not to reach headerBoundary
  * Advances ptr on success
  *
  * @param RWPrivateCursor        cursor to read from
+ * @param headerBoundary         end of the header, from the frame start
  */
-static string readString(RWPrivateCursor& c) {
-  return getString(c, readVarint<uint32_t>(c));
+static string readString(RWPrivateCursor& c, size_t headerBoundary) {
+  const uint32_t sz = readVarint<uint32_t>(c);
+  checkHeaderBoundary(c, headerBoundary);
+  if (sz > headerBoundary - c.getCurrentPosition()) {
+    throw TTransportException(
+        TTransportException::CORRUPTED_DATA,
+        fmt::format(
+            "String size {} extends past the header boundary {}",
+            sz,
+            headerBoundary));
+  }
+  return getString(c, sz);
 }
 
 static void readInfoHeaders(
-    RWPrivateCursor& c, THeader::StringToStringMap& headers_) {
+    RWPrivateCursor& c,
+    size_t headerBoundary,
+    THeader::StringToStringMap& headers_) {
   // Process key-value headers
   uint32_t numKVHeaders = readVarint<int32_t>(c);
+  checkHeaderBoundary(c, headerBoundary);
   // continue until we reach (paded) end of packet
   while (numKVHeaders--) {
     // format: key; value
     // both: length (varint32); value (string)
-    string key = readString(c);
-    string value = readString(c);
+    string key = readString(c, headerBoundary);
+    string value = readString(c, headerBoundary);
     // save to headers
     headers_[key] = value;
   }
@@ -479,9 +509,8 @@ unique_ptr<IOBuf> THeader::readHeaderFormat(
         TTransportException::INVALID_FRAME_SIZE,
         "Header size is larger than frame");
   }
-  Cursor data(buf.get());
-  data += headerSize;
   uint16_t wireProtocol = readVarint<uint16_t>(c);
+  checkHeaderBoundary(c, headerSize);
   switch (wireProtocol) {
     case T_BINARY_PROTOCOL:
     case T_COMPACT_PROTOCOL:
@@ -503,10 +532,12 @@ unique_ptr<IOBuf> THeader::readHeaderFormat(
     c_.readTrans_.push_back(transId);
     setTTransform(transId);
   }
+  checkHeaderBoundary(c, headerSize);
 
   // Info headers
-  while (data.data() != c.data()) {
+  while (c.getCurrentPosition() < headerSize) {
     uint32_t infoId = readVarint<int32_t>(c);
+    checkHeaderBoundary(c, headerSize);
 
     if (infoId == 0) {
       // header padding
@@ -518,10 +549,10 @@ unique_ptr<IOBuf> THeader::readHeaderFormat(
     }
     switch (infoId) {
       case infoIdType::KEYVALUE:
-        readInfoHeaders(c, ensureReadHeaders());
+        readInfoHeaders(c, headerSize, ensureReadHeaders());
         break;
       case infoIdType::PKEYVALUE:
-        readInfoHeaders(c, persistentReadHeaders);
+        readInfoHeaders(c, headerSize, persistentReadHeaders);
         break;
     }
   }
