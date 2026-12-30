@@ -21,6 +21,7 @@
 #include <string_view>
 
 #include <folly/Conv.h>
+#include <folly/String.h>
 
 #include <thrift/common/detail/string.h>
 #include <thrift/lib/cpp/transport/TSocket.h>
@@ -157,6 +158,17 @@ void THttpClient::flush() {
   h << "POST " << path_ << " HTTP/1.1" << CRLF << kHostHeader << ": " << host_
     << CRLF;
   for (const auto& header : requestHeaders_) {
+    // Same rule as THttpClientParser::appendHeadersToQueue: a recipient may
+    // end a field at a bare LF (RFC 9112 2.2), so either byte in a name or a
+    // value splits the header block.
+    if (header.first.find_first_of(CRLF) != string::npos ||
+        header.second.find_first_of(CRLF) != string::npos) {
+      throw TTransportException(
+          TTransportException::BAD_ARGS,
+          "HTTP Headers cannot contain CR or LF. Header: " +
+              folly::cEscape<std::string>(header.first) + ":" +
+              folly::cEscape<std::string>(header.second));
+    }
     h << header.first << ": " << header.second << CRLF;
   }
   h << kContentLengthHeader << ": " << len << CRLF << CRLF;

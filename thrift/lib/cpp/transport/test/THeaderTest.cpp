@@ -15,6 +15,9 @@
  */
 
 #include <thrift/lib/cpp/transport/THeader.h>
+#include <thrift/lib/cpp/transport/TBufferTransports.h>
+#include <thrift/lib/cpp/transport/THttpClient.h>
+#include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp/util/THttpParser.h>
 #include <thrift/lib/cpp2/protocol/BinaryProtocol.h>
 #include <thrift/lib/cpp2/protocol/CompactProtocol.h>
@@ -117,6 +120,52 @@ TEST(THeaderTest, http_clear_header) {
   // Verify addHeader produced output and cleared write headers
   EXPECT_NE(buf, nullptr);
   EXPECT_TRUE(header.isWriteHeadersEmpty());
+}
+
+namespace {
+// A THttpClient over an in-memory transport, carrying one caller-supplied
+// header and a pending body, so that flush() emits a whole request.
+struct HttpClientRequest {
+  std::shared_ptr<TMemoryBuffer> wire = std::make_shared<TMemoryBuffer>();
+  THttpClient client{wire, "testhost", "/testuri"};
+
+  HttpClientRequest(const std::string& name, const std::string& value) {
+    client.setHeader(name, value);
+    const std::string body = "{}";
+    client.write(
+        reinterpret_cast<const uint8_t*>(body.data()),
+        static_cast<uint32_t>(body.size()));
+  }
+
+  std::string onTheWire() const { return wire->getBufferAsString(); }
+};
+} // namespace
+
+TEST(THttpClientTest, header_with_cr_or_lf_is_rejected) {
+  for (const auto* injected :
+       {"tag\nX-Injected: 1",
+        "tag\rX-Injected: 1",
+        "tag\n\rX-Injected: 1",
+        "tag\r\nX-Injected: 1"}) {
+    {
+      HttpClientRequest request("x-request-tag", injected);
+      EXPECT_THROW(request.client.flush(), TTransportException);
+      // flush() throws before writing, so no split request reaches the wire.
+      EXPECT_EQ(request.onTheWire(), "");
+    }
+    {
+      HttpClientRequest request(injected, "tag");
+      EXPECT_THROW(request.client.flush(), TTransportException);
+      EXPECT_EQ(request.onTheWire(), "");
+    }
+  }
+}
+
+TEST(THttpClientTest, benign_header_is_written_unchanged) {
+  HttpClientRequest request("x-request-tag", "tag");
+  request.client.flush();
+  auto wire = request.onTheWire();
+  EXPECT_NE(wire.find("x-request-tag: tag\r\n"), std::string::npos) << wire;
 }
 
 TEST(THeaderTest, eraseReadHeader) {

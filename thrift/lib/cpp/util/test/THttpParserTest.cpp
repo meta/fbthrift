@@ -17,6 +17,7 @@
 #include <cstring>
 
 #include <thrift/lib/cpp/transport/THeader.h>
+#include <thrift/lib/cpp/transport/TTransportException.h>
 #include <thrift/lib/cpp/util/THttpParser.h>
 
 #include <fmt/core.h>
@@ -65,6 +66,33 @@ TEST_F(THttpClientParserTest, too_many_headers) {
     FAIL() << fmt::format(
         "Final line should be {} not {}", answer, o.at(o.size() - 1));
   }
+}
+
+TEST_F(THttpClientParserTest, header_value_with_cr_or_lf_is_rejected) {
+  apache::thrift::util::THttpClientParser parser;
+  const auto construct = [&](HeaderMap headers) {
+    return parser.constructHeader(
+        folly::IOBuf::copyBuffer("{}"), headers, nullptr);
+  };
+
+  for (const auto* injected :
+       {"tag\nX-Injected: 1",
+        "tag\rX-Injected: 1",
+        "tag\n\rX-Injected: 1",
+        "tag\r\nX-Injected: 1"}) {
+    EXPECT_THROW(
+        construct(HeaderMap{{"x-request-tag", injected}}),
+        apache::thrift::transport::TTransportException);
+    EXPECT_THROW(
+        construct(HeaderMap{{injected, "tag"}}),
+        apache::thrift::transport::TTransportException);
+  }
+
+  auto buf = construct(HeaderMap{{"x-request-tag", "tag"}});
+  auto fbs = buf->moveToFbString();
+  EXPECT_THAT(
+      std::string(fbs.c_str(), fbs.size()),
+      ::testing::HasSubstr("x-request-tag: tag\r\n"));
 }
 
 TEST_F(THttpClientParserTest, read_encapsulated_status_line) {
