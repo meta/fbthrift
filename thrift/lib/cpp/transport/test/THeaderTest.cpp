@@ -20,6 +20,7 @@
 #include <thrift/lib/cpp2/protocol/CompactProtocol.h>
 
 #include <memory>
+#include <vector>
 #include <folly/Random.h>
 #include <folly/io/IOBuf.h>
 #include <folly/io/IOBufQueue.h>
@@ -403,6 +404,105 @@ TEST(THeaderTest, removeUnframedCompactIncompleteData) {
 
   EXPECT_EQ(result, nullptr);
   EXPECT_GE(needed, 1u);
+}
+
+// Builds a THeader frame by hand: the frame size, then magic, flags, seqId,
+// the header size in 4 byte words, and the bytes that follow it.
+std::unique_ptr<IOBuf> makeHeaderFrame(
+    uint16_t headerWords, const std::vector<uint8_t>& tail) {
+  std::vector<uint8_t> body;
+  body.insert(body.end(), {0x0f, 0xff}); // HEADER_MAGIC >> 16
+  body.insert(body.end(), 2, 0x00); // flags
+  body.insert(body.end(), 4, 0x00); // seqId
+  body.push_back(static_cast<uint8_t>(headerWords >> 8));
+  body.push_back(static_cast<uint8_t>(headerWords & 0xff));
+  body.insert(body.end(), tail.begin(), tail.end());
+
+  std::vector<uint8_t> frame;
+  const auto sz = static_cast<uint32_t>(body.size());
+  for (int shift = 24; shift >= 0; shift -= 8) {
+    frame.push_back(static_cast<uint8_t>(sz >> shift));
+  }
+  frame.insert(frame.end(), body.begin(), body.end());
+  return IOBuf::copyBuffer(frame.data(), frame.size());
+}
+
+// Appends a length prefixed string, the shape the info header format uses
+// for a key or a value.
+void appendHeaderString(std::vector<uint8_t>& out, const std::string& str) {
+  out.push_back(static_cast<uint8_t>(str.size()));
+  out.insert(out.end(), str.begin(), str.end());
+}
+
+// This frame declares no variable length header section at all, so every
+// field read below byte 10 belongs to the data section.
+TEST(THeaderTest, infoHeadersCannotEscapeDeclaredHeaderSize) {
+  std::vector<uint8_t> tail{
+      0x02, // would be read as protoId T_COMPACT_PROTOCOL
+      0x00, // would be read as numTransforms
+      0x02, // would be read as infoId PKEYVALUE
+      0x01, // would be read as numKVHeaders
+  };
+  appendHeaderString(tail, "identity");
+  appendHeaderString(tail, "evil");
+  tail.push_back(0x00); // would be read as header padding
+
+  IOBufQueue queue(IOBufQueue::cacheChainLength());
+  queue.append(makeHeaderFrame(0, tail));
+
+  THeader header;
+  size_t needed = 0;
+  THeader::StringToStringMap persistentHeaders;
+  EXPECT_THROW(
+      header.removeHeader(&queue, needed, persistentHeaders),
+      TTransportException);
+  EXPECT_TRUE(persistentHeaders.empty());
+  EXPECT_TRUE(header.getHeaders().empty());
+}
+
+// The header section here is 8 bytes long and the value string claims 32, so
+// the string would have to be taken out of the data section.
+TEST(THeaderTest, headerStringCannotExtendPastHeaderBoundary) {
+  std::vector<uint8_t> tail{
+      0x00, // protoId T_BINARY_PROTOCOL
+      0x00, // numTransforms
+      0x01, // infoId KEYVALUE
+      0x01, // numKVHeaders
+  };
+  appendHeaderString(tail, "ab"); // key
+  tail.push_back(0x20); // value length, past the end of the header
+  tail.insert(tail.end(), 32, 'P'); // data section
+
+  IOBufQueue queue(IOBufQueue::cacheChainLength());
+  queue.append(makeHeaderFrame(2, tail));
+
+  THeader header;
+  size_t needed = 0;
+  THeader::StringToStringMap persistentHeaders;
+  EXPECT_THROW(
+      header.removeHeader(&queue, needed, persistentHeaders),
+      TTransportException);
+  EXPECT_TRUE(header.getHeaders().empty());
+}
+
+TEST(THeaderTest, wellFormedInfoHeadersAreStillRead) {
+  THeader sender;
+  sender.setHeader("key", "value");
+  // There is no replacement addHeader API; the old enum annotation spills here.
+  // NOLINTNEXTLINE(clang-diagnostic-deprecated-declarations,facebook-hte-Deprecated)
+  auto body = sender.addHeader(IOBuf::copyBuffer("body"));
+
+  IOBufQueue queue(IOBufQueue::cacheChainLength());
+  queue.append(std::move(body));
+
+  THeader receiver;
+  size_t needed = 0;
+  THeader::StringToStringMap persistentHeaders;
+  auto received = receiver.removeHeader(&queue, needed, persistentHeaders);
+
+  ASSERT_NE(received, nullptr);
+  EXPECT_EQ(received->to<std::string>(), "body");
+  EXPECT_EQ(receiver.getHeaders().at("key"), "value");
 }
 
 } // namespace apache::thrift::transport
